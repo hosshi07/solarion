@@ -8,7 +8,10 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 final class PlayerSync {
-    private static final String PROTOCOL = "1";
+    private static final String PROTOCOL = "4";
+    private record Allocate(Growth.Stat stat, int rank) {}
+    private record Learn(Growth.Node node) {}
+    private record Cycle(boolean previous) {}
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ResourceLocation.fromNamespaceAndPath(Solarion.ID, "player"),
             () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -19,6 +22,77 @@ final class PlayerSync {
                 .decoder(buf -> PlayerData.load(buf.readNbt()))
                 .consumerMainThread((data, context) -> ClientPlayerData.receive(data))
                 .add();
+        CHANNEL.messageBuilder(Cycle.class, 1, NetworkDirection.PLAY_TO_SERVER)
+                .encoder((request, buf) -> buf.writeBoolean(request.previous()))
+                .decoder(buf -> new Cycle(buf.readBoolean()))
+                .consumerMainThread((request, context) -> {
+                    var player = context.get().getSender();
+                    if (player != null) Magic.cycle(player, request.previous());
+                }).add();
+        CHANNEL.messageBuilder(MagicState.Display.class, 2, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((data, buf) -> {
+                    buf.writeEnum(data.selected());
+                    buf.writeVarInt(data.mana());
+                    buf.writeVarInt(data.capacity());
+                })
+                .decoder(buf -> new MagicState.Display(buf.readEnum(Ability.class), buf.readVarInt(), buf.readVarInt()))
+                .consumerMainThread((data, context) -> ClientPlayerData.magic = data)
+                .add();
+        CHANNEL.messageBuilder(Guide.Action.class, 3, NetworkDirection.PLAY_TO_SERVER)
+                .encoder((action, buf) -> buf.writeEnum(action))
+                .decoder(buf -> buf.readEnum(Guide.Action.class))
+                .consumerMainThread((action, context) -> Guide.handle(context.get().getSender(), action))
+                .add();
+        CHANNEL.messageBuilder(Book.class, 4, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((book, buf) -> buf.writeNbt(book.data()))
+                .decoder(buf -> new Book(buf.readNbt()))
+                .consumerMainThread((book, context) -> ClientPlayerData.openGuide(book.data()))
+                .add();
+        CHANNEL.messageBuilder(Allocate.class, 5, NetworkDirection.PLAY_TO_SERVER)
+                .encoder((request, buf) -> {
+                    buf.writeEnum(request.stat());
+                    buf.writeVarInt(request.rank());
+                })
+                .decoder(buf -> new Allocate(buf.readEnum(Growth.Stat.class), buf.readVarInt()))
+                .consumerMainThread((request, context) -> {
+                    var player = context.get().getSender();
+                    if (Growth.allowed(player)) Solarion.update(player,
+                            data -> GrowthConfig.rules().allocate(data, request.stat(), request.rank()));
+                }).add();
+        CHANNEL.messageBuilder(Learn.class, 6, NetworkDirection.PLAY_TO_SERVER)
+                .encoder((request, buf) -> buf.writeEnum(request.node()))
+                .decoder(buf -> new Learn(buf.readEnum(Growth.Node.class)))
+                .consumerMainThread((request, context) -> {
+                    var player = context.get().getSender();
+                    if (Growth.allowed(player)) Solarion.update(player,
+                            data -> GrowthConfig.rules().learn(data, request.node()));
+                }).add();
+    }
+
+    static void allocate(Growth.Stat stat, int rank) {
+        CHANNEL.sendToServer(new Allocate(stat, rank));
+    }
+
+    static void learn(Growth.Node node) {
+        CHANNEL.sendToServer(new Learn(node));
+    }
+
+    private record Book(net.minecraft.nbt.CompoundTag data) {}
+
+    static void openGuide(ServerPlayer player, net.minecraft.nbt.CompoundTag data) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Book(data));
+    }
+
+    static void request(Guide.Action action) {
+        CHANNEL.sendToServer(action);
+    }
+
+    static void cycle(boolean previous) {
+        CHANNEL.sendToServer(new Cycle(previous));
+    }
+
+    static void sendMagic(ServerPlayer player, MagicState.Display data) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), data);
     }
 
     static void send(ServerPlayer player, PlayerData data) {

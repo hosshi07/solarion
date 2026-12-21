@@ -1,0 +1,104 @@
+package dev.solarion;
+
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+import static dev.solarion.MagicConfig.*;
+
+final class Magic {
+    private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, Solarion.ID);
+    private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, Solarion.ID);
+    private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, Solarion.ID);
+    static final RegistryObject<Item> WAND = ITEMS.register("butterfly_wand", ButterflyWand::new);
+    static final RegistryObject<EntityType<Anna>> ANNA = ENTITIES.register("anna", () ->
+            EntityType.Builder.<Anna>of(Anna::new, MobCategory.MISC).sized(.75f, .65f)
+                    .updateInterval(1).noSave().noSummon().fireImmune().build("solarion:anna"));
+    private static final RegistryObject<SoundEvent> SWITCH = SOUNDS.register("switch", () ->
+            SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(Solarion.ID, "switch")));
+    private static final Map<UUID, Anna> GUIDES = new HashMap<>();
+
+    static void register(IEventBus bus) {
+        ITEMS.register(bus);
+        ENTITIES.register(bus);
+        SOUNDS.register(bus);
+        MinecraftForge.EVENT_BUS.addListener(Magic::tick);
+        MinecraftForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer player) removeGuide(player);
+        });
+    }
+
+    static void removeGuide(ServerPlayer player) {
+        var old = GUIDES.remove(player.getUUID());
+        if (old != null) old.discard();
+    }
+
+    static void join(ServerPlayer player) {
+        removeGuide(player);
+        var state = MagicState.get(player);
+        state.commit(player);
+        if (!player.isSpectator()) summon(player);
+    }
+
+    static Anna guide(ServerPlayer player) {
+        return GUIDES.get(player.getUUID());
+    }
+
+    private static void summon(ServerPlayer player) {
+        var anna = new Anna(ANNA.get(), player.level());
+        anna.placeNear(player);
+        if (player.serverLevel().addFreshEntity(anna)) GUIDES.put(player.getUUID(), anna);
+    }
+
+    private static void tick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)
+                || !player.isAlive() || player.isSpectator()) return;
+        boolean check = player.tickCount % CHECK_TICKS.get() == 0;
+        boolean regen = REGEN_AMOUNT.get() > 0 && player.tickCount % REGEN_TICKS.get() == 0;
+        var anna = guide(player);
+        if (anna == null || anna.isRemoved() || anna.level() != player.level()) {
+            removeGuide(player);
+            summon(player);
+            return;
+        }
+        anna.follow(player);
+        if (!check && !regen) return;
+        var state = MagicState.get(player);
+        if (check && state.guided()) anna.warn(player);
+        if (regen) {
+            int capacity = MagicState.capacity(player);
+            if (state.mana() < capacity) state.recharge(REGEN_AMOUNT.get(), capacity).commit(player);
+        }
+    }
+
+    static boolean holding(Player player) {
+        return player.isHolding(WAND.get());
+    }
+
+    static void cycle(ServerPlayer player, boolean previous) {
+        if (!player.isAlive() || player.isSpectator() || !holding(player)) return;
+        var state = MagicState.get(player);
+        if (!state.guided()) return;
+        var next = state.cycle(previous);
+        next.commit(player);
+        player.playNotifySound(SWITCH.get(), SoundSource.PLAYERS, VOLUME.get().floatValue(), PITCH.get().floatValue());
+        player.displayClientMessage(Component.translatable("message.solarion.switched", next.selected().title()), true);
+    }
+}

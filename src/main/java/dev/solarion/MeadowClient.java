@@ -1,0 +1,58 @@
+package dev.solarion;
+
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.client.particle.TextureSheetParticle;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+@Mod.EventBusSubscriber(modid = Solarion.ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public final class MeadowClient {
+    @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        Meadow.MOBS.forEach((name, type) -> event.registerEntityRenderer(type.get(), context ->
+                new MobRenderer<MeadowMob, MeadowModel>(context, new MeadowModel(name), Meadow.SETTINGS.foes().get(name).width()/2) {
+                    private final ResourceLocation texture = Meadow.id("textures/entity/" + name + ".png");
+                    @Override public ResourceLocation getTextureLocation(MeadowMob entity) { return texture; }
+                }));
+    }
+
+    @SubscribeEvent public static void particles(RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(Meadow.BUTTERFLY.get(), sprites ->
+                (type, world, x, y, z, dx, dy, dz) -> new Butterfly(world, x, y, z, sprites));
+    }
+
+    private static final class Butterfly extends TextureSheetParticle {
+        private final SpriteSet sprites;
+        private final double phase;
+        Butterfly(ClientLevel level, double x, double y, double z, SpriteSet sprites) {
+            super(level, x, y, z);
+            this.sprites = sprites;
+            lifetime = Meadow.SETTINGS.butterflyLife();
+            phase = random.nextDouble() * Math.PI * 2;
+            quadSize = .23f;
+            setSprite(sprites.get(0, 3));
+        }
+
+        @Override public void tick() {
+            xo = x;
+            yo = y;
+            zo = z;
+            if (++age >= lifetime) { remove(); return; }
+            double turn = age * .075 + phase;
+            move(.057 * Math.cos(turn), .025 * Math.sin(turn * 2.5) + .004, .057 * Math.sin(turn));
+            oRoll = roll;
+            roll = (float) Math.sin(turn) * .3f;
+            setSprite(sprites.get((age / 2) % 4, 3));
+        }
+
+        @Override public int getLightColor(float partial) { return LightTexture.FULL_BRIGHT; }
+        @Override public ParticleRenderType getRenderType() { return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT; }
+    }
+}

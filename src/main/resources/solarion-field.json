@@ -1,0 +1,34 @@
+{
+  "plainsShare": 0.25,
+  "light": 12,
+  "butterflyChance": 0.06,
+  "butterflyLife": 135,
+  "shootInterval": 48,
+  "shootRange": 11,
+  "foes": {
+    "sprout": {
+      "hp": 12,
+      "damage": 3,
+      "speed": 0.32,
+      "follow": 15,
+      "width": 0.62,
+      "height": 1.02
+    },
+    "briar": {
+      "hp": 32,
+      "damage": 6,
+      "speed": 0.19,
+      "follow": 14,
+      "width": 0.94,
+      "height": 1.86
+    },
+    "vesper": {
+      "hp": 18,
+      "damage": 4,
+      "speed": 0.24,
+      "follow": 18,
+      "width": 0.68,
+      "height": 1.5
+    }
+  }
+}

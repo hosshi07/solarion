@@ -22,6 +22,10 @@ public final class Solarion {
 
     public Solarion(FMLJavaModLoadingContext context) {
         context.registerConfig(ModConfig.Type.SERVER, INITIAL.spec);
+        context.registerConfig(ModConfig.Type.SERVER, MagicConfig.SPEC, "solarion-magic.toml");
+        context.registerConfig(ModConfig.Type.SERVER, GrowthConfig.SPEC, "solarion-growth.toml");
+        Meadow.register(context.getModEventBus());
+        Magic.register(context.getModEventBus());
         PlayerSync.register();
         var bus = MinecraftForge.EVENT_BUS;
         bus.addListener((PlayerEvent.PlayerLoggedInEvent e) -> sync(e));
@@ -38,12 +42,16 @@ public final class Solarion {
                 LOGGER.error("Cannot read Solarion data for {}, leaving save untouched", player.getUUID(), e);
                 return;
             }
-            PlayerSync.send(player, data);
+            var advanced = GrowthConfig.advance(data);
+            if (advanced != data) persisted(player).put(ID, advanced.save());
+            Growth.applyHealth(player, advanced);
+            PlayerSync.send(player, advanced);
+            Magic.join(player);
         }
     }
 
     // Forge copies PlayerPersisted to the replacement player on respawn.
-    private static CompoundTag persisted(ServerPlayer player) {
+    static CompoundTag persisted(ServerPlayer player) {
         if (!player.server.isSameThread()) {
             throw new IllegalStateException("Solarion player data requires the server thread");
         }
@@ -69,8 +77,17 @@ public final class Solarion {
 
     /** Call after server-side validation of a change. */
     public static void update(ServerPlayer player, UnaryOperator<PlayerData> change) {
-        var next = change.apply(get(player));
+        var old = get(player);
+        var next = change.apply(old);
+        if (next == old) return;
+        if (next.experience() > old.experience()) next = GrowthConfig.advance(next);
         persisted(player).put(ID, next.save());
+        if (next.hp() != old.hp()) Growth.applyHealth(player, next);
+        if (next.mp() != old.mp()) MagicState.get(player).commit(player);
         PlayerSync.send(player, next);
+        var anna = Magic.guide(player);
+        if (anna != null) anna.refresh(next);
+        if (next.evolutions().size() > old.evolutions().size() && MagicState.get(player).guided())
+            Guide.say(player, "evolved");
     }
 }

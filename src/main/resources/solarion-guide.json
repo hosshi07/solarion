@@ -1,0 +1,28 @@
+{
+  "neutral": [1.0, 1.0, 1.0, 1.0],
+  "resistances": {},
+  "bosses": ["minecraft:wither", "minecraft:ender_dragon"],
+  "tactics": {
+    "solarion:sprout": "sprout",
+    "solarion:briar": "briar",
+    "solarion:vesper": "vesper",
+    "minecraft:zombie": "zombie",
+    "minecraft:husk": "zombie",
+    "minecraft:skeleton": "skeleton",
+    "minecraft:stray": "skeleton",
+    "minecraft:creeper": "creeper",
+    "minecraft:spider": "spider",
+    "minecraft:enderman": "enderman",
+    "minecraft:witch": "witch",
+    "minecraft:blaze": "blaze",
+    "minecraft:warden": "warden",
+    "minecraft:wither": "wither",
+    "minecraft:ender_dragon": "dragon"
+  },
+  "additionalDrops": {"minecraft:wither": ["minecraft:nether_star"]},
+  "recipes": [
+    {"item":"minecraft:bow", "materials":{"minecraft:stick":3, "minecraft:string":3}},
+    {"item":"minecraft:arrow", "materials":{"minecraft:flint":1, "minecraft:stick":1, "minecraft:feather":1}},
+    {"item":"minecraft:iron_pickaxe", "materials":{"minecraft:iron_ingot":3, "minecraft:stick":2}}
+  ]
+}

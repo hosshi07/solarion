@@ -23,6 +23,18 @@ public record PlayerData(int level, long experience, int points, int hp, int mp,
         evolutions = List.copyOf(evolutions);
     }
 
+    PlayerData addPoints(int amount) {
+        return new PlayerData(level, experience, Math.addExact(points, amount), hp, mp, nature, space,
+                order, chaos, passives, evolutions);
+    }
+
+    PlayerData awardResearch(int reward) { return gainExperience(reward); }
+
+    PlayerData gainExperience(int reward) {
+        long total = experience > Long.MAX_VALUE - reward ? Long.MAX_VALUE : experience + reward;
+        return new PlayerData(level, total, points, hp, mp, nature, space, order, chaos, passives, evolutions);
+    }
+
     CompoundTag save() {
         var tag = new CompoundTag();
         tag.putInt("version", VERSION);

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {"layer0": "solarion:item/butterfly_wand"},
+  "display": {
+    "firstperson_righthand": {"rotation":[0,-90,25],"translation":[-2,3,1],"scale":[0.56,0.56,0.56]},
+    "firstperson_lefthand": {"rotation":[0,90,-25],"translation":[-2,3,1],"scale":[0.56,0.56,0.56]}
+  }
+}

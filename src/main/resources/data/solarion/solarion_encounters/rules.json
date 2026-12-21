@@ -1,0 +1,9 @@
+{
+  "defaultLevel": 2,
+  "defaultXp": 3,
+  "weakerBy": 6,
+  "noXpBy": 12,
+  "reducedRate": 0.5,
+  "crystalChance": 0.02,
+  "points": 1
+}
