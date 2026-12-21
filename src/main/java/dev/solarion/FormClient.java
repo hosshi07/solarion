@@ -43,6 +43,8 @@ public final class FormClient {
         ray = false;
     }
 
+    static boolean transformed(UUID id) { return VIEWS.containsKey(id); }
+
     static boolean active() {
         var p = Minecraft.getInstance().player;
         return p != null && VIEWS.containsKey(p.getUUID());

@@ -1,0 +1,195 @@
+package dev.solarion;
+
+import com.google.gson.Gson;
+import net.minecraft.core.particles.*;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.*;
+import net.minecraft.world.*;
+import net.minecraft.world.effect.*;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.ai.attributes.*;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
+
+import java.io.InputStreamReader;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+
+final class FlowerGuardian extends Monster {
+    record Settings(double health, float width, float height, double reach, int warning, int recovery, double vertical,
+                    double rootRadius, float rootDamage, int rootTicks, double vineLength, double vineWidth, double knockback,
+                    float vineDamage, double pollenRadius, float pollenDamage, int pollenTicks) {}
+    static final Settings RULES;
+    static {
+        try (var in = FlowerGuardian.class.getResourceAsStream("/solarion-guardian.json")) {
+            RULES = new Gson().fromJson(new InputStreamReader(in, StandardCharsets.UTF_8), Settings.class);
+        } catch (IOException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
+
+    static final class Seed extends Item {
+        Seed() { super(new Properties()); }
+
+        @Override public InteractionResult useOn(UseOnContext context) {
+            var level = context.getLevel();
+            var player = context.getPlayer();
+            if (player == null || player.isSpectator()) return InteractionResult.FAIL;
+            if (!(level instanceof ServerLevel server)) return InteractionResult.SUCCESS;
+            var pos = context.getClickedPos().above();
+            var mob = Meadow.GUARDIAN.get().create(server);
+            if (mob == null || level.getDifficulty() == Difficulty.PEACEFUL ||
+                    !level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), net.minecraft.core.Direction.UP))
+                return reject(player);
+            mob.moveTo(pos.getX() + .5, pos.getY(), pos.getZ() + .5, player.getYRot() + 180, 0);
+            if (!level.noCollision(mob) || !level.isUnobstructed(mob) ||
+                    !level.getEntitiesOfClass(FlowerGuardian.class, mob.getBoundingBox().inflate(RULES.reach())).isEmpty()
+                    || !server.addFreshEntity(mob)) return reject(player);
+            if (!player.getAbilities().instabuild) context.getItemInHand().shrink(1);
+            return InteractionResult.CONSUME;
+        }
+
+        private InteractionResult reject(net.minecraft.world.entity.player.Player player) {
+            player.displayClientMessage(Component.translatable("message.solarion.seed"), true);
+            return InteractionResult.FAIL;
+        }
+    }
+
+    private final ServerBossEvent bar = new ServerBossEvent(getDisplayName(), BossEvent.BossBarColor.PINK,
+            BossEvent.BossBarOverlay.PROGRESS);
+    private enum Attack { ROOTS, VINES, POLLEN }
+    private Attack attack = Attack.ROOTS;
+    private int rest = RULES.recovery(), winding;
+    private Vec3 aim, direction;
+
+    FlowerGuardian(EntityType<? extends Monster> type, Level level) {
+        super(type, level);
+        setPersistenceRequired();
+    }
+
+    static AttributeSupplier attributes() {
+        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, RULES.health())
+                .add(Attributes.MOVEMENT_SPEED, 0).add(Attributes.KNOCKBACK_RESISTANCE, 1)
+                .add(Attributes.FOLLOW_RANGE, RULES.reach()).build();
+    }
+
+    @Override public void startSeenByPlayer(ServerPlayer player) {
+        super.startSeenByPlayer(player);
+        bar.addPlayer(player);
+    }
+    @Override public void stopSeenByPlayer(ServerPlayer player) {
+        super.stopSeenByPlayer(player);
+        bar.removePlayer(player);
+    }
+    @Override public boolean isPushable() { return false; }
+
+    private boolean eligible(ServerPlayer player) {
+        return player.isAlive() && !player.isCreative() && !player.isSpectator()
+                && distanceTo(player) <= RULES.reach() && hasLineOfSight(player);
+    }
+
+    @Override protected void customServerAiStep() {
+        super.customServerAiStep();
+        bar.setProgress(getHealth() / getMaxHealth());
+        var world = (ServerLevel) level();
+        if (rest > 0) { rest--; return; }
+        if (winding == 0) {
+            var target = world.players().stream().filter(this::eligible)
+                    .min(java.util.Comparator.comparingDouble(p -> distanceToSqr(p))).orElse(null);
+            if (target == null) return;
+            aim = target.position();
+            direction = aim.subtract(position()).multiply(1, 0, 1).normalize();
+            if (direction.lengthSqr() == 0) direction = new Vec3(0, 0, 1);
+            winding = RULES.warning();
+            for (var p : world.players()) if (eligible(p))
+                p.displayClientMessage(Component.translatable("message.solarion." +
+                        attack.name().toLowerCase(java.util.Locale.ROOT)), true);
+        }
+        getLookControl().setLookAt(aim.x, aim.y, aim.z);
+        if (winding % 5 == 0) outline(world);
+        if (--winding > 0) return;
+        for (var p : world.players()) {
+            if (!eligible(p)) continue;
+            var delta = p.position().subtract(attack == Attack.ROOTS ? aim : position());
+            if (Math.abs(delta.y) > RULES.vertical()) continue;
+            double forward = delta.dot(direction);
+            double side = delta.x * direction.z - delta.z * direction.x;
+            switch (attack) {
+                case ROOTS -> {
+                    if (delta.horizontalDistance() <= RULES.rootRadius() &&
+                            p.hurt(damageSources().mobAttack(this), RULES.rootDamage()))
+                        p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, RULES.rootTicks()));
+                }
+                case VINES -> {
+                    if (forward >= 0 && forward <= RULES.vineLength() && Math.abs(side) <= RULES.vineWidth()
+                            && p.hurt(damageSources().mobAttack(this), RULES.vineDamage()))
+                        p.knockback(RULES.knockback(), -direction.x, -direction.z);
+                }
+                case POLLEN -> {
+                    if (delta.horizontalDistance() <= RULES.pollenRadius() &&
+                            p.hurt(damageSources().indirectMagic(this, this), RULES.pollenDamage()))
+                        p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, RULES.pollenTicks()));
+                }
+            }
+        }
+        impact(world);
+        attack = Attack.values()[(attack.ordinal() + 1) % Attack.values().length];
+        rest = RULES.recovery();
+    }
+
+    private void impact(ServerLevel world) {
+        outline(world);
+        var green = new DustParticleOptions(new Vector3f(.21f, .64f, .12f), 2);
+        switch (attack) {
+            case ROOTS -> {
+                for (int i = 0; i < 8; i++) {
+                    double angle = i * Math.PI / 4;
+                    for (int j = 0; j < 7; j++) {
+                        double radius = RULES.rootRadius() * (1 - j / 9.0);
+                        world.sendParticles(green, aim.x + radius * Math.cos(angle), aim.y + j * .32,
+                                aim.z + radius * Math.sin(angle), 2, .06, .08, .06, 0);
+                    }
+                }
+            }
+            case VINES -> {
+                for (int i = 0; i < 48; i++) {
+                    double side = Math.sin(i * .35) * RULES.vineWidth();
+                    var point = position().add(direction.scale(i * RULES.vineLength() / 48));
+                    world.sendParticles(green, point.x + direction.z * side, point.y + .9,
+                            point.z - direction.x * side, 3, .1, .1, .1, 0);
+                }
+            }
+            case POLLEN -> world.sendParticles(ParticleTypes.FALLING_NECTAR, getX(), getY() + 2, getZ(),
+                    220, RULES.pollenRadius() / 2, 1, RULES.pollenRadius() / 2, 0);
+        }
+    }
+
+    // Draw the same locked area during wind-up and on impact. No block changes.
+    private void outline(ServerLevel world) {
+        var color = switch (attack) {
+            case ROOTS -> new Vector3f(.35f, 1, .15f);
+            case VINES -> new Vector3f(1, .18f, .48f);
+            case POLLEN -> new Vector3f(1, .85f, .15f);
+        };
+        var dust = new DustParticleOptions(color, 1.6f);
+        for (int i = 0; i < 48; i++) {
+            Vec3 point;
+            if (attack == Attack.VINES) {
+                double side = (i % 2 == 0 ? 1 : -1) * RULES.vineWidth();
+                point = position().add(direction.scale((i / 2) * RULES.vineLength() / 23))
+                        .add(direction.z * side, 0, -direction.x * side);
+            } else {
+                double angle = i * Math.PI / 24;
+                double radius = attack == Attack.ROOTS ? RULES.rootRadius() : RULES.pollenRadius();
+                point = (attack == Attack.ROOTS ? aim : position()).add(Math.cos(angle)*radius, 0, Math.sin(angle)*radius);
+            }
+            if (winding > 0) world.sendParticles(dust, point.x, point.y + .3, point.z, 1, 0, 0, 0, 0);
+            else world.sendParticles(attack == Attack.POLLEN ? ParticleTypes.FALLING_NECTAR : ParticleTypes.HAPPY_VILLAGER,
+                    point.x, point.y + 1, point.z, 4, .2, .8, .2, .04);
+        }
+    }
+}

@@ -8,7 +8,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 final class PlayerSync {
-    private static final String PROTOCOL = "5";
+    private static final String PROTOCOL = "6";
     private record Allocate(Growth.Stat stat, int rank) {}
     private record Learn(Growth.Node node) {}
     private record Cast(boolean ray) {}
@@ -82,7 +82,27 @@ final class PlayerSync {
                 })
                 .decoder(buf -> new Form.View(buf.readUUID(), buf.readLong(), buf.readVarInt(), buf.readLong(), buf.readLong()))
                 .consumerMainThread((state, context) -> FormClient.receive(state)).add();
+        CHANNEL.messageBuilder(Evolution.Choice.class, 9, NetworkDirection.PLAY_TO_SERVER)
+                .encoder((c, b) -> { b.writeVarInt(c.level()); b.writeEnum(c.affinity()); })
+                .decoder(b -> new Evolution.Choice(b.readVarInt(), b.readEnum(PlayerData.Affinity.class)))
+                .consumerMainThread((c, ctx) -> Evolution.handle(ctx.get().getSender(), c)).add();
+        CHANNEL.messageBuilder(Evolution.Parts.class, 10, NetworkDirection.PLAY_TO_SERVER)
+                .encoder((c, b) -> b.writeBoolean(c.visible()))
+                .decoder(b -> new Evolution.Parts(b.readBoolean()))
+                .consumerMainThread((c, ctx) -> Evolution.toggle(ctx.get().getSender(), c)).add();
+        CHANNEL.messageBuilder(Evolution.Look.class, 11, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((c, b) -> { b.writeUUID(c.id()); b.writeEnum(c.affinity()); b.writeBoolean(c.visible()); })
+                .decoder(b -> new Evolution.Look(b.readUUID(), b.readEnum(PlayerData.Affinity.class), b.readBoolean()))
+                .consumerMainThread((c, ctx) -> EvolutionClient.receive(c)).add();
     }
+
+    static void look(ServerPlayer player, Evolution.Look look, boolean broadcast) {
+        CHANNEL.send(broadcast ? PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player)
+                : PacketDistributor.PLAYER.with(() -> player), look);
+    }
+
+    static void choose(Evolution.Choice choice) { CHANNEL.sendToServer(choice); }
+    static void parts(boolean visible) { CHANNEL.sendToServer(new Evolution.Parts(visible)); }
 
     static void cast(boolean ray) {
         CHANNEL.sendToServer(new Cast(ray));

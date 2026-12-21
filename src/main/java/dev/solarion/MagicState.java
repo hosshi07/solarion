@@ -28,7 +28,8 @@ record MagicState(boolean guided, int mana, Ability selected, long arrowReady, l
     }
 
     static int capacity(ServerPlayer player) {
-        long bonus = (long) Solarion.get(player).mp() * GrowthConfig.MP.get();
+        var data = Solarion.get(player);
+        long bonus = (long) data.mp() * GrowthConfig.MP.get() + Evolution.bonus(data, false);
         return (int) Math.min(Integer.MAX_VALUE, CAPACITY.get() + bonus);
     }
 

@@ -1,0 +1,19 @@
+{
+  "health": 120,
+  "width": 3,
+  "height": 5,
+  "reach": 26,
+  "warning": 32,
+  "recovery": 42,
+  "vertical": 4,
+  "rootRadius": 2.8,
+  "rootDamage": 5,
+  "rootTicks": 45,
+  "vineLength": 17,
+  "knockback": 0.7,
+  "vineWidth": 2,
+  "vineDamage": 7,
+  "pollenRadius": 10,
+  "pollenDamage": 4,
+  "pollenTicks": 70
+}

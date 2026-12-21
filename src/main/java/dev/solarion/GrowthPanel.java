@@ -18,7 +18,7 @@ final class GrowthPanel {
     private final EnumMap<Stat, Button> stats = new EnumMap<>(Stat.class);
     private final EnumMap<Node, Button> nodes = new EnumMap<>(Node.class);
     private final java.util.Map<Button, Component> hints = new java.util.HashMap<>();
-    private final Button allocate, tree;
+    private final GuideButton allocate, tree;
     private final int x, y, w, step;
     private boolean passive;
 
@@ -26,23 +26,23 @@ final class GrowthPanel {
         this.x = x;
         this.y = y;
         w = width;
-        step = Math.min(24, (height - 32) / Stat.values().length);
-        allocate = Button.builder(text("allocate"), b -> passive = false).bounds(x, y, w / 2 - 2, 19).build();
-        tree = Button.builder(text("passives"), b -> passive = true).bounds(x + w / 2 + 2, y, w / 2 - 2, 19).build();
+        step = Math.min(29, (height - 32) / Stat.values().length);
+        allocate = new GuideButton(text("allocate"), 1, x, y, w/2-2, 20, b -> passive = false);
+        tree = new GuideButton(text("passives"), 8, x+w/2+2, y, w/2-2, 20, b -> passive = true);
         add.accept(allocate);
         add.accept(tree);
         for (var stat : Stat.values()) {
-            var button = Button.builder(text("plus"), b -> ClientPlayerData.current().ifPresent(
-                    d -> PlayerSync.allocate(stat, stat.rank(d))))
-                    .bounds(x + w - 26, row(stat), 26, step - 2).build();
+            var button = new GuideButton(text("plus"), 19, x+w-26, row(stat), 26, step-2,
+                    b -> ClientPlayerData.current().ifPresent(d -> PlayerSync.allocate(stat, stat.rank(d))));
+            button.compact = true;
             stats.put(stat, button);
             add.accept(button);
         }
         for (var node : Node.values()) {
             boolean trunk = node == Node.TRUNK;
             int size = trunk ? w / 2 : w / 4 - 4;
-            var button = Button.builder(label(node), b -> PlayerSync.learn(node))
-                    .bounds(center(node) - size / 2, y + (trunk ? 31 : 86), size, 19).build();
+            var button = new GuideButton(label(node), trunk ? 1 : 7 + node.ordinal(),
+                    center(node)-size/2, y+(trunk ? 31 : 86), size, 20, b -> PlayerSync.learn(node));
             nodes.put(node, button);
             add.accept(button);
         }
@@ -62,6 +62,8 @@ final class GrowthPanel {
         allocate.visible = tree.visible = visible;
         allocate.active = passive;
         tree.active = !passive;
+        allocate.selected = !passive;
+        tree.selected = passive;
         stats.values().forEach(b -> b.visible = visible && !passive);
         nodes.values().forEach(b -> b.visible = visible && passive);
     }
@@ -86,9 +88,15 @@ final class GrowthPanel {
             var name = text(stat.name().toLowerCase(Locale.ROOT));
             int baseline = top + (step - font.lineHeight) / 2 - 1;
             g.fill(x, top, x + w - 30, top + step - 2, color("row"));
-            g.drawString(font, name, x + 5, baseline, color("neighbor"));
+            GuideButton.icon(g, 6 + stat.ordinal(), x+3, baseline-3, 14);
+            g.drawString(font, name, x + 21, baseline, color("paper"));
             g.drawString(font, text("rank", rank, rules.limit()), x + w / 3, baseline, color("current"));
             var price = capped ? text("max") : text("cost", cost);
+            int start = x + w/3 + 54, end = x + w - 82;
+            if (end > start) {
+                g.fill(start, baseline+2, end, baseline+6, color("track"));
+                g.fill(start, baseline+2, start + (int)((end-start)*Math.min(1, rank/(double)rules.limit())), baseline+6, color("mana"));
+            }
             g.drawString(font, price, x + w - 36 - font.width(price), baseline,
                     button.active ? color("mana") : color("dim"));
             Component effect = switch (stat) {
@@ -132,6 +140,6 @@ final class GrowthPanel {
                     : !button.active ? text("short", rules.cost(node) - data.points()) : text("placeholder");
             setHint(button, reason);
         }
-        g.drawCenteredString(font, text("tree_hint", rules.required()), x + w / 2, y + 141, color("neighbor"));
+        g.drawWordWrap(font, text("tree_hint", rules.required()), x, y + 139, w, color("neighbor"));
     }
 }

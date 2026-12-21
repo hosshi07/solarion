@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraftforge.client.event.ScreenEvent;
@@ -70,12 +69,12 @@ public final class MagicClient {
                 : (screen.width - width) / 2;
         int y = creative ? ((CreativeModeInventoryScreen) screen).getGuiTop() + 8
                 : ((InventoryScreen) screen).getGuiTop() - 23;
-        event.addListener(Button.builder(Component.translatable("guide.solarion.home"), button -> {
+        event.addListener(new GuideButton(Component.translatable("guide.solarion.home"), creative ? -1 : -2, x, y, width, 19, button -> {
             var player = Minecraft.getInstance().player;
             if (player == null || !player.containerMenu.getCarried().isEmpty()) return;
             screen.onClose();
             PlayerSync.request(Guide.Action.OPEN);
-        }).bounds(x, y, width, 19).build());
+        }));
     }
 
     private static void use(net.minecraftforge.client.event.InputEvent.InteractionKeyMappingTriggered event) {

@@ -55,6 +55,7 @@ public final class Guide {
         var snapshot = book(Solarion.persisted(player)).copy();
         snapshot.putBoolean("guided", MagicState.get(player).guided());
         snapshot.putInt("goal", RESEARCH_GOAL.get());
+        Encounters.goals(player, snapshot);
         PlayerSync.openGuide(player, snapshot);
     }
 
@@ -79,6 +80,8 @@ public final class Guide {
             Solarion.LOGGER.warn("Unable to inspect loot table for {}", id, e);
         }
         if (Encounters.canDropCrystal(target)) drops.add(Meadow.CRYSTAL.getId().toString());
+        var boss = Encounters.boss(target);
+        if (boss != null && boss.chance() > 0) drops.add(Meadow.LARGE.getId().toString());
         var entry = describe(id, drops);
         for (var affinity : PlayerData.Affinity.values()) entry.putDouble(affinity.name(), Encounters.factor(target, affinity));
         int reward = RESEARCH_XP.get();

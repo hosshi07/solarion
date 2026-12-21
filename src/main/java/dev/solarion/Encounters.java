@@ -56,6 +56,29 @@ public final class Encounters extends SimpleJsonResourceReloadListener {
         boolean drops(double roll) { return roll < crystalChance; }
     }
 
+    record Boss(int cap, double chance) {
+        Boss {
+            if (cap < 1 || !(chance >= 0 && chance <= 1)) throw new IllegalArgumentException("Invalid boss reward");
+        }
+        boolean drops(double roll) { return roll < chance; }
+    }
+
+    record Progression(int initialCap, int largePoints, Map<String, Boss> bosses) {
+        Progression {
+            if (initialCap < 1 || largePoints < 1) throw new IllegalArgumentException("Invalid progression");
+            bosses = Map.copyOf(bosses);
+        }
+
+        int cap(CompoundTag wins) {
+            int result = initialCap;
+            for (var entry : bosses.entrySet())
+                if (wins.getBoolean(entry.getKey())) result = Math.max(result, entry.getValue().cap());
+            return result;
+        }
+    }
+
+    private static final ResourceLocation PROGRESSION = ResourceLocation.fromNamespaceAndPath(Solarion.ID, "progression");
+    private static volatile Progression progression;
     private static final Gson GSON = new Gson();
     private static final ResourceLocation RULES = ResourceLocation.fromNamespaceAndPath(Solarion.ID, "rules");
     private static volatile Rules rules;
@@ -72,12 +95,36 @@ public final class Encounters extends SimpleJsonResourceReloadListener {
         if (settings == null) throw new IllegalArgumentException("Missing Solarion encounter settings");
         var entries = new HashMap<ResourceLocation, Profile>();
         files.forEach((key, json) -> {
-            if (!key.equals(RULES)) entries.put(key, GSON.fromJson(json, Profile.class));
+            if (!key.equals(RULES) && !key.equals(PROGRESSION)) entries.put(key, GSON.fromJson(json, Profile.class));
         });
+        var stages = GSON.fromJson(files.get(PROGRESSION), Progression.class);
+        for (String id : stages.bosses().keySet())
+            if (!entries.containsKey(ResourceLocation.tryParse(id)))
+                throw new IllegalArgumentException("Missing encounter profile for " + id);
+        progression = stages;
         profiles = Map.copyOf(entries);
         rules = settings;
     }
 
+    static int cap(ServerPlayer player) {
+        return progression.cap(Guide.book(Solarion.persisted(player)).getCompound("wins"));
+    }
+
+    static void goals(ServerPlayer player, CompoundTag snapshot) {
+        int cap = Math.max(Solarion.get(player).level(), cap(player));
+        snapshot.putInt("cap", cap);
+        progression.bosses().entrySet().stream().filter(e -> e.getValue().cap() > cap)
+                .min(java.util.Comparator.comparingInt(e -> e.getValue().cap())).ifPresent(e -> {
+                    snapshot.putString("nextBoss", e.getKey());
+                    snapshot.putInt("nextCap", e.getValue().cap());
+                });
+    }
+
+    static Boss boss(LivingEntity mob) {
+        return progression.bosses().get(EntityType.getKey(mob.getType()).toString());
+    }
+
+    static int largePoints() { return progression.largePoints(); }
     static int crystalPoints() { return rules.points(); }
 
     static double factor(List<Double> species, CompoundTag overrides, PlayerData.Affinity affinity) {
@@ -96,7 +143,7 @@ public final class Encounters extends SimpleJsonResourceReloadListener {
     }
 
     static boolean ordinary(LivingEntity victim) {
-        return victim instanceof Enemy && !GuideData.DATA.bosses().contains(EntityType.getKey(victim.getType()).toString());
+        return victim instanceof Enemy && boss(victim) == null && !GuideData.DATA.bosses().contains(EntityType.getKey(victim.getType()).toString());
     }
 
     static boolean canDropCrystal(LivingEntity target) {
@@ -104,7 +151,7 @@ public final class Encounters extends SimpleJsonResourceReloadListener {
     }
 
     private static ServerPlayer credited(DamageSource source, LivingEntity victim) {
-        if (victim.level().isClientSide || !ordinary(victim)) return null;
+        if (victim.level().isClientSide || (!ordinary(victim) && boss(victim) == null)) return null;
         var killer = source.getEntity() instanceof ServerPlayer p ? p : victim.getKillCredit();
         return killer instanceof ServerPlayer player && !player.isSpectator() ? player : null;
     }
@@ -115,18 +162,31 @@ public final class Encounters extends SimpleJsonResourceReloadListener {
         var player = credited(event.getSource(), target);
         if (player == null) return;
         var profile = profiles.get(EntityType.getKey(target.getType()));
-        int xp = rules.reward(Solarion.get(player).level(), profile == null ? rules.defaultLevel() : profile.level(),
+        var reward = boss(target);
+        if (reward != null) {
+            int oldCap = cap(player);
+            var book = Guide.book(Solarion.persisted(player));
+            var wins = book.getCompound("wins");
+            wins.putBoolean(EntityType.getKey(target.getType()).toString(), true);
+            book.put("wins", wins);
+            if (cap(player) > oldCap)
+                player.sendSystemMessage(Component.translatable("message.solarion.unlock", oldCap, cap(player)));
+        }
+        int xp = reward != null ? profile.xp() : rules.reward(Solarion.get(player).level(), profile == null ? rules.defaultLevel() : profile.level(),
                 profile == null ? rules.defaultXp() : profile.xp());
-        if (xp > 0) {
-            Solarion.update(player, data -> data.gainExperience(xp));
+        if (xp > 0 || reward != null) {
+            Solarion.update(player, data -> xp == 0 ? GrowthConfig.advance(data, cap(player)) : data.gainExperience(xp));
             player.displayClientMessage(Component.translatable("message.solarion.defeat", target.getName(), xp), true);
         }
     }
 
     @SubscribeEvent public static void drops(LivingDropsEvent event) {
         var mob = event.getEntity();
-        if (credited(event.getSource(), mob) == null || !mob.level().getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)
-                || !rules.drops(mob.getRandom().nextDouble())) return;
-        event.getDrops().add(new ItemEntity(mob.level(), mob.getX(), mob.getY(), mob.getZ(), new ItemStack(Meadow.CRYSTAL.get())));
+        if (credited(event.getSource(), mob) == null || !mob.level().getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) return;
+        var boss = boss(mob);
+        double roll = mob.getRandom().nextDouble();
+        if (boss == null ? !rules.drops(roll) : !boss.drops(roll)) return;
+        var crystal = boss == null ? Meadow.CRYSTAL : Meadow.LARGE;
+        event.getDrops().add(new ItemEntity(mob.level(), mob.getX(), mob.getY(), mob.getZ(), new ItemStack(crystal.get())));
     }
 }

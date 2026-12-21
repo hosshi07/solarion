@@ -63,7 +63,11 @@ final class Growth {
 
     // Cumulative XP stays intact. Count only levels above the saved level, including on old saves.
     static PlayerData advance(PlayerData d, int xpPerLevel, int base, int interval) {
-        int level = (int) Math.min(Integer.MAX_VALUE - 1L, d.experience() / xpPerLevel) + 1;
+        return advance(d, xpPerLevel, base, interval, Integer.MAX_VALUE);
+    }
+
+    static PlayerData advance(PlayerData d, int xpPerLevel, int base, int interval, int cap) {
+        int level = (int) Math.min(cap - 1L, d.experience() / xpPerLevel) + 1;
         if (level <= d.level()) return d;
         long gain = total(level, base, interval) - total(Math.max(1, d.level()), base, interval);
         int points = (int) Math.min(Integer.MAX_VALUE, gain + d.points());
@@ -80,8 +84,9 @@ final class Growth {
         var health = player.getAttribute(Attributes.MAX_HEALTH);
         if (health == null) return;
         health.removeModifier(HEALTH_ID);
-        if (data.hp() > 0) health.addTransientModifier(new AttributeModifier(HEALTH_ID,
-                "solarion.hp", (double) data.hp() * GrowthConfig.HP.get(), AttributeModifier.Operation.ADDITION));
+        double bonus = (double) data.hp() * GrowthConfig.HP.get() + Evolution.bonus(data, true);
+        if (bonus > 0) health.addTransientModifier(new AttributeModifier(HEALTH_ID,
+                "solarion.hp", bonus, AttributeModifier.Operation.ADDITION));
         if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
     }
 

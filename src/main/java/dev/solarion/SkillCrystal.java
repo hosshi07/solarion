@@ -17,11 +17,12 @@ final class SkillCrystal extends Item {
         if (!stack.is(this) || stack.isEmpty() || !player.isAlive() || player.isSpectator())
             return InteractionResultHolder.fail(stack);
         if (player instanceof ServerPlayer server) {
-            int amount = Encounters.crystalPoints();
+            boolean large = stack.is(Meadow.LARGE.get());
+            int amount = large ? Encounters.largePoints() : Encounters.crystalPoints();
             if (Solarion.get(server).points() > Integer.MAX_VALUE - amount) return InteractionResultHolder.fail(stack);
             Solarion.update(server, data -> data.addPoints(amount));
             stack.shrink(1);
-            player.displayClientMessage(Component.translatable("message.solarion.crystal", amount), true);
+            player.displayClientMessage(Component.translatable(large ? "message.solarion.large" : "message.solarion.crystal", amount), true);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }

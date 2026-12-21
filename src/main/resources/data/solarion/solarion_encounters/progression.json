@@ -1,0 +1,10 @@
+{
+  "initialCap": 10,
+  "largePoints": 5,
+  "bosses": {
+    "solarion:flower_guardian": {
+      "cap": 30,
+      "chance": 1
+    }
+  }
+}

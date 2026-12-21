@@ -43,11 +43,12 @@ public final class Solarion {
                 LOGGER.error("Cannot read Solarion data for {}, leaving save untouched", player.getUUID(), e);
                 return;
             }
-            var advanced = GrowthConfig.advance(data);
+            var advanced = GrowthConfig.advance(data, Encounters.cap(player));
             if (advanced != data) persisted(player).put(ID, advanced.save());
             Growth.applyHealth(player, advanced);
             PlayerSync.send(player, advanced);
             Magic.join(player);
+            Evolution.sync(player);
         }
     }
 
@@ -81,10 +82,12 @@ public final class Solarion {
         var old = get(player);
         var next = change.apply(old);
         if (next == old) return;
-        if (next.experience() > old.experience()) next = GrowthConfig.advance(next);
+        if (next.experience() > old.experience()) next = GrowthConfig.advance(next, Encounters.cap(player));
         persisted(player).put(ID, next.save());
-        if (next.hp() != old.hp()) Growth.applyHealth(player, next);
-        if (next.mp() != old.mp()) MagicState.get(player).commit(player);
+        boolean evolved = !next.evolutions().equals(old.evolutions());
+        if (evolved) Evolution.sync(player);
+        if (evolved || next.hp() != old.hp()) Growth.applyHealth(player, next);
+        if (evolved || next.mp() != old.mp()) MagicState.get(player).commit(player);
         PlayerSync.send(player, next);
         var anna = Magic.guide(player);
         if (anna != null) anna.refresh(next);

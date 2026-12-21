@@ -52,6 +52,11 @@ final class Meadow {
                 level.addParticle(BUTTERFLY.get(), pos.getX() + .5, pos.getY() + 1, pos.getZ() + .5, 0, 0, 0);
         }
     });
+    static final RegistryObject<EntityType<FlowerGuardian>> GUARDIAN = TYPES.register("flower_guardian", () ->
+            EntityType.Builder.of(FlowerGuardian::new, MobCategory.MONSTER)
+                    .sized(FlowerGuardian.RULES.width(), FlowerGuardian.RULES.height()).build("solarion:flower_guardian"));
+    static final RegistryObject<Item> LARGE = ITEMS.register("large_skill_crystal", SkillCrystal::new);
+    static final RegistryObject<Item> SEED = ITEMS.register("guardian_seed", FlowerGuardian.Seed::new);
     static final RegistryObject<Item> CRYSTAL = ITEMS.register("small_skill_crystal", SkillCrystal::new);
     static final Map<String, RegistryObject<EntityType<MeadowMob>>> MOBS = new LinkedHashMap<>();
 
@@ -82,6 +87,7 @@ final class Meadow {
     }
 
     private static void attributes(EntityAttributeCreationEvent event) {
+        event.put(GUARDIAN.get(), FlowerGuardian.attributes());
         MOBS.forEach((name, type) -> event.put(type.get(), MeadowMob.attributes(SETTINGS.foes().get(name))));
     }
 

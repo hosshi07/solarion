@@ -1,8 +1,9 @@
 {
   "neutral": [1.0, 1.0, 1.0, 1.0],
   "resistances": {},
-  "bosses": ["minecraft:wither", "minecraft:ender_dragon"],
+  "bosses": ["solarion:flower_guardian", "minecraft:wither", "minecraft:ender_dragon"],
   "tactics": {
+    "solarion:flower_guardian": "guardian",
     "solarion:sprout": "sprout",
     "solarion:briar": "briar",
     "solarion:vesper": "vesper",
@@ -21,6 +22,8 @@
   },
   "additionalDrops": {"minecraft:wither": ["minecraft:nether_star"]},
   "recipes": [
+    {"item":"solarion:guardian_seed", "materials":{"solarion:light_bloom":2, "minecraft:amethyst_shard":1, "minecraft:wheat_seeds":1}},
+    {"item":"solarion:star_mantle", "materials":{"solarion:light_bloom":1, "minecraft:amethyst_shard":1, "minecraft:gold_ingot":1}},
     {"item":"minecraft:bow", "materials":{"minecraft:stick":3, "minecraft:string":3}},
     {"item":"minecraft:arrow", "materials":{"minecraft:flint":1, "minecraft:stick":1, "minecraft:feather":1}},
     {"item":"minecraft:iron_pickaxe", "materials":{"minecraft:iron_ingot":3, "minecraft:stick":2}}
