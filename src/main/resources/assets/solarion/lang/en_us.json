@@ -120,5 +120,16 @@
   "guide.solarion.meadow": "Anna: Look for glowing flowers at night! There's a treasure chest in the Petal Vault in the Meadow of Light.",
   "message.solarion.defeat": "Defeated %1$s   Solarion XP +%2$s",
   "message.solarion.crystal": "Small Skill Crystal   Unspent points +%s",
-  "anna.solarion.updated": "Anna: This %1$s is different! I've updated our notes."
+  "anna.solarion.updated": "Anna: This %1$s is different! I've updated our notes.",
+  "item.solarion.star_mantle": "Star Mantle",
+  "form.solarion.title": "Starlit Spirit",
+  "form.solarion.charge": "Light %1$s / %2$s   Requires %3$s",
+  "form.solarion.held": "Charge in main hand, use to transform",
+  "form.solarion.carried": "Charge in inventory, use to transform",
+  "form.solarion.claw": "[%s] Thorn Claw",
+  "form.solarion.ray": "[%s] Star Ray",
+  "form.solarion.status": "Starlit Spirit  %1$ss   MP %2$s / %3$s",
+  "form.solarion.nature": "Nature  MP %1$s  Delay %2$st",
+  "form.solarion.order": "Order  MP %1$s  Delay %2$st",
+  "form.solarion.help": "Select with keys or wheel. Attack or use to cast."
 }

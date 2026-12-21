@@ -92,10 +92,10 @@ public final class MagicClient {
     private static void tick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         var mc = Minecraft.getInstance();
-        boolean inGame = mc.screen == null && mc.player != null;
+        boolean inGame = !FormClient.active() && mc.screen == null && mc.player != null;
         while (GUIDE.consumeClick()) if (inGame) PlayerSync.request(Guide.Action.OPEN);
         while (RESEARCH.consumeClick()) if (inGame) PlayerSync.request(Guide.Action.RESEARCH);
-        boolean enabled = mc.screen == null && mc.player != null && Magic.holding(mc.player);
+        boolean enabled = inGame && Magic.holding(mc.player);
         while (NEXT.consumeClick()) if (enabled) PlayerSync.cycle(false);
         while (PREVIOUS.consumeClick()) if (enabled) PlayerSync.cycle(true);
     }
@@ -111,7 +111,7 @@ public final class MagicClient {
 
     private static void draw(GuiGraphics g, int width) {
         var mc = Minecraft.getInstance();
-        if (mc.options.hideGui || mc.player == null || mc.player.isSpectator()) return;
+        if (FormClient.active() || mc.options.hideGui || mc.player == null || mc.player.isSpectator()) return;
         var data = ClientPlayerData.magic;
         if (data == null || !Magic.holding(mc.player)) return;
         var font = mc.font;

@@ -57,6 +57,11 @@ record MagicState(boolean guided, int mana, Ability selected, long arrowReady, l
         return now < (selected == Ability.LIGHT_ARROW ? arrowReady : healReady);
     }
 
+    MagicState spendForm(int cost) {
+        if (cost < 0 || mana < cost) throw new IllegalStateException("Invalid form cost");
+        return new MagicState(guided, mana - cost, selected, arrowReady, healReady);
+    }
+
     MagicState spend(long now, int cost, int delay) {
         if (!guided || mana < cost || coolingDown(now)) throw new IllegalStateException("Invalid cast");
         return new MagicState(true, mana - cost, selected,

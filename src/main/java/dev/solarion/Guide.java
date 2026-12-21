@@ -31,7 +31,7 @@ public final class Guide {
     enum Action { TALK, OPEN, RESEARCH }
 
     static void handle(ServerPlayer player, Action action) {
-        if (player == null || !player.isAlive() || player.isSpectator()) return;
+        if (player == null || Form.active(player) || !player.isAlive() || player.isSpectator()) return;
         var anna = Magic.guide(player);
         if (anna == null || anna.isRemoved() || anna.level() != player.level()) return;
         if (action == Action.TALK) {

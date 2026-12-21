@@ -127,5 +127,16 @@
   "guide.solarion.meadow": "アンナ「夜に光る花を探してみよう！ 光の花畑にある花弁の霊廟の奥には宝箱があるんだって！」",
   "message.solarion.defeat": "%1$sを撃破　専用経験値 +%2$s",
   "message.solarion.crystal": "スキルの小結晶　未割り振りポイント +%s",
-  "anna.solarion.updated": "アンナ「この%1$sは前と違うね！ 図鑑を今回の調査結果に更新したよ！」"
+  "anna.solarion.updated": "アンナ「この%1$sは前と違うね！ 図鑑を今回の調査結果に更新したよ！」",
+  "item.solarion.star_mantle": "星灯の外套",
+  "form.solarion.title": "星灯の霊獣",
+  "form.solarion.charge": "星灯 %1$s / %2$s　変身に %3$s 必要",
+  "form.solarion.held": "メインハンドで蓄光し、使用して変身",
+  "form.solarion.carried": "所持中に蓄光し、使用して変身",
+  "form.solarion.claw": "[%s] 茨の爪",
+  "form.solarion.ray": "[%s] 星光線",
+  "form.solarion.status": "星灯の霊獣  %1$s秒   魔力 %2$s / %3$s",
+  "form.solarion.nature": "自然　魔力 %1$s　待機 %2$s tick",
+  "form.solarion.order": "秩序　魔力 %1$s　待機 %2$s tick",
+  "form.solarion.help": "数字キーかホイールで選択し、攻撃または使用で発動"
 }

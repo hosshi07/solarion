@@ -8,9 +8,10 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 final class PlayerSync {
-    private static final String PROTOCOL = "4";
+    private static final String PROTOCOL = "5";
     private record Allocate(Growth.Stat stat, int rank) {}
     private record Learn(Growth.Node node) {}
+    private record Cast(boolean ray) {}
     private record Cycle(boolean previous) {}
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ResourceLocation.fromNamespaceAndPath(Solarion.ID, "player"),
@@ -67,6 +68,32 @@ final class PlayerSync {
                     if (Growth.allowed(player)) Solarion.update(player,
                             data -> GrowthConfig.rules().learn(data, request.node()));
                 }).add();
+        CHANNEL.messageBuilder(Cast.class, 7, NetworkDirection.PLAY_TO_SERVER)
+                .encoder((cast, buf) -> buf.writeBoolean(cast.ray()))
+                .decoder(buf -> new Cast(buf.readBoolean()))
+                .consumerMainThread((cast, context) -> Form.cast(context.get().getSender(), cast.ray())).add();
+        CHANNEL.messageBuilder(Form.View.class, 8, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((state, buf) -> {
+                    buf.writeUUID(state.id());
+                    buf.writeLong(state.end());
+                    buf.writeVarInt(state.duration());
+                    buf.writeLong(state.clawReady());
+                    buf.writeLong(state.rayReady());
+                })
+                .decoder(buf -> new Form.View(buf.readUUID(), buf.readLong(), buf.readVarInt(), buf.readLong(), buf.readLong()))
+                .consumerMainThread((state, context) -> FormClient.receive(state)).add();
+    }
+
+    static void cast(boolean ray) {
+        CHANNEL.sendToServer(new Cast(ray));
+    }
+
+    static void broadcast(ServerPlayer player, Form.View state) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), state);
+    }
+
+    static void show(ServerPlayer viewer, Form.View state) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> viewer), state);
     }
 
     static void allocate(Growth.Stat stat, int rank) {

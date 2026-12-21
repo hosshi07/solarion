@@ -27,6 +27,7 @@ final class Magic {
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, Solarion.ID);
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, Solarion.ID);
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, Solarion.ID);
+    static final RegistryObject<Item> MANTLE = ITEMS.register("star_mantle", StarMantle::new);
     static final RegistryObject<Item> WAND = ITEMS.register("butterfly_wand", ButterflyWand::new);
     static final RegistryObject<EntityType<Anna>> ANNA = ENTITIES.register("anna", () ->
             EntityType.Builder.<Anna>of(Anna::new, MobCategory.MISC).sized(.75f, .65f)
@@ -93,7 +94,7 @@ final class Magic {
     }
 
     static void cycle(ServerPlayer player, boolean previous) {
-        if (!player.isAlive() || player.isSpectator() || !holding(player)) return;
+        if (!player.isAlive() || player.isSpectator() || Form.active(player) || !holding(player)) return;
         var state = MagicState.get(player);
         if (!state.guided()) return;
         var next = state.cycle(previous);

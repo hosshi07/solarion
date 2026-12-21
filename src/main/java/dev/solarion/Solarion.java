@@ -24,6 +24,7 @@ public final class Solarion {
         context.registerConfig(ModConfig.Type.SERVER, INITIAL.spec);
         context.registerConfig(ModConfig.Type.SERVER, MagicConfig.SPEC, "solarion-magic.toml");
         context.registerConfig(ModConfig.Type.SERVER, GrowthConfig.SPEC, "solarion-growth.toml");
+        context.registerConfig(ModConfig.Type.SERVER, FormConfig.SPEC, "solarion-form.toml");
         Meadow.register(context.getModEventBus());
         Magic.register(context.getModEventBus());
         PlayerSync.register();
