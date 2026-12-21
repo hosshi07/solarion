@@ -1,0 +1,22 @@
+modLoader="javafml"
+loaderVersion="[47,48)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="solarion"
+version="${version}"
+displayName="Solarion"
+
+[[dependencies.solarion]]
+modId="forge"
+mandatory=true
+versionRange="[${forge},48)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.solarion]]
+modId="minecraft"
+mandatory=true
+versionRange="[${minecraft}]"
+ordering="NONE"
+side="BOTH"

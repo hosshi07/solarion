@@ -1,0 +1,14 @@
+{
+  "pack.solarion.description": "ソラリオンのリソース",
+  "data.solarion.level": "専用レベル",
+  "data.solarion.experience": "専用経験値",
+  "data.solarion.points": "未割り振りポイント",
+  "data.solarion.hp": "HP割り振り",
+  "data.solarion.mp": "MP割り振り",
+  "data.solarion.nature": "自然親和",
+  "data.solarion.space": "空間親和",
+  "data.solarion.order": "秩序親和",
+  "data.solarion.chaos": "混沌親和",
+  "data.solarion.passives": "取得済みパッシブ",
+  "data.solarion.evolutions": "進化履歴"
+}

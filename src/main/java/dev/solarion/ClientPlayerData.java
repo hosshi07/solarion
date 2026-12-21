@@ -1,0 +1,27 @@
+package dev.solarion;
+
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.Optional;
+
+@Mod.EventBusSubscriber(modid = Solarion.ID, value = Dist.CLIENT)
+public final class ClientPlayerData {
+    private static PlayerData current;
+
+    public static Optional<PlayerData> current() {
+        return Optional.ofNullable(current);
+    }
+
+    static void receive(PlayerData data) {
+        current = data;
+        Solarion.LOGGER.debug("Received Solarion snapshot: {}", data);
+    }
+
+    @SubscribeEvent
+    public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
+        current = null;
+    }
+}
