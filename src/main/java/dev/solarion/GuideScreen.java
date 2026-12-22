@@ -58,6 +58,7 @@ final class GuideScreen extends Screen {
             var button = new GuideButton(text(TABS.get(i)), i, x+10, top+i*step, left-x-21, step-4, b -> {
                 pending = null;
                 scroll = 0;
+                if (index == 4) craft.list(false);
                 tab = index;
             });
             button.navigation = true;
@@ -67,7 +68,7 @@ final class GuideScreen extends Screen {
         addRenderableWidget(new GuideButton(Component.translatable("gui.done"), 16,
                 x+w-33, y+11, 21, 21, b -> onClose()).small());
         growth = new GrowthPanel(left, top, body, heightInside, this::addRenderableWidget);
-        craft = new CraftPanel(left, top, body, heightInside, this::addRenderableWidget);
+        craft = new CraftPanel(book, left, top, body, heightInside, this::addRenderableWidget);
         bestiary = new BestiaryPanel(left, top, body, heightInside, book.getCompound("entries"), this::addRenderableWidget);
         choices.clear();
         int cell = (body-4)/2;
@@ -88,6 +89,15 @@ final class GuideScreen extends Screen {
         }));
         parts = addRenderableWidget(new GuideButton(text("parts_on"), 18, left+cell+4, top+107, cell, 21,
                 b -> PlayerSync.parts(!EvolutionClient.visible(minecraft.player.getUUID()))));
+    }
+
+    void journal(CompoundTag recipes) {
+        if (!book.contains(CraftJournal.RECIPES)) book.put(CraftJournal.RECIPES, recipes);
+        else {
+            var known = book.getCompound(CraftJournal.RECIPES);
+            for (var id : recipes.getAllKeys()) known.put(id, recipes.getCompound(id));
+        }
+        craft.refresh();
     }
 
     private Component benefit(PlayerData.Affinity a) {

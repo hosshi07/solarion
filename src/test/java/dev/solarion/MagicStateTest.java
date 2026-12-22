@@ -42,6 +42,14 @@ public class MagicStateTest {
     }
 
     @Test
+    public void displayKeepsBothCooldownsWhileCycling() {
+        var display = new MagicState.Display(POLLEN_HEAL, 18, 30, 22, 71);
+        assertEquals(71, display.ready(display.selected()));
+        assertEquals(22, display.ready(display.selected().cycle(true)));
+        assertEquals(22, display.ready(display.selected().cycle(false)));
+    }
+
+    @Test
     public void rejectLockedAndUnaffordableCastsAndCapRegeneration() {
         assertThrows(IllegalStateException.class, () -> fresh.spend(0, 4, 1));
         var spent = fresh.start().spend(0, 30, 5);

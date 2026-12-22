@@ -1,0 +1,287 @@
+package dev.solarion;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.*;
+import net.minecraftforge.client.gui.overlay.ForgeGui;
+import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import static dev.solarion.GuideButton.*;
+import static dev.solarion.MagicClient.color;
+import static dev.solarion.MagicClient.setting;
+
+@Mod.EventBusSubscriber(modid = Solarion.ID, value = Dist.CLIENT)
+public final class CombatHud {
+    private static final ResourceLocation SKILLS = Meadow.id("textures/gui/abilities.png");
+    private static final ResourceLocation SPIRIT = Meadow.id("textures/gui/spirit_wings.png");
+    private static final ResourceLocation WINGS = Meadow.id("textures/gui/spell_wings.png");
+    private static final int ARROW = 0, HEAL = 1, CLAW = 2, RAY = 3, MASK = 4;
+    private static Component notice, warning;
+    private static long noticeEnd, warningEnd, flashEnd;
+
+    private static boolean visible() {
+        var mc = Minecraft.getInstance();
+        return mc.player != null && mc.level != null && !mc.player.isSpectator() && !mc.options.hideGui;
+    }
+
+    @SubscribeEvent public static void replace(RenderGuiOverlayEvent.Pre event) {
+        if (!visible()) return;
+        var layer = event.getOverlay();
+        if (layer == VanillaGuiOverlay.PLAYER_HEALTH.type() || layer == VanillaGuiOverlay.ITEM_NAME.type()
+                || layer == VanillaGuiOverlay.HOTBAR.type() && FormClient.active()) event.setCanceled(true);
+    }
+
+    @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
+        AnnaSpeech.clear();
+        notice = warning = null;
+        noticeEnd = warningEnd = flashEnd = 0;
+    }
+
+    // Only move Solarion overlay messages. Never suppress ordinary chat or other mods’ messages.
+    @SubscribeEvent public static void message(ClientChatReceivedEvent.System event) {
+        var mc = Minecraft.getInstance();
+        if (!event.isOverlay() || mc.level == null ||
+                !(event.getMessage().getContents() instanceof TranslatableContents translation)) return;
+        String key = translation.getKey();
+        if (!(key.startsWith("message.solarion.")
+                || key.equals("form.solarion.charge"))) return;
+        event.setCanceled(true);
+        long now = mc.level.getGameTime();
+        switch (key) {
+            case "message.solarion.switched" -> flashEnd = now + setting("switchTicks");
+            case "message.solarion.roots", "message.solarion.vines", "message.solarion.pollen" -> {
+                warning = event.getMessage();
+                warningEnd = now + setting("warningTicks");
+            }
+            default -> {
+                notice = event.getMessage();
+                noticeEnd = now + setting("noticeTicks");
+            }
+        }
+    }
+
+    static void health(ForgeGui gui, GuiGraphics g, float partial, int width, int height) {
+        if (!visible() || !gui.shouldDrawSurvivalElements()) return;
+        gui.setupOverlayRenderState(true, false);
+        var p = Minecraft.getInstance().player;
+        int hp = Mth.ceil(p.getHealth()), bonus = Mth.ceil(p.getAbsorptionAmount());
+        String tint = p.hasEffect(MobEffects.WITHER) ? "wither" : p.hasEffect(MobEffects.POISON) ? "poison"
+                : p.isFullyFrozen() ? "frozen" : "healthFill";
+        gauge(g, width/2-92, height-gui.leftHeight-5, 6, hp, Mth.ceil(p.getMaxHealth()), bonus,
+                color(tint), tint.equals("healthFill") ? color("healthLight") : color(tint),
+                p.hurtTime > 0 || hp <= p.getMaxHealth() / 4 && p.tickCount % 20 < 8);
+        gui.leftHeight += 16;
+    }
+
+    static void mana(ForgeGui gui, GuiGraphics g, float partial, int width, int height) {
+        var magic = ClientPlayerData.magic;
+        if (!visible() || magic == null) return;
+        gui.setupOverlayRenderState(true, false);
+        // Forge has just reserved the food row. Air and mount health stack above this one.
+        gauge(g, width/2+10, height-gui.rightHeight-5, 7, magic.mana(), magic.capacity(), 0,
+                color("manaFill"), color("manaLight"), false);
+        gui.rightHeight += 16;
+    }
+
+    private static void gauge(GuiGraphics g, int x, int y, int glyph, int value, int max, int bonus,
+                              int fill, int light, boolean flash) {
+        int edge = color(flash ? "rose" : "gold");
+        frame(g, x, y, 82, 14, edge, color("ink"), color("well"));
+        double capacity = Math.max(1d, (double)max+bonus);
+        int filled = pixels(65, value, capacity);
+        int total = pixels(65, (double)value+bonus, capacity);
+        g.fillGradient(x+14, y+2, x+14+filled, y+12, light, fill);
+        if (bonus>0) g.fillGradient(x+14+filled, y+2, x+14+total, y+12, color("current"), color("absorption"));
+        g.fill(x+14, y+3, x+79, y+11, 0x720d1024);
+        icon(g, glyph, x+1, y+1, 12);
+        var label = bonus>0 ? Component.translatable("hud.solarion.shield", value, bonus, max)
+                : Component.translatable("hud.solarion.value", value, max);
+        centered(g, label, x+46, y+3, 63, color(glyph==6 ? "current" : "mana"));
+    }
+
+    private static int pixels(int width, double amount, double max) {
+        return amount<=0 ? 0 : Mth.clamp((int)Math.round(width*amount/Math.max(1,max)), 1, width);
+    }
+
+    private static void centered(GuiGraphics g, Component label, int x, int y, int width, int tint) {
+        var font = Minecraft.getInstance().font;
+        float scale = Math.min(1, width/(float)Math.max(1,font.width(label)));
+        g.pose().pushPose();
+        g.pose().translate(x, y+4, 0);
+        g.pose().scale(scale,scale,1);
+        g.drawCenteredString(font, label, 0, -4, tint);
+        g.pose().popPose();
+    }
+
+    private static int glyph(Ability ability) {
+        return switch (ability) {
+            case LIGHT_ARROW -> ARROW;
+            case POLLEN_HEAL -> HEAL;
+        };
+    }
+
+    private static void skill(GuiGraphics g, int index, int cx, int cy, int size, long remaining, int delay, boolean shortMana) {
+        int left = cx-size/2, top = cy-size/2;
+        g.blit(SKILLS, left, top, size, size, index*24f, 0f, 24, 24, 120, 24);
+        if (remaining>0) {
+            int mask = pixels(size,remaining,delay);
+            g.fill(left, top, left+size, top+mask, 0xb30a0b23);
+            g.fill(left, top+mask-1, left+size, top+mask, color("lavender"));
+        }
+        if (shortMana) {
+            g.fill(left, top, left+size, top+size, 0x80150925);
+            icon(g, 7, left+size-9, top+size-9, 10);
+            g.fill(left+size-9, top+size-2, left+size+1, top+size, color("rose"));
+        }
+    }
+
+    private static void wand(GuiGraphics g, MagicState.Display data, long now, int x, int bottom, boolean small) {
+        var selected = data.selected();
+        int half = small ? 29 : 55, cx = x+half, cy = bottom-33;
+        int offset = small ? 22 : 42;
+        int wing = small ? 50 : 70;
+        int size = small ? 26 : 36;
+        frame(g, cx-offset, cy-4, 2*offset, 9, color("rim"), color("button"), color("well"));
+        g.blit(WINGS, cx-wing/2, cy-wing/4, wing, wing/2, 0f, 0f, 70, 36, 70, 36);
+        for (int side : new int[]{-1,1}) {
+            var other = selected.cycle(side<0);
+            int pos = cx+side*offset, ty = cy+(small ? 5 : 0);
+            int box = small ? 16 : 23;
+            frame(g, pos-box/2, ty-box/2, box, box, color("border"), color("button"), color("ink"));
+            skill(g, glyph(other), pos, ty, box-4, data.ready(other)-now, other.cooldown(), data.mana()<other.cost());
+            g.fill(pos-6,ty-box/2-9,pos+6,ty-box/2,color("well"));
+            icon(g, side<0 ? 14 : 15, pos-5, ty-box/2-10, 10);
+        }
+        frame(g, cx-size/2, cy-size/2, size, size, color(now<flashEnd ? "mana" : "gold"),
+                color(now<flashEnd ? "hover" : "chosenBase"), color("ink"));
+        g.blit(SEAL, cx-size/2, cy-size/2, size, size, 0f, 0f, 72, 72, 72, 72);
+        skill(g, glyph(selected), cx, cy, size-8, data.ready(selected)-now, selected.cooldown(), data.mana()<selected.cost());
+        diamond(g, cx, cy-size/2, color("gold"));
+        int label = small ? 56 : 76;
+        frame(g, cx-label/2, bottom-14, label, 14, color("rim"), color("button"), color("ink"));
+        centered(g, selected.title(), cx, bottom-11, label-5, color(now<flashEnd ? "mana" : "current"));
+    }
+
+    static void spiritBar(ForgeGui gui, GuiGraphics g, float partial, int width, int height) {
+        var state = FormClient.state();
+        if (!visible() || state == null) return;
+        gui.setupOverlayRenderState(true, false);
+        int cx = width/2, y = height-23;
+        var magic = ClientPlayerData.magic;
+        var data = ClientPlayerData.current().orElse(null);
+        long now = Minecraft.getInstance().level.getGameTime();
+        for (int i=0; i<2; i++) {
+            boolean ray = i==1, selected = ray==FormClient.raySelected();
+            int x = ray ? cx+5 : cx-94;
+            int edge = color(selected ? "gold" : "spiritEdge");
+            frame(g, x, y, 89, 22, edge, color(selected ? "spiritLight" : "spiritBase"), color("ink"));
+            if (selected) g.fill(x+4, y+19, x+85, y+21, color("current"));
+            long remaining = (ray ? state.rayReady() : state.clawReady())-now;
+            var stats = data == null ? null : FormConfig.skill(ray, data);
+            skill(g, ray ? RAY : CLAW, x+12, y+10, 18, remaining, stats == null ? 1 : stats.delay(),
+                    magic!=null && stats!=null && magic.mana()<stats.mana());
+            centered(g, FormClient.label(i), x+54, y+6, 61, color(selected ? "current" : "mana"));
+        }
+        g.blit(JEWEL, cx-10, y+6, 20, 10, 0f, 0f, 48, 20, 48, 20);
+        g.blit(SPIRIT, cx-117, y, 26, 22, 0f, 0f, 36, 32, 72, 32);
+        g.blit(SPIRIT, cx+91, y, 26, 22, 36f, 0f, 36, 32, 72, 32);
+    }
+
+    private static void spirit(GuiGraphics g, Form.View state, long now, int x, int bottom, boolean small) {
+        boolean charging = state == null;
+        long remaining = charging ? StarMantle.charge(mantle()) : Math.max(0,state.end()-now);
+        int max = charging ? FormConfig.CAPACITY.get() : state.duration();
+        boolean ready = charging && remaining >= FormConfig.cost();
+        int tint = color(ready ? "gold" : "mana");
+        int cx = x+(small ? 29 : 43);
+        int wing = small ? 58 : 86;
+        int cy = bottom-33;
+        g.blit(SPIRIT, cx-wing/2, cy-16, wing, 32, 0f, 0f, 72, 32, 72, 32);
+        frame(g, cx-15, cy-15, 30, 30, color("gold"), color("spiritLight"), color("spiritBase"));
+        if (charging) g.renderItem(mantle(), cx-8, cy-8);
+        else skill(g, MASK, cx, cy, 24, 0, 1, false);
+        int left = cx-wing/2;
+        frame(g, left, bottom-17, wing, 17, color("spiritEdge"), color("spiritBase"), color("ink"));
+        g.fill(left+3, bottom-5, left+wing-3, bottom-2, color("track"));
+        g.fill(left+3, bottom-5, left+3+pixels(wing-6,remaining,max), bottom-2, tint);
+        if (charging && FormConfig.cost()<max) diamond(g, left+3+pixels(wing-6,FormConfig.cost(),max), bottom-4, color("gold"));
+        centered(g, charging ? Component.translatable("hud.solarion.value",remaining,max)
+                : Component.translatable("hud.solarion.time", (remaining+19)/20), cx, bottom-15, wing-6, color("current"));
+    }
+
+    private static boolean compact(int width) {
+        return width/2 - 120 < 110 + setting("inset");
+    }
+
+    private static int bottomOffset(int width) {
+        // On small windows reserve the offhand slot and the hotbar attack indicator.
+        return compact(width) && width/2-120 < 60 + setting("inset") ? 26 : setting("inset");
+    }
+
+    private static net.minecraft.world.item.ItemStack mantle() {
+        var player = Minecraft.getInstance().player;
+        return player.getMainHandItem().is(Magic.MANTLE.get()) ? player.getMainHandItem() : player.getOffhandItem();
+    }
+
+    private static boolean showCharge() {
+        var p = Minecraft.getInstance().player;
+        return p.isHolding(Magic.MANTLE.get());
+    }
+
+    private static boolean equipped() {
+        return FormClient.active() || showCharge() || Magic.holding(Minecraft.getInstance().player);
+    }
+
+    static void abilities(ForgeGui gui, GuiGraphics g, float partial, int width, int height) {
+        if (!visible() || Minecraft.getInstance().screen instanceof ChatScreen) return;
+        gui.setupOverlayRenderState(true, false);
+        int x = setting("inset"), bottom = height-bottomOffset(width);
+        long now = Minecraft.getInstance().level.getGameTime();
+        var state = FormClient.state();
+        AnnaSpeech.draw(g, width);
+        if (state!=null) spirit(g,state,now,x,bottom,compact(width));
+        else {
+            boolean wand = Magic.holding(Minecraft.getInstance().player) && ClientPlayerData.magic!=null;
+            if (wand) wand(g,ClientPlayerData.magic,now,x,bottom,compact(width));
+            if (showCharge()) spirit(g,null,now,x,wand ? bottom-56 : bottom,compact(width));
+        }
+        int top = height-reserved(width);
+        if (now<warningEnd) banner(g, warning, x, top, width, color("rose"));
+        else if (now<noticeEnd) banner(g, notice, x, top, width, color("current"));
+    }
+
+    private static int reserved(int width) {
+        boolean both = !FormClient.active() && showCharge() && Magic.holding(Minecraft.getInstance().player);
+        return equipped() ? bottomOffset(width)+58+(both ? 56 : 0) : 65;
+    }
+
+    private static void banner(GuiGraphics g, Component message, int x, int bottom, int width, int tint) {
+        var font = Minecraft.getInstance().font;
+        var lines = font.split(message, Math.min(228, width-2*x-12));
+        int top = bottom-lines.size()*11-5;
+        int length = lines.stream().mapToInt(font::width).max().orElse(0);
+        frame(g, x, top, length+12, bottom-top, tint, color("well"), color("ink"));
+        for (int i=0; i<lines.size(); i++) g.drawString(font,lines.get(i),x+6,top+3+i*11,tint);
+    }
+
+    @SubscribeEvent public static void chat(CustomizeGuiOverlayEvent.Chat event) {
+        var mc = Minecraft.getInstance();
+        if (!visible() || mc.screen instanceof ChatScreen) return;
+        int width = event.getWindow().getGuiScaledWidth();
+        long now = mc.level.getGameTime();
+        var message = now<warningEnd ? warning : now<noticeEnd ? notice : null;
+        int extra = message == null ? 0 :
+                mc.font.split(message, Math.min(228, width-2*setting("inset")-12)).size()*11+8;
+        int limit = event.getWindow().getGuiScaledHeight()-reserved(width)-extra;
+        event.setPosY(Math.min(event.getPosY(),limit));
+    }
+}

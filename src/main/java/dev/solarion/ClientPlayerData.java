@@ -21,6 +21,11 @@ public final class ClientPlayerData {
         Solarion.LOGGER.debug("Received Solarion snapshot: {}", data);
     }
 
+    static void journal(net.minecraft.nbt.CompoundTag recipes) {
+        if (net.minecraft.client.Minecraft.getInstance().screen instanceof GuideScreen screen)
+            screen.journal(recipes);
+    }
+
     static void openGuide(net.minecraft.nbt.CompoundTag book) {
         var mc = net.minecraft.client.Minecraft.getInstance();
         if (mc.player != null && mc.screen == null) mc.setScreen(new GuideScreen(book));

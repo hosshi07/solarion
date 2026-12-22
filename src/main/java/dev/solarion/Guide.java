@@ -43,7 +43,7 @@ public final class Guide {
     }
 
     static void say(ServerPlayer player, String key, Object... args) {
-        player.sendSystemMessage(Component.translatable("anna.solarion." + key, args));
+        PlayerSync.say(player, Component.translatable("anna.solarion." + key, args));
     }
 
     static CompoundTag book(CompoundTag persisted) {
@@ -52,7 +52,9 @@ public final class Guide {
     }
 
     static void open(ServerPlayer player) {
+        CraftJournal.scan(player);
         var snapshot = book(Solarion.persisted(player)).copy();
+        snapshot.remove("materials");
         snapshot.putBoolean("guided", MagicState.get(player).guided());
         snapshot.putInt("goal", RESEARCH_GOAL.get());
         Encounters.goals(player, snapshot);
@@ -68,7 +70,7 @@ public final class Guide {
                         && !entity.isSpectator(), start.distanceToSqr(end));
         if (hit == null || !(hit.getEntity() instanceof LivingEntity target) || !(target instanceof Enemy)
                 || !player.hasLineOfSight(target)) {
-            player.displayClientMessage(Component.translatable("anna.solarion.aim", RESEARCH_RANGE.get()), true);
+            say(player, "aim", RESEARCH_RANGE.get());
             return;
         }
         String id = EntityType.getKey(target.getType()).toString();
@@ -93,8 +95,7 @@ public final class Guide {
             var entries = book.getCompound("entries");
             boolean changed = !entry.equals(entries.getCompound(id));
             if (changed) entries.put(id, entry);
-            player.displayClientMessage(Component.translatable(changed ? "anna.solarion.updated" : "anna.solarion.known",
-                    target.getName()), true);
+            say(player, changed ? "updated" : "known", target.getName());
         }
     }
 

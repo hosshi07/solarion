@@ -1,0 +1,74 @@
+package dev.solarion;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.ArrayDeque;
+
+import static dev.solarion.GuideButton.*;
+import static dev.solarion.MagicClient.*;
+
+@Mod.EventBusSubscriber(modid = Solarion.ID, value = Dist.CLIENT)
+public final class AnnaSpeech {
+    private static final ArrayDeque<Component> queue = new ArrayDeque<>();
+    private static int ticks;
+
+    static void clear() {
+        queue.clear();
+        ticks = 0;
+    }
+
+    static void receive(Component message) {
+        if (queue.contains(message)) return;
+        String key = message.getContents() instanceof TranslatableContents t ? t.getKey() : "";
+        boolean warning = key.equals("anna.solarion.warning");
+        if (queue.size() >= setting("speechQueue")) {
+            if (!warning && !key.equals("anna.solarion.new_recipe")) return;
+            queue.pollLast();
+        }
+        if (warning) {
+            queue.addFirst(message);
+            ticks = 0;
+        } else queue.addLast(message);
+    }
+
+    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
+        var mc = Minecraft.getInstance();
+        if (event.phase != TickEvent.Phase.END || queue.isEmpty() || mc.screen != null ||
+                mc.player == null || mc.options.hideGui || mc.player.isSpectator()) return;
+        if (++ticks >= setting("speechTicks")) {
+            queue.removeFirst();
+            ticks = 0;
+        }
+    }
+
+    static void draw(GuiGraphics g, int width) {
+        var mc = Minecraft.getInstance();
+        if (queue.isEmpty() || mc.screen != null) return;
+        int available = Math.min(setting("speechWidth"), width-134);
+        var lines = mc.font.split(queue.peekFirst(), Math.max(80, available));
+        int x = setting("inset"), y = x+5, left = x+44;
+        int w = Math.max(68, lines.stream().mapToInt(mc.font::width).max().orElse(0)+16);
+        int h = 14+lines.size()*11;
+        int cy = y+h/2;
+        int gold = color("gold");
+        g.blit(SEAL, x, cy-18, 36, 36, 0f, 0f, 72, 72, 72, 72);
+        anna(g, x-3, cy-14+(int)Math.round(Math.sin(ticks*.13)), 42);
+        frame(g, left, y, w, h, gold, color("button"), color("ink"));
+        for (int i=0; i<6; i++) {
+            g.fill(left-6+i,cy-i,left-5+i,cy+i+1,gold);
+            if (i>0) g.fill(left-6+i,cy-i+1,left-4+i,cy+i,color("well"));
+        }
+        var name = Component.translatable("entity.solarion.anna");
+        frame(g, left+5,y-6,mc.font.width(name)+12,12,color("rim"),color("chosen"),color("ink"));
+        g.drawString(mc.font,name,left+11,y-4,color("current"));
+        diamond(g,left+w-8,y,gold);
+        for (int i=0; i<lines.size(); i++) g.drawString(mc.font,lines.get(i),left+8,y+10+i*11,color("paper"));
+    }
+}

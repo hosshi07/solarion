@@ -8,7 +8,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 final class PlayerSync {
-    private static final String PROTOCOL = "6";
+    private static final String PROTOCOL = "8";
     private record Allocate(Growth.Stat stat, int rank) {}
     private record Learn(Growth.Node node) {}
     private record Cast(boolean ray) {}
@@ -16,6 +16,22 @@ final class PlayerSync {
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ResourceLocation.fromNamespaceAndPath(Solarion.ID, "player"),
             () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
+
+    private record Speech(net.minecraft.network.chat.Component line) {}
+    private record Journal(net.minecraft.nbt.CompoundTag recipes) {}
+    private record Mark(String id, CraftJournal.Action action) {}
+
+    static void say(ServerPlayer player, net.minecraft.network.chat.Component line) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Speech(line));
+    }
+
+    static void journal(ServerPlayer player, net.minecraft.nbt.CompoundTag recipes) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Journal(recipes.copy()));
+    }
+
+    static void mark(String id, CraftJournal.Action action) {
+        CHANNEL.sendToServer(new Mark(id, action));
+    }
 
     static void register() {
         CHANNEL.messageBuilder(PlayerData.class, 0, NetworkDirection.PLAY_TO_CLIENT)
@@ -35,8 +51,11 @@ final class PlayerSync {
                     buf.writeEnum(data.selected());
                     buf.writeVarInt(data.mana());
                     buf.writeVarInt(data.capacity());
+                    buf.writeLong(data.arrowReady());
+                    buf.writeLong(data.healReady());
                 })
-                .decoder(buf -> new MagicState.Display(buf.readEnum(Ability.class), buf.readVarInt(), buf.readVarInt()))
+                .decoder(buf -> new MagicState.Display(buf.readEnum(Ability.class), buf.readVarInt(), buf.readVarInt(),
+                        buf.readLong(), buf.readLong()))
                 .consumerMainThread((data, context) -> ClientPlayerData.magic = data)
                 .add();
         CHANNEL.messageBuilder(Guide.Action.class, 3, NetworkDirection.PLAY_TO_SERVER)
@@ -94,6 +113,18 @@ final class PlayerSync {
                 .encoder((c, b) -> { b.writeUUID(c.id()); b.writeEnum(c.affinity()); b.writeBoolean(c.visible()); })
                 .decoder(b -> new Evolution.Look(b.readUUID(), b.readEnum(PlayerData.Affinity.class), b.readBoolean()))
                 .consumerMainThread((c, ctx) -> EvolutionClient.receive(c)).add();
+        CHANNEL.messageBuilder(Speech.class, 12, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((s,b) -> b.writeComponent(s.line()))
+                .decoder(b -> new Speech(b.readComponent()))
+                .consumerMainThread((s,ctx) -> AnnaSpeech.receive(s.line())).add();
+        CHANNEL.messageBuilder(Journal.class, 13, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((j,b) -> b.writeNbt(j.recipes()))
+                .decoder(b -> new Journal(b.readNbt()))
+                .consumerMainThread((j,ctx) -> ClientPlayerData.journal(j.recipes())).add();
+        CHANNEL.messageBuilder(Mark.class, 14, NetworkDirection.PLAY_TO_SERVER)
+                .encoder((m,b) -> { b.writeUtf(m.id(),256); b.writeEnum(m.action()); })
+                .decoder(b -> new Mark(b.readUtf(256), b.readEnum(CraftJournal.Action.class)))
+                .consumerMainThread((m,ctx) -> CraftJournal.handle(ctx.get().getSender(),m.id(),m.action())).add();
     }
 
     static void look(ServerPlayer player, Evolution.Look look, boolean broadcast) {

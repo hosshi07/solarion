@@ -3,7 +3,6 @@ package dev.solarion;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraftforge.client.event.ScreenEvent;
@@ -11,6 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.common.MinecraftForge;
@@ -62,6 +62,7 @@ public final class MagicClient {
 
     private static void inventory(ScreenEvent.Init.Post event) {
         var screen = event.getScreen();
+        if (FormClient.active()) return;
         if (!(screen instanceof InventoryScreen) && !(screen instanceof CreativeModeInventoryScreen)) return;
         boolean creative = screen instanceof CreativeModeInventoryScreen;
         int width = creative ? 54 : 80;
@@ -101,40 +102,15 @@ public final class MagicClient {
 
     @SubscribeEvent
     public static void overlays(RegisterGuiOverlaysEvent event) {
-        event.registerAboveAll("butterfly_wand", (gui, g, partial, width, height) -> draw(g, width));
+        event.registerAbove(VanillaGuiOverlay.PLAYER_HEALTH.id(), "vitality", CombatHud::health);
+        event.registerAbove(VanillaGuiOverlay.FOOD_LEVEL.id(), "mana", CombatHud::mana);
+        event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "spirit_bar", CombatHud::spiritBar);
+        event.registerBelow(VanillaGuiOverlay.CHAT_PANEL.id(), "butterfly_wand", CombatHud::abilities);
     }
 
     static int color(String key) {
         return Integer.parseUnsignedInt(HUD.getProperty(key), 16);
     }
 
-    private static void draw(GuiGraphics g, int width) {
-        var mc = Minecraft.getInstance();
-        if (FormClient.active() || mc.options.hideGui || mc.player == null || mc.player.isSpectator()) return;
-        var data = ClientPlayerData.magic;
-        if (data == null || !Magic.holding(mc.player)) return;
-        var font = mc.font;
-        var current = data.selected().title();
-        var left = Component.translatable("hud.solarion.previous", data.selected().cycle(true).title());
-        var right = Component.translatable("hud.solarion.next", data.selected().cycle(false).title());
-        var mana = Component.translatable("hud.solarion.mana", data.mana(), data.capacity());
-        int side = Math.max(font.width(left), font.width(right));
-        int w = Math.max(2 * side + font.width(current) + 32, font.width(mana) + 68);
-        int x = Integer.parseInt(HUD.getProperty("x"));
-        int y = Integer.parseInt(HUD.getProperty("y"));
-        g.pose().pushPose();
-        g.pose().translate(x, y, 0);
-        float scale = Math.min(1f, (float) (width - 2 * x) / w);
-        g.pose().scale(scale, scale, 1);
-        g.fill(0, 0, w, 32, color("background"));
-        g.fill(0, 0, 2, 32, color("border"));
-        g.drawString(font, left, 7, 5, color("neighbor"));
-        g.drawCenteredString(font, current, w / 2, 5, color("current"));
-        g.drawString(font, right, w - font.width(right) - 7, 5, color("neighbor"));
-        g.drawString(font, mana, 7, 19, color("mana"));
-        int start = 14 + font.width(mana);
-        g.fill(start, 21, w - 7, 25, color("track"));
-        g.fill(start, 21, start + Math.round((w - 7 - start) * (float) data.mana() / data.capacity()), 25, color("mana"));
-        g.pose().popPose();
-    }
+    static int setting(String key) { return Integer.parseInt(HUD.getProperty(key)); }
 }

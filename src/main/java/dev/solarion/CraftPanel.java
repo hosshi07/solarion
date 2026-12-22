@@ -1,5 +1,6 @@
 package dev.solarion;
 
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -19,52 +20,99 @@ import static dev.solarion.GuideData.DATA;
 
 final class CraftPanel {
     private final Minecraft mc = Minecraft.getInstance();
-    private final int x, y, w, h, columns;
+    private final int x, y, w, h;
+    private final CompoundTag book;
     private final List<GuideButton> items = new ArrayList<>();
-    private final GuideButton layout, supplies, prev, next;
-    private int selected, first, scroll;
-    private boolean materials;
+    private final GuideButton layout, supplies, prev, next, all, pins, back, pin;
+    private List<GuideData.Recipe> visible;
+    private GuideData.Recipe selected;
+    private int page, scroll;
+    private boolean materials, pinnedOnly;
 
-    CraftPanel(int x, int y, int w, int h, Consumer<GuideButton> add) {
+    CraftPanel(CompoundTag book, int x, int y, int w, int h, Consumer<GuideButton> add) {
+        this.book = book;
         this.x = x;
         this.y = y;
         this.w = w;
         this.h = h;
-        columns = (w - 52) / 32;
-        for (int i = 0; i < DATA.recipes().size(); i++) {
-            int index = i;
-            var stack = stack(DATA.recipes().get(i).item());
-            int count = Math.min(columns, DATA.recipes().size()-i/columns*columns);
-            int step = Math.min(48, (w-52)/count);
-            int cx = x + (w-count*step)/2 + i%columns*step + step/2;
-            var item = new GuideButton(stack.getHoverName(), -1, cx-14, y, 29, 28, b -> {
-                selected = index;
-                scroll = 0;
-                materials = false;
-            }).small();
-            item.stack = stack;
+        int columns = w / 34, rows = Math.max(1,(h-54)/34);
+        for (int i=0; i<columns*rows; i++) {
+            int slot = i;
+            int left = x+(w-columns*34)/2+34*(i%columns);
+            var item = new GuideButton(Component.empty(), -1, left, y+29+34*(i/columns), 31, 31,
+                    b -> open(visible.get(page*items.size()+slot))).small();
             items.add(item);
             add.accept(item);
         }
-        prev = new GuideButton(text("back"), 14, x, y+3, 21, 22, b -> select(selected-1)).small();
-        next = new GuideButton(text("next"), 15, x+w-21, y+3, 21, 22, b -> select(selected+1)).small();
-        layout = new GuideButton(text("recipe"), 20, x, y+34, w/2-2, 20, b -> materials = false);
-        supplies = new GuideButton(text("supplies"), 21, x+w/2+2, y+34, w/2-2, 20, b -> materials = true);
-        add.accept(prev);
-        add.accept(next);
-        add.accept(layout);
-        add.accept(supplies);
+        int half = w/2-2, right = x+w/2+2;
+        all = new GuideButton(text("all_recipes"),4,x,y,half,22,b -> list(false));
+        pins = new GuideButton(text("pinned"),-3,right,y,half,22,b -> list(true));
+        prev = new GuideButton(text("back"),14,x,y+h-22,24,22,b -> move(-1)).small();
+        next = new GuideButton(text("next"),15,x+w-24,y+h-22,24,22,b -> move(1)).small();
+        back = new GuideButton(text("list"),14,x,y,half,22,b -> { selected = null; refresh(); });
+        pin = new GuideButton(text("pin"),-3,right,y,half,22,b -> mark(
+                flags().getBoolean("pin") ? CraftJournal.Action.UNPIN : CraftJournal.Action.PIN));
+        layout = new GuideButton(text("recipe"),20,x,y+29,half,20,b -> materials = false);
+        supplies = new GuideButton(text("supplies"),21,right,y+29,half,20,b -> materials = true);
+        List.of(all,pins,prev,next,back,pin,layout,supplies).forEach(add);
+        list(false);
     }
 
-    private void select(int index) {
-        selected = Math.max(0, Math.min(items.size()-1, index));
-        first = selected / columns * columns;
+    private CompoundTag recipes() { return book.getCompound(CraftJournal.RECIPES); }
+    private CompoundTag flags() { return recipes().getCompound(selected.item()); }
+
+    void list(boolean pinned) {
+        selected = null;
+        pinnedOnly = pinned;
+        page = 0;
+        refresh();
+    }
+
+    void refresh() {
+        var known = recipes();
+        visible = DATA.recipes().stream().filter(r -> r.item().startsWith("solarion:") && known.contains(r.item()))
+                .filter(r -> !pinnedOnly || known.getCompound(r.item()).getBoolean("pin"))
+                .filter(r -> mc.level.getRecipeManager().byKey(ResourceLocation.tryParse(r.item())).orElse(null)
+                        instanceof CraftingRecipe craft && craft.getResultItem(mc.level.registryAccess()).is(stack(r.item()).getItem()))
+                .toList();
+        move(0);
+    }
+
+    private void open(GuideData.Recipe entry) {
+        selected = entry;
         scroll = 0;
+        materials = false;
+        mark(CraftJournal.Action.READ);
+    }
+
+    private void mark(CraftJournal.Action action) {
+        if (CraftJournal.edit(recipes(),selected.item(),action)) PlayerSync.mark(selected.item(),action);
+    }
+
+    private int last() { return Math.max(0,(visible.size()-1)/items.size()); }
+
+    private void move(int step) {
+        page = Math.max(0,Math.min(last(),page+step));
+        for (int i=0; i<items.size(); i++) {
+            var button = items.get(i);
+            int index = page*items.size()+i;
+            if (index >= visible.size()) {
+                button.stack = ItemStack.EMPTY;
+                continue;
+            }
+            String id = visible.get(index).item();
+            button.stack = stack(id);
+            button.setMessage(button.stack.getHoverName());
+            button.hint(button.getMessage());
+            var state = recipes().getCompound(id);
+            button.fresh = !state.getBoolean("read");
+            button.pinned = state.getBoolean("pin");
+        }
     }
 
     void scroll(int step) {
-        if (materials) scroll = Math.max(0, scroll + step);
-        else select(selected + step);
+        if (selected == null) move(step);
+        else if (materials) scroll = Math.max(0,scroll+step);
     }
 
     static ItemStack stack(String id) {
@@ -73,24 +121,38 @@ final class CraftPanel {
     }
 
     void render(GuiGraphics g, boolean show, int mx, int my) {
-        prev.visible = next.visible = layout.visible = supplies.visible = show && !items.isEmpty();
-        for (int i=0; i<items.size(); i++) {
-            var item = items.get(i);
-            item.visible = show && i >= first && i < first + columns;
-            item.selected = i == selected;
+        boolean grid = show && selected == null;
+        all.visible = pins.visible = grid;
+        prev.visible = next.visible = grid && last()>0;
+        layout.visible = supplies.visible = back.visible = pin.visible = show && selected != null;
+        for (var item : items) item.visible = grid && !item.stack.isEmpty();
+        if (!show) return;
+        if (grid) {
+            all.selected = pins.active = !pinnedOnly;
+            pins.selected = all.active = pinnedOnly;
+            prev.active = page>0;
+            next.active = page<last();
+            if (last()>0) g.drawCenteredString(mc.font,text("page",page+1,last()+1),x+w/2,y+h-15,color("current"));
+            if (visible.isEmpty()) {
+                anna(g,x+w/2-27,y+h/2-24,54);
+                var lines = mc.font.split(text(pinnedOnly ? "empty_pins" : "empty_recipes"),w-20);
+                int ty = y+h/2+20;
+                for (var line : lines) {
+                    g.drawString(mc.font,line,x+(w-mc.font.width(line))/2,ty,color("neighbor"));
+                    ty += 11;
+                }
+            }
+            return;
         }
-        if (!show || items.isEmpty()) return;
-        g.fill(x+18, y+13, x+w-18, y+14, color("rim"));
-        prev.active = selected > 0;
-        next.active = selected < items.size()-1;
+        pin.selected = flags().getBoolean("pin");
+        pin.setMessage(text(pin.selected ? "unpin" : "pin"));
         layout.selected = supplies.active = !materials;
         supplies.selected = layout.active = materials;
-        var entry = DATA.recipes().get(selected);
+        var entry = selected;
         var id = ResourceLocation.tryParse(entry.item());
-        var output = items.get(selected).stack;
-        fit(g, output.getHoverName(), x+2, y+62, w-68, color("current"));
-        var count = text("page", selected+1, items.size());
-        g.drawString(mc.font, count, x+w-mc.font.width(count)-2, y+62, color("dim"));
+        var output = stack(entry.item());
+        g.renderItem(output,x+2,y+54);
+        fit(g, output.getHoverName(), x+24, y+59, w-26, color("current"));
         if (materials) {
             supplies(g, entry, mx, my);
             return;

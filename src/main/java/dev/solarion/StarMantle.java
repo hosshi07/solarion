@@ -19,7 +19,7 @@ final class StarMantle extends Item {
         super(new Properties().stacksTo(1));
     }
 
-    private static int charge(ItemStack stack) {
+    static int charge(ItemStack stack) {
         return stack.hasTag() ? Math.max(0, Math.min(CAPACITY.get(), stack.getTag().getInt(KEY))) : 0;
     }
 

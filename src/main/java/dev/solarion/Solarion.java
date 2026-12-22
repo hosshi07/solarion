@@ -48,6 +48,7 @@ public final class Solarion {
             Growth.applyHealth(player, advanced);
             PlayerSync.send(player, advanced);
             Magic.join(player);
+            if (!(event instanceof PlayerEvent.PlayerChangedDimensionEvent)) CraftJournal.join(player);
             Evolution.sync(player);
         }
     }

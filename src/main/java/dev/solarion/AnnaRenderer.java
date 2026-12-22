@@ -87,9 +87,15 @@ final class AnnaRenderer extends EntityRenderer<Anna> {
         }
         pose.popPose();
         var player = Minecraft.getInstance().player;
-        if (player == null || !anna.lookingAt(player)) return;
-        Component title = Component.translatable("message.solarion.talk", Component.keybind("key.use"));
+        if (player == null || Minecraft.getInstance().options.hideGui || FormClient.active() || !anna.lookingAt(player)) return;
+        Component title = Component.translatable("message.solarion.talk", Component.keybind("key.use"))
+                .withStyle(net.minecraft.ChatFormatting.GOLD);
+        // Keep the prompt compact when Anna hovers beside the camera.
+        pose.pushPose();
+        pose.translate(0, .42, 0);
+        pose.scale(.55f, .55f, .55f);
         renderNameTag(anna, title, pose, buffers, LightTexture.FULL_BRIGHT);
+        pose.popPose();
     }
 
     private static void vertex(VertexConsumer buffer, PoseStack.Pose pose, float x, float y, float u, float v) {

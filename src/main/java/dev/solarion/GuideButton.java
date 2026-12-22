@@ -20,7 +20,15 @@ final class GuideButton extends Button {
     static final ResourceLocation MEADOW = Meadow.id("textures/gui/meadow.png");
     static final ResourceLocation CORNERS = Meadow.id("textures/gui/corners.png");
     int icon;
-    boolean selected, compact, navigation;
+    boolean selected, compact, navigation, fresh, pinned;
+
+    private static void pin(GuiGraphics g, int x, int y, int tint) {
+        g.fill(x+3,y+1,x+13,y+3,tint);
+        g.fill(x+5,y+3,x+11,y+8,tint);
+        g.fill(x+3,y+7,x+13,y+9,tint);
+        g.fill(x+7,y+9,x+9,y+14,tint);
+        g.fill(x+6,y+3,x+7,y+6,0xfffff4cf);
+    }
     ItemStack stack = ItemStack.EMPTY;
     private Component hint;
 
@@ -95,12 +103,24 @@ final class GuideButton extends Button {
         }
         if (!stack.isEmpty()) {
             g.renderItem(stack, x + (w - 16)/2, cy - 8);
+            if (fresh || pinned) {
+                g.pose().pushPose();
+                g.pose().translate(0,0,220);
+                if (pinned) pin(g,x+w-15,y,color("gold"));
+                if (fresh) {
+                    double phase = (Minecraft.getInstance().player.tickCount + partial)*.13 + x+y;
+                    diamond(g,x+5,y+6,color(Math.sin(phase)>0 ? "current" : "rim"));
+                    if (Math.cos(phase)>.2) diamond(g,x+w-5,y+h-6,color("mana"));
+                }
+                g.pose().popPose();
+            }
             return;
         }
-        int pad = icon == -2 ? 22 : icon < 0 ? 0 : size + (navigation ? 10 : 4);
+        int pad = icon == -3 ? 20 : icon == -2 ? 22 : icon < 0 ? 0 : size + (navigation ? 10 : 4);
         int left = navigation ? x + 6 : Math.max(x + 3, x + (w - font.width(getMessage()) - pad)/2);
         if (compact) left = x + (w-size)/2;
         if (icon == -2) anna(g, left - 2, cy - 7, 21);
+        else if (icon == -3) pin(g,left,cy-8,color(selected ? "gold" : "mana"));
         else icon(g, icon, left, cy - size/2, size);
         if (!compact) fit(g, getMessage(), left + pad, cy - 4,
                 x + w - left - pad - 3, tint);

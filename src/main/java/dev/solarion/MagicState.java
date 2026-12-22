@@ -39,7 +39,7 @@ record MagicState(boolean guided, int mana, Ability selected, long arrowReady, l
 
     void commit(ServerPlayer player) {
         save(Solarion.persisted(player));
-        PlayerSync.sendMagic(player, new Display(selected, mana, capacity(player)));
+        PlayerSync.sendMagic(player, new Display(selected, mana, capacity(player), arrowReady, healReady));
     }
 
     MagicState start() {
@@ -70,5 +70,9 @@ record MagicState(boolean guided, int mana, Ability selected, long arrowReady, l
                 selected == Ability.POLLEN_HEAL ? now + delay : healReady);
     }
 
-    record Display(Ability selected, int mana, int capacity) {}
+    record Display(Ability selected, int mana, int capacity, long arrowReady, long healReady) {
+        long ready(Ability ability) {
+            return ability == Ability.LIGHT_ARROW ? arrowReady : healReady;
+        }
+    }
 }

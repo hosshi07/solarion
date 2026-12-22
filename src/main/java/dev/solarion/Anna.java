@@ -145,14 +145,14 @@ final class Anna extends Entity {
             return;
         }
         if (player.getInventory().getFreeSlot() < 0 || !player.addItem(new ItemStack(Magic.WAND.get()))) {
-            player.displayClientMessage(Component.translatable("message.solarion.full"), true);
+            Guide.say(player, "full");
             return;
         }
         state.start().commit(player);
         guided = true;
         anchor = chooseAnchor(player);
-        player.sendSystemMessage(Component.translatable("message.solarion.welcome",
-                Component.keybind("key.solarion.next"), Component.keybind("key.use")));
+        Guide.say(player, "welcome",
+                Component.keybind("key.solarion.next"), Component.keybind("key.use"));
         Guide.say(player, "intro", Component.keybind("key.solarion.research"), Component.keybind("key.solarion.guide"));
         Guide.open(player);
     }
