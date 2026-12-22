@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "solarion:gothic_cobble",
+    "solarion:gravestone",
+    "solarion:stone_cross",
+    "solarion:iron_fence",
+    "solarion:gothic_lantern"
+  ]
+}

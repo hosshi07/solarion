@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import java.util.UUID;
@@ -42,6 +43,14 @@ public final class Navigation {
         CaveSite.get(p.server.overworld()).request(true);
         tell(p,added?"revealed":"known");
         send(p);
+    }
+
+    @SubscribeEvent public static void craftedGuide(PlayerEvent.ItemCraftedEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player
+                && event.getCrafting().is(Meadow.PETAL.get())
+                && !book(player).getBoolean("caveGoal")) {
+            usePetal(player);
+        }
     }
 
     static void welcome(ServerPlayer p) {

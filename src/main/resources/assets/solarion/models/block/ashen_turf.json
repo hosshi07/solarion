@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "solarion:block/ashen_turf_top",
+    "bottom": "solarion:block/ashen_soil",
+    "side": "solarion:block/ashen_turf_side"
+  }
+}

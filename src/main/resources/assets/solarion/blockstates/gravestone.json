@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "solarion:block/gravestone"
+    },
+    "facing=east": {
+      "model": "solarion:block/gravestone",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "solarion:block/gravestone",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "solarion:block/gravestone",
+      "y": 270
+    }
+  }
+}

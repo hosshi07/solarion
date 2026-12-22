@@ -1,0 +1,111 @@
+{
+  "sourceBiomes": [
+    "minecraft:dark_forest",
+    "minecraft:taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:forest"
+  ],
+  "biomeShare": 0.34,
+  "biomeHashSalt": 409913,
+  "climateCluster": "broad",
+  "lanternLightLevel": 10,
+  "nightshadeLightLevel": 5,
+  "ashParticleChance": 0.035,
+  "mistParticleChance": 0.09,
+  "briarSlowFactor": 0.72,
+  "fog": {
+    "nearDistance": 8.0,
+    "farDistance": 72.0,
+    "blendSpeed": 0.045,
+    "red": 0.18,
+    "green": 0.20,
+    "blue": 0.24
+  },
+  "ground": {
+    "soilDepthMin": 1,
+    "soilDepthMax": 3,
+    "cobblePatchChance": 0.055,
+    "gravelPatchChance": 0.04
+  },
+  "tree": {
+    "minHeight": 7,
+    "maxHeight": 12,
+    "gnarledChance": 0.45,
+    "branchMin": 2,
+    "branchMax": 4,
+    "hangingLeafChance": 0.32,
+    "giantChance": 0.22,
+    "minSpacing": 2
+  },
+  "graveyard": {
+    "minGraves": 3,
+    "maxGraves": 6,
+    "crossChance": 0.35,
+    "fenceChance": 0.58,
+    "lanternChance": 0.35,
+    "briarChance": 0.28,
+    "nightshadeChance": 0.22
+  },
+  "props": {
+    "fallenLogChance": 0.45,
+    "ruinedPillarChance": 0.30,
+    "lanternOnPillarChance": 0.35,
+    "loneGraveChance": 0.25
+  },
+  "mobBehavior": {
+    "daySpawnMaxLight": 7,
+    "vampireShootInterval": 52,
+    "vampireShootRange": 14.0,
+    "vampireHealAmount": 2.5,
+    "frankensteinKnockback": 1.15,
+    "ghoulWeaknessTicks": 70,
+    "sparkChance": 0.08
+  },
+  "foes": {
+    "frankenstein": {
+      "hp": 68,
+      "damage": 11,
+      "armor": 6,
+      "knockbackResistance": 0.65,
+      "speed": 0.21,
+      "follow": 20,
+      "width": 1.05,
+      "height": 2.35,
+      "eyeHeight": 2.02
+    },
+    "werewolf": {
+      "hp": 44,
+      "damage": 9,
+      "armor": 2,
+      "knockbackResistance": 0.15,
+      "speed": 0.36,
+      "follow": 24,
+      "width": 0.92,
+      "height": 2.15,
+      "eyeHeight": 1.82
+    },
+    "vampire": {
+      "hp": 52,
+      "damage": 8,
+      "armor": 3,
+      "knockbackResistance": 0.2,
+      "speed": 0.29,
+      "follow": 24,
+      "width": 0.72,
+      "height": 2.02,
+      "eyeHeight": 1.76
+    },
+    "ghoul": {
+      "hp": 36,
+      "damage": 7,
+      "armor": 1,
+      "knockbackResistance": 0.1,
+      "speed": 0.28,
+      "follow": 20,
+      "width": 0.74,
+      "height": 1.62,
+      "eyeHeight": 1.32
+    }
+  }
+}

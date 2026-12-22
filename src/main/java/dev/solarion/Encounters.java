@@ -150,6 +150,18 @@ public final class Encounters extends SimpleJsonResourceReloadListener {
         return ordinary(target) && rules.crystalChance() > 0;
     }
 
+    static int defeatXp(String id, int playerLevel) {
+        var key = ResourceLocation.tryParse(id);
+        if (key == null) return 0;
+        var profile = profiles.get(key);
+        if (progression.bosses().containsKey(id)) return profile.xp();
+        // Bosses tracked only by the guide are excluded from ordinary kill rewards.
+        if (GuideData.DATA.bosses().contains(id)) return 0;
+        int level = profile == null ? rules.defaultLevel() : profile.level();
+        int xp = profile == null ? rules.defaultXp() : profile.xp();
+        return rules.reward(playerLevel, level, xp);
+    }
+
     private static ServerPlayer credited(DamageSource source, LivingEntity victim) {
         if (victim.level().isClientSide || (!ordinary(victim) && boss(victim) == null)) return null;
         var killer = source.getEntity() instanceof ServerPlayer p ? p : victim.getKillCredit();
@@ -162,20 +174,19 @@ public final class Encounters extends SimpleJsonResourceReloadListener {
         var player = credited(event.getSource(), target);
         if (target instanceof FlowerGuardian boss) GuardianRewards.finish(boss,player);
         if (player == null) return;
-        var profile = profiles.get(EntityType.getKey(target.getType()));
+        String id = EntityType.getKey(target.getType()).toString();
         var reward = boss(target);
         var notice = Component.empty();
         if (reward != null) {
             int oldCap = cap(player);
             var book = Guide.book(Solarion.persisted(player));
             var wins = book.getCompound("wins");
-            wins.putBoolean(EntityType.getKey(target.getType()).toString(), true);
+            wins.putBoolean(id, true);
             book.put("wins", wins);
             if (cap(player) > oldCap)
                 notice.append(Component.translatable("message.solarion.unlock", oldCap, cap(player)));
         }
-        int xp = reward != null ? profile.xp() : rules.reward(Solarion.get(player).level(), profile == null ? rules.defaultLevel() : profile.level(),
-                profile == null ? rules.defaultXp() : profile.xp());
+        int xp = defeatXp(id, Solarion.get(player).level());
         if (xp > 0 || reward != null) {
             Solarion.update(player, data -> xp == 0 ? GrowthConfig.advance(data, cap(player)) : data.gainExperience(xp));
             var defeat = Component.translatable("message.solarion.defeat",target.getName(),xp);

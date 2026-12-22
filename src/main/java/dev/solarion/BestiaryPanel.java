@@ -86,7 +86,9 @@ final class BestiaryPanel extends JournalGrid<String> {
         int columns = Math.max(1, width/21);
         int dropRows = (drops.size()+columns-1)/columns;
         var tip = mc.font.split(text("tip."+entry.getString("tactic")), width-10);
-        int extent = (drops.isEmpty() ? 14 : dropRows*21) + tip.size()*12 + 6;
+        var xp = mc.font.split(text("defeat_xp", entry.getInt("defeatXp")), width);
+        int xpHeight = xp.size()*12 + 5;
+        int extent = (drops.isEmpty() ? 14 : dropRows*21) + xpHeight + tip.size()*12 + 6;
         int height = h-103;
         scroll = Math.min(scroll, Math.max(0, extent-height+4));
         int top = y+103-scroll;
@@ -106,6 +108,11 @@ final class BestiaryPanel extends JournalGrid<String> {
             if (mx>=left && mx<left+20 && my>=row && my<row+20 && my>=y+101 && my<y+h) { hover = stack; hovered = drops.get(i); }
         }
         top += dropRows*21+5;
+        for (var line : xp) {
+            g.drawString(mc.font, line, x, top, color("gold"));
+            top += 12;
+        }
+        top += 5;
         g.fill(x, top-2, split-9, top+tip.size()*12+2, color("well"));
         g.fill(x, top-2, x+1, top+tip.size()*12+2, color("lavender"));
         for (var line : tip) {

@@ -94,5 +94,80 @@
     "sounds": [
       "solarion:pulse"
     ]
+  },
+  "heretic_forest_ambient": {
+    "subtitle": "subtitle.solarion.heretic_forest_ambient",
+    "sounds": [
+      {
+        "name": "solarion:heretic_forest_ambient",
+        "stream": true
+      }
+    ]
+  },
+  "heretic_forest_mood": {
+    "subtitle": "subtitle.solarion.heretic_forest_mood",
+    "sounds": [
+      "solarion:heretic_forest_mood"
+    ]
+  },
+  "frankenstein_ambient": {
+    "subtitle": "subtitle.solarion.frankenstein_ambient",
+    "sounds": [
+      "solarion:frankenstein_ambient"
+    ]
+  },
+  "frankenstein_attack": {
+    "subtitle": "subtitle.solarion.frankenstein_attack",
+    "sounds": [
+      "solarion:frankenstein_attack"
+    ]
+  },
+  "werewolf_ambient": {
+    "subtitle": "subtitle.solarion.werewolf_ambient",
+    "sounds": [
+      "solarion:werewolf_ambient"
+    ]
+  },
+  "werewolf_attack": {
+    "subtitle": "subtitle.solarion.werewolf_attack",
+    "sounds": [
+      "solarion:werewolf_attack"
+    ]
+  },
+  "vampire_ambient": {
+    "subtitle": "subtitle.solarion.vampire_ambient",
+    "sounds": [
+      "solarion:vampire_ambient"
+    ]
+  },
+  "vampire_cast": {
+    "subtitle": "subtitle.solarion.vampire_cast",
+    "sounds": [
+      "solarion:vampire_cast"
+    ]
+  },
+  "ghoul_ambient": {
+    "subtitle": "subtitle.solarion.ghoul_ambient",
+    "sounds": [
+      "solarion:ghoul_ambient"
+    ]
+  },
+  "ghoul_attack": {
+    "subtitle": "subtitle.solarion.ghoul_attack",
+    "sounds": [
+      "solarion:ghoul_attack"
+    ]
+  },
+  "heretic_hurt": {
+    "subtitle": "subtitle.solarion.heretic_hurt",
+    "sounds": [
+      "solarion:heretic_hurt"
+    ]
+  },
+  "heretic_death": {
+    "subtitle": "subtitle.solarion.heretic_death",
+    "sounds": [
+      "solarion:heretic_death"
+    ]
   }
 }

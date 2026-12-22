@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "solarion:heretic_ruin",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 11,
+    "separation": 5,
+    "salt": 841927
+  }
+}

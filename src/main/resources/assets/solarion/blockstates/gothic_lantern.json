@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "solarion:block/gothic_lantern"
+    },
+    "hanging=true": {
+      "model": "solarion:block/gothic_lantern_hanging"
+    }
+  }
+}

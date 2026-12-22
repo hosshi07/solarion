@@ -1,0 +1,14 @@
+[
+  {
+    "prompt": "Eerie gothic horror dead forest ambience, cold hollow wind whistling gently through bare grey branches, faint distant mist atmosphere, dark unsettling stillness, no music, no voices, no sudden loud hits.",
+    "seconds": 12.0,
+    "seed": 91401,
+    "out": "build/heretic_forest_audio/heretic_forest_ambient.wav"
+  },
+  {
+    "prompt": "One distant ominous creaking of an old dead tree trunk in a cold foggy graveyard forest with a faint low wind groan, dark gothic horror atmosphere, no music, no voices.",
+    "seconds": 3.2,
+    "seed": 91402,
+    "out": "build/heretic_forest_audio/heretic_forest_mood.wav"
+  }
+]

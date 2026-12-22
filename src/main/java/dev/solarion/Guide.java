@@ -71,8 +71,10 @@ public final class Guide {
         snapshot.putInt("goal", RESEARCH_GOAL.get());
         Encounters.goals(player, snapshot);
         var entries = snapshot.getCompound("entries");
+        int playerLevel = Solarion.get(player).level();
         for (String id : entries.getAllKeys()) {
             var entry = entries.getCompound(id);
+            entry.putInt("defeatXp", Encounters.defeatXp(id, playerLevel));
             // Old research snapshots predate personal rewards. Keep pins and read status intact.
             if (id.equals(Meadow.GUARDIAN.getId().toString())) guardianDrops(entry,id);
             if (!entry.contains("rates")) EntityType.byString(id).ifPresent(type ->

@@ -1,0 +1,62 @@
+[
+  {
+    "prompt": "One deep resonant monstrous stitched giant groan with faint electrical hum crackle, gothic horror creature vocalization. Immediate onset, isolated short game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 2.0,
+    "seed": 91501,
+    "out": "build/heretic_mobs_audio/frankenstein_ambient.wav"
+  },
+  {
+    "prompt": "One massive heavy fist slam impact combined with a sharp crackling electric lightning zap and metallic clank. Immediate onset, isolated short dark fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.6,
+    "seed": 91502,
+    "out": "build/heretic_mobs_audio/frankenstein_attack.wav"
+  },
+  {
+    "prompt": "One menacing low werewolf growl and snarling breath from a ferocious giant wolf beast. Immediate onset, isolated short horror game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 2.0,
+    "seed": 91503,
+    "out": "build/heretic_mobs_audio/werewolf_ambient.wav"
+  },
+  {
+    "prompt": "One fierce rapid werewolf claw slash rip through air with a sharp guttural snarl snap. Immediate onset, isolated short dark fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.4,
+    "seed": 91504,
+    "out": "build/heretic_mobs_audio/werewolf_attack.wav"
+  },
+  {
+    "prompt": "One eerie cold vampire hiss and dark fluttering cloak whoosh, gothic horror monster vocalization. Immediate onset, isolated short game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.8,
+    "seed": 91505,
+    "out": "build/heretic_mobs_audio/vampire_ambient.wav"
+  },
+  {
+    "prompt": "One sinister dark blood magic bolt cast with a sharp crimson energy whoosh and echoing glass shatter chime. Immediate onset, isolated short dark fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.6,
+    "seed": 91506,
+    "out": "build/heretic_mobs_audio/vampire_cast.wav"
+  },
+  {
+    "prompt": "One wet raspy undead ghoul rasp and hungry grave breath groan, creepy gothic horror monster. Immediate onset, isolated short game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.8,
+    "seed": 91507,
+    "out": "build/heretic_mobs_audio/ghoul_ambient.wav"
+  },
+  {
+    "prompt": "One frantic scraping undead claw tear with a ragged hiss impact. Immediate onset, isolated short dark fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.4,
+    "seed": 91508,
+    "out": "build/heretic_mobs_audio/ghoul_attack.wav"
+  },
+  {
+    "prompt": "One sharp pained monstrous undead grunt recoil from a sword hit. Immediate onset, isolated short dark fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.2,
+    "seed": 91509,
+    "out": "build/heretic_mobs_audio/heretic_hurt.wav"
+  },
+  {
+    "prompt": "One dramatic deep gothic horror monster death collapse with echoing ragged exhale and heavy bone thud. Immediate onset, isolated short dark fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 2.2,
+    "seed": 91510,
+    "out": "build/heretic_mobs_audio/heretic_death.wav"
+  }
+]

@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "solarion:light_meadow"
+    "solarion:light_meadow",
+    "solarion:heretic_forest"
   ]
 }

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "solarion:block/stone_cross"
+    },
+    "facing=east": {
+      "model": "solarion:block/stone_cross",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "solarion:block/stone_cross",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "solarion:block/stone_cross",
+      "y": 270
+    }
+  }
+}

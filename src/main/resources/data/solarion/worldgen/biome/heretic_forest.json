@@ -1,0 +1,131 @@
+{
+  "has_precipitation": true,
+  "temperature": 0.42,
+  "downfall": 0.75,
+  "effects": {
+    "fog_color": 2961462,
+    "sky_color": 3685445,
+    "water_color": 2765371,
+    "water_fog_color": 1316894,
+    "grass_color": 5922403,
+    "foliage_color": 5132888,
+    "particle": {
+      "options": {
+        "type": "solarion:heretic_ash"
+      },
+      "probability": 0.012
+    },
+    "ambient_sound": "solarion:heretic_forest_ambient",
+    "mood_sound": {
+      "sound": "solarion:heretic_forest_mood",
+      "tick_delay": 2400,
+      "block_search_extent": 8,
+      "offset": 2.0
+    }
+  },
+  "carvers": {
+    "air": [
+      "minecraft:cave",
+      "minecraft:cave_extra_underground",
+      "minecraft:canyon"
+    ]
+  },
+  "features": [
+    [],
+    [
+      "minecraft:lake_lava_underground"
+    ],
+    [
+      "minecraft:amethyst_geode"
+    ],
+    [
+      "minecraft:monster_room",
+      "minecraft:monster_room_deep"
+    ],
+    [
+      "solarion:ashen_ground"
+    ],
+    [],
+    [
+      "minecraft:ore_dirt",
+      "minecraft:ore_gravel",
+      "minecraft:ore_granite_upper",
+      "minecraft:ore_granite_lower",
+      "minecraft:ore_diorite_upper",
+      "minecraft:ore_diorite_lower",
+      "minecraft:ore_andesite_upper",
+      "minecraft:ore_andesite_lower",
+      "minecraft:ore_tuff",
+      "minecraft:ore_coal_upper",
+      "minecraft:ore_coal_lower",
+      "minecraft:ore_iron_upper",
+      "minecraft:ore_iron_middle",
+      "minecraft:ore_iron_small",
+      "minecraft:ore_gold",
+      "minecraft:ore_gold_lower",
+      "minecraft:ore_redstone",
+      "minecraft:ore_redstone_lower",
+      "minecraft:ore_diamond",
+      "minecraft:ore_diamond_large",
+      "minecraft:ore_diamond_buried",
+      "minecraft:ore_lapis",
+      "minecraft:ore_lapis_buried",
+      "minecraft:ore_copper"
+    ],
+    [],
+    [
+      "minecraft:spring_water",
+      "minecraft:spring_lava"
+    ],
+    [
+      "minecraft:glow_lichen",
+      "solarion:ashen_trees",
+      "solarion:withered_grass_patch",
+      "solarion:blood_briar_patch",
+      "solarion:pale_nightshade_patch",
+      "solarion:heretic_graveyard",
+      "solarion:heretic_props"
+    ],
+    [
+      "minecraft:freeze_top_layer"
+    ]
+  ],
+  "spawn_costs": {},
+  "spawners": {
+    "ambient": [
+      {
+        "type": "minecraft:bat",
+        "weight": 12,
+        "minCount": 2,
+        "maxCount": 4
+      }
+    ],
+    "creature": [],
+    "monster": [
+      {
+        "type": "solarion:ghoul",
+        "weight": 34,
+        "minCount": 1,
+        "maxCount": 3
+      },
+      {
+        "type": "solarion:werewolf",
+        "weight": 26,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "solarion:vampire",
+        "weight": 20,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "solarion:frankenstein",
+        "weight": 14,
+        "minCount": 1,
+        "maxCount": 1
+      }
+    ]
+  }
+}
