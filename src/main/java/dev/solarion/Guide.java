@@ -28,9 +28,13 @@ import static dev.solarion.MagicConfig.*;
 
 @Mod.EventBusSubscriber(modid = Solarion.ID)
 public final class Guide {
-    enum Action { TALK, OPEN, RESEARCH }
+    enum Action { TALK, OPEN, RESEARCH, NAVIGATION }
 
     static void handle(ServerPlayer player, Action action) {
+        if (action==Action.NAVIGATION && player!=null && player.isAlive() && !player.isSpectator()) {
+            open(player,true);
+            return;
+        }
         if (player == null || Form.active(player) || !player.isAlive() || player.isSpectator()) return;
         var anna = Magic.guide(player);
         if (anna == null || anna.isRemoved() || anna.level() != player.level()) return;
@@ -56,16 +60,21 @@ public final class Guide {
         return persisted.getCompound("solarion_guide");
     }
 
-    static void open(ServerPlayer player) {
+    static void open(ServerPlayer player) { open(player,false); }
+
+    private static void open(ServerPlayer player,boolean navigation) {
         CraftJournal.scan(player);
         var snapshot = book(Solarion.persisted(player)).copy();
         snapshot.remove("materials");
+        snapshot.putBoolean("navigation",navigation);
         snapshot.putBoolean("guided", MagicState.get(player).guided());
         snapshot.putInt("goal", RESEARCH_GOAL.get());
         Encounters.goals(player, snapshot);
         var entries = snapshot.getCompound("entries");
         for (String id : entries.getAllKeys()) {
             var entry = entries.getCompound(id);
+            // Old research snapshots predate personal rewards. Keep pins and read status intact.
+            if (id.equals(Meadow.GUARDIAN.getId().toString())) guardianDrops(entry,id);
             if (!entry.contains("rates")) EntityType.byString(id).ifPresent(type ->
                     entry.put("rates",DropRates.read(player.server.getLootData(),type.getDefaultLootTable(),id)));
         }
@@ -107,7 +116,31 @@ public final class Guide {
             if (target instanceof MeadowMob || key.equals(Meadow.CRYSTAL.getId().toString())
                     || key.equals(Meadow.LARGE.getId().toString())) boostable.putBoolean(key,true);
         entry.put("boostable",boostable);
+        if (target instanceof FlowerGuardian) guardianDrops(entry,id);
         return entry;
+    }
+
+    private static void guardianDrops(CompoundTag entry,String id) {
+        String large=Meadow.LARGE.getId().toString();
+        var drops=entry.getList("drops",net.minecraft.nbt.Tag.TAG_STRING);
+        var rewards=new TreeSet<>(DATA.additionalDrops().getOrDefault(id,List.of()));
+        rewards.add(large);
+        for (var item:rewards) {
+            var name=StringTag.valueOf(item);
+            if (!drops.contains(name)) drops.add(name);
+        }
+        var rates=entry.getCompound("rates");
+        Encounters.crystalRates(id,rates);
+        rates.putDouble(Meadow.CORE.getId().toString(),1);
+        rates.putDouble(Meadow.PETAL.getId().toString(),1);
+        rates.putDouble(Meadow.BOX.getId().toString(),PetalRules.DATA.boxChance());
+        rates.putDouble("minecraft:emerald",PetalRules.DATA.emeralds()>0?1:0);
+        var boostable=entry.getCompound("boostable");
+        boostable.putBoolean(large,PetalRules.DATA.boostRepeatCrystal());
+        entry.put("boostable",boostable);
+        entry.put("rates",rates);
+        entry.put("drops",drops);
+        entry.putBoolean("guardian",true);
     }
 
     private static void research(ServerPlayer player, LivingEntity target) {

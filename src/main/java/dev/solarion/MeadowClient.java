@@ -16,6 +16,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = Solarion.ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class MeadowClient {
     @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(Meadow.STORAGE.get(),BloomRenderer::new);
         event.registerEntityRenderer(Meadow.GUARDIAN.get(), context ->
                 new MobRenderer<FlowerGuardian, GuardianModel>(context, new GuardianModel(), 1.5f) {
                     private final ResourceLocation texture = Meadow.id("textures/entity/flower_guardian.png");
@@ -26,6 +27,10 @@ public final class MeadowClient {
                     private final ResourceLocation texture = Meadow.id("textures/entity/" + name + ".png");
                     @Override public ResourceLocation getTextureLocation(MeadowMob entity) { return texture; }
                 }));
+    }
+
+    @SubscribeEvent public static void setup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent e) {
+        e.enqueueWork(()->net.minecraft.client.gui.screens.MenuScreens.register(FlowerMenu.TYPE.get(),FlowerScreen::new));
     }
 
     @SubscribeEvent public static void particles(RegisterParticleProvidersEvent event) {

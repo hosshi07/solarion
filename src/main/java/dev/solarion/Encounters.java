@@ -160,6 +160,7 @@ public final class Encounters extends SimpleJsonResourceReloadListener {
     public static void killed(LivingDeathEvent event) {
         var target = event.getEntity();
         var player = credited(event.getSource(), target);
+        if (target instanceof FlowerGuardian boss) GuardianRewards.finish(boss,player);
         if (player == null) return;
         var profile = profiles.get(EntityType.getKey(target.getType()));
         var reward = boss(target);
@@ -197,6 +198,10 @@ public final class Encounters extends SimpleJsonResourceReloadListener {
     @SubscribeEvent public static void drops(LivingDropsEvent event) {
         var mob = event.getEntity();
         var player = credited(event.getSource(),mob);
+        if (mob instanceof FlowerGuardian guardian) {
+            GuardianRewards.drops(guardian,event,player);
+            return;
+        }
         if (player == null || !mob.level().getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) return;
         var boss = boss(mob);
         double roll = mob.getRandom().nextDouble();

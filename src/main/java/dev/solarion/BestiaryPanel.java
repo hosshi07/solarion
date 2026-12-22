@@ -123,7 +123,8 @@ final class BestiaryPanel extends JournalGrid<String> {
             if (rates.contains(hovered)) {
                 var format = new java.text.DecimalFormat("0.####");
                 double base = rates.getDouble(hovered);
-                lines.add(text("rate",format.format(100*base)));
+                boolean repeat=entry.getBoolean("guardian") && hovered.equals(Meadow.LARGE.getId().toString());
+                lines.add(text(repeat?"repeat_rate":"rate",format.format(100*base)));
                 double boost = Growth.Node.LOOT.fraction(ClientPlayerData.current().orElse(null));
                 if (boost>0 && base<1 && entry.getCompound("boostable").getBoolean(hovered))
                     lines.add(text("boosted_rate",format.format(100*Math.min(1,base*(1+boost))))

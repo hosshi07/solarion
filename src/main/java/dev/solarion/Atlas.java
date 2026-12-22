@@ -1,0 +1,185 @@
+package dev.solarion;
+
+import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.client.gui.overlay.ForgeGui;
+import java.util.*;
+import static dev.solarion.GuideButton.*;
+import static dev.solarion.MagicClient.color;
+
+final class Atlas {
+    static CompoundTag data=new CompoundTag();
+    private static final Minecraft MC=Minecraft.getInstance();
+    static Component text(String key,Object... args) { return Component.translatable("map.solarion."+key,args); }
+    static boolean home() { return MC.level!=null && MC.level.dimension()==Level.OVERWORLD; }
+    static void receive(CompoundTag tag) {
+        if (MC.level==null || !MC.level.dimension().location().toString().equals(tag.getString("dim"))) return;
+        data=tag;
+        Terrain.open(data.getUUID("id"),MC.level.dimension().location());
+    }
+    static void tick(Minecraft mc) {
+        if (data.isEmpty()) return;
+        if (mc.player==null || mc.level==null || !mc.level.dimension().location().toString().equals(data.getString("dim"))) {
+            Terrain.close();
+            data=new CompoundTag();
+        } else Terrain.sample(mc);
+    }
+    static BlockPos destination() {
+        if (!home()) return null;
+        String key=data.getString("route").toLowerCase(Locale.ROOT);
+        return data.contains(key)?BlockPos.of(data.getLong(key)):null;
+    }
+    static Component place() {
+        var p=MC.player;
+        for (var key:List.of("vault","cave","warp")) {
+            if (home() && data.contains(key) && BlockPos.of(data.getLong(key)).closerToCenterThan(p.position(),AtlasRules.DATA.arrival()))
+                return text(key.equals("warp")?"cave":key);
+        }
+        return Component.translatable(Terrain.biome(MC.level,p.blockPosition()));
+    }
+    static void arrow(GuiGraphics g,int x,int y,float radians,int tint) {
+        g.pose().pushPose();
+        g.pose().translate(x,y,0);
+        g.pose().mulPose(Axis.ZP.rotation(radians));
+        for (int i=0;i<=6;i++) {
+            int w=i/2;
+            g.fill(-w-1,i-4,w+2,i-1,0xff201837);
+        }
+        for (int i=0;i<=6;i++) {
+            int w=i/2;
+            g.fill(-w,i-3,w+1,i-2,tint);
+        }
+        g.fill(0,1,1,4,0xff312540);
+        g.pose().popPose();
+    }
+
+    record View(int x,int y,int w,int h,double cx,double cz,double scale) {
+        int px(double a) { return (int)Math.round(x+w*.5+(a-cx)*scale); }
+        int py(double b) { return (int)Math.round(y+h*.5+(b-cz)*scale); }
+        boolean inside(int a,int b) { return a>=x && a<x+w && b>=y && b<y+h; }
+
+        void draw(GuiGraphics g,boolean full) {
+            g.enableScissor(x,y,x+w,y+h);
+            g.fillGradient(x,y,x+w,y+h,0xff211d40,0xff100f23);
+            var names=new LinkedHashMap<String,BlockPos>();
+            if (!data.isEmpty()) {
+                int span=Terrain.SPAN;
+                int minX=(int)Math.floor((cx-w*.5/scale)/span),minZ=(int)Math.floor((cz-h*.5/scale)/span);
+                for (int a=minX;px(a*span)<x+w;a++) for (int b=minZ;py(b*span)<y+h;b++) {
+                    var tile=Terrain.tile(a,b);
+                    var tex=tile.texture();
+                    if (tex==null) continue;
+                    int l=px(a*span),t=py(b*span);
+                    com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+                    g.blit(tex,l,t,px((a+1)*span)-l,py((b+1)*span)-t,0f,0f,128,128,128,128);
+                    if (full) for (var key:tile.labels.getAllKeys()) {
+                        var pos=BlockPos.of(tile.labels.getLong(key));
+                        if (inside(px(pos.getX()),py(pos.getZ()))) names.putIfAbsent(key,pos);
+                    }
+                }
+            }
+            var used=new ArrayList<int[]>();
+            var goal=destination();
+            String route=data.getString("route");
+            if (home()) {
+                if (data.contains("warp")) mark(g,point("warp"),full && !"CAVE".equals(route)?text("warp"):null,0xff69fff1,used,0);
+                if (data.contains("vault") && !"VAULT".equals(route)) mark(g,point("vault"),full?text("vault"):null,0xffffb67b,used,5);
+                if (data.getBoolean("meadowFound") && data.contains("meadow") && !"MEADOW".equals(route))
+                    mark(g,point("meadow"),full?text("meadow"):null,0xff9dffaf,used,6);
+            }
+            var bosses=data.getCompound("bosses");
+            for (String key:bosses.getAllKeys()) {
+                var marker=bosses.getCompound(key);
+                mark(g,BlockPos.of(marker.getLong("pos")),full?Component.translatable(marker.getString("name")):null,0xffff8c96,used,4);
+            }
+            var peers=data.getCompound("peers");
+            for (String name:peers.getAllKeys()) mark(g,BlockPos.of(peers.getLong(name)),full?Component.literal(name):null,0xff8fefff,used,2);
+            if (goal!=null) {
+                int gx=px(goal.getX()+.5),gy=py(goal.getZ()+.5);
+                if (full || inside(gx,gy)) mark(g,goal,full?text(route.toLowerCase(Locale.ROOT)):null,0xffffd46d,used,1);
+                else {
+                    double dx=goal.getX()+.5-cx,dz=goal.getZ()+.5-cz;
+                    double k=(w*.5-6)/Math.max(.01,Math.max(Math.abs(dx),Math.abs(dz)));
+                    arrow(g,x+w/2+(int)(dx*k),y+h/2+(int)(dz*k),(float)Math.atan2(dx,-dz),color("gold"));
+                }
+            }
+            if (full) names.forEach((name,pos)->mark(g,pos,Component.translatable(name),0xfff5efd6,used,3));
+            var p=MC.player;
+            arrow(g,px(p.getX()),py(p.getZ()),(float)Math.toRadians(p.getYRot()+180),0xffffffff);
+            g.disableScissor();
+        }
+
+        private void mark(GuiGraphics g,BlockPos pos,Component label,int tint,List<int[]> used,int kind) {
+            int a=px(pos.getX()+.5),b=py(pos.getZ()+.5);
+            if (!inside(a,b)) return;
+            if (kind!=3) {
+                int r=kind==2?3:5;
+                g.fill(a-r,b-r,a+r+1,b+r+1,0xde19142e);
+                if (kind==1) {
+                    g.fill(a-1,b-5,a+1,b+5,tint);
+                    g.fill(a,b-5,a+6,b-1,tint);
+                } else if (kind==4) {
+                    g.fill(a-3,b-3,a+4,b+2,tint);
+                    g.fill(a-2,b+2,a+3,b+4,tint);
+                    for (int dx:new int[]{-2,1}) g.fill(a+dx,b-1,a+dx+2,b+1,color("ink"));
+                } else if (kind==5) {
+                    g.fill(a-4,b-3,a+5,b-1,tint);
+                    for (int dx:new int[]{-3,2}) g.fill(a+dx,b-1,a+dx+2,b+4,tint);
+                } else if (kind==6) {
+                    for (int i=-1;i<=1;i+=2) {
+                        g.fill(a+i*3-1,b-1,a+i*3+2,b+2,tint);
+                        g.fill(a-1,b+i*3-1,a+2,b+i*3+2,tint);
+                    }
+                    diamond(g,a,b,color("gold"));
+                } else {
+                    diamond(g,a,b,tint);
+                    if (kind==0) g.fill(a,b-4,a+1,b+5,tint);
+                }
+            }
+            if (label==null) return;
+            int width=MC.font.width(label)+6;
+            int left=Math.max(x,Math.min(x+w-width,a-width/2));
+            for (int offset:new int[]{-18,8,-32,22,36}) {
+                int top=b+offset;
+                if (top<y || top+12>y+h || used.stream().anyMatch(v->v[0]<left+width && v[1]>left && Math.abs(v[2]-top)<13)) continue;
+                used.add(new int[]{left,left+width,top});
+                g.fill(left,top,left+width,top+12,kind==3?0x80251e36:0xe619142e);
+                g.drawString(MC.font,label,left+3,top+2,tint);
+                break;
+            }
+        }
+    }
+    static BlockPos point(String key) { return BlockPos.of(data.getLong(key)); }
+
+    static Component distance() {
+        var goal=destination();
+        if (data.getString("route").isEmpty()) return text("inactive");
+        if (goal!=null) return text("distance",Math.round(Math.hypot(
+                goal.getX()+.5-MC.player.getX(),goal.getZ()+.5-MC.player.getZ())));
+        boolean failed=data.getBoolean("MEADOW".equals(data.getString("route"))?"meadowFailed":"failed");
+        return text(!home()?"overworld":failed?"failed":"search");
+    }
+
+    static void mini(ForgeGui gui,GuiGraphics g,float partial,int width,int height) {
+        if (MC.options.hideGui || MC.options.renderDebug || MC.player==null || MC.level==null || MC.screen!=null || data.isEmpty()) return;
+        gui.setupOverlayRenderState(true,false);
+        int side=Math.min(90,Math.min(width/5,height/4)),x=width-side-8,y=9;
+        var p=MC.player;
+        frame(g,x-4,y-4,side+8,side+20,color("gold"),color("panel"),color("ink"));
+        new View(x,y,side,side,p.getX(),p.getZ(),side/(2.0*AtlasRules.DATA.radius())).draw(g,false);
+        for (int i:new int[]{x-1,x+side}) for (int j:new int[]{y-1,y+side}) diamond(g,i,j,color("gold"));
+        g.fill(x+side/2-5,y-3,x+side/2+6,y+7,color("ink"));
+        g.drawCenteredString(MC.font,text("north"),x+side/2,y-2,color("gold"));
+        var name=place();
+        fit(g,name,x+Math.max(1,(side-MC.font.width(name))/2),y+side+4,side,color("paper"));
+        if (data.getString("route").isEmpty()) return;
+        Component info=distance();
+        frame(g,x-2,y+side+16,side+4,14,color("rim"),color("button"),color("well"));
+        fit(g,info,x+Math.max(0,(side-MC.font.width(info))/2),y+side+19,side,color("gold"));
+    }
+}

@@ -16,7 +16,7 @@ import static dev.solarion.GuideButton.*;
 import static dev.solarion.MagicClient.color;
 
 final class GuideScreen extends Screen {
-    private static final List<String> TABS = List.of("overview", "growth", "evolution", "book", "craft", "progress");
+    private static final List<String> TABS = List.of("overview", "growth", "evolution", "book", "craft", "progress", "navigation");
     private final CompoundTag book;
     private final List<String> ids;
     private final List<GuideButton> tabs = new ArrayList<>(), choices = new ArrayList<>();
@@ -28,10 +28,12 @@ final class GuideScreen extends Screen {
     private int x, y, w, h, left, top, body, heightInside, scroll;
     private int tab;
     private Component tooltip;
+    private NavigationPanel navigation;
 
     GuideScreen(CompoundTag book) {
         super(text("home"));
         this.book = book;
+        if (book.getBoolean("navigation")) tab=6;
         ids = book.getCompound("entries").getAllKeys().stream().sorted().toList();
     }
 
@@ -68,6 +70,7 @@ final class GuideScreen extends Screen {
         }
         addRenderableWidget(new GuideButton(Component.translatable("gui.done"), 16,
                 x+w-33, y+11, 21, 21, b -> onClose()).small());
+        navigation=new NavigationPanel(left,top,body,heightInside,this::addRenderableWidget);
         growth = new GrowthPanel(left, top, body, heightInside, this::addRenderableWidget);
         craft = new CraftPanel(book, left, top, body, heightInside, this::addRenderableWidget);
         bestiary = new BestiaryPanel(book, left, top, body, heightInside, this::addRenderableWidget);
@@ -114,6 +117,7 @@ final class GuideScreen extends Screen {
     }
 
     @Override public boolean mouseClicked(double mx, double my, int button) {
+        if (tab==6 && button==0 && navigation.openMap(mx,my)) return true;
         if (tab == 1 && button == 1 && growth.toggle(mx,my)) return true;
         if (tab == 3 && button == 0 && bestiary.startDrag(mx, my)) return true;
         return super.mouseClicked(mx, my, button);
@@ -186,11 +190,11 @@ final class GuideScreen extends Screen {
         for (int i = 0; i < tabs.size(); i++) {
             var button = tabs.get(i);
             boolean guided = book.getBoolean("guided");
-            boolean locked = i != 0 && (!guided || data == null || i == 2
+            boolean locked = i != 0 && i != 6 && (!guided || data == null || i == 2
                     && data.evolutions().isEmpty() && data.level() < GrowthConfig.EVOLUTION.get());
             button.selected = i == tab;
             button.active = !locked && !button.selected;
-            button.icon = locked ? 12 : i;
+            button.icon = locked ? 12 : i==6 ? COMPASS : i==5 ? PROGRESS : i;
             Component hint = button.compact ? button.getMessage() : null;
             if (locked) hint = text("locked", button.getMessage(), guided ? text("unlock_evolution", GrowthConfig.EVOLUTION.get())
                     : Component.translatable("message.solarion.guide"));
@@ -284,6 +288,8 @@ final class GuideScreen extends Screen {
 
     private void progress(GuiGraphics g, PlayerData data) {
         var rows = new ArrayList<Row>();
+        if (Atlas.data.getBoolean("meadowFound")) note(rows,Atlas.text("visited"),17);
+        if (Atlas.data.getBoolean("arrived")) note(rows,Atlas.text("complete"),17);
         note(rows, text("cap", data.level(), book.getInt("cap"), data.experience()), 5);
         if (data.level() < book.getInt("cap"))
             note(rows, text("remaining", data.level()+1, Math.max(0L, (long)data.level()*GrowthConfig.XP.get()-data.experience())), -1);
@@ -369,6 +375,7 @@ final class GuideScreen extends Screen {
             if (tab==0) cover(g, data, mx, my, minecraft.player.tickCount + partial);
             if (tab==5) progress(g, data);
         }
+        navigation.render(g,tab==6,mx,my);
         growth.render(g, tab==1, data);
         evolution(g, data);
         craft.render(g, tab==4, mx, my);

@@ -181,18 +181,6 @@ public final class MarkingClient {
         if (target == null || mc.options.hideGui) return;
         gui.setupOverlayRenderState(true,false);
         int cx = width/2, x = cx-89, y = Math.max(6,bossBottom);
-        var drops=Exploration.drops(target);
-        if (!drops.isEmpty()) {
-            int cols=Math.min(9,drops.size());
-            for (int i=0;i<drops.size();i++) {
-                var drop=drops.get(i);
-                int dx=cx-cols*9+(i%cols)*18,dy=y+i/cols*18;
-                boolean rare=drop.rare() && Growth.Node.FORECAST.value(ClientPlayerData.current().orElse(null))>=3;
-                frame(g,dx,dy,18,18,color(rare?"gold":"rim"),color("panel"),color("well"));
-                g.renderItem(drop.stack(),dx+1,dy+1);
-            }
-            y+=18*((drops.size()+cols-1)/cols)+2;
-        }
         speechOffset = y+27;
         boolean danger = warning();
         int accent = color(danger ? (pulse(target.tickCount+partial)>.5f ? "rose" : "current") : "gold");

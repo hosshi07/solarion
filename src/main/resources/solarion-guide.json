@@ -20,8 +20,9 @@
     "minecraft:wither": "wither",
     "minecraft:ender_dragon": "dragon"
   },
-  "additionalDrops": {"minecraft:wither": ["minecraft:nether_star"]},
+  "additionalDrops": {"solarion:flower_guardian":["solarion:guardian_core","solarion:guiding_petal","solarion:flower_box","minecraft:emerald"],"minecraft:wither": ["minecraft:nether_star"]},
   "recipes": [
+    {"item":"solarion:red_flower_blade","materials":{"solarion:guardian_core":1}},
     {"item":"solarion:guardian_seed", "materials":{"solarion:light_bloom":2, "minecraft:amethyst_shard":1, "minecraft:wheat_seeds":1}},
     {"item":"solarion:star_mantle", "materials":{"solarion:light_bloom":1, "minecraft:amethyst_shard":1, "minecraft:gold_ingot":1}}
   ]

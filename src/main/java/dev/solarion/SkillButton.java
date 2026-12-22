@@ -6,9 +6,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
+import net.minecraft.resources.ResourceLocation;
 
 import static dev.solarion.Growth.Node;
 import static dev.solarion.GuideScreen.text;
@@ -17,7 +15,7 @@ import static dev.solarion.MagicClient.color;
 /** The node stays interactive at max rank and with zero points so it can still be switched off. */
 final class SkillButton extends Button {
     private final Node node;
-    private final ItemStack symbol;
+    private static final ResourceLocation SYMBOLS=Meadow.id("textures/gui/passives.png");
     private final int cx, cy, radius;
     private PlayerData snapshot;
     private int rank,price;
@@ -30,38 +28,6 @@ final class SkillButton extends Button {
         this.cx=cx;
         this.cy=cy;
         radius=getWidth()/2;
-        symbol=new ItemStack(symbol(node));
-    }
-
-    private static Item symbol(Node node) {
-        return switch(node) {
-            case SCAN -> Items.ENDER_EYE;
-            case VITALS -> Items.GLISTERING_MELON_SLICE;
-            case TREASURE -> Items.CHEST;
-            case FORECAST -> Items.SPYGLASS;
-            case HARVEST -> Items.DIAMOND_PICKAXE;
-            case VISION -> Items.GOLDEN_CARROT;
-            case REGEN -> Items.HEART_OF_THE_SEA;
-            case ECONOMY -> Items.LAPIS_LAZULI;
-            case HASTE -> Items.CLOCK;
-            case SWIFT -> Items.ECHO_SHARD;
-            case CRITICAL -> Items.DIAMOND_SWORD;
-            case STEADY -> Items.SHIELD;
-            case LAST -> Items.BLAZE_POWDER;
-            case SPRINT -> Items.DIAMOND_BOOTS;
-            case FALL -> Items.FEATHER;
-            case JUMP -> Items.RABBIT_FOOT;
-            case MEND -> Items.GOLDEN_APPLE;
-            case SATIETY -> Items.BREAD;
-            case LOOT -> Items.EMERALD;
-            case CHARGE -> Items.AMETHYST_CLUSTER;
-            case POWER -> Items.BLAZE_ROD;
-            case WARD -> Items.TOTEM_OF_UNDYING;
-            case NATURE -> Items.AZALEA;
-            case SPACE -> Items.ENDER_PEARL;
-            case ORDER -> Items.NETHER_STAR;
-            case CHAOS -> Items.FIRE_CHARGE;
-        };
     }
 
     private void upgrade() {
@@ -107,7 +73,9 @@ final class SkillButton extends Button {
         int x=getX(),y=getY(),s=getWidth();
         int edge=color(isHoveredOrFocused()?"mana":on?"gold":rank>0?"rose":canBuy?"lavender":"rim");
         GuideButton.frame(g,x,y,s,s,edge,color(on?"chosen":canBuy?"button":"well"),color("ink"));
-        g.renderItem(symbol,cx-8,cy-9);
+        int size=radius==12?18:24;
+        int index=node.ordinal();
+        g.blit(SYMBOLS,cx-size/2,cy-size/2-1,size,size,(index%6)*24f,(index/6)*24f,24,24,144,120);
         g.pose().pushPose();
         g.pose().translate(0,0,250);
         if (locked || rank>0 && !on) g.fill(x+2,y+2,x+s-2,y+s-2,0x99171635);

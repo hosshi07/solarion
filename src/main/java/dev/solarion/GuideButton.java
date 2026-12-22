@@ -12,6 +12,8 @@ import static dev.solarion.MagicClient.color;
 
 /** Shared cut-corner controls. Keep translated names even on icon-only buttons for narration. */
 final class GuideButton extends Button {
+    private static final ResourceLocation TRAVEL=Meadow.id("textures/gui/travel.png");
+    static final int COMPASS=24,PROGRESS=25,CRYSTAL=26,CAVE=27,VAULT=28,FLAG=29;
     private static final ResourceLocation SIGILS = Meadow.id("textures/gui/sigils.png");
     private static final ResourceLocation ANNA = Meadow.id("textures/gui/anna.png");
     static final ResourceLocation GLADE = Meadow.id("textures/gui/glade.png");
@@ -53,6 +55,10 @@ final class GuideButton extends Button {
 
     static void icon(GuiGraphics g, int index, int x, int y, int size) {
         if (index < 0) return;
+        if (index>=COMPASS) {
+            g.blit(TRAVEL,x,y,size,size,(index-COMPASS)*16f,0f,16,16,96,16);
+            return;
+        }
         g.blit(SIGILS, x, y, size, size, index % 8 * 16f, index / 8 * 16f, 16, 16, 128, 48);
     }
 

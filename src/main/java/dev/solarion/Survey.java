@@ -68,7 +68,7 @@ public final class Survey {
                 var entry = new CompoundTag();
                 entry.putUUID("id",mob.getUUID());
                 entry.putBoolean("boss",boss);
-                if (FORECAST.active(data)) {
+                if (!boss && FORECAST.active(data)) {
                     String table = EntityType.getKey(mob.getType())+"/"+mob.getLootTable();
                     if (!tables.contains(table)) {
                         var desc = Guide.describeTarget(player,mob);

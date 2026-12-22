@@ -108,13 +108,36 @@ public final class Exploration {
             break;
         }
     }
-    private static boolean jumping;
+    // Read physical press edges before vanilla movement. Sampling at tick END consumed
+    // the air jump on the same frame that the player left the ground.
+    @SubscribeEvent public static void jumpKey(net.minecraftforge.client.event.InputEvent.Key event) {
+        if (event.getAction()==org.lwjgl.glfw.GLFW.GLFW_PRESS &&
+                Minecraft.getInstance().options.keyJump.matches(event.getKey(),event.getScanCode())) requestJump();
+    }
+
+    @SubscribeEvent public static void jumpMouse(net.minecraftforge.client.event.InputEvent.MouseButton.Post event) {
+        if (event.getAction()==org.lwjgl.glfw.GLFW.GLFW_PRESS &&
+                Minecraft.getInstance().options.keyJump.matchesMouse(event.getButton())) requestJump();
+    }
+
+    private static void requestJump() {
+        var mc=Minecraft.getInstance();
+        if (mc.screen==null && mc.player!=null && !mc.player.onGround()
+                && JUMP.active(ClientPlayerData.current().orElse(null))) PlayerSync.jump();
+    }
+
+    static void lift(double speed) {
+        var player=Minecraft.getInstance().player;
+        if (player==null || !player.isAlive() || player.getAbilities().flying) return;
+        var v=player.getDeltaMovement();
+        player.setDeltaMovement(v.x,speed,v.z);
+        player.fallDistance=0;
+    }
     private static final List<BlockPos> highlights = new ArrayList<>();
     private static final Set<Block> treasures = new HashSet<>();
     private static net.minecraft.client.multiplayer.ClientLevel world;
 
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
-        jumping=false;
         clear();
         world=null;
     }
@@ -124,10 +147,6 @@ public final class Exploration {
         var mc = Minecraft.getInstance();
         if (mc.player==null || mc.level==null || mc.isPaused()) return;
         var p = mc.player;
-        var data = ClientPlayerData.current().orElse(null);
-        boolean pressed = mc.options.keyJump.isDown();
-        if (pressed && !jumping && mc.screen==null && !p.onGround() && JUMP.active(data)) PlayerSync.jump();
-        jumping=pressed;
         if (world!=mc.level || !p.isAlive() || p.isSpectator()) {
             clear();
             world=mc.level;

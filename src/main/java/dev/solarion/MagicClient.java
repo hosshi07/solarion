@@ -27,6 +27,7 @@ import java.util.Properties;
 public final class MagicClient {
     private static final KeyMapping NEXT = key("next", GLFW.GLFW_KEY_R);
     private static final KeyMapping PREVIOUS = key("previous", GLFW.GLFW_KEY_UNKNOWN);
+    static final KeyMapping MAP = key("map", GLFW.GLFW_KEY_M);
     private static final KeyMapping GUIDE = key("guide", GLFW.GLFW_KEY_G);
     private static final KeyMapping RESEARCH = key("research", GLFW.GLFW_KEY_V);
     private static boolean researchDown;
@@ -52,13 +53,44 @@ public final class MagicClient {
 
     @SubscribeEvent
     public static void keys(RegisterKeyMappingsEvent event) {
+        event.register(MAP);
         event.register(GUIDE);
         event.register(RESEARCH);
         MinecraftForge.EVENT_BUS.addListener(MagicClient::inventory);
+        MinecraftForge.EVENT_BUS.addListener(MagicClient::menuKey);
+        MinecraftForge.EVENT_BUS.addListener(MagicClient::menuMouse);
         MinecraftForge.EVENT_BUS.addListener(MagicClient::use);
         event.register(NEXT);
         event.register(PREVIOUS);
         MinecraftForge.EVENT_BUS.addListener(MagicClient::tick);
+    }
+
+    private static void menuKey(ScreenEvent.KeyPressed.Pre event) {
+        if (switchMenu(event.getScreen(),key->key.matches(event.getKeyCode(),event.getScanCode()))) event.setCanceled(true);
+    }
+
+    private static void menuMouse(ScreenEvent.MouseButtonPressed.Pre event) {
+        if (switchMenu(event.getScreen(),key->key.matchesMouse(event.getButton()))) event.setCanceled(true);
+    }
+
+    private static boolean switchMenu(net.minecraft.client.gui.screens.Screen screen,java.util.function.Predicate<KeyMapping> match) {
+        var mc=Minecraft.getInstance();
+        boolean inventory=screen instanceof InventoryScreen || screen instanceof CreativeModeInventoryScreen;
+        if (!inventory && !(screen instanceof GuideScreen) && !(screen instanceof AtlasScreen)) return false;
+        if (mc.player==null || mc.player.isSpectator() || !mc.player.containerMenu.getCarried().isEmpty()) return false;
+        if (screen.children().stream().anyMatch(child->child instanceof net.minecraft.client.gui.components.EditBox box
+                && box.canConsumeInput())) return false;
+        if (match.test(mc.options.keyInventory)) {
+            if (inventory) return false;
+            mc.setScreen(new InventoryScreen(mc.player));
+        } else if (match.test(MAP)) {
+            if (inventory) screen.onClose();
+            mc.setScreen(screen instanceof AtlasScreen?null:new AtlasScreen());
+        } else if (match.test(GUIDE) && !FormClient.active()) {
+            screen.onClose();
+            if (!(screen instanceof GuideScreen)) PlayerSync.request(Guide.Action.OPEN);
+        } else return false;
+        return true;
     }
 
     private static void inventory(ScreenEvent.Init.Post event) {
@@ -81,6 +113,14 @@ public final class MagicClient {
 
     private static void use(net.minecraftforge.client.event.InputEvent.InteractionKeyMappingTriggered event) {
         var mc = Minecraft.getInstance();
+        if (event.isAttack() && mc.player!=null && !FormClient.active() && mc.screen==null
+                && mc.player.getMainHandItem().is(Meadow.BLADE.get())) {
+            event.setCanceled(true);
+            event.setSwingHand(true);
+            PlayerSync.slash();
+            mc.player.resetAttackStrengthTicker();
+            return;
+        }
         if (!event.isUseItem() || MarkingClient.target() != null || mc.player == null || mc.level == null || mc.screen != null) return;
         var player = mc.player;
         var nearby = player.getBoundingBox().inflate(MagicConfig.REACH.get());
@@ -94,6 +134,8 @@ public final class MagicClient {
         if (event.phase != TickEvent.Phase.END) return;
         var mc = Minecraft.getInstance();
         boolean inGame = !FormClient.active() && mc.screen == null && mc.player != null;
+        Atlas.tick(mc);
+        while (MAP.consumeClick()) if (mc.screen==null && mc.player!=null) mc.setScreen(new AtlasScreen());
         while (GUIDE.consumeClick()) if (inGame) PlayerSync.request(Guide.Action.OPEN);
         while (RESEARCH.consumeClick()) if (inGame && !researchDown) {
             researchDown=true;
@@ -109,6 +151,7 @@ public final class MagicClient {
 
     @SubscribeEvent
     public static void overlays(RegisterGuiOverlaysEvent event) {
+        event.registerAbove(VanillaGuiOverlay.BOSS_EVENT_PROGRESS.id(), "atlas", Atlas::mini);
         event.registerAbove(VanillaGuiOverlay.PLAYER_HEALTH.id(), "vitality", CombatHud::health);
         event.registerAbove(VanillaGuiOverlay.FOOD_LEVEL.id(), "mana", CombatHud::mana);
         event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "spirit_bar", CombatHud::spiritBar);

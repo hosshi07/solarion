@@ -89,8 +89,9 @@ public final class Passives {
                 || p.onGround() || p.getAbilities().flying || p.isPassenger() || p.isInWaterOrBubble()
                 || p.isInLava() || p.onClimbable() || p.isFallFlying() || p.isSleeping()) return;
         var v = p.getDeltaMovement();
-        p.setDeltaMovement(v.x,DATA.jumpVelocity()*JUMP.fraction(state.data),v.z);
-        p.hurtMarked=true;
+        double speed=DATA.jumpVelocity()*JUMP.fraction(state.data);
+        p.setDeltaMovement(v.x,speed,v.z);
+        PlayerSync.lift(p,speed);
         p.fallDistance=0;
         state.jumped=true;
     }

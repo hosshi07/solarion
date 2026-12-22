@@ -8,7 +8,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 final class PlayerSync {
-    private static final String PROTOCOL = "12";
+    private static final String PROTOCOL = "15";
     private record Allocate(Growth.Stat stat, int rank) {}
     private record Learn(Growth.Node node, int rank) {}
     private record Cast(boolean ray) {}
@@ -149,7 +149,33 @@ final class PlayerSync {
                 .encoder((v,b)->{ b.writeUUID(v.id()); b.writeFloat(v.amount()); b.writeBoolean(v.critical()); })
                 .decoder(b->new Survey.Hit(b.readUUID(),b.readFloat(),b.readBoolean()))
                 .consumerMainThread((v,ctx)->Exploration.damage(v)).add();
+        CHANNEL.messageBuilder(Lift.class,20,NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((v,b)->b.writeDouble(v.speed())).decoder(b->new Lift(b.readDouble()))
+                .consumerMainThread((v,ctx)->Exploration.lift(v.speed())).add();
+        CHANNEL.messageBuilder(Chart.class,22,NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((v,b)->b.writeNbt(v.data())).decoder(b->new Chart(b.readNbt()))
+                .consumerMainThread((v,c)->Atlas.receive(v.data())).add();
+        CHANNEL.messageBuilder(Route.class,23,NetworkDirection.PLAY_TO_SERVER)
+                .encoder((v,b)->b.writeEnum(v)).decoder(b->b.readEnum(Route.class))
+                .consumerMainThread((v,c)->Navigation.select(c.get().getSender(),v)).add();
+        CHANNEL.messageBuilder(Slash.class,21,NetworkDirection.PLAY_TO_SERVER)
+                .encoder((v,b)->{}).decoder(b->new Slash())
+                .consumerMainThread((v,ctx)->FlowerBlade.slash(ctx.get().getSender())).add();
     }
+
+    private record Chart(net.minecraft.nbt.CompoundTag data) {}
+    enum Route { CAVE, VAULT, WARP, MEADOW }
+    static void route(Route route) { CHANNEL.sendToServer(route); }
+    static void chart(ServerPlayer player,net.minecraft.nbt.CompoundTag data) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(()->player),new Chart(data));
+    }
+
+    private record Lift(double speed) {}
+    static void lift(ServerPlayer p,double speed) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(()->p),new Lift(speed));
+    }
+    private record Slash() {}
+    static void slash() { CHANNEL.sendToServer(new Slash()); }
 
     private record Jump() {}
     private record Toggle(Growth.Node node,boolean enabled) {}

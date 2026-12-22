@@ -1,0 +1,5 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [{"item":"solarion:guardian_core"}],
+  "result": {"item":"solarion:red_flower_blade"}
+}

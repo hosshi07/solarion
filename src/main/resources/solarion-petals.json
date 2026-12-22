@@ -1,0 +1,23 @@
+{
+  "participateByAttack": true,
+  "participateByInjury": true,
+  "boostRepeatCrystal": false,
+  "emeralds": 12,
+  "boxChance": 0.33,
+  "bloomTicks": 1200,
+  "openRange": 6,
+  "attack": 7,
+  "speed": 1.6,
+  "sweepDegrees": 100,
+  "reach": 3.5,
+  "bindRange": 12,
+  "aimDegrees": 18,
+  "mana": 12,
+  "cooldownTicks": 160,
+  "bindTicks": 40,
+  "natureDamage": 6,
+  "damagePerNature": 0.01,
+  "durationPerNature": 0.005,
+  "bossDurationFactor": 0.5,
+  "bossSlowness": 2
+}

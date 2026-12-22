@@ -44,6 +44,7 @@ final class Meadow {
             DeferredRegister.create(ForgeRegistries.PARTICLE_TYPES, Solarion.ID);
     static final RegistryObject<SimpleParticleType> BUTTERFLY =
             PARTICLES.register("meadow_butterfly", () -> new SimpleParticleType(false));
+    static final RegistryObject<Block> WARP = BLOCKS.register("warp_crystal", Waystone::new);
     static final RegistryObject<Block> BLOOM = BLOCKS.register("light_bloom", () -> new BushBlock(
             BlockBehaviour.Properties.copy(Blocks.ALLIUM).lightLevel(state -> SETTINGS.light())) {
         @Override public void animateTick(net.minecraft.world.level.block.state.BlockState state,
@@ -55,6 +56,13 @@ final class Meadow {
     static final RegistryObject<EntityType<FlowerGuardian>> GUARDIAN = TYPES.register("flower_guardian", () ->
             EntityType.Builder.of(FlowerGuardian::new, MobCategory.MONSTER)
                     .sized(FlowerGuardian.RULES.width(), FlowerGuardian.RULES.height()).build("solarion:flower_guardian"));
+    static final RegistryObject<Item> CORE = ITEMS.register("guardian_core", ()->new Item(new Item.Properties()));
+    static final RegistryObject<Item> PETAL = ITEMS.register("guiding_petal", GuidingPetal::new);
+    static final RegistryObject<Item> BLADE = ITEMS.register("red_flower_blade", FlowerBlade::new);
+    static final RegistryObject<Item> BOX = ITEMS.register("flower_box", FlowerBox::new);
+    static final RegistryObject<EntityType<StorageBloom>> STORAGE = TYPES.register("storage_bloom", ()->
+            EntityType.Builder.<StorageBloom>of(StorageBloom::new,MobCategory.MISC).sized(1.25f,1.4f)
+                    .noSave().noSummon().fireImmune().build("solarion:storage_bloom"));
     static final RegistryObject<Item> LARGE = ITEMS.register("large_skill_crystal", SkillCrystal::new);
     static final RegistryObject<Item> SEED = ITEMS.register("guardian_seed", FlowerGuardian.Seed::new);
     static final RegistryObject<Item> CRYSTAL = ITEMS.register("small_skill_crystal", SkillCrystal::new);
@@ -73,6 +81,7 @@ final class Meadow {
     }
 
     static void register(IEventBus bus) {
+        FlowerMenu.register(bus);
         ITEMS.register("light_bloom", () -> new BlockItem(BLOOM.get(), new Item.Properties()));
         SETTINGS.foes().forEach((name, spec) -> MOBS.put(name, TYPES.register(name, () ->
                 EntityType.Builder.of(MeadowMob::new, MobCategory.MONSTER).sized(spec.width(), spec.height())

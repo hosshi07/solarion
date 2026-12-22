@@ -65,6 +65,7 @@ final class FlowerGuardian extends Monster {
     }
     @Override protected net.minecraft.sounds.SoundEvent getDeathSound() { return Content.sound("guardian"); }
 
+    boolean repeatLoot;
     private final ServerBossEvent bar = new ServerBossEvent(getDisplayName(), BossEvent.BossBarColor.PINK,
             BossEvent.BossBarOverlay.PROGRESS);
     private enum Attack { ROOTS, VINES, POLLEN }
@@ -72,6 +73,7 @@ final class FlowerGuardian extends Monster {
     private int rest = RULES.recovery(), winding;
     private Vec3 aim, direction;
 
+    boolean tracking(ServerPlayer p) { return bar.getPlayers().contains(p); }
     java.util.UUID barId() { return bar.getId(); }
     boolean preparingAttack() { return winding > 0; }
 
