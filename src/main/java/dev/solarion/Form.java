@@ -36,6 +36,7 @@ public final class Form {
 
     static void start(ServerPlayer player) {
         player.stopUsingItem();
+        Content.play(player,"form");
         int duration = FormConfig.DURATION.get();
         update(player, new View(player.getUUID(), player.level().getGameTime() + duration, duration, 0, 0));
     }
@@ -96,12 +97,15 @@ public final class Form {
         if (now >= state.end() || now < (ray ? state.rayReady() : state.clawReady())) return;
         var skill = FormConfig.skill(ray, Solarion.get(player));
         var magic = MagicState.get(player);
-        if (magic.mana() < skill.mana()) {
+        var price = MagicState.price(player,skill.mana());
+        if (magic.mana() < price.cost()) {
             player.displayClientMessage(Component.translatable("message.solarion.mana"), true);
             return;
         }
+        Content.play(player,ray ? "ray" : "claw");
         update(player, state.cast(ray, now + skill.delay()));
-        if (skill.mana() > 0) magic.spendForm(skill.mana()).commit(player);
+        price.apply(player);
+        magic.spendForm(price.cost()).commit(player);
         var start = player.getEyePosition();
         var end = player.pick(skill.range(), 1, false).getLocation();
         var bounds = player.getBoundingBox().expandTowards(end.subtract(start)).inflate(1);
@@ -114,7 +118,7 @@ public final class Form {
             var target = (LivingEntity) hit.getEntity();
             double factor = Encounters.factor(target, ray ? PlayerData.Affinity.ORDER : PlayerData.Affinity.NATURE);
             if (factor > 0) target.hurt(ray ? player.damageSources().indirectMagic(player, player)
-                    : player.damageSources().playerAttack(player), (float) (skill.damage() * factor));
+                    : player.damageSources().playerAttack(player), (float) (skill.damage() * factor * Passives.power(player)));
         }
         if (ray) {
             var delta = end.subtract(start);

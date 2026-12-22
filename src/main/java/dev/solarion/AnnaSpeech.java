@@ -52,8 +52,9 @@ public final class AnnaSpeech {
         var mc = Minecraft.getInstance();
         if (queue.isEmpty() || mc.screen != null) return;
         int available = Math.min(setting("speechWidth"), width-134);
+        if (MarkingClient.speechOffset()>0) available = Math.min(available,width/2-82);
         var lines = mc.font.split(queue.peekFirst(), Math.max(80, available));
-        int x = setting("inset"), y = x+5, left = x+44;
+        int x = setting("inset"), y = x+5+MarkingClient.speechOffset(), left = x+44;
         int w = Math.max(68, lines.stream().mapToInt(mc.font::width).max().orElse(0)+16);
         int h = 14+lines.size()*11;
         int cy = y+h/2;

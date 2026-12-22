@@ -39,7 +39,7 @@ record MagicState(boolean guided, int mana, Ability selected, long arrowReady, l
 
     void commit(ServerPlayer player) {
         save(Solarion.persisted(player));
-        PlayerSync.sendMagic(player, new Display(selected, mana, capacity(player), arrowReady, healReady));
+        PlayerSync.sendMagic(player, new Display(selected, mana, capacity(player), arrowReady, healReady, credit(player)));
     }
 
     MagicState start() {
@@ -70,7 +70,46 @@ record MagicState(boolean guided, int mana, Ability selected, long arrowReady, l
                 selected == Ability.POLLEN_HEAL ? now + delay : healReady);
     }
 
-    record Display(Ability selected, int mana, int capacity, long arrowReady, long healReady) {
+    private static final String CREDIT = "solarion_mp_credit";
+    static int credit(ServerPlayer player) { return Solarion.persisted(player).getInt(CREDIT); }
+
+    record Price(int cost, int remainder) {
+        void apply(ServerPlayer player) { Solarion.persisted(player).putInt(CREDIT,remainder); }
+    }
+
+    static Price price(int base, int percent, int credit) {
+        long savings = (long)base*Math.min(100,percent)+credit;
+        return new Price(base-(int)(savings/100),(int)(savings%100));
+    }
+
+    static Price price(ServerPlayer player, int base) {
+        return price(base,Growth.Node.ECONOMY.value(Solarion.get(player)),credit(player));
+    }
+
+    static int delay(int base, PlayerData data) {
+        return Math.max(1,(int)Math.round(base*(1-Growth.Node.HASTE.fraction(data))));
+    }
+
+    MagicState onSwitch(ServerPlayer player) {
+        var tag = Solarion.persisted(player);
+        String flag = "solarion_swift_"+selected;
+        if (!tag.getBoolean(flag)) return this;
+        tag.remove(flag);
+        long now = player.level().getGameTime();
+        if (!coolingDown(now)) return this;
+        boolean arrow = selected==Ability.LIGHT_ARROW;
+        long left = (arrow ? arrowReady : healReady)-now;
+        long ready = now+Math.round(left*(1-Growth.Node.SWIFT.fraction(Solarion.get(player))));
+        return new MagicState(guided,mana,selected,arrow ? ready : arrowReady,arrow ? healReady : ready);
+    }
+
+    record Display(Ability selected, int mana, int capacity, long arrowReady, long healReady, int credit) {
+        Display(Ability selected, int mana, int capacity, long arrowReady, long healReady) {
+            this(selected,mana,capacity,arrowReady,healReady,0);
+        }
+        int cost(int base, PlayerData data) {
+            return price(base,Growth.Node.ECONOMY.value(data),credit).cost();
+        }
         long ready(Ability ability) {
             return ability == Ability.LIGHT_ARROW ? arrowReady : healReady;
         }

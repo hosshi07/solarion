@@ -8,9 +8,9 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 final class PlayerSync {
-    private static final String PROTOCOL = "8";
+    private static final String PROTOCOL = "11";
     private record Allocate(Growth.Stat stat, int rank) {}
-    private record Learn(Growth.Node node) {}
+    private record Learn(Growth.Node node, int rank) {}
     private record Cast(boolean ray) {}
     private record Cycle(boolean previous) {}
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
@@ -19,7 +19,7 @@ final class PlayerSync {
 
     private record Speech(net.minecraft.network.chat.Component line) {}
     private record Journal(net.minecraft.nbt.CompoundTag recipes) {}
-    private record Mark(String id, CraftJournal.Action action) {}
+    private record Mark(String id, CraftJournal.Action action, boolean enemy) {}
 
     static void say(ServerPlayer player, net.minecraft.network.chat.Component line) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Speech(line));
@@ -29,8 +29,8 @@ final class PlayerSync {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Journal(recipes.copy()));
     }
 
-    static void mark(String id, CraftJournal.Action action) {
-        CHANNEL.sendToServer(new Mark(id, action));
+    static void mark(String id, CraftJournal.Action action, boolean enemy) {
+        CHANNEL.sendToServer(new Mark(id, action, enemy));
     }
 
     static void register() {
@@ -53,9 +53,10 @@ final class PlayerSync {
                     buf.writeVarInt(data.capacity());
                     buf.writeLong(data.arrowReady());
                     buf.writeLong(data.healReady());
+                    buf.writeVarInt(data.credit());
                 })
                 .decoder(buf -> new MagicState.Display(buf.readEnum(Ability.class), buf.readVarInt(), buf.readVarInt(),
-                        buf.readLong(), buf.readLong()))
+                        buf.readLong(), buf.readLong(), buf.readVarInt()))
                 .consumerMainThread((data, context) -> ClientPlayerData.magic = data)
                 .add();
         CHANNEL.messageBuilder(Guide.Action.class, 3, NetworkDirection.PLAY_TO_SERVER)
@@ -80,12 +81,12 @@ final class PlayerSync {
                             data -> GrowthConfig.rules().allocate(data, request.stat(), request.rank()));
                 }).add();
         CHANNEL.messageBuilder(Learn.class, 6, NetworkDirection.PLAY_TO_SERVER)
-                .encoder((request, buf) -> buf.writeEnum(request.node()))
-                .decoder(buf -> new Learn(buf.readEnum(Growth.Node.class)))
+                .encoder((request, buf) -> buf.writeEnum(request.node()).writeVarInt(request.rank()))
+                .decoder(buf -> new Learn(buf.readEnum(Growth.Node.class),buf.readVarInt()))
                 .consumerMainThread((request, context) -> {
                     var player = context.get().getSender();
                     if (Growth.allowed(player)) Solarion.update(player,
-                            data -> GrowthConfig.rules().learn(data, request.node()));
+                            data -> GrowthConfig.rules().learn(data, request.node(),request.rank()));
                 }).add();
         CHANNEL.messageBuilder(Cast.class, 7, NetworkDirection.PLAY_TO_SERVER)
                 .encoder((cast, buf) -> buf.writeBoolean(cast.ray()))
@@ -122,9 +123,33 @@ final class PlayerSync {
                 .decoder(b -> new Journal(b.readNbt()))
                 .consumerMainThread((j,ctx) -> ClientPlayerData.journal(j.recipes())).add();
         CHANNEL.messageBuilder(Mark.class, 14, NetworkDirection.PLAY_TO_SERVER)
-                .encoder((m,b) -> { b.writeUtf(m.id(),256); b.writeEnum(m.action()); })
-                .decoder(b -> new Mark(b.readUtf(256), b.readEnum(CraftJournal.Action.class)))
-                .consumerMainThread((m,ctx) -> CraftJournal.handle(ctx.get().getSender(),m.id(),m.action())).add();
+                .encoder((m,b) -> { b.writeUtf(m.id(),256); b.writeEnum(m.action()); b.writeBoolean(m.enemy()); })
+                .decoder(b -> new Mark(b.readUtf(256), b.readEnum(CraftJournal.Action.class), b.readBoolean()))
+                .consumerMainThread((m,ctx) -> CraftJournal.handle(ctx.get().getSender(),m.id(),m.action(),m.enemy())).add();
+        CHANNEL.messageBuilder(Marking.View.class, 15, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((v,b) -> { b.writeVarInt(v.id()); b.writeUUID(v.uuid()); b.writeBoolean(v.warning());
+                    b.writeNullable(v.bossBar(),net.minecraft.network.FriendlyByteBuf::writeUUID); })
+                .decoder(b -> new Marking.View(b.readVarInt(), b.readUUID(), b.readBoolean(),
+                        b.readNullable(net.minecraft.network.FriendlyByteBuf::readUUID)))
+                .consumerMainThread((v,ctx) -> MarkingClient.receive(v)).add();
+        CHANNEL.messageBuilder(Jump.class,16,NetworkDirection.PLAY_TO_SERVER)
+                .encoder((v,b)->{}).decoder(b->new Jump())
+                .consumerMainThread((v,ctx)->Passives.jump(ctx.get().getSender())).add();
+        CHANNEL.messageBuilder(Preview.class,17,NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((v,b)->{ b.writeInt(v.id()); b.writeNbt(v.entry()); })
+                .decoder(b->new Preview(b.readInt(),b.readNbt()))
+                .consumerMainThread((v,ctx)->Exploration.preview=v).add();
+    }
+
+    private record Jump() {}
+    record Preview(int id, net.minecraft.nbt.CompoundTag entry) {}
+    static void jump() { CHANNEL.sendToServer(new Jump()); }
+    static void preview(ServerPlayer player, Preview preview) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(()->player),preview);
+    }
+
+    static void target(ServerPlayer owner, Marking.View view) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> owner), view);
     }
 
     static void look(ServerPlayer player, Evolution.Look look, boolean broadcast) {
@@ -151,8 +176,8 @@ final class PlayerSync {
         CHANNEL.sendToServer(new Allocate(stat, rank));
     }
 
-    static void learn(Growth.Node node) {
-        CHANNEL.sendToServer(new Learn(node));
+    static void learn(Growth.Node node, int rank) {
+        CHANNEL.sendToServer(new Learn(node,rank));
     }
 
     private record Book(net.minecraft.nbt.CompoundTag data) {}

@@ -1,0 +1,92 @@
+[
+  {
+    "prompt": "One single magic bowstring snap into a fast whistling arrow with glass sparkle. Immediate onset, isolated short fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.4,
+    "seed": 87300,
+    "out": "build/stage8_audio/arrow.wav"
+  },
+  {
+    "prompt": "One gentle ascending crystal droplet cascade and soft airy flower shimmer. Immediate onset, isolated short fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.4,
+    "seed": 87301,
+    "out": "build/stage8_audio/heal.wav"
+  },
+  {
+    "prompt": "One a short delicate flitting wing flutter into a tiny high glass ping. Immediate onset, isolated short fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.4,
+    "seed": 87302,
+    "out": "build/stage8_audio/scan.wav"
+  },
+  {
+    "prompt": "One rising airy magical transformation with a resonant shimmering star burst. Immediate onset, isolated short fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 2,
+    "seed": 87303,
+    "out": "build/stage8_audio/form.wav"
+  },
+  {
+    "prompt": "One swift sharp triple claw slash rustling thorns. Immediate onset, isolated short fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.4,
+    "seed": 87304,
+    "out": "build/stage8_audio/claw.wav"
+  },
+  {
+    "prompt": "One bright energy bolt firing with a sharp sparkling tail. Immediate onset, isolated short fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.4,
+    "seed": 87305,
+    "out": "build/stage8_audio/ray.wav"
+  },
+  {
+    "prompt": "One tiny leaf creature chirps with a crunchy twig snap. Immediate onset, isolated short fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.4,
+    "seed": 87306,
+    "out": "build/stage8_audio/sprout.wav"
+  },
+  {
+    "prompt": "One heavy wooden monster grunt and creaking bark crack. Immediate onset, isolated short fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.4,
+    "seed": 87307,
+    "out": "build/stage8_audio/briar.wav"
+  },
+  {
+    "prompt": "One high eerie moth squeal fluttering wings. Immediate onset, isolated short fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.4,
+    "seed": 87308,
+    "out": "build/stage8_audio/vesper.wav"
+  },
+  {
+    "prompt": "One deep resonant giant plant monster bellow with cracking wood. Immediate onset, isolated short fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 2,
+    "seed": 87309,
+    "out": "build/stage8_audio/guardian.wav"
+  },
+  {
+    "prompt": "One large twisting roots bursting out of soil with a woody impact. Immediate onset, isolated short fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 2,
+    "seed": 87310,
+    "out": "build/stage8_audio/roots.wav"
+  },
+  {
+    "prompt": "One sharp thorny vine whip crack. Immediate onset, isolated short fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.4,
+    "seed": 87311,
+    "out": "build/stage8_audio/vines.wav"
+  },
+  {
+    "prompt": "One soft dusty puff with sparkling magical wind. Immediate onset, isolated short fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.4,
+    "seed": 87312,
+    "out": "build/stage8_audio/pollen.wav"
+  },
+  {
+    "prompt": "One brittle wooden shell breaking into little shards with falling leaves. Immediate onset, isolated short fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.4,
+    "seed": 87313,
+    "out": "build/stage8_audio/shatter.wav"
+  },
+  {
+    "prompt": "One menacing rising magical energy charge with a low resonant thump. Immediate onset, isolated short fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.4,
+    "seed": 87314,
+    "out": "build/stage8_audio/pulse.wav"
+  }
+]

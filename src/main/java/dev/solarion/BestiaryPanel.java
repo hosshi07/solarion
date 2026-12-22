@@ -1,15 +1,12 @@
 package dev.solarion;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.ForgeRegistries;
 import org.joml.Quaternionf;
 
 import java.util.List;
@@ -20,39 +17,30 @@ import static dev.solarion.GuideButton.*;
 import static dev.solarion.GuideScreen.text;
 import static dev.solarion.MagicClient.color;
 
-final class BestiaryPanel {
-    private final Minecraft mc = Minecraft.getInstance();
-    private final int x, y, w, h, split;
-    private final GuideButton prev, next;
-    private final List<String> ids;
+final class BestiaryPanel extends JournalGrid<String> {
+    private final int split;
     private final CompoundTag entries;
-    private int page, scroll, loaded = -1;
     private float rotation;
     private boolean dragging;
     private LivingEntity preview;
     private List<String> drops = List.of();
 
-    BestiaryPanel(int x, int y, int w, int h, CompoundTag entries, Consumer<GuideButton> add) {
-        this.x = x;
-        this.y = y;
-        this.w = w;
-        this.h = h;
-        this.entries = entries;
-        ids = entries.getAllKeys().stream().sorted().toList();
+    BestiaryPanel(CompoundTag book, int x, int y, int w, int h, Consumer<GuideButton> add) {
+        super(true,book,x,y,w,h,add);
+        entries = book.getCompound("entries");
         split = x+w*59/100;
-        prev = new GuideButton(text("back"), 14, x+w-94, y, 20, 20, b -> turn(-1)).small();
-        next = new GuideButton(text("next"), 15, x+w-20, y, 20, 20, b -> turn(1)).small();
-        add.accept(prev);
-        add.accept(next);
+        list(false);
     }
 
-    void turn(int step) {
-        page = Math.max(0, Math.min(ids.size()-1, page + step));
-        scroll = 0;
+    @Override List<String> available() { return entries.getAllKeys().stream().sorted().toList(); }
+    @Override String id(String entry) { return entry; }
+    @Override void bind(GuideButton button, String id) {
+        if (button.face == null || !button.face.id.equals(id)) button.face = new BestiaryFace(id);
+        button.setMessage(button.face.name());
     }
 
     boolean startDrag(double mx, double my) {
-        dragging = preview != null && mx>=split && mx<x+w && my>=y+26 && my<y+h;
+        dragging = selected != null && preview != null && mx>=split && mx<x+w && my>=y+26 && my<y+h;
         return dragging;
     }
 
@@ -63,48 +51,20 @@ final class BestiaryPanel {
         return dragging;
     }
 
-    void scroll(double mx, int step) {
-        if (mx >= split) turn(step);
+    void scroll(int step) {
+        if (selected == null) movePage(step);
         else scroll = Math.max(0, scroll+step*12);
     }
 
-    private void load(CompoundTag entry) {
-        loaded = page;
+    @Override void opened(String id) {
         rotation = -.27f;
-        drops = entry.getList("drops", Tag.TAG_STRING).stream().map(Tag::getAsString).toList();
-        preview = null;
-        var type = ForgeRegistries.ENTITY_TYPES.getValue(ResourceLocation.tryParse(ids.get(page)));
-        if (type == null) return;
-        // A disposable client-side instance, never spawned or ticked in the world.
-        try {
-            if (type.create(mc.level) instanceof LivingEntity living) {
-                living.yBodyRot = living.yBodyRotO = living.yHeadRot = living.yHeadRotO = 180;
-                living.setYRot(180);
-                living.yRotO = 180;
-                preview = living;
-            }
-        } catch (RuntimeException ex) {
-            Solarion.LOGGER.warn("Cannot preview {}", ids.get(page), ex);
-        }
+        drops = entries.getCompound(id).getList("drops", Tag.TAG_STRING).stream().map(Tag::getAsString).toList();
+        preview = new BestiaryFace(id).model();
     }
 
     void render(GuiGraphics g, boolean show, int mx, int my) {
-        prev.visible = next.visible = show && !ids.isEmpty();
-        if (!show) return;
-        if (ids.isEmpty()) {
-            anna(g, x+w/2-36, y+13, 72);
-            g.drawCenteredString(mc.font, text("book"), x+w/2, y+73, color("current"));
-            g.drawWordWrap(mc.font, text("empty", Component.keybind("key.solarion.research")), x+16, y+96, w-32, color("paper"));
-            return;
-        }
-        var entry = entries.getCompound(ids.get(page));
-        if (loaded != page) load(entry);
-        prev.active = page > 0;
-        next.active = page < ids.size()-1;
-        icon(g, 3, x, y+2, 16);
-        fit(g, preview == null ? Component.literal(ids.get(page)) : preview.getType().getDescription(),
-                x+21, y+6, w-118, color("current"));
-        g.drawCenteredString(mc.font, text("page", page+1, ids.size()), x+w-47, y+6, color("paper"));
+        if (!detail(g,show)) return;
+        var entry = entries.getCompound(selected);
         portrait(g);
         int width = split-x-8, col = width/2;
         fit(g, text("multipliers"), x, y+28, width, color("mana"));
@@ -131,6 +91,7 @@ final class BestiaryPanel {
         scroll = Math.min(scroll, Math.max(0, extent-height+4));
         int top = y+103-scroll;
         ItemStack hover = ItemStack.EMPTY;
+        String hovered = null;
         g.enableScissor(x, y+101, split-5, y+h);
         if (drops.isEmpty()) {
             g.drawString(mc.font, text("none"), x, top, color("dim"));
@@ -142,7 +103,7 @@ final class BestiaryPanel {
             var stack = CraftPanel.stack(drops.get(i));
             frame(g, left, row, 20, 20, color("rim"), color("button"), color("well"));
             g.renderItem(stack, left+2, row+2);
-            if (mx>=left && mx<left+20 && my>=row && my<row+20 && my>=y+101 && my<y+h) hover = stack;
+            if (mx>=left && mx<left+20 && my>=row && my<row+20 && my>=y+101 && my<y+h) { hover = stack; hovered = drops.get(i); }
         }
         top += dropRows*21+5;
         g.fill(x, top-2, split-9, top+tip.size()*12+2, color("well"));
@@ -156,7 +117,20 @@ final class BestiaryPanel {
             int offset = scroll*(height-10)/(extent-height+4);
             g.fill(split-7, y+103+offset, split-5, y+113+offset, color("mana"));
         }
-        if (!hover.isEmpty()) g.renderTooltip(mc.font, hover, mx, my);
+        if (!hover.isEmpty()) {
+            var lines = new java.util.ArrayList<>(net.minecraft.client.gui.screens.Screen.getTooltipFromItem(mc,hover));
+            var rates = entry.getCompound("rates");
+            if (rates.contains(hovered)) {
+                var format = new java.text.DecimalFormat("0.####");
+                double base = rates.getDouble(hovered);
+                lines.add(text("rate",format.format(100*base)));
+                double boost = Growth.Node.LOOT.fraction(ClientPlayerData.current().orElse(null));
+                if (boost>0 && base<1 && entry.getCompound("boostable").getBoolean(hovered))
+                    lines.add(text("boosted_rate",format.format(100*Math.min(1,base*(1+boost))))
+                            .copy().withStyle(net.minecraft.ChatFormatting.GOLD));
+            } else lines.add(text("conditional"));
+            g.renderComponentTooltip(mc.font,lines,mx,my);
+        }
     }
 
     private void portrait(GuiGraphics g) {

@@ -43,7 +43,7 @@ public final class CombatHud {
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
         AnnaSpeech.clear();
         notice = warning = null;
-        noticeEnd = warningEnd = flashEnd = 0;
+        noticeEnd = warningEnd = flashEnd = scanEnd = 0;
     }
 
     // Only move Solarion overlay messages. Never suppress ordinary chat or other mods’ messages.
@@ -157,14 +157,16 @@ public final class CombatHud {
             int pos = cx+side*offset, ty = cy+(small ? 5 : 0);
             int box = small ? 16 : 23;
             frame(g, pos-box/2, ty-box/2, box, box, color("border"), color("button"), color("ink"));
-            skill(g, glyph(other), pos, ty, box-4, data.ready(other)-now, other.cooldown(), data.mana()<other.cost());
+            skill(g, glyph(other), pos, ty, box-4, data.ready(other)-now, MagicState.delay(other.cooldown(),ClientPlayerData.current().orElse(null)),
+                    data.mana()<data.cost(other.cost(),ClientPlayerData.current().orElse(null)));
             g.fill(pos-6,ty-box/2-9,pos+6,ty-box/2,color("well"));
             icon(g, side<0 ? 14 : 15, pos-5, ty-box/2-10, 10);
         }
         frame(g, cx-size/2, cy-size/2, size, size, color(now<flashEnd ? "mana" : "gold"),
                 color(now<flashEnd ? "hover" : "chosenBase"), color("ink"));
         g.blit(SEAL, cx-size/2, cy-size/2, size, size, 0f, 0f, 72, 72, 72, 72);
-        skill(g, glyph(selected), cx, cy, size-8, data.ready(selected)-now, selected.cooldown(), data.mana()<selected.cost());
+        skill(g, glyph(selected), cx, cy, size-8, data.ready(selected)-now, MagicState.delay(selected.cooldown(),ClientPlayerData.current().orElse(null)),
+                    data.mana()<data.cost(selected.cost(),ClientPlayerData.current().orElse(null)));
         diamond(g, cx, cy-size/2, color("gold"));
         int label = small ? 56 : 76;
         frame(g, cx-label/2, bottom-14, label, 14, color("rim"), color("button"), color("ink"));
@@ -188,7 +190,7 @@ public final class CombatHud {
             long remaining = (ray ? state.rayReady() : state.clawReady())-now;
             var stats = data == null ? null : FormConfig.skill(ray, data);
             skill(g, ray ? RAY : CLAW, x+12, y+10, 18, remaining, stats == null ? 1 : stats.delay(),
-                    magic!=null && stats!=null && magic.mana()<stats.mana());
+                    magic!=null && stats!=null && magic.mana()<magic.cost(stats.mana(),ClientPlayerData.current().orElse(null)));
             centered(g, FormClient.label(i), x+54, y+6, 61, color(selected ? "current" : "mana"));
         }
         g.blit(JEWEL, cx-10, y+6, 20, 10, 0f, 0f, 48, 20, 48, 20);
@@ -241,6 +243,24 @@ public final class CombatHud {
         return FormClient.active() || showCharge() || Magic.holding(Minecraft.getInstance().player);
     }
 
+    private static long scanEnd;
+
+    static void scan() {
+        scanEnd = Minecraft.getInstance().level.getGameTime()+setting("scanTicks");
+    }
+
+    private static void reticle(GuiGraphics g, int x, int y, float remaining) {
+        float life = remaining/setting("scanTicks");
+        for (int i=0; i<16; i++) {
+            double angle = Math.PI*i/8;
+            double radius = 9+16*(1-life*life);
+            int dx = (int)Math.round(radius*Math.cos(angle)), dy = (int)Math.round(radius*Math.sin(angle));
+            int tint = (color(i%4==0 ? "gold" : "mana")&0xffffff) | ((int)(255*life)<<24);
+            if (i%4==0) diamond(g,x+dx,y+dy,tint);
+            else g.fill(x+dx,y+dy,x+dx+1,y+dy+1,tint);
+        }
+    }
+
     static void abilities(ForgeGui gui, GuiGraphics g, float partial, int width, int height) {
         if (!visible() || Minecraft.getInstance().screen instanceof ChatScreen) return;
         gui.setupOverlayRenderState(true, false);
@@ -248,6 +268,8 @@ public final class CombatHud {
         long now = Minecraft.getInstance().level.getGameTime();
         var state = FormClient.state();
         AnnaSpeech.draw(g, width);
+        if (now<scanEnd) reticle(g,width/2,height/2,scanEnd-now-partial);
+        Exploration.forecast(g,width,height);
         if (state!=null) spirit(g,state,now,x,bottom,compact(width));
         else {
             boolean wand = Magic.holding(Minecraft.getInstance().player) && ClientPlayerData.magic!=null;

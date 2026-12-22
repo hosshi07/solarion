@@ -80,7 +80,7 @@ public final class MagicClient {
 
     private static void use(net.minecraftforge.client.event.InputEvent.InteractionKeyMappingTriggered event) {
         var mc = Minecraft.getInstance();
-        if (!event.isUseItem() || mc.player == null || mc.level == null || mc.screen != null) return;
+        if (!event.isUseItem() || MarkingClient.target() != null || mc.player == null || mc.level == null || mc.screen != null) return;
         var player = mc.player;
         var nearby = player.getBoundingBox().inflate(MagicConfig.REACH.get());
         if (mc.level.getEntitiesOfClass(Anna.class, nearby, anna -> anna.lookingAt(player)).isEmpty()) return;
@@ -94,7 +94,11 @@ public final class MagicClient {
         var mc = Minecraft.getInstance();
         boolean inGame = !FormClient.active() && mc.screen == null && mc.player != null;
         while (GUIDE.consumeClick()) if (inGame) PlayerSync.request(Guide.Action.OPEN);
-        while (RESEARCH.consumeClick()) if (inGame) PlayerSync.request(Guide.Action.RESEARCH);
+        while (RESEARCH.consumeClick()) if (inGame) {
+            CombatHud.scan();
+            mc.player.playSound(Content.sound("scan"), MagicConfig.EFFECT_VOLUME.get().floatValue(), 1);
+            PlayerSync.request(Guide.Action.RESEARCH);
+        }
         boolean enabled = inGame && Magic.holding(mc.player);
         while (NEXT.consumeClick()) if (enabled) PlayerSync.cycle(false);
         while (PREVIOUS.consumeClick()) if (enabled) PlayerSync.cycle(true);
@@ -105,6 +109,7 @@ public final class MagicClient {
         event.registerAbove(VanillaGuiOverlay.PLAYER_HEALTH.id(), "vitality", CombatHud::health);
         event.registerAbove(VanillaGuiOverlay.FOOD_LEVEL.id(), "mana", CombatHud::mana);
         event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "spirit_bar", CombatHud::spiritBar);
+        event.registerAbove(VanillaGuiOverlay.BOSS_EVENT_PROGRESS.id(), "marked_enemy", MarkingClient::draw);
         event.registerBelow(VanillaGuiOverlay.CHAT_PANEL.id(), "butterfly_wand", CombatHud::abilities);
     }
 

@@ -23,9 +23,10 @@ final class Anna extends Entity {
             SynchedEntityData.defineId(Anna.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> WING =
             SynchedEntityData.defineId(Anna.class, EntityDataSerializers.INT);
+    final Marking marking = new Marking();
     private Vec3 anchor;
     private Vec3 lastPosition;
-    private long nextWarning;
+
     private boolean guided;
 
     enum Wing {
@@ -104,14 +105,14 @@ final class Anna extends Entity {
     }
 
     void warn(ServerPlayer player) {
-        long now = level().getGameTime();
-        if (now < nextWarning) return;
+        var book = Guide.book(Solarion.persisted(player));
+        if (book.getBoolean("warned")) return;
         double radius = WARNING_RANGE.get();
         for (var mob : level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(radius),
                 e -> e instanceof Enemy && e.isAlive() && e.getMaxHealth() >= WARNING_HEALTH.get()
                         && e.distanceTo(player) <= radius && player.hasLineOfSight(e))) {
             Guide.say(player, "warning", mob.getName());
-            nextWarning = now + WARNING_TICKS.get();
+            book.putBoolean("warned", true);
             break;
         }
     }
@@ -138,14 +139,14 @@ final class Anna extends Entity {
     }
 
     void talk(ServerPlayer player) {
-        if (!lookingAt(player)) return;
+        if (marking.active() || !lookingAt(player)) return;
         var state = MagicState.get(player);
         if (state.guided()) {
             Guide.open(player);
             return;
         }
         if (player.getInventory().getFreeSlot() < 0 || !player.addItem(new ItemStack(Magic.WAND.get()))) {
-            Guide.say(player, "full");
+            player.displayClientMessage(Component.translatable("message.solarion.full"),true);
             return;
         }
         state.start().commit(player);

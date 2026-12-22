@@ -32,11 +32,15 @@ final class ButterflyWand extends Item {
         long now = level.getGameTime();
         if (!state.guided()) return reject(server, stack, "guide");
         if (state.coolingDown(now)) return reject(server, stack, "cooldown");
-        if (state.mana() < ability.cost()) return reject(server, stack, "mana");
+        var price = MagicState.price(server,ability.cost());
+        if (state.mana() < price.cost()) return reject(server, stack, "mana");
         if (ability == Ability.POLLEN_HEAL && player.getHealth() >= player.getMaxHealth())
             return reject(server, stack, "healthy");
 
-        state.spend(now, ability.cost(), ability.cooldown()).commit(server);
+        price.apply(server);
+        Solarion.persisted(server).putBoolean("solarion_swift_"+ability,true);
+        state.spend(now, price.cost(), MagicState.delay(ability.cooldown(),Solarion.get(server))).commit(server);
+        Content.play(server,ability==Ability.LIGHT_ARROW ? "arrow" : "heal");
         switch (ability) {
             case LIGHT_ARROW -> shoot(server, hand);
             case POLLEN_HEAL -> {
@@ -67,7 +71,7 @@ final class ButterflyWand extends Item {
             end = hit.getLocation();
             var target = (LivingEntity) hit.getEntity();
             double factor = Encounters.factor(target, PlayerData.Affinity.ORDER);
-            if (factor > 0) target.hurt(player.damageSources().indirectMagic(player, player), (float) (DAMAGE.get() * factor));
+            if (factor > 0) target.hurt(player.damageSources().indirectMagic(player, player), (float) (DAMAGE.get() * factor * Passives.power(player)));
         }
         // Only the trail is offset toward the wand. Aim and collision use the eye ray.
         boolean right = (player.getMainArm() == HumanoidArm.RIGHT) == (hand == InteractionHand.MAIN_HAND);

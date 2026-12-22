@@ -38,6 +38,7 @@ public final class Guide {
             anna.talk(player);
         } else if (action == Action.OPEN) open(player);
         else if (!MagicState.get(player).guided()) {
+            if (aim(player,RESEARCH_RANGE.get())==null) return;
             player.displayClientMessage(Component.translatable("message.solarion.guide"), true);
         } else research(player);
     }
@@ -58,23 +59,32 @@ public final class Guide {
         snapshot.putBoolean("guided", MagicState.get(player).guided());
         snapshot.putInt("goal", RESEARCH_GOAL.get());
         Encounters.goals(player, snapshot);
+        var entries = snapshot.getCompound("entries");
+        for (String id : entries.getAllKeys()) {
+            var entry = entries.getCompound(id);
+            if (!entry.contains("rates")) EntityType.byString(id).ifPresent(type ->
+                    entry.put("rates",DropRates.read(player.server.getLootData(),type.getDefaultLootTable(),id)));
+        }
         PlayerSync.openGuide(player, snapshot);
     }
 
-    private static void research(ServerPlayer player) {
+    static LivingEntity aim(ServerPlayer player, double range) {
         var start = player.getEyePosition();
-        var end = player.pick(RESEARCH_RANGE.get(), 1, false).getLocation();
+        var end = player.pick(range, 1, false).getLocation();
         var box = player.getBoundingBox().expandTowards(end.subtract(start)).inflate(1);
         var hit = ProjectileUtil.getEntityHitResult(player, start, end, box,
-                entity -> entity instanceof LivingEntity && entity.isPickable() && entity.isAlive()
+                entity -> (entity instanceof LivingEntity || entity instanceof net.minecraft.world.entity.boss.EnderDragonPart)
+                        && entity.isPickable() && entity.isAlive()
                         && !entity.isSpectator(), start.distanceToSqr(end));
-        if (hit == null || !(hit.getEntity() instanceof LivingEntity target) || !(target instanceof Enemy)
-                || !player.hasLineOfSight(target)) {
-            say(player, "aim", RESEARCH_RANGE.get());
-            return;
-        }
+        var picked = hit == null ? null : hit.getEntity();
+        var subject = picked instanceof net.minecraft.world.entity.boss.EnderDragonPart part ? part.parentMob : picked;
+        if (!(subject instanceof LivingEntity target) || !(target instanceof Enemy) || !target.isAlive()
+                || !player.hasLineOfSight(picked)) return null;
+        return target;
+    }
+
+    static CompoundTag describeTarget(ServerPlayer player, LivingEntity target) {
         String id = EntityType.getKey(target.getType()).toString();
-        var book = book(Solarion.persisted(player));
         var drops = new TreeSet<>(DATA.additionalDrops().getOrDefault(id, List.of()));
         try {
             collectDrops(player.server.getLootData(), target.getLootTable(), new HashSet<>(), drops);
@@ -86,16 +96,33 @@ public final class Guide {
         if (boss != null && boss.chance() > 0) drops.add(Meadow.LARGE.getId().toString());
         var entry = describe(id, drops);
         for (var affinity : PlayerData.Affinity.values()) entry.putDouble(affinity.name(), Encounters.factor(target, affinity));
+        var rates = DropRates.read(player.server.getLootData(),target.getLootTable(),id);
+        entry.put("rates",rates);
+        var boostable = new CompoundTag();
+        for (var key : rates.getAllKeys())
+            if (target instanceof MeadowMob || key.equals(Meadow.CRYSTAL.getId().toString())
+                    || key.equals(Meadow.LARGE.getId().toString())) boostable.putBoolean(key,true);
+        entry.put("boostable",boostable);
+        return entry;
+    }
+
+    private static void research(ServerPlayer player) {
+        var target = aim(player,RESEARCH_RANGE.get());
+        if (target==null) return;
+        Magic.guide(player).marking.start(player,target);
+        String id = EntityType.getKey(target.getType()).toString();
+        var book = book(Solarion.persisted(player));
+        var entry = describeTarget(player,target);
         int reward = RESEARCH_XP.get();
         if (record(book, id, entry)) {
             Solarion.update(player, old -> old.awardResearch(reward));
-            say(player, "researched", target.getType().getDescription(), reward, Component.keybind("key.solarion.guide"));
+            say(player, "researched", target.getType().getDescription());
+            if (reward>0) player.displayClientMessage(Component.translatable("message.solarion.research_xp",reward),true);
         } else {
             // Refresh the last observed individual without granting another discovery reward.
             var entries = book.getCompound("entries");
             boolean changed = !entry.equals(entries.getCompound(id));
             if (changed) entries.put(id, entry);
-            say(player, changed ? "updated" : "known", target.getName());
         }
     }
 
@@ -115,6 +142,7 @@ public final class Guide {
         var entries = book.getCompound("entries");
         if (entries.contains(id)) return false;
         entries.put(id, entry);
+        CraftJournal.newEnemy(book, id);
         return true;
     }
 

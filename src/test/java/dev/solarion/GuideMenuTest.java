@@ -26,16 +26,16 @@ public class GuideMenuTest {
         var book = new CompoundTag();
         var other = new CompoundTag();
         assertFalse(CraftJournal.discover(book,"minecraft:stick"));
-        assertFalse(CraftJournal.discover(book,"solarion:light_bloom"));
+        assertTrue(CraftJournal.discover(book,"solarion:light_bloom"));
         assertFalse(CraftJournal.discover(book,"minecraft:amethyst_shard"));
         assertFalse(CraftJournal.discover(other,"minecraft:wheat_seeds"));
         var restored = book.copy();
-        assertTrue(CraftJournal.discover(restored,"minecraft:wheat_seeds"));
+        assertFalse(CraftJournal.discover(restored,"solarion:light_bloom"));
         assertFalse(CraftJournal.discover(restored,"minecraft:wheat_seeds"));
         assertFalse(other.getCompound(CraftJournal.RECIPES).contains("solarion:guardian_seed"));
         var known = restored.getCompound(CraftJournal.RECIPES);
-        assertFalse(CraftJournal.edit(known,"solarion:star_mantle",CraftJournal.Action.PIN));
-        assertTrue(CraftJournal.discover(restored,"minecraft:gold_ingot"));
+        assertFalse(CraftJournal.edit(known,"solarion:unknown",CraftJournal.Action.PIN));
+        assertFalse(CraftJournal.discover(restored,"minecraft:gold_ingot"));
         assertEquals(2,known.size());
         assertTrue(CraftJournal.edit(known,"solarion:guardian_seed",CraftJournal.Action.READ));
         assertTrue(CraftJournal.edit(known,"solarion:guardian_seed",CraftJournal.Action.PIN));
@@ -49,12 +49,46 @@ public class GuideMenuTest {
 
     @Test public void newlyAddedRecipesUseEarlierDiscoveries() {
         var book = new CompoundTag();
-        CraftJournal.discover(book, "minecraft:stick");
-        var newRecipe = new GuideData.Recipe("solarion:future", java.util.Map.of("minecraft:stick",3));
+        CraftJournal.discover(book, "solarion:first");
+        var newRecipe = new GuideData.Recipe("solarion:future", java.util.Map.of("solarion:first",3,"solarion:second",1,"minecraft:stick",3));
         var vanilla = new GuideData.Recipe("minecraft:ladder", java.util.Map.of("minecraft:stick",7));
+        assertFalse(CraftJournal.unlock(book,List.of(newRecipe,vanilla)));
+        CraftJournal.discover(book,"solarion:second");
         assertTrue(CraftJournal.unlock(book,List.of(newRecipe,vanilla)));
         assertFalse(CraftJournal.unlock(book,List.of(newRecipe,vanilla)));
         assertEquals(java.util.Set.of(newRecipe.item()),book.getCompound(CraftJournal.RECIPES).getAllKeys());
+    }
+
+    @Test public void existingMaterialHistoryUnlocksOnUpdate() {
+        var old = new CompoundTag();
+        var found = new CompoundTag();
+        found.putBoolean("solarion:light_bloom",true);
+        old.put("materials",found);
+        assertTrue(CraftJournal.unlock(old,GuideData.DATA.recipes()));
+        assertTrue(old.getCompound(CraftJournal.RECIPES).contains("solarion:guardian_seed"));
+        assertFalse(CraftJournal.unlock(old,GuideData.DATA.recipes()));
+        var basic = new GuideData.Recipe("solarion:basic",java.util.Map.of("minecraft:stick",1));
+        assertTrue(CraftJournal.unlock(new CompoundTag(),List.of(basic)));
+    }
+
+    @Test public void enemyMarksRequireResearchAndSurviveUpdates() {
+        var book = new CompoundTag();
+        String id = "minecraft:zombie";
+        assertFalse(CraftJournal.editEnemy(book,id,CraftJournal.Action.PIN));
+        assertTrue(Guide.record(book,id,new CompoundTag()));
+        assertFalse(book.getCompound("enemyMarks").getCompound(id).getBoolean("read"));
+        assertTrue(CraftJournal.editEnemy(book,id,CraftJournal.Action.READ));
+        assertTrue(CraftJournal.editEnemy(book,id,CraftJournal.Action.PIN));
+        var saved = book.copy();
+        assertFalse(Guide.record(saved,id,new CompoundTag()));
+        saved.getCompound("entries").put(id,new CompoundTag());
+        var flags = saved.getCompound("enemyMarks").getCompound(id);
+        assertTrue(flags.getBoolean("read"));
+        assertTrue(flags.getBoolean("pin"));
+        assertTrue(CraftJournal.editEnemy(saved,id,CraftJournal.Action.UNPIN));
+        assertFalse(flags.getBoolean("pin"));
+        assertTrue(flags.getBoolean("read"));
+        assertTrue(book.getCompound("enemyMarks").getCompound(id).getBoolean("pin"));
     }
 
     @Test public void everyGuideItemHasDescriptionAndSourceHints() throws IOException {

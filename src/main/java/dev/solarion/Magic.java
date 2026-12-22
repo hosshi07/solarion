@@ -55,6 +55,7 @@ final class Magic {
         removeGuide(player);
         var state = MagicState.get(player);
         state.commit(player);
+        PlayerSync.target(player, Marking.View.NONE);
         if (!player.isSpectator()) summon(player);
     }
 
@@ -69,11 +70,12 @@ final class Magic {
     }
 
     private static void tick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)
-                || !player.isAlive() || player.isSpectator()) return;
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
+        var anna = guide(player);
+        if (anna != null) anna.marking.tick(player, anna);
+        if (!player.isAlive() || player.isSpectator()) return;
         boolean check = player.tickCount % CHECK_TICKS.get() == 0;
         boolean regen = REGEN_AMOUNT.get() > 0 && player.tickCount % REGEN_TICKS.get() == 0;
-        var anna = guide(player);
         if (anna == null || anna.isRemoved() || anna.level() != player.level()) {
             removeGuide(player);
             summon(player);
@@ -85,7 +87,7 @@ final class Magic {
         if (check && state.guided()) anna.warn(player);
         if (regen) {
             int capacity = MagicState.capacity(player);
-            if (state.mana() < capacity) state.recharge(REGEN_AMOUNT.get(), capacity).commit(player);
+            if (state.mana() < capacity) state.recharge(Passives.increased(Solarion.persisted(player),"solarion_regen",REGEN_AMOUNT.get(),Growth.Node.REGEN.value(Solarion.get(player))), capacity).commit(player);
         }
     }
 
@@ -97,7 +99,7 @@ final class Magic {
         if (!player.isAlive() || player.isSpectator() || Form.active(player) || !holding(player)) return;
         var state = MagicState.get(player);
         if (!state.guided()) return;
-        var next = state.cycle(previous);
+        var next = state.cycle(previous).onSwitch(player);
         next.commit(player);
         player.playNotifySound(SWITCH.get(), SoundSource.PLAYERS, VOLUME.get().floatValue(), PITCH.get().floatValue());
         player.displayClientMessage(Component.translatable("message.solarion.switched", next.selected().title()), true);

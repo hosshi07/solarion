@@ -59,12 +59,21 @@ final class FlowerGuardian extends Monster {
         }
     }
 
+    @Override protected net.minecraft.sounds.SoundEvent getAmbientSound() { return Content.sound("guardian"); }
+    @Override protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return Content.sound("briar");
+    }
+    @Override protected net.minecraft.sounds.SoundEvent getDeathSound() { return Content.sound("guardian"); }
+
     private final ServerBossEvent bar = new ServerBossEvent(getDisplayName(), BossEvent.BossBarColor.PINK,
             BossEvent.BossBarOverlay.PROGRESS);
     private enum Attack { ROOTS, VINES, POLLEN }
     private Attack attack = Attack.ROOTS;
     private int rest = RULES.recovery(), winding;
     private Vec3 aim, direction;
+
+    java.util.UUID barId() { return bar.getId(); }
+    boolean preparingAttack() { return winding > 0; }
 
     FlowerGuardian(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -105,6 +114,7 @@ final class FlowerGuardian extends Monster {
             direction = aim.subtract(position()).multiply(1, 0, 1).normalize();
             if (direction.lengthSqr() == 0) direction = new Vec3(0, 0, 1);
             winding = RULES.warning();
+            Content.play(this,"pulse");
             for (var p : world.players()) if (eligible(p))
                 p.displayClientMessage(Component.translatable("message.solarion." +
                         attack.name().toLowerCase(java.util.Locale.ROOT)), true);
@@ -136,6 +146,7 @@ final class FlowerGuardian extends Monster {
                 }
             }
         }
+        Content.play(this,attack.name().toLowerCase(java.util.Locale.ROOT));
         impact(world);
         attack = Attack.values()[(attack.ordinal() + 1) % Attack.values().length];
         rest = RULES.recovery();

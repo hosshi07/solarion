@@ -1,7 +1,6 @@
 package dev.solarion;
 
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -9,7 +8,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.*;
 import net.minecraftforge.registries.ForgeRegistries;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -18,100 +16,36 @@ import static dev.solarion.GuideScreen.text;
 import static dev.solarion.MagicClient.color;
 import static dev.solarion.GuideData.DATA;
 
-final class CraftPanel {
-    private final Minecraft mc = Minecraft.getInstance();
-    private final int x, y, w, h;
-    private final CompoundTag book;
-    private final List<GuideButton> items = new ArrayList<>();
-    private final GuideButton layout, supplies, prev, next, all, pins, back, pin;
-    private List<GuideData.Recipe> visible;
-    private GuideData.Recipe selected;
-    private int page, scroll;
-    private boolean materials, pinnedOnly;
+final class CraftPanel extends JournalGrid<GuideData.Recipe> {
+    private final GuideButton layout, supplies;
+    private boolean materials;
 
     CraftPanel(CompoundTag book, int x, int y, int w, int h, Consumer<GuideButton> add) {
-        this.book = book;
-        this.x = x;
-        this.y = y;
-        this.w = w;
-        this.h = h;
-        int columns = w / 34, rows = Math.max(1,(h-54)/34);
-        for (int i=0; i<columns*rows; i++) {
-            int slot = i;
-            int left = x+(w-columns*34)/2+34*(i%columns);
-            var item = new GuideButton(Component.empty(), -1, left, y+29+34*(i/columns), 31, 31,
-                    b -> open(visible.get(page*items.size()+slot))).small();
-            items.add(item);
-            add.accept(item);
-        }
-        int half = w/2-2, right = x+w/2+2;
-        all = new GuideButton(text("all_recipes"),4,x,y,half,22,b -> list(false));
-        pins = new GuideButton(text("pinned"),-3,right,y,half,22,b -> list(true));
-        prev = new GuideButton(text("back"),14,x,y+h-22,24,22,b -> move(-1)).small();
-        next = new GuideButton(text("next"),15,x+w-24,y+h-22,24,22,b -> move(1)).small();
-        back = new GuideButton(text("list"),14,x,y,half,22,b -> { selected = null; refresh(); });
-        pin = new GuideButton(text("pin"),-3,right,y,half,22,b -> mark(
-                flags().getBoolean("pin") ? CraftJournal.Action.UNPIN : CraftJournal.Action.PIN));
-        layout = new GuideButton(text("recipe"),20,x,y+29,half,20,b -> materials = false);
-        supplies = new GuideButton(text("supplies"),21,right,y+29,half,20,b -> materials = true);
-        List.of(all,pins,prev,next,back,pin,layout,supplies).forEach(add);
+        super(false,book,x,y,w,h,add);
+        layout = new GuideButton(text("recipe"),20,x,y+29,w/2-2,20,b -> materials = false);
+        supplies = new GuideButton(text("supplies"),21,x+w/2+2,y+29,w/2-2,20,b -> materials = true);
+        add.accept(layout);
+        add.accept(supplies);
         list(false);
     }
 
-    private CompoundTag recipes() { return book.getCompound(CraftJournal.RECIPES); }
-    private CompoundTag flags() { return recipes().getCompound(selected.item()); }
-
-    void list(boolean pinned) {
-        selected = null;
-        pinnedOnly = pinned;
-        page = 0;
-        refresh();
-    }
-
-    void refresh() {
-        var known = recipes();
-        visible = DATA.recipes().stream().filter(r -> r.item().startsWith("solarion:") && known.contains(r.item()))
-                .filter(r -> !pinnedOnly || known.getCompound(r.item()).getBoolean("pin"))
+    @Override List<GuideData.Recipe> available() {
+        var known = book.getCompound(CraftJournal.RECIPES);
+        return DATA.recipes().stream().filter(r -> r.item().startsWith("solarion:") && known.contains(r.item()))
                 .filter(r -> mc.level.getRecipeManager().byKey(ResourceLocation.tryParse(r.item())).orElse(null)
                         instanceof CraftingRecipe craft && craft.getResultItem(mc.level.registryAccess()).is(stack(r.item()).getItem()))
                 .toList();
-        move(0);
     }
 
-    private void open(GuideData.Recipe entry) {
-        selected = entry;
-        scroll = 0;
-        materials = false;
-        mark(CraftJournal.Action.READ);
-    }
-
-    private void mark(CraftJournal.Action action) {
-        if (CraftJournal.edit(recipes(),selected.item(),action)) PlayerSync.mark(selected.item(),action);
-    }
-
-    private int last() { return Math.max(0,(visible.size()-1)/items.size()); }
-
-    private void move(int step) {
-        page = Math.max(0,Math.min(last(),page+step));
-        for (int i=0; i<items.size(); i++) {
-            var button = items.get(i);
-            int index = page*items.size()+i;
-            if (index >= visible.size()) {
-                button.stack = ItemStack.EMPTY;
-                continue;
-            }
-            String id = visible.get(index).item();
-            button.stack = stack(id);
-            button.setMessage(button.stack.getHoverName());
-            button.hint(button.getMessage());
-            var state = recipes().getCompound(id);
-            button.fresh = !state.getBoolean("read");
-            button.pinned = state.getBoolean("pin");
-        }
+    @Override String id(GuideData.Recipe entry) { return entry.item(); }
+    @Override void opened(GuideData.Recipe entry) { materials = false; }
+    @Override void bind(GuideButton button, GuideData.Recipe entry) {
+        button.stack = stack(entry.item());
+        button.setMessage(button.stack.getHoverName());
     }
 
     void scroll(int step) {
-        if (selected == null) move(step);
+        if (selected == null) movePage(step);
         else if (materials) scroll = Math.max(0,scroll+step);
     }
 
@@ -121,31 +55,8 @@ final class CraftPanel {
     }
 
     void render(GuiGraphics g, boolean show, int mx, int my) {
-        boolean grid = show && selected == null;
-        all.visible = pins.visible = grid;
-        prev.visible = next.visible = grid && last()>0;
-        layout.visible = supplies.visible = back.visible = pin.visible = show && selected != null;
-        for (var item : items) item.visible = grid && !item.stack.isEmpty();
-        if (!show) return;
-        if (grid) {
-            all.selected = pins.active = !pinnedOnly;
-            pins.selected = all.active = pinnedOnly;
-            prev.active = page>0;
-            next.active = page<last();
-            if (last()>0) g.drawCenteredString(mc.font,text("page",page+1,last()+1),x+w/2,y+h-15,color("current"));
-            if (visible.isEmpty()) {
-                anna(g,x+w/2-27,y+h/2-24,54);
-                var lines = mc.font.split(text(pinnedOnly ? "empty_pins" : "empty_recipes"),w-20);
-                int ty = y+h/2+20;
-                for (var line : lines) {
-                    g.drawString(mc.font,line,x+(w-mc.font.width(line))/2,ty,color("neighbor"));
-                    ty += 11;
-                }
-            }
-            return;
-        }
-        pin.selected = flags().getBoolean("pin");
-        pin.setMessage(text(pin.selected ? "unpin" : "pin"));
+        layout.visible = supplies.visible = detail(g,show);
+        if (!layout.visible) return;
         layout.selected = supplies.active = !materials;
         supplies.selected = layout.active = materials;
         var entry = selected;

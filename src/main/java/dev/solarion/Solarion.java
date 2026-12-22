@@ -27,6 +27,7 @@ public final class Solarion {
         context.registerConfig(ModConfig.Type.SERVER, FormConfig.SPEC, "solarion-form.toml");
         Meadow.register(context.getModEventBus());
         Magic.register(context.getModEventBus());
+        Content.register(context.getModEventBus());
         PlayerSync.register();
         var bus = MinecraftForge.EVENT_BUS;
         bus.addListener((PlayerEvent.PlayerLoggedInEvent e) -> sync(e));
@@ -43,9 +44,10 @@ public final class Solarion {
                 LOGGER.error("Cannot read Solarion data for {}, leaving save untouched", player.getUUID(), e);
                 return;
             }
-            var advanced = GrowthConfig.advance(data, Encounters.cap(player));
+            var advanced = GrowthConfig.advance(GrowthConfig.rules().migrate(data), Encounters.cap(player));
             if (advanced != data) persisted(player).put(ID, advanced.save());
             Growth.applyHealth(player, advanced);
+            Passives.refresh(player,advanced);
             PlayerSync.send(player, advanced);
             Magic.join(player);
             if (!(event instanceof PlayerEvent.PlayerChangedDimensionEvent)) CraftJournal.join(player);
@@ -89,6 +91,7 @@ public final class Solarion {
         if (evolved) Evolution.sync(player);
         if (evolved || next.hp() != old.hp()) Growth.applyHealth(player, next);
         if (evolved || next.mp() != old.mp()) MagicState.get(player).commit(player);
+        Passives.refresh(player,next);
         PlayerSync.send(player, next);
         var anna = Magic.guide(player);
         if (anna != null) anna.refresh(next);

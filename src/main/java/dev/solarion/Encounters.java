@@ -163,6 +163,7 @@ public final class Encounters extends SimpleJsonResourceReloadListener {
         if (player == null) return;
         var profile = profiles.get(EntityType.getKey(target.getType()));
         var reward = boss(target);
+        var notice = Component.empty();
         if (reward != null) {
             int oldCap = cap(player);
             var book = Guide.book(Solarion.persisted(player));
@@ -170,22 +171,47 @@ public final class Encounters extends SimpleJsonResourceReloadListener {
             wins.putBoolean(EntityType.getKey(target.getType()).toString(), true);
             book.put("wins", wins);
             if (cap(player) > oldCap)
-                player.sendSystemMessage(Component.translatable("message.solarion.unlock", oldCap, cap(player)));
+                notice.append(Component.translatable("message.solarion.unlock", oldCap, cap(player)));
         }
         int xp = reward != null ? profile.xp() : rules.reward(Solarion.get(player).level(), profile == null ? rules.defaultLevel() : profile.level(),
                 profile == null ? rules.defaultXp() : profile.xp());
         if (xp > 0 || reward != null) {
             Solarion.update(player, data -> xp == 0 ? GrowthConfig.advance(data, cap(player)) : data.gainExperience(xp));
-            player.displayClientMessage(Component.translatable("message.solarion.defeat", target.getName(), xp), true);
+            var defeat = Component.translatable("message.solarion.defeat",target.getName(),xp);
+            if (!notice.getSiblings().isEmpty()) defeat.append("\n").append(notice);
+            player.displayClientMessage(defeat,true);
         }
+    }
+
+    static void crystalRates(String id, CompoundTag rates) {
+        var boss = progression.bosses().get(id);
+        if (boss!=null) rates.putDouble(Meadow.LARGE.getId().toString(),boss.chance());
+        else rates.putDouble(Meadow.CRYSTAL.getId().toString(),rules.crystalChance());
+    }
+
+    // Only retry a missing secondary item, with odds conditional on the first roll failing.
+    static double retry(double base, double bonus) {
+        return base>=1 ? 0 : Math.min(1,base*bonus/(1-base));
     }
 
     @SubscribeEvent public static void drops(LivingDropsEvent event) {
         var mob = event.getEntity();
-        if (credited(event.getSource(), mob) == null || !mob.level().getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) return;
+        var player = credited(event.getSource(),mob);
+        if (player == null || !mob.level().getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) return;
         var boss = boss(mob);
         double roll = mob.getRandom().nextDouble();
-        if (boss == null ? !rules.drops(roll) : !boss.drops(roll)) return;
+        double bonus = Growth.Node.LOOT.fraction(Solarion.get(player));
+        if (bonus>0 && mob instanceof MeadowMob) {
+            var rates = DropRates.read(player.server.getLootData(),mob.getLootTable(),EntityType.getKey(mob.getType()).toString());
+            for (var id : rates.getAllKeys()) {
+                if (id.equals(Meadow.CRYSTAL.getId().toString())) continue;
+                var item = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(ResourceLocation.tryParse(id));
+                if (item!=null && event.getDrops().stream().noneMatch(d->d.getItem().is(item))
+                        && mob.getRandom().nextDouble()<retry(rates.getDouble(id),bonus))
+                    event.getDrops().add(new ItemEntity(mob.level(),mob.getX(),mob.getY(),mob.getZ(),new ItemStack(item)));
+            }
+        }
+        if (roll >= (boss==null ? rules.crystalChance() : boss.chance())*(1+bonus)) return;
         var crystal = boss == null ? Meadow.CRYSTAL : Meadow.LARGE;
         event.getDrops().add(new ItemEntity(mob.level(), mob.getX(), mob.getY(), mob.getZ(), new ItemStack(crystal.get())));
     }

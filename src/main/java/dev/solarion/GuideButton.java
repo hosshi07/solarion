@@ -30,6 +30,7 @@ final class GuideButton extends Button {
         g.fill(x+6,y+3,x+7,y+6,0xfffff4cf);
     }
     ItemStack stack = ItemStack.EMPTY;
+    BestiaryFace face;
     private Component hint;
 
     GuideButton(Component label, int icon, int x, int y, int w, int h, OnPress press) {
@@ -101,11 +102,12 @@ final class GuideButton extends Button {
         if (navigation && !compact) {
             g.fill(x+26, y+5, x+27, y+h-5, color(selected ? "rim" : "track"));
         }
-        if (!stack.isEmpty()) {
-            g.renderItem(stack, x + (w - 16)/2, cy - 8);
+        if (face != null || !stack.isEmpty()) {
+            if (face != null) face.draw(g, x, y, w);
+            else g.renderItem(stack, x + (w - 16)/2, cy - 8);
             if (fresh || pinned) {
                 g.pose().pushPose();
-                g.pose().translate(0,0,220);
+                g.pose().translate(0,0,400);
                 if (pinned) pin(g,x+w-15,y,color("gold"));
                 if (fresh) {
                     double phase = (Minecraft.getInstance().player.tickCount + partial)*.13 + x+y;

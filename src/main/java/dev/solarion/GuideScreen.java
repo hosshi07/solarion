@@ -58,6 +58,7 @@ final class GuideScreen extends Screen {
             var button = new GuideButton(text(TABS.get(i)), i, x+10, top+i*step, left-x-21, step-4, b -> {
                 pending = null;
                 scroll = 0;
+                if (index == 3) bestiary.list(false);
                 if (index == 4) craft.list(false);
                 tab = index;
             });
@@ -69,7 +70,7 @@ final class GuideScreen extends Screen {
                 x+w-33, y+11, 21, 21, b -> onClose()).small());
         growth = new GrowthPanel(left, top, body, heightInside, this::addRenderableWidget);
         craft = new CraftPanel(book, left, top, body, heightInside, this::addRenderableWidget);
-        bestiary = new BestiaryPanel(left, top, body, heightInside, book.getCompound("entries"), this::addRenderableWidget);
+        bestiary = new BestiaryPanel(book, left, top, body, heightInside, this::addRenderableWidget);
         choices.clear();
         int cell = (body-4)/2;
         for (var affinity : PlayerData.Affinity.values()) {
@@ -106,7 +107,7 @@ final class GuideScreen extends Screen {
 
     @Override public boolean mouseScrolled(double mx, double my, double delta) {
         int step = -(int)Math.signum(delta);
-        if (tab == 3) bestiary.scroll(mx, step);
+        if (tab == 3) bestiary.scroll(step);
         else if (tab == 4) craft.scroll(step);
         else scroll = Math.max(0, scroll + step);
         return true;

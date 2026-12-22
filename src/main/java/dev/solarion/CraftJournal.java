@@ -25,7 +25,7 @@ public final class CraftJournal {
     static {
         for (var recipe : GuideData.DATA.recipes()) {
             if (!recipe.item().startsWith("solarion:")) continue;
-            for (String id : recipe.materials().keySet())
+            for (String id : recipe.materials().keySet()) if (id.startsWith("solarion:"))
                 BY_MATERIAL.computeIfAbsent(id, ignored -> new ArrayList<>()).add(recipe);
         }
     }
@@ -36,6 +36,7 @@ public final class CraftJournal {
     }
 
     static boolean discover(CompoundTag book, String id) {
+        if (!id.startsWith("solarion:")) return false;
         var found = section(book, "materials");
         if (found.contains(id)) return false;
         found.putBoolean(id, true);
@@ -50,7 +51,8 @@ public final class CraftJournal {
         boolean unlocked = false;
         for (var recipe : candidates) {
             if (!recipe.item().startsWith("solarion:") || recipes.contains(recipe.item())
-                    || recipe.materials().isEmpty() || !found.getAllKeys().containsAll(recipe.materials().keySet())) continue;
+                    || recipe.materials().isEmpty() || recipe.materials().keySet().stream()
+                    .anyMatch(id -> id.startsWith("solarion:") && !found.contains(id))) continue;
             recipes.put(recipe.item(), new CompoundTag());
             unlocked = true;
         }
@@ -59,7 +61,22 @@ public final class CraftJournal {
 
     static boolean edit(CompoundTag recipes, String id, Action action) {
         if (!recipes.contains(id) || !id.startsWith("solarion:")) return false;
-        var entry = recipes.getCompound(id);
+        return setFlag(recipes.getCompound(id), action);
+    }
+
+    static boolean editEnemy(CompoundTag book, String id, Action action) {
+        if (!book.getCompound("entries").contains(id)) return false;
+        var marks = section(book, "enemyMarks");
+        // Entries from saves before unread tracking are treated as already read.
+        if (!marks.contains(id)) section(marks, id).putBoolean("read", true);
+        return setFlag(marks.getCompound(id), action);
+    }
+
+    static void newEnemy(CompoundTag book, String id) {
+        section(book, "enemyMarks").put(id, new CompoundTag());
+    }
+
+    private static boolean setFlag(CompoundTag entry, Action action) {
         String key = action == Action.READ ? "read" : "pin";
         boolean value = action != Action.UNPIN;
         if (entry.getBoolean(key) == value) return false;
@@ -67,9 +84,14 @@ public final class CraftJournal {
         return true;
     }
 
-    static void handle(ServerPlayer player, String id, Action action) {
+    static void handle(ServerPlayer player, String id, Action action, boolean enemy) {
         if (player == null || !player.isAlive() || player.isSpectator()) return;
-        var recipes = Guide.book(Solarion.persisted(player)).getCompound(RECIPES);
+        var book = Guide.book(Solarion.persisted(player));
+        if (enemy) {
+            editEnemy(book, id, action);
+            return;
+        }
+        var recipes = book.getCompound(RECIPES);
         if (edit(recipes, id, action)) {
             var delta = new CompoundTag();
             delta.put(id, recipes.getCompound(id));

@@ -21,25 +21,74 @@ final class Growth {
     }
 
     enum Node {
-        TRUNK("solarion:trunk", null),
+        SCAN(0),
+        VITALS(0),
+        TREASURE(0),
+        FORECAST(0),
+        HARVEST(0),
+        VISION(0),
+        REGEN(1),
+        ECONOMY(1),
+        HASTE(1),
+        SWIFT(1),
+        CRITICAL(2),
+        STEADY(2),
+        LAST(2),
+        SPRINT(3),
+        FALL(3),
+        JUMP(3),
+        MEND(4),
+        SATIETY(4),
+        LOOT(4),
+        CHARGE(5),
+        POWER(5),
+        WARD(5),
         NATURE("solarion:nature", Stat.NATURE), SPACE("solarion:space", Stat.SPACE),
         ORDER("solarion:order", Stat.ORDER), CHAOS("solarion:chaos", Stat.CHAOS);
 
         final String id;
         final Stat affinity;
+        final int group;
+        Node(int group) {
+            this.group = group;
+            id = "solarion:" + name().toLowerCase(java.util.Locale.ROOT);
+            affinity = null;
+        }
         Node(String id, Stat affinity) {
+            group = 6;
             this.id = id;
             this.affinity = affinity;
         }
-        boolean owned(PlayerData data) { return data.passives().getOrDefault(id, 0) > 0; }
+        int limit() { return affinity == null ? 3 : 1; }
+        int rank(PlayerData data) {
+            return data == null ? 0 : Math.max(0,Math.min(limit(),data.passives().getOrDefault(id,0)));
+        }
+        boolean owned(PlayerData data) { return rank(data)>0; }
+        int at(int rank) { return rank<=0 ? 0 : PassiveRules.DATA.values().get(name()).get(rank-1); }
+        int value(PlayerData data) { return at(rank(data)); }
+        double fraction(PlayerData data) { return value(data)/100d; }
     }
 
     record Rules(int first, int second, int limit, int low, int mid, int high, int trunk, int branch, int required) {
         int cost(int current) { return current < first ? low : current < second ? mid : high; }
-        int cost(Node node) { return node == Node.TRUNK ? trunk : branch; }
+        int cost(Node node, int rank) {
+            return node.affinity == null ? PassiveRules.DATA.costs().get(rank) : branch;
+        }
 
         boolean unlocked(PlayerData data, Node node) {
-            return node == Node.TRUNK || Node.TRUNK.owned(data) && node.affinity.rank(data) >= required;
+            if (node.affinity == null) return node != Node.VITALS || Node.SCAN.owned(data);
+            for (var common : Node.values())
+                if (common.affinity == null && common.owned(data)) return node.affinity.rank(data) >= required;
+            return false;
+        }
+
+        PlayerData migrate(PlayerData d) {
+            if (!d.passives().containsKey("solarion:trunk")) return d;
+            var ranks = new HashMap<>(d.passives());
+            int paid = ranks.remove("solarion:trunk") > 0 ? trunk : 0;
+            if (d.points() > Integer.MAX_VALUE-paid) return d;
+            return new PlayerData(d.level(),d.experience(),d.points()+paid,d.hp(),d.mp(),d.nature(),d.space(),
+                    d.order(),d.chaos(),ranks,d.evolutions());
         }
 
         PlayerData allocate(PlayerData d, Stat stat, int expectedRank) {
@@ -52,11 +101,12 @@ final class Growth {
                     d.passives(), d.evolutions());
         }
 
-        PlayerData learn(PlayerData d, Node node) {
-            if (node.owned(d) || !unlocked(d, node) || d.points() < cost(node)) return d;
+        PlayerData learn(PlayerData d, Node node, int expected) {
+            int rank = node.rank(d);
+            if (rank != expected || rank >= node.limit() || !unlocked(d,node) || d.points()<cost(node,rank)) return d;
             var learned = new HashMap<>(d.passives());
-            learned.put(node.id, 1);
-            return new PlayerData(d.level(), d.experience(), d.points() - cost(node), d.hp(), d.mp(),
+            learned.put(node.id,rank+1);
+            return new PlayerData(d.level(), d.experience(), d.points() - cost(node,rank), d.hp(), d.mp(),
                     d.nature(), d.space(), d.order(), d.chaos(), learned, d.evolutions());
         }
     }

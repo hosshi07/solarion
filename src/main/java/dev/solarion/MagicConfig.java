@@ -41,10 +41,19 @@ final class MagicConfig {
     static final ForgeConfigSpec.DoubleValue HOVER_RATE = decimal("anna.hoverRate");
     static final ForgeConfigSpec.DoubleValue WARNING_RANGE = decimal("anna.warningRange");
     static final ForgeConfigSpec.DoubleValue WARNING_HEALTH = decimal("anna.warningHealth");
-    static final ForgeConfigSpec.IntValue WARNING_TICKS = positive("anna.warningTicks");
+    static final ForgeConfigSpec.DoubleValue EFFECT_VOLUME = decimal("effects.volume");
     static final ForgeConfigSpec.DoubleValue RESEARCH_RANGE = decimal("anna.researchRange");
     static final ForgeConfigSpec.IntValue RESEARCH_XP = number("anna.researchXp");
     static final ForgeConfigSpec.IntValue RESEARCH_GOAL = positive("anna.researchGoal");
+    static final ForgeConfigSpec.DoubleValue MARK_RANGE = decimal("anna.markRange");
+    static final ForgeConfigSpec.IntValue MARK_TICKS = positive("anna.markTicks");
+    static final ForgeConfigSpec.DoubleValue MARK_HEIGHT = decimal("anna.markBarHeight");
+    static final ForgeConfigSpec.DoubleValue MARK_WIDTH = decimal("anna.markBarWidth");
+    static final ForgeConfigSpec.DoubleValue MARK_RADIUS = decimal("anna.markOrbitMargin");
+    static final ForgeConfigSpec.DoubleValue MARK_RATE = decimal("anna.markOrbitRate");
+    static final ForgeConfigSpec.IntValue MARK_LEAD = positive("anna.markLeadTicks");
+    static final ForgeConfigSpec.DoubleValue MARK_MELEE = decimal("anna.markMeleeRange");
+    static final ForgeConfigSpec.IntValue MARK_PULSE = positive("anna.markPulseTicks");
     static final ForgeConfigSpec SPEC = BUILDER.build();
 
     private static ForgeConfigSpec.IntValue positive(String key) {

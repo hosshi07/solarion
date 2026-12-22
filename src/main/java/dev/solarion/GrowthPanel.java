@@ -21,6 +21,9 @@ final class GrowthPanel {
     private final GuideButton allocate, tree;
     private final int x, y, w, step;
     private boolean passive;
+    private int group;
+    private final GuideButton[] groups = new GuideButton[7];
+    private final int cellHeight;
 
     GrowthPanel(int x, int y, int width, int height, Consumer<Button> add) {
         this.x = x;
@@ -38,24 +41,29 @@ final class GrowthPanel {
             stats.put(stat, button);
             add.accept(button);
         }
+        int[] icons = {3,7,11,9,6,10,8};
+        for (int i=0; i<groups.length; i++) {
+            int index = i;
+            groups[i] = new GuideButton(text("group"+i),icons[i],x+i*w/7,y+24,w/7-3,21,b->group=index).small();
+            add.accept(groups[i]);
+        }
+        cellHeight = Math.min(48,(height-64)/3);
+        int[] slots = new int[groups.length];
         for (var node : Node.values()) {
-            boolean trunk = node == Node.TRUNK;
-            int size = trunk ? w / 2 : w / 4 - 4;
-            var button = new GuideButton(label(node), trunk ? 1 : 7 + node.ordinal(),
-                    center(node)-size/2, y+(trunk ? 31 : 86), size, 20, b -> PlayerSync.learn(node));
-            nodes.put(node, button);
+            int slot = slots[node.group]++;
+            int left = x+(slot%2)*(w/2+2);
+            var button = new GuideButton(label(node), -1, left, y+62+(slot/2)*cellHeight, w/2-3,cellHeight-3,
+                    b -> ClientPlayerData.current().ifPresent(d->PlayerSync.learn(node,node.rank(d))));
+            button.compact = true;
+            nodes.put(node,button);
             add.accept(button);
         }
         show(false);
     }
 
     private int row(Stat stat) { return y + 28 + step * stat.ordinal(); }
-    private int center(Node node) {
-        return x + (node == Node.TRUNK ? w / 2 : (2 * node.ordinal() - 1) * w / 8);
-    }
-
     private Component label(Node node) {
-        return text(node.name().toLowerCase(Locale.ROOT));
+        return text(node.affinity == null ? "node."+node.name() : node.name().toLowerCase(Locale.ROOT));
     }
 
     private void show(boolean visible) {
@@ -65,7 +73,11 @@ final class GrowthPanel {
         allocate.selected = !passive;
         tree.selected = passive;
         stats.values().forEach(b -> b.visible = visible && !passive);
-        nodes.values().forEach(b -> b.visible = visible && passive);
+        for (int i=0; i<groups.length; i++) {
+            groups[i].visible = visible && passive;
+            groups[i].selected = i==group;
+        }
+        nodes.forEach((node,b)->b.visible = visible && passive && node.group==group);
     }
 
     void render(GuiGraphics g, boolean visible, PlayerData data) {
@@ -115,31 +127,46 @@ final class GrowthPanel {
 
     private void renderTree(GuiGraphics g, PlayerData data, Rules rules) {
         var font = Minecraft.getInstance().font;
-        boolean root = Node.TRUNK.owned(data);
-        int line = root ? color("border") : color("track");
-        g.vLine(center(Node.TRUNK), y + 50, y + 72, line);
-        g.hLine(center(Node.NATURE), center(Node.CHAOS), y + 72, line);
+        var heading = text("group"+group);
+        g.drawCenteredString(font,heading,x+w/2,y+49,color("current"));
         for (var node : Node.values()) {
-            int cx = center(node);
-            var button = nodes.get(node);
-            boolean owned = node.owned(data);
-            boolean unlocked = rules.unlocked(data, node);
-            button.active = !owned && unlocked && data.points() >= rules.cost(node);
-            if (node != Node.TRUNK) {
-                g.vLine(cx, y + 72, y + 86, unlocked ? color("mana") : color("track"));
-                g.drawCenteredString(font, text("rank", node.affinity.rank(data), rules.required()),
-                        cx, y + 122, node.affinity.rank(data) >= rules.required() ? color("mana") : color("dim"));
+            if (node.group!=group) continue;
+            var button = (GuideButton)nodes.get(node);
+            int rank = node.rank(data);
+            boolean full = rank>=node.limit();
+            boolean unlocked = rules.unlocked(data,node);
+            int price = full ? 0 : rules.cost(node,rank);
+            button.active = !full && unlocked && data.points()>=price;
+            button.selected = full;
+            int left = button.getX()+5, top = button.getY()+4, right = button.getX()+button.getWidth()-5;
+            var cost = full ? text("max") : text("cost",price);
+            int end = right-font.width(cost);
+            Component effect = node.affinity==null ? text("effect."+node.name(),node.at(Math.min(3,rank+1)))
+                    : text("placeholder");
+            var info = label(node).copy().append("  ").append(text("rank",rank,node.limit()));
+            if (rank>0 && node.affinity==null && node!=Node.FORECAST && node!=Node.VITALS)
+                info.append("\n").append(text("effect."+node.name(),node.value(data)));
+            if (!full || node.affinity!=null || node==Node.VITALS || node==Node.FORECAST)
+                info.append("\n").append(node.affinity==null && !full ? text("next_rank",effect) : effect);
+            if (!unlocked) info.append("\n").append(node == Node.VITALS ? text("need_scan")
+                    : node.affinity.rank(data)<rules.required() ? text("need_affinity",label(node),rules.required()) : text("need_trunk"));
+            else if (!full && !button.active) info.append("\n").append(text("short",price-data.points()));
+            setHint(button,info);
+            g.pose().pushPose();
+            g.pose().translate(0,0,10);
+            if (!unlocked) GuideButton.icon(g,12,left,top,10);
+            int start = left+(unlocked?0:12);
+            GuideButton.fit(g,label(node),start,top,end-start-3,color(unlocked?"paper":"dim"));
+            g.drawString(font,cost,end,top,color(full?"current":button.active?"mana":"dim"));
+            int bar = button.getY()+button.getHeight()-7;
+            int length = (right-left+2)/node.limit();
+            for (int i=0;i<node.limit();i++)
+                g.fill(left+i*length,bar,left+(i+1)*length-2,bar+3,color(i<rank?"gold":"track"));
+            if (cellHeight>=37) {
+                var hint = node.affinity==null ? effect : text("rank",node.affinity.rank(data),rules.required());
+                GuideButton.fit(g,hint,left,top+13,right-left,color("neighbor"));
             }
-            var status = owned ? text("owned") : text("cost", rules.cost(node));
-            int top = node == Node.TRUNK ? y + 54 : y + 109;
-            g.fill(cx - font.width(status) / 2 - 2, top - 1,
-                    cx + font.width(status) / 2 + 2, top + 10, color("panel"));
-            g.drawCenteredString(font, status, cx, top, owned ? color("mana") : color("current"));
-            Component reason = owned ? text("owned") : !unlocked
-                    ? (!root ? text("need_trunk") : text("need_affinity", label(node), rules.required()))
-                    : !button.active ? text("short", rules.cost(node) - data.points()) : text("placeholder");
-            setHint(button, reason);
+            g.pose().popPose();
         }
-        g.drawWordWrap(font, text("tree_hint", rules.required()), x, y + 139, w, color("neighbor"));
     }
 }

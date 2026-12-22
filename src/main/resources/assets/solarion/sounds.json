@@ -1,1 +1,98 @@
-{"switch":{"subtitle":"subtitle.solarion.switch","sounds":["solarion:switch"]}}
+{
+  "switch": {
+    "subtitle": "subtitle.solarion.switch",
+    "sounds": [
+      "solarion:switch"
+    ]
+  },
+  "arrow": {
+    "subtitle": "subtitle.solarion.arrow",
+    "sounds": [
+      "solarion:arrow"
+    ]
+  },
+  "heal": {
+    "subtitle": "subtitle.solarion.heal",
+    "sounds": [
+      "solarion:heal"
+    ]
+  },
+  "scan": {
+    "subtitle": "subtitle.solarion.scan",
+    "sounds": [
+      "solarion:scan"
+    ]
+  },
+  "form": {
+    "subtitle": "subtitle.solarion.form",
+    "sounds": [
+      "solarion:form"
+    ]
+  },
+  "claw": {
+    "subtitle": "subtitle.solarion.claw",
+    "sounds": [
+      "solarion:claw"
+    ]
+  },
+  "ray": {
+    "subtitle": "subtitle.solarion.ray",
+    "sounds": [
+      "solarion:ray"
+    ]
+  },
+  "sprout": {
+    "subtitle": "subtitle.solarion.sprout",
+    "sounds": [
+      "solarion:sprout"
+    ]
+  },
+  "briar": {
+    "subtitle": "subtitle.solarion.briar",
+    "sounds": [
+      "solarion:briar"
+    ]
+  },
+  "vesper": {
+    "subtitle": "subtitle.solarion.vesper",
+    "sounds": [
+      "solarion:vesper"
+    ]
+  },
+  "guardian": {
+    "subtitle": "subtitle.solarion.guardian",
+    "sounds": [
+      "solarion:guardian"
+    ]
+  },
+  "roots": {
+    "subtitle": "subtitle.solarion.roots",
+    "sounds": [
+      "solarion:roots"
+    ]
+  },
+  "vines": {
+    "subtitle": "subtitle.solarion.vines",
+    "sounds": [
+      "solarion:vines"
+    ]
+  },
+  "pollen": {
+    "subtitle": "subtitle.solarion.pollen",
+    "sounds": [
+      "solarion:pollen"
+    ]
+  },
+  "shatter": {
+    "subtitle": "subtitle.solarion.shatter",
+    "sounds": [
+      "solarion:shatter"
+    ]
+  },
+  "pulse": {
+    "subtitle": "subtitle.solarion.pulse",
+    "sounds": [
+      "solarion:pulse"
+    ]
+  }
+}

@@ -29,7 +29,8 @@ final class StarMantle extends Item {
                 || (HELD.get() && !selected) || player.tickCount % INTERVAL.get() != 0 || Form.active(player)) return;
         int current = charge(stack);
         if (current < CAPACITY.get()) stack.getOrCreateTag().putInt(KEY,
-                (int) Math.min(CAPACITY.get(), (long) current + CHARGE.get()));
+                (int) Math.min(CAPACITY.get(), (long) current + Passives.increased(stack.getOrCreateTag(),
+                        "SolarionCarry",CHARGE.get(),Growth.Node.CHARGE.value(Solarion.get(player)))));
     }
 
     @Override
