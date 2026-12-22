@@ -8,7 +8,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 final class PlayerSync {
-    private static final String PROTOCOL = "11";
+    private static final String PROTOCOL = "12";
     private record Allocate(Growth.Stat stat, int rank) {}
     private record Learn(Growth.Node node, int rank) {}
     private record Cast(boolean ray) {}
@@ -135,17 +135,31 @@ final class PlayerSync {
         CHANNEL.messageBuilder(Jump.class,16,NetworkDirection.PLAY_TO_SERVER)
                 .encoder((v,b)->{}).decoder(b->new Jump())
                 .consumerMainThread((v,ctx)->Passives.jump(ctx.get().getSender())).add();
-        CHANNEL.messageBuilder(Preview.class,17,NetworkDirection.PLAY_TO_CLIENT)
-                .encoder((v,b)->{ b.writeInt(v.id()); b.writeNbt(v.entry()); })
-                .decoder(b->new Preview(b.readInt(),b.readNbt()))
-                .consumerMainThread((v,ctx)->Exploration.preview=v).add();
+        CHANNEL.messageBuilder(Survey.Result.class,17,NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((v,b)->b.writeNbt(v.data())).decoder(b->new Survey.Result(b.readNbt()))
+                .consumerMainThread((v,ctx)->Exploration.receive(v.data())).add();
+        CHANNEL.messageBuilder(Toggle.class,18,NetworkDirection.PLAY_TO_SERVER)
+                .encoder((v,b)->b.writeEnum(v.node()).writeBoolean(v.enabled()))
+                .decoder(b->new Toggle(b.readEnum(Growth.Node.class),b.readBoolean()))
+                .consumerMainThread((v,ctx)->{
+                    var player = ctx.get().getSender();
+                    if (Growth.allowed(player)) Solarion.update(player,d->v.node().setEnabled(d,v.enabled()));
+                }).add();
+        CHANNEL.messageBuilder(Survey.Hit.class,19,NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((v,b)->{ b.writeUUID(v.id()); b.writeFloat(v.amount()); b.writeBoolean(v.critical()); })
+                .decoder(b->new Survey.Hit(b.readUUID(),b.readFloat(),b.readBoolean()))
+                .consumerMainThread((v,ctx)->Exploration.damage(v)).add();
     }
 
     private record Jump() {}
-    record Preview(int id, net.minecraft.nbt.CompoundTag entry) {}
+    private record Toggle(Growth.Node node,boolean enabled) {}
+    static void toggle(Growth.Node node,boolean enabled) { CHANNEL.sendToServer(new Toggle(node,enabled)); }
     static void jump() { CHANNEL.sendToServer(new Jump()); }
-    static void preview(ServerPlayer player, Preview preview) {
-        CHANNEL.send(PacketDistributor.PLAYER.with(()->player),preview);
+    static void survey(ServerPlayer owner, Survey.Result result) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(()->owner),result);
+    }
+    static void hit(ServerPlayer owner, Survey.Hit hit) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(()->owner),hit);
     }
 
     static void target(ServerPlayer owner, Marking.View view) {

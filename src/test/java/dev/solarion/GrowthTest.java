@@ -25,6 +25,37 @@ public class GrowthTest {
         assertSame(next,RULES.migrate(next));
     }
 
+    @Test public void manaAlwaysCostsOneEvenAcrossOtherStatBands() {
+        for (int rank : List.of(0,49,50,79,80,99)) {
+            var p=new PlayerData(1,0,1,0,rank,0,0,0,0,Map.of(),List.of());
+            var next=RULES.allocate(p,Stat.MP,rank);
+            assertEquals(rank+1,next.mp());
+            assertEquals(0,next.points());
+        }
+    }
+
+    @Test public void togglesRetainChildrenAndSaveIndividualChoices() {
+        var p=player(12,0);
+        assertSame(p,Node.SCAN.setEnabled(p,false));
+        var children=List.of(Node.VITALS,Node.TREASURE,Node.FORECAST);
+        for (var node:children) assertSame(p,RULES.learn(p,node,0));
+        p=RULES.learn(p,Node.SCAN,0);
+        for (var node:children) p=RULES.learn(p,node,0);
+        p=Node.TREASURE.setEnabled(p,false);
+        p=Node.SCAN.setEnabled(p,false);
+        assertSame(p,Node.SCAN.setEnabled(p,false));
+        for (var node:children) {
+            assertTrue(node.owned(p));
+            assertEquals(0,node.value(p));
+        }
+        var restored=Node.SCAN.setEnabled(PlayerData.load(p.save()),true);
+        assertTrue(Node.VITALS.active(restored));
+        assertTrue(Node.FORECAST.active(restored));
+        assertFalse(Node.TREASURE.active(restored));
+        assertEquals(8,restored.points());
+        assertEquals(1,Node.TREASURE.rank(restored));
+    }
+
     @Test public void commonRanksAreAtomicAndRequireScanForDetails() {
         var before = player(200,0);
         assertSame(before,RULES.learn(before,Node.VITALS,0));

@@ -30,7 +30,7 @@ public final class MarkingClient {
     private static boolean existingBar;
 
     static boolean isBoss(LivingEntity mob) {
-        return (target()==mob && view.bossBar() != null) || GuideData.DATA.bosses().contains(EntityType.getKey(mob.getType()).toString());
+        return target()==mob || Exploration.boss(mob) || GuideData.DATA.bosses().contains(EntityType.getKey(mob.getType()).toString());
     }
 
     // Draw in the entity's world pose so the marker follows movement and terrain occludes it.
@@ -40,11 +40,7 @@ public final class MarkingClient {
         if (mc.player==null || mc.level==null || mc.options.hideGui || !mob.isAlive()
                 || mc.level.getEntity(mob.getId())!=mob || mob.isInvisibleTo(mc.player)) return;
         var data = ClientPlayerData.current().orElse(null);
-        int range = Growth.Node.SCAN.value(data);
-        boolean marked = mob==target();
-        boolean scanned = range>0 && mob instanceof net.minecraft.world.entity.monster.Enemy
-                && mc.player.distanceToSqr(mob)<=range*range;
-        if ((!marked && !scanned) || isBoss(mob)) return;
+        if (!Exploration.scanned(mob) || isBoss(mob)) return;
         var pose = e.getPoseStack();
         pose.pushPose();
         pose.translate(0,mob.getBbHeight()+MagicConfig.MARK_HEIGHT.get()+(mob.hasCustomName() ? .42 : 0),0);
@@ -53,7 +49,7 @@ public final class MarkingClient {
         pose.scale(-scale,scale,scale); // camera-local X points left in the entity renderer.
         var m = pose.last().pose();
         var buffer = e.getMultiBufferSource().getBuffer(RenderType.entityTranslucentEmissive(AnnaRenderer.SOLID));
-        int rim = color(marked && warning() ? (pulse(mob.tickCount+e.getPartialTick())>.5 ? "rose" : "current") : "gold");
+        int rim = color("gold");
         int ink = color("ink");
         int end = -29+Mth.ceil(58*ratio(mob));
         rect(buffer,m,-30,-4,30,-3,rim);
@@ -68,17 +64,51 @@ public final class MarkingClient {
             rect(buffer,m,side*30,-3,side*31,3,rim);
             rect(buffer,m,side*31,-1,side*33,1,rim);
         }
-        int detail = scanned ? Growth.Node.VITALS.value(data) : 0;
+        int detail = Growth.Node.VITALS.value(data);
         if (detail>0) {
             int hp = Mth.ceil(mob.getHealth()), max = Mth.ceil(mob.getMaxHealth());
             var label = switch(detail) {
-                case 1 -> Component.translatable("guide.solarion.current_hp",hp);
-                case 2 -> Component.translatable("hud.solarion.value",hp,max);
-                default -> Component.translatable("guide.solarion.vital",hp,max,Math.round(100*ratio(mob)));
+                case 1 -> Component.translatable("guide.solarion.percent",Math.round(100*ratio(mob)));
+                case 2 -> Component.translatable("guide.solarion.vital",hp,max,Math.round(100*ratio(mob)));
+                default -> Component.translatable("hud.solarion.value",hp,max);
             };
+            pose.pushPose();
             pose.scale(1,-1,1);
             mc.font.drawInBatch(label,-mc.font.width(label)/2f,-15,color("paper"),true,pose.last().pose(),
                     e.getMultiBufferSource(),net.minecraft.client.gui.Font.DisplayMode.NORMAL,0,LightTexture.FULL_BRIGHT);
+            pose.popPose();
+        }
+        var items=Exploration.drops(mob);
+        int cols=Math.min(6,items.size());
+        for (int i=0;i<items.size();i++) {
+            int row=i/cols;
+            int x=(2*(i%cols)+1-Math.min(cols,items.size()-row*cols))*9;
+            int y=(detail>0?26:15)+row*18;
+            var item=items.get(i);
+            boolean rare=item.rare() && Growth.Node.FORECAST.value(data)>=3;
+            buffer=e.getMultiBufferSource().getBuffer(RenderType.entityTranslucentEmissive(AnnaRenderer.SOLID));
+            rect(buffer,m,x-8,y-8,x+8,y+8,color(rare?"gold":"rim"));
+            pose.pushPose();
+            pose.translate(x,y,.5);
+            rect(buffer,pose.last().pose(),-7,-7,7,7,color(rare?"chosen":"ink"));
+            var model=mc.getItemRenderer().getModel(item.stack(),mc.level,null,0);
+            if (model.isGui3d()) {
+                pose.translate(0,0,3);
+                pose.scale(-15,15,2);
+                mc.getItemRenderer().renderStatic(item.stack(),net.minecraft.world.item.ItemDisplayContext.GUI,
+                        LightTexture.FULL_BRIGHT,OverlayTexture.NO_OVERLAY,pose,e.getMultiBufferSource(),mc.level,0);
+            } else {
+                var sprite=model.getParticleIcon();
+                var quad=e.getMultiBufferSource().getBuffer(RenderType.entityTranslucentEmissive(sprite.atlasLocation()));
+                int tint=mc.getItemColors().getColor(item.stack(),0)|0xff000000;
+                for (int j=0;j<4;j++) {
+                    boolean left=j==0 || j==3, top=j>=2;
+                    quad.vertex(pose.last().pose(),left?-6:6,top?6:-6,1).color(tint)
+                            .uv(left?sprite.getU0():sprite.getU1(),top?sprite.getV0():sprite.getV1())
+                            .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(0,0,1).endVertex();
+                }
+            }
+            pose.popPose();
         }
         pose.popPose();
     }
@@ -132,8 +162,13 @@ public final class MarkingClient {
             return;
         }
         var enemy = target();
-        if (enemy != null && isBoss(enemy) && view.bossBar() == null
-                && e.getBossEvent().getName().getString().equals(enemy.getName().getString())) existingBar = true;
+        if (!existingBar && enemy!=null && view.bossBar()==null
+                && e.getBossEvent().getName().getString().equals(enemy.getName().getString())) {
+            existingBar=true;
+            e.setCanceled(true);
+            e.setIncrement(0);
+            return;
+        }
         bossBottom = Math.max(bossBottom, e.getY()+e.getIncrement());
         if (enemy != null) speechOffset = bossBottom;
     }
@@ -143,9 +178,21 @@ public final class MarkingClient {
     static void draw(ForgeGui gui, GuiGraphics g, float partial, int width, int height) {
         var mc = Minecraft.getInstance();
         var target = target();
-        if (target == null || mc.options.hideGui || !isBoss(target) || existingBar) return;
+        if (target == null || mc.options.hideGui) return;
         gui.setupOverlayRenderState(true,false);
         int cx = width/2, x = cx-89, y = Math.max(6,bossBottom);
+        var drops=Exploration.drops(target);
+        if (!drops.isEmpty()) {
+            int cols=Math.min(9,drops.size());
+            for (int i=0;i<drops.size();i++) {
+                var drop=drops.get(i);
+                int dx=cx-cols*9+(i%cols)*18,dy=y+i/cols*18;
+                boolean rare=drop.rare() && Growth.Node.FORECAST.value(ClientPlayerData.current().orElse(null))>=3;
+                frame(g,dx,dy,18,18,color(rare?"gold":"rim"),color("panel"),color("well"));
+                g.renderItem(drop.stack(),dx+1,dy+1);
+            }
+            y+=18*((drops.size()+cols-1)/cols)+2;
+        }
         speechOffset = y+27;
         boolean danger = warning();
         int accent = color(danger ? (pulse(target.tickCount+partial)>.5f ? "rose" : "current") : "gold");

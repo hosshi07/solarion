@@ -37,10 +37,14 @@ public final class Guide {
         if (action == Action.TALK) {
             anna.talk(player);
         } else if (action == Action.OPEN) open(player);
-        else if (!MagicState.get(player).guided()) {
-            if (aim(player,RESEARCH_RANGE.get())==null) return;
-            player.displayClientMessage(Component.translatable("message.solarion.guide"), true);
-        } else research(player);
+        else {
+            var target = aim(player,RESEARCH_RANGE.get());
+            boolean guided = MagicState.get(player).guided();
+            if (!Survey.search(player,anna,guided ? target : null)) return;
+            if (target==null) return;
+            if (guided) research(player,target);
+            else player.displayClientMessage(Component.translatable("message.solarion.guide"),true);
+        }
     }
 
     static void say(ServerPlayer player, String key, Object... args) {
@@ -106,10 +110,7 @@ public final class Guide {
         return entry;
     }
 
-    private static void research(ServerPlayer player) {
-        var target = aim(player,RESEARCH_RANGE.get());
-        if (target==null) return;
-        Magic.guide(player).marking.start(player,target);
+    private static void research(ServerPlayer player, LivingEntity target) {
         String id = EntityType.getKey(target.getType()).toString();
         var book = book(Solarion.persisted(player));
         var entry = describeTarget(player,target);

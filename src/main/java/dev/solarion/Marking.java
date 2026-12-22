@@ -19,12 +19,15 @@ final class Marking {
 
     private LivingEntity enemy;
     private long expires;
+    private double leash;
     private View sent = View.NONE;
 
     boolean active() { return enemy != null; }
 
     void start(ServerPlayer owner, LivingEntity target) {
+        if (!Survey.boss(target)) return;
         enemy = target;
+        leash = Math.max(MARK_RANGE.get(),Growth.Node.SCAN.value(Solarion.get(owner)));
         expires = owner.level().getGameTime() + MARK_TICKS.get();
         publish(owner);
     }
@@ -41,7 +44,7 @@ final class Marking {
         if (enemy == null) return;
         if (!owner.isAlive() || owner.isSpectator() || anna.isRemoved() || anna.level() != owner.level()
                 || !enemy.isAlive() || enemy.level() != owner.level()
-                || !keep(owner.level().getGameTime(), expires, owner.distanceToSqr(enemy), MARK_RANGE.get())) {
+                || !keep(owner.level().getGameTime(), expires, owner.distanceToSqr(enemy), leash)) {
             enemy = null;
         }
         publish(owner);
@@ -58,6 +61,7 @@ final class Marking {
 
     private static boolean danger(LivingEntity enemy) {
         if (enemy instanceof FlowerGuardian boss) return boss.preparingAttack();
+        if (enemy instanceof net.minecraft.world.entity.boss.wither.WitherBoss wither && wither.getInvulnerableTicks()>0) return true;
         if (enemy instanceof Creeper creeper) return creeper.isIgnited() || creeper.getSwellDir() > 0;
         if (enemy instanceof Ghast ghast) return ghast.isCharging();
         if (enemy instanceof Blaze blaze) return blaze.isOnFire(); // Blaze exposes its charge through the fire animation.

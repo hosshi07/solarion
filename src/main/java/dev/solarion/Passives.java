@@ -29,7 +29,6 @@ public final class Passives {
         boolean jumped;
         float exhaustion = -1;
         int recovery;
-        UUID preview;
         PlayerData data;
     }
 
@@ -61,18 +60,9 @@ public final class Passives {
         if (p.onGround()) state.jumped=false;
         modifier(p,Attributes.MOVEMENT_SPEED,RUN,p.isSprinting()?SPRINT.fraction(data):0,AttributeModifier.Operation.MULTIPLY_TOTAL);
         modifier(p,Attributes.KNOCKBACK_RESISTANCE,RESIST,STEADY.fraction(data),AttributeModifier.Operation.ADDITION);
-        if (p.tickCount%DATA.previewTicks()==0 && (FORECAST.owned(data) || state.preview!=null)) {
-            var target = p.isAlive() && !p.isSpectator() && FORECAST.owned(data) ? Guide.aim(p,DATA.previewRange()) : null;
-            var uuid = target==null ? null : target.getUUID();
-            if (!java.util.Objects.equals(uuid,state.preview)) {
-                state.preview=uuid;
-                PlayerSync.preview(p,target==null ? new PlayerSync.Preview(-1,new CompoundTag())
-                        : new PlayerSync.Preview(target.getId(),Guide.describeTarget(p,target)));
-            }
-        }
         if (!p.isAlive() || p.isSpectator()) return;
         var food = p.getFoodData();
-        if (SATIETY.owned(data)) {
+        if (SATIETY.active(data)) {
             float current = food.getExhaustionLevel();
             float added = current-state.exhaustion;
             // FoodData consumes four exhaustion per saturation/food unit.
@@ -80,8 +70,8 @@ public final class Passives {
             if (added>0 && state.exhaustion>=0)
                 food.setExhaustion(Math.max(0,current-(float)(added*SATIETY.fraction(data))));
             state.exhaustion = food.getExhaustionLevel();
-        }
-        if (MEND.owned(data) && food.getFoodLevel()>=18 && p.isHurt()
+        } else state.exhaustion=-1;
+        if (MEND.active(data) && food.getFoodLevel()>=18 && p.isHurt()
                 && p.level().getGameRules().getBoolean(GameRules.RULE_NATURAL_REGENERATION)) {
             state.recovery+=MEND.value(data);
             if (state.recovery>=100) {
@@ -95,7 +85,7 @@ public final class Passives {
 
     static void jump(ServerPlayer p) {
         var state = states.get(p);
-        if (state==null || state.jumped || !JUMP.owned(state.data) || !p.isAlive() || p.isSpectator()
+        if (state==null || state.jumped || !JUMP.active(state.data) || !p.isAlive() || p.isSpectator()
                 || p.onGround() || p.getAbilities().flying || p.isPassenger() || p.isInWaterOrBubble()
                 || p.isInLava() || p.onClimbable() || p.isFallFlying() || p.isSleeping()) return;
         var v = p.getDeltaMovement();
@@ -123,7 +113,10 @@ public final class Passives {
     @SubscribeEvent public static void hurt(LivingHurtEvent e) {
         if (e.getSource().getEntity() instanceof ServerPlayer p && p!=e.getEntity()) {
             double chance = CRITICAL.fraction(Solarion.get(p));
-            if (chance>0 && p.getRandom().nextDouble()<chance) e.setAmount((float)(e.getAmount()*DATA.criticalMultiplier()));
+            if (chance>0 && p.getRandom().nextDouble()<chance) {
+                e.setAmount((float)(e.getAmount()*DATA.criticalMultiplier()));
+                Survey.critical(e);
+            }
         }
     }
 

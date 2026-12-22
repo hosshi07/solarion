@@ -49,6 +49,7 @@ public final class Solarion {
             Growth.applyHealth(player, advanced);
             Passives.refresh(player,advanced);
             PlayerSync.send(player, advanced);
+            Survey.reset(player);
             Magic.join(player);
             if (!(event instanceof PlayerEvent.PlayerChangedDimensionEvent)) CraftJournal.join(player);
             Evolution.sync(player);

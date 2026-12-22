@@ -4,9 +4,10 @@
   "lowHp": 0.3,
   "jumpVelocity": 0.42,
   "rareChance": 0.1,
-  "previewRange": 16,
-  "previewTicks": 8,
-  "glowTicks": 20,
+  "treasureTicks": 160,
+  "auraTicks": 22,
+  "damageTicks": 20,
+  "rescanTicks": 6,
   "treasures": [
     "minecraft:chest",
     "minecraft:trapped_chest",

@@ -29,6 +29,7 @@ public final class MagicClient {
     private static final KeyMapping PREVIOUS = key("previous", GLFW.GLFW_KEY_UNKNOWN);
     private static final KeyMapping GUIDE = key("guide", GLFW.GLFW_KEY_G);
     private static final KeyMapping RESEARCH = key("research", GLFW.GLFW_KEY_V);
+    private static boolean researchDown;
     private static final Properties HUD = new Properties();
 
     static {
@@ -94,11 +95,13 @@ public final class MagicClient {
         var mc = Minecraft.getInstance();
         boolean inGame = !FormClient.active() && mc.screen == null && mc.player != null;
         while (GUIDE.consumeClick()) if (inGame) PlayerSync.request(Guide.Action.OPEN);
-        while (RESEARCH.consumeClick()) if (inGame) {
+        while (RESEARCH.consumeClick()) if (inGame && !researchDown) {
+            researchDown=true;
             CombatHud.scan();
             mc.player.playSound(Content.sound("scan"), MagicConfig.EFFECT_VOLUME.get().floatValue(), 1);
             PlayerSync.request(Guide.Action.RESEARCH);
         }
+        researchDown=inGame && RESEARCH.isDown();
         boolean enabled = inGame && Magic.holding(mc.player);
         while (NEXT.consumeClick()) if (enabled) PlayerSync.cycle(false);
         while (PREVIOUS.consumeClick()) if (enabled) PlayerSync.cycle(true);

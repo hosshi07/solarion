@@ -48,15 +48,18 @@ final class Growth {
 
         final String id;
         final Stat affinity;
+        final String disabledKey;
         final int group;
         Node(int group) {
             this.group = group;
             id = "solarion:" + name().toLowerCase(java.util.Locale.ROOT);
+            disabledKey = id+"/off";
             affinity = null;
         }
         Node(String id, Stat affinity) {
             group = 6;
             this.id = id;
+            disabledKey = id+"/off";
             this.affinity = affinity;
         }
         int limit() { return affinity == null ? 3 : 1; }
@@ -65,18 +68,32 @@ final class Growth {
         }
         boolean owned(PlayerData data) { return rank(data)>0; }
         int at(int rank) { return rank<=0 ? 0 : PassiveRules.DATA.values().get(name()).get(rank-1); }
-        int value(PlayerData data) { return at(rank(data)); }
+        boolean needsScan() { return this==VITALS || this==TREASURE || this==FORECAST; }
+        // Separate flags keep ranks and points intact and default old saves to enabled.
+        boolean enabled(PlayerData data) { return owned(data) && !data.passives().containsKey(disabledKey); }
+        boolean active(PlayerData data) { return enabled(data) && (!needsScan() || SCAN.enabled(data)); }
+        int value(PlayerData data) { return active(data) ? at(rank(data)) : 0; }
+
+        PlayerData setEnabled(PlayerData d,boolean on) {
+            if (!owned(d) || enabled(d)==on) return d;
+            var flags = new HashMap<>(d.passives());
+            if (on) flags.remove(disabledKey);
+            else flags.put(disabledKey,1);
+            return new PlayerData(d.level(),d.experience(),d.points(),d.hp(),d.mp(),d.nature(),d.space(),
+                    d.order(),d.chaos(),flags,d.evolutions());
+        }
         double fraction(PlayerData data) { return value(data)/100d; }
     }
 
     record Rules(int first, int second, int limit, int low, int mid, int high, int trunk, int branch, int required) {
         int cost(int current) { return current < first ? low : current < second ? mid : high; }
+        int cost(Stat stat,int rank) { return stat==Stat.MP ? low : cost(rank); }
         int cost(Node node, int rank) {
             return node.affinity == null ? PassiveRules.DATA.costs().get(rank) : branch;
         }
 
         boolean unlocked(PlayerData data, Node node) {
-            if (node.affinity == null) return node != Node.VITALS || Node.SCAN.owned(data);
+            if (node.affinity == null) return !node.needsScan() || Node.SCAN.owned(data);
             for (var common : Node.values())
                 if (common.affinity == null && common.owned(data)) return node.affinity.rank(data) >= required;
             return false;
@@ -93,8 +110,8 @@ final class Growth {
 
         PlayerData allocate(PlayerData d, Stat stat, int expectedRank) {
             int rank = stat.rank(d);
-            if (rank != expectedRank || rank < 0 || rank >= limit || d.points() < cost(rank)) return d;
-            return new PlayerData(d.level(), d.experience(), d.points() - cost(rank),
+            if (rank != expectedRank || rank < 0 || rank >= limit || d.points() < cost(stat,rank)) return d;
+            return new PlayerData(d.level(), d.experience(), d.points() - cost(stat,rank),
                     stat == Stat.HP ? rank + 1 : d.hp(), stat == Stat.MP ? rank + 1 : d.mp(),
                     stat == Stat.NATURE ? rank + 1 : d.nature(), stat == Stat.SPACE ? rank + 1 : d.space(),
                     stat == Stat.ORDER ? rank + 1 : d.order(), stat == Stat.CHAOS ? rank + 1 : d.chaos(),

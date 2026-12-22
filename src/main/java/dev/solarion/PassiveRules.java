@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 record PassiveRules(List<Integer> costs, double criticalMultiplier, double lowHp, double jumpVelocity,
-                    double rareChance, int previewRange, int previewTicks, int glowTicks,
+                    double rareChance, int treasureTicks, int auraTicks, int damageTicks, int rescanTicks,
                     List<String> treasures, Map<String,List<Integer>> values) {
     static final PassiveRules DATA = load();
 
@@ -16,7 +16,7 @@ record PassiveRules(List<Integer> costs, double criticalMultiplier, double lowHp
                 StandardCharsets.UTF_8)) {
             var rules = new Gson().fromJson(reader,PassiveRules.class);
             if (rules.costs.size()!=3 || rules.costs.stream().anyMatch(i->i<=0)
-                    || rules.previewTicks < 1 || rules.glowTicks < 1) throw new IllegalArgumentException("Passive settings");
+                    || rules.treasureTicks < 1 || rules.auraTicks < 1 || rules.damageTicks < 1 || rules.rescanTicks < 1) throw new IllegalArgumentException("Passive settings");
             for (var node : Growth.Node.values()) {
                 if (node.affinity != null) continue;
                 var ranks = rules.values.get(node.name());

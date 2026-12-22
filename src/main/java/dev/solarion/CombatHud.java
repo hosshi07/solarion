@@ -269,7 +269,6 @@ public final class CombatHud {
         var state = FormClient.state();
         AnnaSpeech.draw(g, width);
         if (now<scanEnd) reticle(g,width/2,height/2,scanEnd-now-partial);
-        Exploration.forecast(g,width,height);
         if (state!=null) spirit(g,state,now,x,bottom,compact(width));
         else {
             boolean wand = Magic.holding(Minecraft.getInstance().player) && ClientPlayerData.magic!=null;
