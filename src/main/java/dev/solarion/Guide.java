@@ -35,7 +35,7 @@ public final class Guide {
             open(player,true);
             return;
         }
-        if (player == null || Form.active(player) || !player.isAlive() || player.isSpectator()) return;
+        if (player == null || (action==Action.TALK && Form.active(player)) || !player.isAlive() || player.isSpectator()) return;
         var anna = Magic.guide(player);
         if (anna == null || anna.isRemoved() || anna.level() != player.level()) return;
         if (action == Action.TALK) {

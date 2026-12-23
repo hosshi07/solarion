@@ -26,7 +26,7 @@ public final class Survey {
     record Hit(UUID id, float amount, boolean critical) {}
     private static final class State {
         long next;
-        final Set<UUID> seen = new HashSet<>();
+
         UUID vanillaCrit;
         long critTick;
     }
@@ -52,7 +52,6 @@ public final class Survey {
         int range = SCAN.value(data);
         LivingEntity mark = boss(aimed) ? aimed : null;
         if (range>0) {
-            state.seen.clear();
             var result = new CompoundTag();
             var targets = new ListTag();
             var tables = new CompoundTag();
@@ -64,22 +63,8 @@ public final class Survey {
                     mark=mob;
                     best=mob.distanceToSqr(player);
                 }
-                state.seen.add(mob.getUUID());
-                var entry = new CompoundTag();
-                entry.putUUID("id",mob.getUUID());
-                entry.putBoolean("boss",boss);
-                if (!boss && FORECAST.active(data)) {
-                    String table = EntityType.getKey(mob.getType())+"/"+mob.getLootTable();
-                    if (!tables.contains(table)) {
-                        var desc = Guide.describeTarget(player,mob);
-                        var items = new CompoundTag();
-                        items.put("rates",desc.getCompound("rates"));
-                        items.put("drops",desc.getList("drops",net.minecraft.nbt.Tag.TAG_STRING));
-                        tables.put(table,items);
-                    }
-                    entry.putString("table",table);
-                }
-                targets.add(entry);
+                mob.getPersistentData().putBoolean(scanKey(player),true);
+                describe(player,mob,boss,tables,targets);
             }
             result.put("targets",targets);
             result.put("tables",tables);
@@ -90,6 +75,47 @@ public final class Survey {
         }
         if (mark!=null) anna.marking.start(player,mark);
         return true;
+    }
+
+    // The marker lives with its mob and survives tracking changes without growing the player save.
+    private static String scanKey(ServerPlayer player) {
+        return "solarion:survey/"+player.getUUID();
+    }
+
+    static boolean known(ServerPlayer player,LivingEntity mob) {
+        return mob instanceof Enemy && mob.getPersistentData().getBoolean(scanKey(player));
+    }
+
+    @SubscribeEvent public static void tracking(net.minecraftforge.event.entity.player.PlayerEvent.StartTracking event) {
+        if(!(event.getEntity() instanceof ServerPlayer player) || !(event.getTarget() instanceof LivingEntity mob)
+                || !known(player,mob)) return;
+        states.computeIfAbsent(player,key->new State());
+        var result=new CompoundTag();
+        var targets=new ListTag();
+        var tables=new CompoundTag();
+        describe(player,mob,boss(mob),tables,targets);
+        result.put("targets",targets);
+        result.put("tables",tables);
+        result.putBoolean("restore",true);
+        PlayerSync.survey(player,new Result(result));
+    }
+
+    private static void describe(ServerPlayer player,LivingEntity mob,boolean boss,CompoundTag tables,ListTag targets) {
+        var entry = new CompoundTag();
+        entry.putUUID("id",mob.getUUID());
+        entry.putBoolean("boss",boss);
+        if (!boss && FORECAST.owned(Solarion.get(player))) {
+            String table = EntityType.getKey(mob.getType())+"/"+mob.getLootTable();
+            if (!tables.contains(table)) {
+                var desc = Guide.describeTarget(player,mob);
+                var items = new CompoundTag();
+                items.put("rates",desc.getCompound("rates"));
+                items.put("drops",desc.getList("drops",net.minecraft.nbt.Tag.TAG_STRING));
+                tables.put(table,items);
+            }
+            entry.putString("table",table);
+        }
+        targets.add(entry);
     }
 
     static void critical(LivingHurtEvent event) {
@@ -110,14 +136,14 @@ public final class Survey {
     @SubscribeEvent(priority=EventPriority.LOWEST)
     public static void damage(LivingDamageEvent event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer p) || event.getAmount()<=0) return;
-        var state = states.get(p);
-        if (state==null) return;
+        var state=states.get(p);
+        if(state==null) return;
         var victim = event.getEntity();
         var id = victim.getUUID();
         boolean crit = id.equals(critical.remove(event.getSource()))
                 || (id.equals(state.vanillaCrit) && state.critTick==p.level().getGameTime());
         state.vanillaCrit=null;
-        if (!state.seen.contains(id) || VITALS.value(Solarion.get(p))<VITALS.limit()) return;
+        if (!known(p,victim) || VITALS.value(Solarion.get(p))<VITALS.limit()) return;
         float dealt = Math.min(event.getAmount(),victim.getHealth());
         if (dealt>0) PlayerSync.hit(p,new Hit(id,dealt,crit));
     }

@@ -57,7 +57,7 @@ final class FormBehaviors {
             return true;
         });
         registerGauge("solarion:consumable_full",(p,stack,g)->{
-            if(g.consumable().isEmpty() || FormItem.charge(stack,g)>=g.capacity()) return false;
+            if(g.consumable().isEmpty() || (!Form.active(p) && FormItem.charge(stack,g)>=g.capacity())) return false;
             var ingredient=net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(net.minecraft.resources.ResourceLocation.tryParse(g.consumable()));
             if(ingredient==null) return false;
             var inventory=p.getInventory();
@@ -65,7 +65,7 @@ final class FormBehaviors {
                 var supply=inventory.getItem(i);
                 if(!supply.is(ingredient) || supply==stack) continue;
                 supply.shrink(1);
-                FormItem.setCharge(stack,g.capacity(),g);
+                if(!Form.active(p)) FormItem.setCharge(stack,g.capacity(),g);
                 inventory.setChanged();
                 return true;
             }

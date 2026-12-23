@@ -61,6 +61,7 @@ public final class Passives {
         modifier(p,Attributes.MOVEMENT_SPEED,RUN,p.isSprinting()?SPRINT.fraction(data):0,AttributeModifier.Operation.MULTIPLY_TOTAL);
         modifier(p,Attributes.KNOCKBACK_RESISTANCE,RESIST,STEADY.fraction(data),AttributeModifier.Operation.ADDITION);
         if (!p.isAlive() || p.isSpectator()) return;
+        if (Form.active(p)) return;
         var food = p.getFoodData();
         if (SATIETY.active(data)) {
             float current = food.getExhaustionLevel();

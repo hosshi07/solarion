@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.projectile.ThrowableProjectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
@@ -19,6 +20,7 @@ import org.joml.Vector3f;
 final class HereticProjectile extends ThrowableProjectile {
     static final int KIND_SILVER_BULLET = 0;
     static final int KIND_CRIMSON_LANCE = 1;
+    static final int KIND_VAMPIRE_KNIFE = 2;
 
     private static final EntityDataAccessor<Integer> KIND =
             SynchedEntityData.defineId(HereticProjectile.class, EntityDataSerializers.INT);
@@ -28,6 +30,10 @@ final class HereticProjectile extends ThrowableProjectile {
     private static final DustParticleOptions CRIMSON_TRAIL =
             new DustParticleOptions(new Vector3f(0.95f, 0.08f, 0.22f), 1.05f);
     private int maxTicks = 40;
+    private Form.Session formSession;
+    private FormDefinitions.Skill formSkill;
+    private FormConfig.Skill formStats;
+    private double homingRange = 50.0;
 
     HereticProjectile(EntityType<? extends HereticProjectile> type, Level level) {
         super(type, level);
@@ -65,6 +71,24 @@ final class HereticProjectile extends ThrowableProjectile {
         level.addFreshEntity(proj);
     }
 
+    static void fireVampireKnife(ServerLevel level, Form.Session session, FormDefinitions.Skill skill,
+                                 FormConfig.Skill stats, Vec3 dir, double maxRange, double speed) {
+        var proj = HereticForest.PROJECTILE.get().create(level);
+        if (proj == null) return;
+        proj.setOwner(session.player);
+        proj.formSession = session;
+        proj.formSkill = skill;
+        proj.formStats = stats;
+        proj.homingRange = maxRange;
+        proj.entityData.set(KIND, KIND_VAMPIRE_KNIFE);
+        proj.entityData.set(DAMAGE, (float) stats.damage());
+        proj.maxTicks = Math.max(25, (int) Math.ceil(maxRange / Math.max(0.25, speed)) + 16);
+        Vec3 start = session.player.getEyePosition().add(0, -0.2, 0).add(dir.normalize().scale(0.65));
+        proj.setPos(start);
+        proj.shoot(dir.x, dir.y, dir.z, (float) speed, 0.0f);
+        level.addFreshEntity(proj);
+    }
+
     @Override protected void defineSynchedData() {
         entityData.define(KIND, KIND_SILVER_BULLET);
         entityData.define(DAMAGE, 10.0f);
@@ -82,6 +106,10 @@ final class HereticProjectile extends ThrowableProjectile {
                 && target instanceof LivingEntity living && HereticGear.isUndead(living)) {
             return false;
         }
+        if (kind() == KIND_VAMPIRE_KNIFE && owner instanceof net.minecraft.server.level.ServerPlayer sp
+                && target instanceof LivingEntity living) {
+            return FormBehaviors.validTarget(sp, living);
+        }
         return true;
     }
 
@@ -96,6 +124,14 @@ final class HereticProjectile extends ThrowableProjectile {
                             (random.nextDouble() - 0.5) * 0.04, (random.nextDouble() - 0.5) * 0.04,
                             (random.nextDouble() - 0.5) * 0.04);
                 }
+            } else if (kind() == KIND_VAMPIRE_KNIFE) {
+                level().addParticle(CRIMSON_TRAIL, pos.x, pos.y, pos.z, 0, 0, 0);
+                if (tickCount % 2 == 0) {
+                    level().addParticle(HereticForest.CRIMSON_GLYPH.get(),
+                            pos.x + (random.nextDouble() - 0.5) * 0.14,
+                            pos.y + (random.nextDouble() - 0.5) * 0.14,
+                            pos.z + (random.nextDouble() - 0.5) * 0.14, 0, 0, 0);
+                }
             } else {
                 double angle = tickCount * 0.9;
                 double r = 0.18;
@@ -104,8 +140,27 @@ final class HereticProjectile extends ThrowableProjectile {
                         0, 0.01, 0);
                 level().addParticle(CRIMSON_TRAIL, pos.x, pos.y, pos.z, 0, 0, 0);
             }
-        } else if (tickCount > maxTicks) {
-            discard();
+        } else {
+            if (kind() == KIND_VAMPIRE_KNIFE && formSession != null && level() instanceof ServerLevel server) {
+                var owner = formSession.player;
+                double search = Math.min(20.0, homingRange);
+                var candidates = server.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(search),
+                        e -> FormBehaviors.validTarget(owner, e));
+                LivingEntity target = candidates.stream()
+                        .filter(e -> e instanceof Enemy)
+                        .min(java.util.Comparator.comparingDouble(this::distanceToSqr))
+                        .orElseGet(() -> candidates.stream()
+                                .min(java.util.Comparator.comparingDouble(this::distanceToSqr))
+                                .orElse(null));
+                if (target != null) {
+                    Vec3 current = getDeltaMovement();
+                    double speed = Math.max(0.6, current.length());
+                    Vec3 desired = target.getBoundingBox().getCenter().subtract(position()).normalize();
+                    Vec3 blended = current.normalize().scale(0.76).add(desired.scale(0.24)).normalize().scale(speed);
+                    setDeltaMovement(blended);
+                }
+            }
+            if (tickCount > maxTicks) discard();
         }
     }
 
@@ -125,6 +180,18 @@ final class HereticProjectile extends ThrowableProjectile {
             } else {
                 server.sendParticles(HereticForest.SILVER_SPARK.get(),
                         getX(), getY(), getZ(), 10, 0.25, 0.25, 0.25, 0.08);
+            }
+        } else if (kind() == KIND_VAMPIRE_KNIFE) {
+            if (target instanceof LivingEntity living && formSession != null && Form.active(formSession.player)) {
+                formSession.hit(living, formSkill, formStats, true);
+            } else {
+                target.hurt(damageSources().indirectMagic(this, owner != null ? owner : this), damage);
+            }
+            for (int i = 0; i < 12; i++) {
+                double a = (Math.PI * 2 * i) / 12.0;
+                server.sendParticles(HereticForest.CRIMSON_GLYPH.get(),
+                        getX() + Math.cos(a) * 0.28, getY() + (random.nextDouble() - 0.5) * 0.35,
+                        getZ() + Math.sin(a) * 0.28, 1, Math.cos(a) * 0.12, 0.04, Math.sin(a) * 0.12, 0.05);
             }
         } else {
             boolean hurt = target.hurt(damageSources().indirectMagic(this, owner != null ? owner : this), damage);

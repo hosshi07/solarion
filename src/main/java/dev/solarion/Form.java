@@ -48,7 +48,8 @@ public final class Form {
         final UUID session=UUID.randomUUID();
         final UUID source;
         final net.minecraft.world.item.Item sourceItem;
-        final long end;
+        long end;
+        final FormFood food;
         final int duration;
         final long[] ready;
         long normalReady;
@@ -65,6 +66,7 @@ public final class Form {
             end=duration<0?Long.MAX_VALUE:player.level().getGameTime()+duration;
             ready=new long[definition.skills().size()];
             originalStep=player.maxUpStep();
+            food=new FormFood(player);
         }
         ItemStack item() {
             var inventory=player.getInventory();
@@ -184,6 +186,7 @@ public final class Form {
     static void end(Player player) {
         var s=ACTIVE.remove(player.getUUID());
         if(s==null) return;
+        s.food.restore(s.player);
         s.fire(Event.END,null,0);
         for(var mob:s.summons) {
             if(mob.isAlive()) {
@@ -201,12 +204,25 @@ public final class Form {
         if(gauge.consumable().isEmpty()) return null;
         return ForgeRegistries.ITEMS.getValue(ResourceLocation.tryParse(gauge.consumable()));
     }
+    static boolean canRefresh(long now,long end,int duration) {
+        // The HUD rounds up. Do not spend a vial while it still shows full seconds.
+        return duration>0 && now<end && end-now<=duration-20;
+    }
     static boolean refill(ServerPlayer p,ItemStack stack,FormDefinitions.Definition definition) {
         var gauge=definition.gauge().get();
-        if(stack.isEmpty() || FormItem.charge(stack,gauge)>=gauge.capacity()) return false;
-        if(!FormBehaviors.gauge(gauge.refillAction()).apply(p,stack,gauge)) return false;
         var s=ACTIVE.get(p.getUUID());
-        if(s!=null) {s.fire(Event.REFILL,null,0);publish(s);}
+        long now=p.level().getGameTime();
+        if(stack.isEmpty()) return false;
+        if(s==null) {
+            if(FormItem.charge(stack,gauge)>=gauge.capacity()) return false;
+        } else if(s.definition!=definition || s.item()!=stack || !canRefresh(now,s.end,s.duration)
+                || gauge.consumable().isEmpty()) return false;
+        if(!FormBehaviors.gauge(gauge.refillAction()).apply(p,stack,gauge)) return false;
+        if(s!=null) {
+            s.end=now+s.duration;
+            s.fire(Event.REFILL,null,0);
+            publish(s);
+        }
         return true;
     }
 
@@ -308,6 +324,7 @@ public final class Form {
             return;
         }
         if(normal) s.normalReady=now+stats.delay(); else s.ready[slot]=now+stats.delay();
+        if(!normal) PlayerSync.castTitle(player,s.session,slot);
         s.fire(normal?Event.ATTACK:Event.CAST,null,0,skill);
         if(!skill.sound().isEmpty()) {
             var soundId=skill.sound().contains(":")?ResourceLocation.tryParse(skill.sound()):Meadow.id(skill.sound());

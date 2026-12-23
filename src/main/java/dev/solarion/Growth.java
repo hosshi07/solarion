@@ -158,6 +158,6 @@ final class Growth {
     }
 
     static boolean allowed(ServerPlayer player) {
-        return player != null && !Form.active(player) && player.isAlive() && !player.isSpectator() && MagicState.get(player).guided();
+        return player != null && player.isAlive() && !player.isSpectator() && MagicState.get(player).guided();
     }
 }

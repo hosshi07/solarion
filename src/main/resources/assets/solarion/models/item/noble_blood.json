@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "solarion:item/noble_blood_empty"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "solarion:full": 1
+      },
+      "model": "solarion:item/noble_blood_full"
+    }
+  ]
+}

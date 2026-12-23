@@ -1,0 +1,128 @@
+{
+  "id": "solarion:noble_vampire",
+  "label": "item.solarion.noble_blood",
+  "model": "solarion:noble_vampire",
+  "texture": "solarion:textures/entity/elder_vampire.png",
+  "aura": "solarion:crimson_aura",
+  "gauge": {
+    "capacity": 100,
+    "cost": 100,
+    "interval": 20,
+    "charge": 0,
+    "heldOnly": false,
+    "consumable": "solarion:crimson_vial",
+    "chargeAction": "solarion:none",
+    "refillAction": "solarion:consumable_full"
+  },
+  "duration": 2400,
+  "removable": false,
+  "normal": {
+    "label": "form.solarion.vampire_slash",
+    "icon": 0,
+    "action": "solarion:vampire_slash",
+    "affinity": "CHAOS",
+    "damage": 10,
+    "range": 3.6,
+    "mana": 0,
+    "delay": 14,
+    "sound": "elder_vampire_slash",
+    "count": 1,
+    "speed": 1,
+    "powerPerPoint": 0.05,
+    "rangePerPoint": 0.02,
+    "efficiencyPerPoint": 0.03,
+    "maxBonus": 1.0
+  },
+  "skills": [
+    {
+      "label": "form.solarion.vampire_knife",
+      "icon": 1,
+      "action": "solarion:vampire_knife",
+      "affinity": "CHAOS",
+      "damage": 5,
+      "range": 50,
+      "mana": 20,
+      "delay": 100,
+      "sound": "vampire_knife_cast",
+      "count": 5,
+      "speed": 1.45,
+      "powerPerPoint": 0.05,
+      "rangePerPoint": 0.02,
+      "efficiencyPerPoint": 0.03,
+      "maxBonus": 1.0
+    },
+    {
+      "label": "form.solarion.blood_moon_sigil",
+      "icon": 2,
+      "action": "solarion:blood_moon_sigil",
+      "affinity": "CHAOS",
+      "damage": 20,
+      "range": 30,
+      "mana": 30,
+      "delay": 240,
+      "sound": "elder_vampire_sigil",
+      "count": 1,
+      "speed": 1,
+      "aimDegrees": 25,
+      "powerPerPoint": 0.05,
+      "rangePerPoint": 0.02,
+      "efficiencyPerPoint": 0.03,
+      "maxBonus": 1.0
+    },
+    {
+      "label": "form.solarion.vampire_summon",
+      "icon": 3,
+      "action": "solarion:summon",
+      "affinity": "CHAOS",
+      "damage": 7,
+      "range": 12,
+      "mana": 25,
+      "delay": 300,
+      "sound": "vampire_summon",
+      "count": 3,
+      "speed": 1,
+      "summonType": "solarion:ghoul_familiar",
+      "powerPerPoint": 0.05,
+      "rangePerPoint": 0.02,
+      "efficiencyPerPoint": 0.03,
+      "maxBonus": 1.0
+    }
+  ],
+  "theme": {
+    "motif": "solarion:textures/gui/vampire_fangs.png",
+    "atlas": "solarion:textures/gui/vampire_abilities.png",
+    "atlasWidth": 120,
+    "atlasHeight": 24,
+    "iconSize": 24,
+    "edge": -8778464,
+    "selected": -54709,
+    "base": -15464178,
+    "light": -13431784,
+    "text": -7000,
+    "accent": -3400130,
+    "emblem": 4,
+    "supplies": true
+  },
+  "parts": [
+    { "id": "solarion:vial_chime" },
+    {
+      "id": "solarion:lifesteal",
+      "value": 0.25,
+      "secondary": 0,
+      "tertiary": 0
+    },
+    {
+      "id": "solarion:mana_on_hit",
+      "value": 3,
+      "secondary": 0,
+      "tertiary": 0,
+      "skill": "form.solarion.vampire_knife"
+    },
+    {
+      "id": "solarion:dash_float",
+      "value": 0.95,
+      "secondary": 0.03,
+      "tertiary": 1.0
+    }
+  ]
+}

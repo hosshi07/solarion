@@ -15,6 +15,15 @@ import static org.junit.Assert.*;
 public class HereticForestTest {
     private static final List<String> FOES = List.of("frankenstein", "werewolf", "vampire", "ghoul");
 
+    @Test public void timedRefillRequiresAnActiveDepletedTimer() {
+        assertFalse(Form.canRefresh(0,2400,2400));
+        assertFalse(Form.canRefresh(19,2400,2400));
+        assertTrue(Form.canRefresh(20,2400,2400));
+        assertTrue(Form.canRefresh(2399,2400,2400));
+        assertFalse(Form.canRefresh(2400,2400,2400));
+        assertFalse(Form.canRefresh(20,Long.MAX_VALUE,-1));
+    }
+
     @Test public void settingsLoadFromResource() {
         var s = HereticForestRules.load();
         assertFalse(s.sourceBiomes().isEmpty());
@@ -133,7 +142,7 @@ public class HereticForestTest {
     }
 
     @Test public void silverShapedRecipesValid() throws Exception {
-        for (String name : List.of("silver_knife", "silver_bullet", "holy_cross")) {
+        for (String name : List.of("silver_knife", "silver_bullet", "holy_cross", "noble_blood")) {
             try (var in = HereticForestTest.class.getResourceAsStream("/data/solarion/recipes/" + name + ".json")) {
                 assertNotNull("Missing recipe " + name, in);
                 var json = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
@@ -141,5 +150,39 @@ public class HereticForestTest {
                 assertEquals("solarion:" + name, json.getAsJsonObject("result").get("item").getAsString());
             }
         }
+    }
+
+    @Test public void nobleBloodFormSpecValid() {
+        var spec = FormDefinitions.read("/solarion-noble-blood-form.json", FormDefinitions.Spec.class);
+        assertEquals("solarion:noble_vampire", spec.id());
+        assertEquals(2400, spec.duration());
+        assertFalse(spec.removable());
+        assertEquals("solarion:crimson_vial", spec.gauge().consumable());
+        assertEquals("solarion:none", spec.gauge().chargeAction());
+        assertEquals("solarion:consumable_full", spec.gauge().refillAction());
+        assertTrue(spec.theme().supplies());
+        assertNotNull(spec.normal());
+        assertEquals("solarion:vampire_slash", spec.normal().action());
+        assertEquals(3, spec.skills().size());
+        assertEquals("solarion:vampire_knife", spec.skills().get(0).action());
+        assertEquals(5, spec.skills().get(0).count());
+        assertEquals(5.0, spec.skills().get(0).damage(), 1e-6);
+        assertEquals(50.0, spec.skills().get(0).range(), 1e-6);
+        assertEquals(20, spec.skills().get(0).mana());
+        assertEquals(100, spec.skills().get(0).delay());
+        assertEquals("solarion:blood_moon_sigil", spec.skills().get(1).action());
+        assertEquals(20.0, spec.skills().get(1).damage(), 1e-6);
+        assertEquals(30.0, spec.skills().get(1).range(), 1e-6);
+        assertEquals(30, spec.skills().get(1).mana());
+        assertEquals(240, spec.skills().get(1).delay());
+        assertEquals("solarion:summon", spec.skills().get(2).action());
+        assertEquals(3, spec.skills().get(2).count());
+        assertEquals("solarion:ghoul_familiar", spec.skills().get(2).summonType());
+        var parts=spec.parts().stream().collect(java.util.stream.Collectors.toMap(FormDefinitions.Part::id,part->part));
+        assertTrue(parts.containsKey("solarion:vial_chime"));
+        assertEquals(0.25, parts.get("solarion:lifesteal").value(), 1e-6);
+        assertEquals(3.0, parts.get("solarion:mana_on_hit").value(), 1e-6);
+        assertEquals("form.solarion.vampire_knife", parts.get("solarion:mana_on_hit").skill());
+        assertTrue(parts.containsKey("solarion:dash_float"));
     }
 }

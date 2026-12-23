@@ -1,0 +1,20 @@
+[
+  {
+    "prompt": "One sharp rapid flurry of five metallic throwing knives whistling through air with a sinister crimson magic shimmer. Immediate onset, isolated short dark fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.4,
+    "seed": 91701,
+    "out": "build/noble_blood_audio/vampire_knife_cast.wav"
+  },
+  {
+    "prompt": "One eerie dark necromantic summoning pulse as undead ghouls rise from grave earth with a deep gothic bass hum and faint raspy breath. Immediate onset, isolated short dark fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 2.0,
+    "seed": 91702,
+    "out": "build/noble_blood_audio/vampire_summon.wav"
+  },
+  {
+    "prompt": "One luxurious glass vial uncorking with a thick crimson liquid swirl and resonant sparkling dark crystal chime. Immediate onset, isolated short fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.5,
+    "seed": 91703,
+    "out": "build/noble_blood_audio/noble_blood_refill.wav"
+  }
+]

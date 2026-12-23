@@ -76,11 +76,8 @@ public final class Exploration {
     static void receive(CompoundTag result) {
         var mc=Minecraft.getInstance();
         if (mc.level==null || mc.player==null) return;
-        clear();
+        if(world!=mc.level) clear();
         world=mc.level;
-        origin=mc.player.position();
-        start=world.getGameTime();
-        radius=result.getInt("range");
         var tables=result.getCompound("tables");
         var cache=new HashMap<String,List<Drop>>();
         for (var tag : result.getList("targets",Tag.TAG_COMPOUND)) {
@@ -88,6 +85,11 @@ public final class Exploration {
             var items=cache.computeIfAbsent(target.getString("table"),key->items(tables.getCompound(key)));
             seen.put(target.getUUID("id"),new Seen(target.getBoolean("boss"),items));
         }
+        if(result.getBoolean("restore")) return;
+        highlights.clear();
+        origin=mc.player.position();
+        start=world.getGameTime();
+        radius=result.getInt("range");
         int reach=result.getInt("treasure");
         if (reach>0) {
             findTreasure(BlockPos.of(result.getLong("origin")),reach);
@@ -137,6 +139,10 @@ public final class Exploration {
     private static final Set<Block> treasures = new HashSet<>();
     private static net.minecraft.client.multiplayer.ClientLevel world;
 
+    @SubscribeEvent public static void leave(net.minecraftforge.event.entity.EntityLeaveLevelEvent event) {
+        if(event.getLevel()==world) seen.remove(event.getEntity().getUUID());
+    }
+
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
         clear();
         world=null;
@@ -147,7 +153,7 @@ public final class Exploration {
         var mc = Minecraft.getInstance();
         if (mc.player==null || mc.level==null || mc.isPaused()) return;
         var p = mc.player;
-        if (world!=mc.level || !p.isAlive() || p.isSpectator()) {
+        if (world!=mc.level) {
             clear();
             world=mc.level;
         }
@@ -182,12 +188,12 @@ public final class Exploration {
     }
 
     @SubscribeEvent public static void glow(RenderLevelStageEvent e) {
-        if (e.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES || world==null || origin==null
+        if (e.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES || world==null
                 || Minecraft.getInstance().options.hideGui) return;
         var data=ClientPlayerData.current().orElse(null);
         if (!SCAN.active(data)) return;
         float age=(world.getGameTime()-start+e.getPartialTick())/DATA.auraTicks();
-        boolean pulse=age>=0 && age<1;
+        boolean pulse=origin!=null && age>=0 && age<1;
         boolean treasure=TREASURE.active(data) && !highlights.isEmpty();
         var camera = e.getCamera().getPosition();
         var pose = e.getPoseStack();

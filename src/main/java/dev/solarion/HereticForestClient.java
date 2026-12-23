@@ -17,6 +17,7 @@ import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
 public final class HereticForestClient {
     private static float fogBlend = 0f;
@@ -46,6 +47,16 @@ public final class HereticForestClient {
             });
             event.registerEntityRenderer(HereticForest.PROJECTILE.get(), HereticVfxClient.ProjectileRenderer::new);
             event.registerEntityRenderer(HereticForest.VFX.get(), HereticVfxClient.VfxRenderer::new);
+            event.registerEntityRenderer(HereticForest.GHOUL_FAMILIAR.get(), context ->
+                    new MobRenderer<NobleBloodForm.GhoulFamiliar, NobleBloodClient.GhoulFamiliarModel>(
+                            context, new NobleBloodClient.GhoulFamiliarModel(), 0.37f) {
+                        private final ResourceLocation texture = HereticForest.id("textures/entity/ghoul.png");
+                        @Override public ResourceLocation getTextureLocation(NobleBloodForm.GhoulFamiliar entity) { return texture; }
+                    });
+        }
+
+        @SubscribeEvent public static void setup(FMLClientSetupEvent event) {
+            event.enqueueWork(NobleBloodClient::setup);
         }
 
         @SubscribeEvent public static void particles(RegisterParticleProvidersEvent event) {

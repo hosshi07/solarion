@@ -32,7 +32,7 @@ public final class MagicClient {
     static final KeyMapping MAP = key("map", GLFW.GLFW_KEY_M);
     private static final KeyMapping GUIDE = key("guide", GLFW.GLFW_KEY_G);
     private static final KeyMapping RESEARCH = key("research", GLFW.GLFW_KEY_V);
-    private static boolean researchDown;
+    private static boolean researchDown, refillDown;
     private static final Properties HUD = new Properties();
 
     static {
@@ -90,7 +90,7 @@ public final class MagicClient {
         } else if (match.test(MAP)) {
             if (inventory) screen.onClose();
             mc.setScreen(screen instanceof AtlasScreen?null:new AtlasScreen());
-        } else if (match.test(GUIDE) && !FormClient.active()) {
+        } else if (match.test(GUIDE)) {
             screen.onClose();
             if (!(screen instanceof GuideScreen)) PlayerSync.request(Guide.Action.OPEN);
         } else return false;
@@ -99,7 +99,6 @@ public final class MagicClient {
 
     private static void inventory(ScreenEvent.Init.Post event) {
         var screen = event.getScreen();
-        if (FormClient.active()) return;
         if (!(screen instanceof InventoryScreen) && !(screen instanceof CreativeModeInventoryScreen)) return;
         boolean creative = screen instanceof CreativeModeInventoryScreen;
         int width = creative ? 54 : 80;
@@ -137,7 +136,7 @@ public final class MagicClient {
     private static void tick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         var mc = Minecraft.getInstance();
-        boolean inGame = !FormClient.active() && mc.screen == null && mc.player != null;
+        boolean inGame = mc.screen == null && mc.player != null;
         Atlas.tick(mc);
         while (MAP.consumeClick()) if (mc.screen==null && mc.player!=null) mc.setScreen(new AtlasScreen());
         while (GUIDE.consumeClick()) if (inGame) PlayerSync.request(Guide.Action.OPEN);
@@ -148,11 +147,15 @@ public final class MagicClient {
             PlayerSync.request(Guide.Action.RESEARCH);
         }
         researchDown=inGame && RESEARCH.isDown();
-        boolean enabled = inGame && Magic.holding(mc.player);
+        boolean enabled = inGame && !FormClient.active() && Magic.holding(mc.player);
         boolean form=mc.screen==null && FormClient.active();
         while (NEXT.consumeClick()) {if(form) FormClient.cycle(1);else if(enabled) PlayerSync.cycle(false);}
         while (PREVIOUS.consumeClick()) {if(form) FormClient.cycle(-1);else if(enabled) PlayerSync.cycle(true);}
-        while(REFILL.consumeClick()) if(form) FormClient.request(Form.REFILL);
+        while(REFILL.consumeClick()) if(form && !refillDown) {
+            refillDown=true;
+            FormClient.request(Form.REFILL);
+        }
+        refillDown=form && REFILL.isDown();
         while(END_FORM.consumeClick()) if(form) FormClient.request(Form.END);
     }
 

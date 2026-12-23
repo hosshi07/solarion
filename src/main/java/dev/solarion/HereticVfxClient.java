@@ -125,6 +125,12 @@ final class HereticVfxClient {
                 quad(vc, pose, -0.06f, 0f, -0.22f, 0.06f, 0f, -0.22f, 0.04f, 0f, 0.56f, -0.04f, 0f, 0.56f, 255, 255, 255, 255);
                 stack.mulPose(Axis.XP.rotationDegrees(90f));
                 ribbonRing(vc, stack.last(), 0.18f, 0.28f, 0.05f, 10, 175, 230, 255, 220);
+            } else if (entity.kind() == HereticProjectile.KIND_VAMPIRE_KNIFE) {
+                // Sleek glowing crimson throwing dagger with silver edge & blazing red tail
+                quad(vc, pose, -0.09f, 0f, -0.58f, 0.09f, 0f, -0.58f, 0.02f, 0f, 0.62f, -0.02f, 0f, 0.62f, 255, 24, 56, 245);
+                quad(vc, pose, 0f, -0.09f, -0.58f, 0f, 0.09f, -0.58f, 0f, 0.02f, 0.62f, 0f, -0.02f, 0.62f, 255, 195, 208, 255);
+                quad(vc, pose, -0.18f, 0f, -0.26f, 0.18f, 0f, -0.26f, 0.14f, 0f, -0.16f, -0.14f, 0f, -0.16f, 235, 210, 220, 240);
+                quad(vc, pose, -0.05f, 0f, -0.95f, 0.05f, 0f, -0.95f, 0.02f, 0f, -0.22f, -0.02f, 0f, -0.22f, 255, 18, 48, 170);
             } else {
                 // Sinister elongated glowing crimson magic lance + orbiting red sigil ring
                 stack.mulPose(Axis.ZP.rotationDegrees(age * 18f));

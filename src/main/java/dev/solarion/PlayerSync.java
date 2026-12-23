@@ -8,9 +8,13 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 final class PlayerSync {
-    private static final String PROTOCOL = "16";
+    private static final String PROTOCOL = "17";
     private record Allocate(Growth.Stat stat, int rank) {}
     private record Learn(Growth.Node node, int rank) {}
+    private record CastTitle(java.util.UUID session,int slot) {}
+    static void castTitle(ServerPlayer player,java.util.UUID session,int slot) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(()->player),new CastTitle(session,slot));
+    }
     private record Cast(java.util.UUID session,int slot) {}
     private record Cycle(boolean previous) {}
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
@@ -174,6 +178,10 @@ final class PlayerSync {
         CHANNEL.messageBuilder(Route.class,23,NetworkDirection.PLAY_TO_SERVER)
                 .encoder((v,b)->b.writeEnum(v)).decoder(b->b.readEnum(Route.class))
                 .consumerMainThread((v,c)->Navigation.select(c.get().getSender(),v)).add();
+        CHANNEL.messageBuilder(CastTitle.class,24,NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((v,b)->b.writeUUID(v.session()).writeVarInt(v.slot()))
+                .decoder(b->new CastTitle(b.readUUID(),b.readVarInt()))
+                .consumerMainThread((v,c)->CombatHud.castTitle(v.session(),v.slot())).add();
         CHANNEL.messageBuilder(Slash.class,21,NetworkDirection.PLAY_TO_SERVER)
                 .encoder((v,b)->{}).decoder(b->new Slash())
                 .consumerMainThread((v,ctx)->FlowerBlade.slash(ctx.get().getSender())).add();

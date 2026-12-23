@@ -28,7 +28,7 @@ final class Marking {
         if (!Survey.boss(target)) return;
         enemy = target;
         leash = Math.max(MARK_RANGE.get(),Growth.Node.SCAN.value(Solarion.get(owner)));
-        expires = owner.level().getGameTime() + MARK_TICKS.get();
+        expires = Survey.known(owner,target) ? Long.MAX_VALUE : owner.level().getGameTime() + MARK_TICKS.get();
         publish(owner);
     }
 

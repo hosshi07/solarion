@@ -259,5 +259,23 @@
     "sounds": [
       "solarion:elder_vampire_death"
     ]
+  },
+  "vampire_knife_cast": {
+    "subtitle": "subtitle.solarion.vampire_knife_cast",
+    "sounds": [
+      "solarion:vampire_knife_cast"
+    ]
+  },
+  "vampire_summon": {
+    "subtitle": "subtitle.solarion.vampire_summon",
+    "sounds": [
+      "solarion:vampire_summon"
+    ]
+  },
+  "noble_blood_refill": {
+    "subtitle": "subtitle.solarion.noble_blood_refill",
+    "sounds": [
+      "solarion:noble_blood_refill"
+    ]
   }
 }

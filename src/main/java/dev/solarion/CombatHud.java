@@ -37,7 +37,7 @@ public final class CombatHud {
         if (!visible()) return;
         var layer = event.getOverlay();
         if (layer == VanillaGuiOverlay.PLAYER_HEALTH.type() || layer == VanillaGuiOverlay.ITEM_NAME.type()
-                || layer == VanillaGuiOverlay.HOTBAR.type() && FormClient.active()) event.setCanceled(true);
+                || (layer == VanillaGuiOverlay.HOTBAR.type() || layer == VanillaGuiOverlay.FOOD_LEVEL.type()) && FormClient.active()) event.setCanceled(true);
     }
 
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
@@ -138,7 +138,7 @@ public final class CombatHud {
             g.fill(left, top+mask-1, left+size, top+mask, color("lavender"));
         }
         if (shortMana) {
-            g.fill(left, top, left+size, top+size, 0x80150925);
+            g.fill(left, top, left+size, top+size, 0x48150925);
             icon(g, 7, left+size-9, top+size-9, 10);
             g.fill(left+size-9, top+size-2, left+size+1, top+size, color("rose"));
         }
@@ -181,8 +181,7 @@ public final class CombatHud {
         int count=state.slots().size(), cx=width/2, y=height-23;
         // Reserve the left status emblem and the mirrored space on the right.
         int available=Math.max(48,width-2*(compact(width)?85:118));
-        int preferred=Math.min(count,5);
-        int cell=Math.max(42,Math.min(count<=2?89:75,(available-4*(preferred-1))/preferred));
+        int cell=42;
         int visible=Math.max(1,Math.min(count,(available+4)/(cell+4)));
         int start=FormDefinitions.firstVisible(FormClient.selected(),visible,count);
         int span=visible*(cell+4)-4,left=cx-span/2;
@@ -196,8 +195,7 @@ public final class CombatHud {
             if(selected) g.fill(x+4,y+19,x+cell-4,y+21,theme.selected());
             formIcon(g,theme,slot.icon(),x+12,y+10,18,slot.ready()-now,slot.delay(),
                     magic!=null&&magic.mana()<magic.cost(slot.mana(),ClientPlayerData.current().orElse(null)));
-            if(cell>=58) centered(g,FormClient.label(i),x+cell/2+11,y+6,cell-26,selected?theme.text():theme.accent());
-            else centered(g,Component.literal(Integer.toString(i+1)),x+cell-10,y+6,16,theme.text());
+            centered(g,Component.literal(Integer.toString(i+1)),x+cell-10,y+6,16,theme.text());
         }
         if(!theme.motif().isEmpty()) {
             var motif=ResourceLocation.tryParse(theme.motif());
@@ -206,17 +204,42 @@ public final class CombatHud {
         }
         if(start>0) centered(g,Component.literal("‹"),left-9,y+6,10,theme.selected());
         if(start+visible<count) centered(g,Component.literal("›"),left+span+9,y+6,10,theme.selected());
-        if(theme.supplies() && !state.consumable().isEmpty()) {
-            var stack=CraftPanel.stack(state.consumable());
-            int x=width-86, top=height-72;
-            frame(g,x,top,80,34,theme.edge(),theme.base(),color("ink"));
-            g.renderItem(stack,x+4,top+4);
-            g.drawString(Minecraft.getInstance().font,Integer.toString(state.supplies()),x+25,top+4,theme.text());
-            fit(g,Component.translatable("form.solarion.refill_key",MagicClient.REFILL.getTranslatedKeyMessage()),x+24,top+14,52,theme.accent());
-            g.fill(x+5,top+27,x+75,top+30,color("track"));
-            g.fill(x+5,top+27,x+5+pixels(70,state.charge(),state.capacity()),top+30,theme.accent());
-            if(state.summons()>0) fit(g,Component.translatable("form.solarion.summons",state.summons()),x,top-12,80,theme.text());
+        if(state.duration()>0 && theme.supplies() && !state.consumable().isEmpty()) {
+            int x=width-setting("inset")-42, top=height-setting("inset")-18;
+            centered(g,Component.translatable("form.solarion.refill_key",MagicClient.REFILL.getTranslatedKeyMessage()),
+                    x+21,top-11,42,theme.text());
+            g.renderItem(CraftPanel.stack(state.consumable()),x,top);
+            centered(g,Component.literal(Integer.toString(state.supplies())),x+30,top+4,24,theme.text());
         }
+    }
+
+    private static java.util.UUID titleSession;
+    private static Component title;
+    private static long titleEnd;
+
+    static void castTitle(java.util.UUID session,int slot) {
+        var state=FormClient.state();
+        if(state==null || !session.equals(state.session()) || slot<0 || slot>=state.slots().size()) return;
+        titleSession=session;
+        title=Component.translatable(state.slots().get(slot).label());
+        titleEnd=Minecraft.getInstance().level.getGameTime()+setting("castTitleTicks");
+    }
+
+    private static void drawTitle(GuiGraphics g,Form.View state,int width,long now,float partial,int speechBottom) {
+        if(!state.session().equals(titleSession) || now>=titleEnd) return;
+        var theme=FormClient.definition().theme();
+        var font=Minecraft.getInstance().font;
+        int span=Math.min(width-64,font.width(title)+26);
+        int x=(width-span)/2, y=Math.max(9,Math.max(speechBottom,MarkingClient.overlayBottom())+4);
+        float fade=Mth.clamp((titleEnd-now-partial)/5f,0,1);
+        if(fade<.03f) return;
+        int alpha=(int)(fade*255)<<24;
+        g.fill(x,y,x+span,y+16,(theme.base()&0xffffff)|((int)(fade*190)<<24));
+        int line=(theme.accent()&0xffffff)|alpha;
+        g.fill(x+4,y+15,x+span-4,y+16,line);
+        diamond(g,x,y+8,line);
+        diamond(g,x+span,y+8,line);
+        centered(g,title,width/2,y+4,span-12,(theme.text()&0xffffff)|alpha);
     }
 
     private static void formIcon(GuiGraphics g,FormDefinitions.Theme theme,int index,int cx,int cy,int size,
@@ -232,7 +255,7 @@ public final class CombatHud {
             g.fill(left,top+mask-1,left+size,top+mask,theme.accent());
         }
         if(shortMana) {
-            g.fill(left,top,left+size,top+size,0x80150925);
+            g.fill(left,top,left+size,top+size,0x48150925);
             icon(g,7,left+size-9,top+size-9,10);
         }
     }
@@ -308,9 +331,12 @@ public final class CombatHud {
         int x = setting("inset"), bottom = height-bottomOffset(width);
         long now = Minecraft.getInstance().level.getGameTime();
         var state = FormClient.state();
-        AnnaSpeech.draw(g, width);
+        int speechBottom=AnnaSpeech.draw(g, width);
         if (now<scanEnd) reticle(g,width/2,height/2,scanEnd-now-partial);
-        if (state!=null) spirit(g,state,now,x,bottom,compact(width));
+        if (state!=null) {
+            spirit(g,state,now,x,bottom,compact(width));
+            drawTitle(g,state,width,now,partial,speechBottom);
+        }
         else {
             boolean wand = Magic.holding(Minecraft.getInstance().player) && ClientPlayerData.magic!=null;
             if (wand) wand(g,ClientPlayerData.magic,now,x,bottom,compact(width));

@@ -174,6 +174,7 @@ public final class MarkingClient {
         if (enemy != null) speechOffset = bossBottom;
     }
 
+    static int overlayBottom() { return Math.max(bossBottom,speechOffset); }
     static int speechOffset() { return speechOffset; }
 
     static void draw(ForgeGui gui, GuiGraphics g, float partial, int width, int height) {

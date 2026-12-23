@@ -2,7 +2,6 @@ package dev.solarion;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.item.ItemProperties;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraftforge.api.distmarker.Dist;
@@ -85,12 +84,6 @@ public final class FormClient {
     static void request(int slot) {
         var state=state();
         if(state!=null) PlayerSync.cast(state.session(),slot);
-    }
-    static Component label(int index) {
-        var state=state();
-        var keys=Minecraft.getInstance().options.keyHotbarSlots;
-        return Component.translatable(state.slots().get(index).label(),
-                index<keys.length?keys[index].getTranslatedKeyMessage():Component.literal(Integer.toString(index+1)));
     }
     @SubscribeEvent public static void player(RenderPlayerEvent.Pre e) {
         var p=e.getEntity();

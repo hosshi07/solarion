@@ -41,6 +41,7 @@ import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
 import net.minecraftforge.event.server.ServerAboutToStartEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -76,7 +77,8 @@ final class HereticForest {
             "silver_spark", "silver_bullet_fire", "holy_ward",
             "elder_vampire_ambient", "elder_vampire_slash",
             "elder_vampire_lance", "elder_vampire_sigil",
-            "elder_vampire_nova", "elder_vampire_death"
+            "elder_vampire_nova", "elder_vampire_death",
+            "vampire_knife_cast", "vampire_summon", "noble_blood_refill"
     };
 
     static final RegistryObject<SimpleParticleType> CRIMSON_GLYPH =
@@ -93,6 +95,13 @@ final class HereticForest {
     static final RegistryObject<Item> SILVER_KNIFE = ITEMS.register("silver_knife", HereticGear.SilverKnifeItem::new);
     static final RegistryObject<Item> SILVER_BULLET = ITEMS.register("silver_bullet", HereticGear.SilverBulletItem::new);
     static final RegistryObject<Item> HOLY_CROSS = ITEMS.register("holy_cross", HereticGear.HolyCrossItem::new);
+    static final RegistryObject<Item> NOBLE_BLOOD = ITEMS.register("noble_blood", NobleBloodForm.NobleBloodItem::new);
+    static final RegistryObject<EntityType<NobleBloodForm.GhoulFamiliar>> GHOUL_FAMILIAR = TYPES.register("ghoul_familiar", () ->
+            EntityType.Builder.of(NobleBloodForm.GhoulFamiliar::new, MobCategory.CREATURE)
+                    .sized(0.74f, 1.62f)
+                    .noSave()
+                    .noSummon()
+                    .build(id("ghoul_familiar").toString()));
 
     static final RegistryObject<EntityType<ElderVampire>> ELDER_VAMPIRE = TYPES.register("elder_vampire", () ->
             EntityType.Builder.of(ElderVampire::new, MobCategory.MONSTER)
@@ -203,6 +212,7 @@ final class HereticForest {
 
     private static void attributes(EntityAttributeCreationEvent event) {
         event.put(ELDER_VAMPIRE.get(), ElderVampire.attributes());
+        event.put(GHOUL_FAMILIAR.get(), NobleBloodForm.GhoulFamiliar.attributes());
         MOBS.forEach((name, type) -> event.put(type.get(), HereticMob.attributes(SETTINGS.foes().get(name))));
     }
 
@@ -245,6 +255,7 @@ final class HereticForest {
         FEATURES.register(bus);
         bus.addListener(HereticForest::attributes);
         bus.addListener(HereticForest::spawns);
+        bus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(NobleBloodForm::registerDefinitions));
         MinecraftForge.EVENT_BUS.addListener(HereticForest::install);
     }
 

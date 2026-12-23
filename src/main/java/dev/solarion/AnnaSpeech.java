@@ -48,9 +48,9 @@ public final class AnnaSpeech {
         }
     }
 
-    static void draw(GuiGraphics g, int width) {
+    static int draw(GuiGraphics g, int width) {
         var mc = Minecraft.getInstance();
-        if (queue.isEmpty() || mc.screen != null) return;
+        if (queue.isEmpty() || mc.screen != null) return 0;
         int available = Math.min(setting("speechWidth"), width-134);
         if (MarkingClient.speechOffset()>0) available = Math.min(available,width/2-82);
         var lines = mc.font.split(queue.peekFirst(), Math.max(80, available));
@@ -71,5 +71,6 @@ public final class AnnaSpeech {
         g.drawString(mc.font,name,left+11,y-4,color("current"));
         diamond(g,left+w-8,y,gold);
         for (int i=0; i<lines.size(); i++) g.drawString(mc.font,lines.get(i),left+8,y+10+i*11,color("paper"));
+        return y+h;
     }
 }
