@@ -110,8 +110,19 @@ public class GuideMenuTest {
             var recipe = json("/data/solarion/recipes/" + guide.item().split(":")[1] + ".json");
             assertEquals(guide.item(), recipe.getAsJsonObject("result").get("item").getAsString());
             var counts = new HashMap<String, Integer>();
-            for (var ingredient : recipe.getAsJsonArray("ingredients"))
-                counts.merge(ingredient.getAsJsonObject().get("item").getAsString(), 1, Integer::sum);
+            if (recipe.has("pattern")) {
+                var keys = recipe.getAsJsonObject("key");
+                for (var row : recipe.getAsJsonArray("pattern")) {
+                    for (char symbol : row.getAsString().toCharArray()) {
+                        if (symbol == ' ') continue;
+                        String item = keys.getAsJsonObject(String.valueOf(symbol)).get("item").getAsString();
+                        counts.merge(item, 1, Integer::sum);
+                    }
+                }
+            } else {
+                for (var ingredient : recipe.getAsJsonArray("ingredients"))
+                    counts.merge(ingredient.getAsJsonObject().get("item").getAsString(), 1, Integer::sum);
+            }
             assertEquals(guide.materials(), counts);
         }
     }

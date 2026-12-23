@@ -74,11 +74,17 @@ public final class Guide {
         int playerLevel = Solarion.get(player).level();
         for (String id : entries.getAllKeys()) {
             var entry = entries.getCompound(id);
+            entry.putInt("enemyLevel", Encounters.enemyLevel(id));
             entry.putInt("defeatXp", Encounters.defeatXp(id, playerLevel));
             // Old research snapshots predate personal rewards. Keep pins and read status intact.
             if (id.equals(Meadow.GUARDIAN.getId().toString())) guardianDrops(entry,id);
             if (!entry.contains("rates")) EntityType.byString(id).ifPresent(type ->
                     entry.put("rates",DropRates.read(player.server.getLootData(),type.getDefaultLootTable(),id)));
+            if (Encounters.boostsSecondaryDrops(id)) {
+                var boostable = entry.getCompound("boostable");
+                for (String item : entry.getCompound("rates").getAllKeys()) boostable.putBoolean(item, true);
+                entry.put("boostable", boostable);
+            }
         }
         PlayerSync.openGuide(player, snapshot);
     }
@@ -115,7 +121,7 @@ public final class Guide {
         entry.put("rates",rates);
         var boostable = new CompoundTag();
         for (var key : rates.getAllKeys())
-            if (target instanceof MeadowMob || key.equals(Meadow.CRYSTAL.getId().toString())
+            if (Encounters.boostsSecondaryDrops(id) || key.equals(Meadow.CRYSTAL.getId().toString())
                     || key.equals(Meadow.LARGE.getId().toString())) boostable.putBoolean(key,true);
         entry.put("boostable",boostable);
         if (target instanceof FlowerGuardian) guardianDrops(entry,id);

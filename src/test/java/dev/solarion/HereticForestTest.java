@@ -40,6 +40,7 @@ public class HereticForestTest {
         assertEquals(6.0, s.gear().silverKnifeDamage(), 1e-6);
         assertEquals(2.0, s.gear().silverKnifeUndeadMultiplier(), 1e-6);
         assertEquals(10.0, s.gear().silverBulletDamage(), 1e-6);
+        assertEquals(10, s.gear().silverBulletMana());
         assertEquals(2.0, s.gear().silverBulletUndeadMultiplier(), 1e-6);
         assertTrue(s.gear().holyCrossUndeadReduction() > 0 && s.gear().holyCrossUndeadReduction() < 1);
         assertEquals(175.0, s.elderVampire().hp(), 1e-6);
@@ -81,8 +82,8 @@ public class HereticForestTest {
         assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.PropsSettings(1.2, 0.3, 0.3, 0.2));
         assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.MobBehaviorSettings(16, 40, 12f, 2f, 1f, 40, 0.1));
         assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.FoeSettings(20, 5, 1, 0.2, 0.3, 16, 1f, 2f, 2.1f));
-        assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.GearSettings(6, 1.6, 0, 2, 10, 2, 20, 2, 30, 0.3, 20));
-        assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.GearSettings(6, 1.6, 250, 2, 10, 2, 20, 2, 30, 1.0, 20));
+        assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.GearSettings(6, 1.6, 0, 2, 10, 2, 10, 20, 2, 30, 0.3, 20));
+        assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.GearSettings(6, 1.6, 250, 2, 10, 2, 10, 20, 2, 30, 1.0, 20));
         assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.Settings(base.sourceBiomes(), 0.2, 1, "invalid",
                 10, 5, 0.05, 0.05, 0.7, base.fog(), base.ground(), base.tree(), base.graveyard(), base.props(),
                 base.mobBehavior(), base.foes(), base.gear(), base.elderVampire()));

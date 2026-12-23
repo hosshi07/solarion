@@ -94,9 +94,18 @@ public final class HereticGear {
         @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
             var stack = player.getItemInHand(hand);
             if (player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
-            if (!level.isClientSide && level instanceof ServerLevel server) {
+            if (!level.isClientSide && player instanceof ServerPlayer caster && level instanceof ServerLevel server) {
+                if (!caster.isAlive() || caster.isSpectator() || Form.active(caster)) return InteractionResultHolder.fail(stack);
                 var cfg = HereticForest.SETTINGS.gear();
-                HereticProjectile.fireSilverBullet(server, player);
+                var magic = MagicState.get(caster);
+                var price = MagicState.price(caster, cfg.silverBulletMana());
+                if (magic.mana() < price.cost()) {
+                    caster.displayClientMessage(Component.translatable("message.solarion.mana"), true);
+                    return InteractionResultHolder.fail(stack);
+                }
+                if (!HereticProjectile.fireSilverBullet(server, player)) return InteractionResultHolder.fail(stack);
+                price.apply(caster);
+                magic.spendForm(price.cost()).commit(caster);
                 player.getCooldowns().addCooldown(this, cfg.silverBulletCooldownTicks());
                 HereticForest.playSound(player, "silver_bullet_fire");
                 var muzzle = player.getEyePosition().add(player.getLookAngle().scale(0.85));
@@ -113,6 +122,7 @@ public final class HereticGear {
             var cfg = HereticForest.SETTINGS.gear();
             lines.add(Component.translatable("tooltip.solarion.silver_bullet",
                     (int) Math.round(cfg.silverBulletDamage()), cfg.silverBulletUndeadMultiplier()));
+            lines.add(Component.translatable("tooltip.solarion.silver_bullet_mana", cfg.silverBulletMana()));
             lines.add(Component.translatable("tooltip.solarion.silver_bullet_cd",
                     String.format(java.util.Locale.ROOT, "%.1f", cfg.silverBulletCooldownTicks() / 20.0)));
         }

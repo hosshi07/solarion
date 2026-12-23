@@ -29,6 +29,9 @@
   "recipes": [
     {"item":"solarion:red_flower_blade","materials":{"solarion:guardian_core":1}},
     {"item":"solarion:guardian_seed", "materials":{"solarion:light_bloom":2, "minecraft:amethyst_shard":1, "minecraft:wheat_seeds":1}},
-    {"item":"solarion:star_mantle", "materials":{"solarion:light_bloom":1, "minecraft:amethyst_shard":1, "minecraft:gold_ingot":1}}
+    {"item":"solarion:star_mantle", "materials":{"solarion:light_bloom":1, "minecraft:amethyst_shard":1, "minecraft:gold_ingot":1}},
+    {"item":"solarion:silver_knife", "materials":{"solarion:silver_ingot":1, "minecraft:stick":1}},
+    {"item":"solarion:silver_bullet", "materials":{"solarion:silver_ingot":4, "minecraft:diamond":2, "solarion:voltaic_bolt":1}},
+    {"item":"solarion:holy_cross", "materials":{"solarion:silver_ingot":5, "solarion:grave_ash":4}}
   ]
 }

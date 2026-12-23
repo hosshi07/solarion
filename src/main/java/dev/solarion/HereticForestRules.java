@@ -90,13 +90,13 @@ final class HereticForestRules {
 
     record GearSettings(double silverKnifeDamage, double silverKnifeSpeed, int silverKnifeDurability,
                         double silverKnifeUndeadMultiplier, double silverBulletDamage,
-                        double silverBulletUndeadMultiplier, int silverBulletCooldownTicks,
+                        double silverBulletUndeadMultiplier, int silverBulletMana, int silverBulletCooldownTicks,
                         double silverBulletSpeed, int silverBulletMaxTicks,
                         double holyCrossUndeadReduction, int holyCrossSoundCooldownTicks) {
         GearSettings {
             if (silverKnifeDamage <= 0 || silverKnifeSpeed <= 0 || silverKnifeDurability < 1
                     || silverKnifeUndeadMultiplier < 1.0 || silverBulletDamage <= 0
-                    || silverBulletUndeadMultiplier < 1.0 || silverBulletCooldownTicks < 0
+                    || silverBulletUndeadMultiplier < 1.0 || silverBulletMana < 0 || silverBulletCooldownTicks < 0
                     || silverBulletSpeed <= 0.1 || silverBulletMaxTicks < 5
                     || holyCrossUndeadReduction < 0 || holyCrossUndeadReduction >= 1.0
                     || holyCrossSoundCooldownTicks < 0)

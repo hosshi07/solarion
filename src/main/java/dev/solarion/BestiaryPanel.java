@@ -67,9 +67,10 @@ final class BestiaryPanel extends JournalGrid<String> {
         var entry = entries.getCompound(selected);
         portrait(g);
         int width = split-x-8, col = width/2;
-        fit(g, text("multipliers"), x, y+28, width, color("mana"));
+        fit(g, text("enemy_level", entry.getInt("enemyLevel")), x, y+27, width, color("gold"));
+        fit(g, text("multipliers"), x, y+39, width, color("mana"));
         for (var a : PlayerData.Affinity.values()) {
-            int i = a.ordinal(), left = x+i%2*col, top = y+42+i/2*21;
+            int i = a.ordinal(), left = x+i%2*col, top = y+52+i/2*21;
             double factor = entry.getDouble(a.name());
             g.fill(left, top, left+col-3, top+19, color("well"));
             icon(g, 8+i, left+2, top+2, 14);
@@ -82,30 +83,30 @@ final class BestiaryPanel extends JournalGrid<String> {
                 g.renderTooltip(mc.font, name, mx, my);
             g.drawString(mc.font, value, end, top+5, color(factor > 1 ? "current" : factor < 1 ? "lavender" : "dim"));
         }
-        g.drawString(mc.font, text("drops"), x, y+89, color("mana"));
+        g.drawString(mc.font, text("drops"), x, y+99, color("mana"));
         int columns = Math.max(1, width/21);
         int dropRows = (drops.size()+columns-1)/columns;
         var tip = mc.font.split(text("tip."+entry.getString("tactic")), width-10);
         var xp = mc.font.split(text("defeat_xp", entry.getInt("defeatXp")), width);
         int xpHeight = xp.size()*12 + 5;
         int extent = (drops.isEmpty() ? 14 : dropRows*21) + xpHeight + tip.size()*12 + 6;
-        int height = h-103;
+        int height = h-113;
         scroll = Math.min(scroll, Math.max(0, extent-height+4));
-        int top = y+103-scroll;
+        int top = y+113-scroll;
         ItemStack hover = ItemStack.EMPTY;
         String hovered = null;
-        g.enableScissor(x, y+101, split-5, y+h);
+        g.enableScissor(x, y+111, split-5, y+h);
         if (drops.isEmpty()) {
             g.drawString(mc.font, text("none"), x, top, color("dim"));
             top += 14;
         }
         for (int i=0; i<drops.size(); i++) {
             int left = x+i%columns*21, row = top+i/columns*21;
-            if (row+20<y+101 || row>=y+h) continue;
+            if (row+20<y+111 || row>=y+h) continue;
             var stack = CraftPanel.stack(drops.get(i));
             frame(g, left, row, 20, 20, color("rim"), color("button"), color("well"));
             g.renderItem(stack, left+2, row+2);
-            if (mx>=left && mx<left+20 && my>=row && my<row+20 && my>=y+101 && my<y+h) { hover = stack; hovered = drops.get(i); }
+            if (mx>=left && mx<left+20 && my>=row && my<row+20 && my>=y+111 && my<y+h) { hover = stack; hovered = drops.get(i); }
         }
         top += dropRows*21+5;
         for (var line : xp) {
@@ -122,7 +123,7 @@ final class BestiaryPanel extends JournalGrid<String> {
         g.disableScissor();
         if (extent > height) {
             int offset = scroll*(height-10)/(extent-height+4);
-            g.fill(split-7, y+103+offset, split-5, y+113+offset, color("mana"));
+            g.fill(split-7, y+113+offset, split-5, y+123+offset, color("mana"));
         }
         if (!hover.isEmpty()) {
             var lines = new java.util.ArrayList<>(net.minecraft.client.gui.screens.Screen.getTooltipFromItem(mc,hover));

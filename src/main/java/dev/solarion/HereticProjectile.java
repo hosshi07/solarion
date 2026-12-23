@@ -37,10 +37,10 @@ final class HereticProjectile extends ThrowableProjectile {
         return entityData.get(KIND);
     }
 
-    static void fireSilverBullet(ServerLevel level, LivingEntity shooter) {
+    static boolean fireSilverBullet(ServerLevel level, LivingEntity shooter) {
         var cfg = HereticForest.SETTINGS.gear();
         var proj = HereticForest.PROJECTILE.get().create(level);
-        if (proj == null) return;
+        if (proj == null) return false;
         proj.setOwner(shooter);
         proj.entityData.set(KIND, KIND_SILVER_BULLET);
         proj.entityData.set(DAMAGE, (float) cfg.silverBulletDamage());
@@ -49,7 +49,7 @@ final class HereticProjectile extends ThrowableProjectile {
         Vec3 look = shooter.getLookAngle().normalize();
         proj.setPos(eye.add(look.scale(0.65)));
         proj.shoot(look.x, look.y, look.z, (float) cfg.silverBulletSpeed(), 0.2f);
-        level.addFreshEntity(proj);
+        return level.addFreshEntity(proj);
     }
 
     static void fireCrimsonLance(ServerLevel level, LivingEntity shooter, Vec3 dir, float damage, double speed) {

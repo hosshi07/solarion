@@ -115,6 +115,7 @@
     "silverKnifeUndeadMultiplier": 2.0,
     "silverBulletDamage": 10.0,
     "silverBulletUndeadMultiplier": 2.0,
+    "silverBulletMana": 10,
     "silverBulletCooldownTicks": 24,
     "silverBulletSpeed": 2.1,
     "silverBulletMaxTicks": 36,

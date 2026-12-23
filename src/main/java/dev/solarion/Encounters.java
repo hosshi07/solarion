@@ -150,6 +150,13 @@ public final class Encounters extends SimpleJsonResourceReloadListener {
         return ordinary(target) && rules.crystalChance() > 0;
     }
 
+    static boolean boostsSecondaryDrops(String id) {
+        var key = ResourceLocation.tryParse(id);
+        return key != null && Solarion.ID.equals(key.getNamespace())
+                && (Meadow.MOBS.containsKey(key.getPath()) || HereticForest.MOBS.containsKey(key.getPath())
+                    || id.equals(HereticForest.ELDER_VAMPIRE.getId().toString()));
+    }
+
     static int defeatXp(String id, int playerLevel) {
         var key = ResourceLocation.tryParse(id);
         if (key == null) return 0;
@@ -157,9 +164,14 @@ public final class Encounters extends SimpleJsonResourceReloadListener {
         if (progression.bosses().containsKey(id)) return profile.xp();
         // Bosses tracked only by the guide are excluded from ordinary kill rewards.
         if (GuideData.DATA.bosses().contains(id)) return 0;
-        int level = profile == null ? rules.defaultLevel() : profile.level();
         int xp = profile == null ? rules.defaultXp() : profile.xp();
-        return rules.reward(playerLevel, level, xp);
+        return rules.reward(playerLevel, enemyLevel(id), xp);
+    }
+
+    static int enemyLevel(String id) {
+        var key = ResourceLocation.tryParse(id);
+        var profile = key == null ? null : profiles.get(key);
+        return profile == null ? rules.defaultLevel() : profile.level();
     }
 
     private static ServerPlayer credited(DamageSource source, LivingEntity victim) {
@@ -217,7 +229,7 @@ public final class Encounters extends SimpleJsonResourceReloadListener {
         var boss = boss(mob);
         double roll = mob.getRandom().nextDouble();
         double bonus = Growth.Node.LOOT.fraction(Solarion.get(player));
-        if (bonus>0 && mob instanceof MeadowMob) {
+        if (bonus>0 && boostsSecondaryDrops(EntityType.getKey(mob.getType()).toString())) {
             var rates = DropRates.read(player.server.getLootData(),mob.getLootTable(),EntityType.getKey(mob.getType()).toString());
             for (var id : rates.getAllKeys()) {
                 if (id.equals(Meadow.CRYSTAL.getId().toString())) continue;
