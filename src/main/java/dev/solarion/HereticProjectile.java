@@ -1,0 +1,163 @@
+package dev.solarion;
+
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.ThrowableProjectile;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
+
+final class HereticProjectile extends ThrowableProjectile {
+    static final int KIND_SILVER_BULLET = 0;
+    static final int KIND_CRIMSON_LANCE = 1;
+
+    private static final EntityDataAccessor<Integer> KIND =
+            SynchedEntityData.defineId(HereticProjectile.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> DAMAGE =
+            SynchedEntityData.defineId(HereticProjectile.class, EntityDataSerializers.FLOAT);
+
+    private static final DustParticleOptions CRIMSON_TRAIL =
+            new DustParticleOptions(new Vector3f(0.95f, 0.08f, 0.22f), 1.05f);
+    private int maxTicks = 40;
+
+    HereticProjectile(EntityType<? extends HereticProjectile> type, Level level) {
+        super(type, level);
+    }
+
+    int kind() {
+        return entityData.get(KIND);
+    }
+
+    static void fireSilverBullet(ServerLevel level, LivingEntity shooter) {
+        var cfg = HereticForest.SETTINGS.gear();
+        var proj = HereticForest.PROJECTILE.get().create(level);
+        if (proj == null) return;
+        proj.setOwner(shooter);
+        proj.entityData.set(KIND, KIND_SILVER_BULLET);
+        proj.entityData.set(DAMAGE, (float) cfg.silverBulletDamage());
+        proj.maxTicks = cfg.silverBulletMaxTicks();
+        Vec3 eye = shooter.getEyePosition().add(0, -0.1, 0);
+        Vec3 look = shooter.getLookAngle().normalize();
+        proj.setPos(eye.add(look.scale(0.65)));
+        proj.shoot(look.x, look.y, look.z, (float) cfg.silverBulletSpeed(), 0.2f);
+        level.addFreshEntity(proj);
+    }
+
+    static void fireCrimsonLance(ServerLevel level, LivingEntity shooter, Vec3 dir, float damage, double speed) {
+        var proj = HereticForest.PROJECTILE.get().create(level);
+        if (proj == null) return;
+        proj.setOwner(shooter);
+        proj.entityData.set(KIND, KIND_CRIMSON_LANCE);
+        proj.entityData.set(DAMAGE, damage);
+        proj.maxTicks = 48;
+        Vec3 start = shooter.getEyePosition().add(0, -0.25, 0).add(dir.normalize().scale(0.7));
+        proj.setPos(start);
+        proj.shoot(dir.x, dir.y, dir.z, (float) speed, 0.0f);
+        level.addFreshEntity(proj);
+    }
+
+    @Override protected void defineSynchedData() {
+        entityData.define(KIND, KIND_SILVER_BULLET);
+        entityData.define(DAMAGE, 10.0f);
+    }
+
+    @Override protected float getGravity() {
+        return 0.0f;
+    }
+
+    @Override protected boolean canHitEntity(Entity target) {
+        if (!super.canHitEntity(target)) return false;
+        Entity owner = getOwner();
+        if (target == owner) return false;
+        if (kind() == KIND_CRIMSON_LANCE && owner instanceof ElderVampire
+                && target instanceof LivingEntity living && HereticGear.isUndead(living)) {
+            return false;
+        }
+        return true;
+    }
+
+    @Override public void tick() {
+        super.tick();
+        if (level().isClientSide) {
+            Vec3 pos = position();
+            if (kind() == KIND_SILVER_BULLET) {
+                level().addParticle(HereticForest.SILVER_SPARK.get(), pos.x, pos.y, pos.z, 0, 0, 0);
+                if (tickCount % 2 == 0) {
+                    level().addParticle(ParticleTypes.ELECTRIC_SPARK, pos.x, pos.y, pos.z,
+                            (random.nextDouble() - 0.5) * 0.04, (random.nextDouble() - 0.5) * 0.04,
+                            (random.nextDouble() - 0.5) * 0.04);
+                }
+            } else {
+                double angle = tickCount * 0.9;
+                double r = 0.18;
+                level().addParticle(HereticForest.CRIMSON_GLYPH.get(),
+                        pos.x + Math.cos(angle) * r, pos.y + Math.sin(angle) * r, pos.z + Math.cos(angle + 1.5) * r,
+                        0, 0.01, 0);
+                level().addParticle(CRIMSON_TRAIL, pos.x, pos.y, pos.z, 0, 0, 0);
+            }
+        } else if (tickCount > maxTicks) {
+            discard();
+        }
+    }
+
+    @Override protected void onHitEntity(EntityHitResult result) {
+        super.onHitEntity(result);
+        if (!(level() instanceof ServerLevel server)) return;
+        Entity target = result.getEntity();
+        Entity owner = getOwner();
+        float damage = entityData.get(DAMAGE);
+
+        if (kind() == KIND_SILVER_BULLET) {
+            boolean undead = target instanceof LivingEntity living && HereticGear.isUndead(living);
+            if (undead) damage *= (float) HereticForest.SETTINGS.gear().silverBulletUndeadMultiplier();
+            target.hurt(damageSources().indirectMagic(this, owner != null ? owner : this), damage);
+            if (undead) {
+                HereticGear.emitSilverSpark(server, target);
+            } else {
+                server.sendParticles(HereticForest.SILVER_SPARK.get(),
+                        getX(), getY(), getZ(), 10, 0.25, 0.25, 0.25, 0.08);
+            }
+        } else {
+            boolean hurt = target.hurt(damageSources().indirectMagic(this, owner != null ? owner : this), damage);
+            for (int i = 0; i < 16; i++) {
+                double a = (Math.PI * 2 * i) / 16.0;
+                server.sendParticles(HereticForest.CRIMSON_GLYPH.get(),
+                        getX() + Math.cos(a) * 0.35, getY() + (random.nextDouble() - 0.5) * 0.4,
+                        getZ() + Math.sin(a) * 0.35, 1, Math.cos(a) * 0.14, 0.04, Math.sin(a) * 0.14, 0.05);
+            }
+            HereticVfxEntity.spawnCrimsonNova(server, position(), 1.4f, 8);
+            if (hurt && owner instanceof ElderVampire elder && elder.isAlive()) {
+                float healAmt = (float) HereticForest.SETTINGS.elderVampire().lanceHeal();
+                if (healAmt > 0 && elder.getHealth() < elder.getMaxHealth()) {
+                    elder.heal(healAmt);
+                    server.sendParticles(HereticForest.CRIMSON_GLYPH.get(),
+                            elder.getX(), elder.getY() + 1.3, elder.getZ(), 10, 0.35, 0.5, 0.35, 0.04);
+                }
+            }
+        }
+        discard();
+    }
+
+    @Override protected void onHitBlock(BlockHitResult result) {
+        super.onHitBlock(result);
+        if (level() instanceof ServerLevel server) {
+            if (kind() == KIND_SILVER_BULLET) {
+                server.sendParticles(HereticForest.SILVER_SPARK.get(),
+                        getX(), getY(), getZ(), 8, 0.18, 0.18, 0.18, 0.05);
+            } else {
+                server.sendParticles(HereticForest.CRIMSON_GLYPH.get(),
+                        getX(), getY(), getZ(), 10, 0.2, 0.2, 0.2, 0.04);
+            }
+            discard();
+        }
+    }
+}

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SDS",
+    " B ",
+    "SDS"
+  ],
+  "key": {
+    "S": {
+      "item": "solarion:silver_ingot"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "B": {
+      "item": "solarion:voltaic_bolt"
+    }
+  },
+  "result": {
+    "item": "solarion:silver_bullet",
+    "count": 1
+  }
+}

@@ -169,5 +169,59 @@
     "sounds": [
       "solarion:heretic_death"
     ]
+  },
+  "silver_spark": {
+    "subtitle": "subtitle.solarion.silver_spark",
+    "sounds": [
+      "solarion:silver_spark"
+    ]
+  },
+  "silver_bullet_fire": {
+    "subtitle": "subtitle.solarion.silver_bullet_fire",
+    "sounds": [
+      "solarion:silver_bullet_fire"
+    ]
+  },
+  "holy_ward": {
+    "subtitle": "subtitle.solarion.holy_ward",
+    "sounds": [
+      "solarion:holy_ward"
+    ]
+  },
+  "elder_vampire_ambient": {
+    "subtitle": "subtitle.solarion.elder_vampire_ambient",
+    "sounds": [
+      "solarion:elder_vampire_ambient"
+    ]
+  },
+  "elder_vampire_slash": {
+    "subtitle": "subtitle.solarion.elder_vampire_slash",
+    "sounds": [
+      "solarion:elder_vampire_slash"
+    ]
+  },
+  "elder_vampire_lance": {
+    "subtitle": "subtitle.solarion.elder_vampire_lance",
+    "sounds": [
+      "solarion:elder_vampire_lance"
+    ]
+  },
+  "elder_vampire_sigil": {
+    "subtitle": "subtitle.solarion.elder_vampire_sigil",
+    "sounds": [
+      "solarion:elder_vampire_sigil"
+    ]
+  },
+  "elder_vampire_nova": {
+    "subtitle": "subtitle.solarion.elder_vampire_nova",
+    "sounds": [
+      "solarion:elder_vampire_nova"
+    ]
+  },
+  "elder_vampire_death": {
+    "subtitle": "subtitle.solarion.elder_vampire_death",
+    "sounds": [
+      "solarion:elder_vampire_death"
+    ]
   }
 }

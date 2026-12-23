@@ -88,11 +88,50 @@ final class HereticForestRules {
         }
     }
 
+    record GearSettings(double silverKnifeDamage, double silverKnifeSpeed, int silverKnifeDurability,
+                        double silverKnifeUndeadMultiplier, double silverBulletDamage,
+                        double silverBulletUndeadMultiplier, int silverBulletCooldownTicks,
+                        double silverBulletSpeed, int silverBulletMaxTicks,
+                        double holyCrossUndeadReduction, int holyCrossSoundCooldownTicks) {
+        GearSettings {
+            if (silverKnifeDamage <= 0 || silverKnifeSpeed <= 0 || silverKnifeDurability < 1
+                    || silverKnifeUndeadMultiplier < 1.0 || silverBulletDamage <= 0
+                    || silverBulletUndeadMultiplier < 1.0 || silverBulletCooldownTicks < 0
+                    || silverBulletSpeed <= 0.1 || silverBulletMaxTicks < 5
+                    || holyCrossUndeadReduction < 0 || holyCrossUndeadReduction >= 1.0
+                    || holyCrossSoundCooldownTicks < 0)
+                throw new IllegalArgumentException("Invalid heretic forest gear settings");
+        }
+    }
+
+    record ElderVampireSettings(double hp, double damage, double armor, double knockbackResistance,
+                                double speed, double follow, float width, float height, float eyeHeight,
+                                double meleeReach, int slashCooldownTicks, int magicCooldownTicks,
+                                double lanceDamage, int lanceCount, double lanceSpeed, double lanceHeal,
+                                double sigilDamage, double sigilRadius, int sigilWarningTicks,
+                                double novaDamage, double novaRadius, double novaKnockback,
+                                int biomePresenceRadius, int spawnMinDistance, int spawnMaxDistance,
+                                long respawnCooldownTicks) {
+        ElderVampireSettings {
+            if (hp <= 0 || damage < 0 || armor < 0 || knockbackResistance < 0 || knockbackResistance > 1
+                    || speed <= 0 || follow <= 0 || width <= 0 || height <= 0
+                    || eyeHeight <= 0 || eyeHeight >= height || meleeReach <= 0
+                    || slashCooldownTicks < 5 || magicCooldownTicks < 10
+                    || lanceDamage < 0 || lanceCount < 1 || lanceSpeed <= 0.1 || lanceHeal < 0
+                    || sigilDamage < 0 || sigilRadius <= 0.5 || sigilWarningTicks < 5
+                    || novaDamage < 0 || novaRadius <= 0.5 || novaKnockback < 0
+                    || biomePresenceRadius < 16 || spawnMinDistance < 8 || spawnMaxDistance < spawnMinDistance
+                    || respawnCooldownTicks < 20)
+                throw new IllegalArgumentException("Invalid elder vampire settings");
+        }
+    }
+
     record Settings(List<String> sourceBiomes, double biomeShare, int biomeHashSalt, String climateCluster,
                     int lanternLightLevel, int nightshadeLightLevel,
                     double ashParticleChance, double mistParticleChance, double briarSlowFactor,
                     FogSettings fog, GroundSettings ground, TreeSettings tree, GraveyardSettings graveyard,
-                    PropsSettings props, MobBehaviorSettings mobBehavior, Map<String, FoeSettings> foes) {
+                    PropsSettings props, MobBehaviorSettings mobBehavior, Map<String, FoeSettings> foes,
+                    GearSettings gear, ElderVampireSettings elderVampire) {
         Settings {
             if (sourceBiomes == null || sourceBiomes.isEmpty() || biomeShare < 0 || biomeShare > 1
                     || climateCluster == null || !CLUSTER_MODES.contains(climateCluster)
@@ -102,7 +141,8 @@ final class HereticForestRules {
                     || mistParticleChance < 0 || mistParticleChance > 1
                     || briarSlowFactor <= 0 || briarSlowFactor > 1
                     || fog == null || ground == null || tree == null || graveyard == null
-                    || props == null || mobBehavior == null || foes == null || foes.isEmpty())
+                    || props == null || mobBehavior == null || foes == null || foes.isEmpty()
+                    || gear == null || elderVampire == null)
                 throw new IllegalArgumentException("Invalid heretic forest settings");
             sourceBiomes = List.copyOf(sourceBiomes);
             foes = Map.copyOf(foes);

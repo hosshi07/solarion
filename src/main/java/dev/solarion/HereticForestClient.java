@@ -6,7 +6,9 @@ import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.layers.EyesLayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
@@ -30,6 +32,20 @@ public final class HereticForestClient {
                             @Override public ResourceLocation getTextureLocation(HereticMob entity) { return texture; }
                         });
             });
+            event.registerEntityRenderer(HereticForest.ELDER_VAMPIRE.get(), context -> {
+                var renderer = new MobRenderer<ElderVampire, ElderVampireModel>(context, new ElderVampireModel(),
+                        HereticForest.SETTINGS.elderVampire().width() * 0.55f) {
+                    private final ResourceLocation texture = HereticForest.id("textures/entity/elder_vampire.png");
+                    @Override public ResourceLocation getTextureLocation(ElderVampire entity) { return texture; }
+                };
+                renderer.addLayer(new EyesLayer<>(renderer) {
+                    private final RenderType glow = RenderType.eyes(HereticForest.id("textures/entity/elder_vampire_glow.png"));
+                    @Override public RenderType renderType() { return glow; }
+                });
+                return renderer;
+            });
+            event.registerEntityRenderer(HereticForest.PROJECTILE.get(), HereticVfxClient.ProjectileRenderer::new);
+            event.registerEntityRenderer(HereticForest.VFX.get(), HereticVfxClient.VfxRenderer::new);
         }
 
         @SubscribeEvent public static void particles(RegisterParticleProvidersEvent event) {
@@ -37,6 +53,10 @@ public final class HereticForestClient {
                     (type, level, x, y, z, dx, dy, dz) -> new AshParticle(level, x, y, z, sprites));
             event.registerSpriteSet(HereticForest.HERETIC_MIST.get(), sprites ->
                     (type, level, x, y, z, dx, dy, dz) -> new MistParticle(level, x, y, z, sprites));
+            event.registerSpriteSet(HereticForest.CRIMSON_GLYPH.get(), sprites ->
+                    (type, level, x, y, z, dx, dy, dz) -> new HereticVfxClient.CrimsonGlyphParticle(level, x, y, z, dx, dy, dz, sprites));
+            event.registerSpriteSet(HereticForest.SILVER_SPARK.get(), sprites ->
+                    (type, level, x, y, z, dx, dy, dz) -> new HereticVfxClient.SilverSparkParticle(level, x, y, z, dx, dy, dz, sprites));
         }
     }
 

@@ -72,13 +72,46 @@ final class HereticForest {
             "werewolf_ambient", "werewolf_attack",
             "vampire_ambient", "vampire_cast",
             "ghoul_ambient", "ghoul_attack",
-            "heretic_hurt", "heretic_death"
+            "heretic_hurt", "heretic_death",
+            "silver_spark", "silver_bullet_fire", "holy_ward",
+            "elder_vampire_ambient", "elder_vampire_slash",
+            "elder_vampire_lance", "elder_vampire_sigil",
+            "elder_vampire_nova", "elder_vampire_death"
     };
+
+    static final RegistryObject<SimpleParticleType> CRIMSON_GLYPH =
+            PARTICLES.register("crimson_glyph", () -> new SimpleParticleType(false));
+    static final RegistryObject<SimpleParticleType> SILVER_SPARK =
+            PARTICLES.register("silver_spark", () -> new SimpleParticleType(false));
 
     static final RegistryObject<Item> VOLTAIC_BOLT = ITEMS.register("voltaic_bolt", () -> new Item(new Item.Properties()));
     static final RegistryObject<Item> SILVERED_FANG = ITEMS.register("silvered_fang", () -> new Item(new Item.Properties()));
     static final RegistryObject<Item> CRIMSON_VIAL = ITEMS.register("crimson_vial", () -> new Item(new Item.Properties()));
     static final RegistryObject<Item> GRAVE_ASH = ITEMS.register("grave_ash", () -> new Item(new Item.Properties()));
+    static final RegistryObject<Item> SILVER_INGOT = ITEMS.register("silver_ingot", () -> new Item(new Item.Properties()));
+    static final RegistryObject<Item> CRIMSON_GEM = ITEMS.register("crimson_gem", () -> new Item(new Item.Properties()));
+    static final RegistryObject<Item> SILVER_KNIFE = ITEMS.register("silver_knife", HereticGear.SilverKnifeItem::new);
+    static final RegistryObject<Item> SILVER_BULLET = ITEMS.register("silver_bullet", HereticGear.SilverBulletItem::new);
+    static final RegistryObject<Item> HOLY_CROSS = ITEMS.register("holy_cross", HereticGear.HolyCrossItem::new);
+
+    static final RegistryObject<EntityType<ElderVampire>> ELDER_VAMPIRE = TYPES.register("elder_vampire", () ->
+            EntityType.Builder.of(ElderVampire::new, MobCategory.MONSTER)
+                    .sized(SETTINGS.elderVampire().width(), SETTINGS.elderVampire().height())
+                    .build(id("elder_vampire").toString()));
+    static final RegistryObject<EntityType<HereticProjectile>> PROJECTILE = TYPES.register("heretic_projectile", () ->
+            EntityType.Builder.<HereticProjectile>of(HereticProjectile::new, MobCategory.MISC)
+                    .sized(0.42f, 0.42f)
+                    .clientTrackingRange(64)
+                    .updateInterval(2)
+                    .build(id("heretic_projectile").toString()));
+    static final RegistryObject<EntityType<HereticVfxEntity>> VFX = TYPES.register("heretic_vfx", () ->
+            EntityType.Builder.<HereticVfxEntity>of(HereticVfxEntity::new, MobCategory.MISC)
+                    .sized(0.1f, 0.1f)
+                    .noSave()
+                    .fireImmune()
+                    .clientTrackingRange(64)
+                    .updateInterval(1)
+                    .build(id("heretic_vfx").toString()));
 
     static final RegistryObject<SimpleParticleType> HERETIC_ASH =
             PARTICLES.register("heretic_ash", () -> new SimpleParticleType(false));
@@ -169,6 +202,7 @@ final class HereticForest {
     }
 
     private static void attributes(EntityAttributeCreationEvent event) {
+        event.put(ELDER_VAMPIRE.get(), ElderVampire.attributes());
         MOBS.forEach((name, type) -> event.put(type.get(), HereticMob.attributes(SETTINGS.foes().get(name))));
     }
 
@@ -201,6 +235,8 @@ final class HereticForest {
             ITEMS.register(name + "_spawn_egg",
                     () -> new ForgeSpawnEggItem(entityType, colors[0], colors[1], new Item.Properties()));
         });
+        ITEMS.register("elder_vampire_spawn_egg",
+                () -> new ForgeSpawnEggItem(ELDER_VAMPIRE, 0xD8DCE4, 0x8F0B24, new Item.Properties()));
         PARTICLES.register(bus);
         SOUNDS.register(bus);
         BLOCKS.register(bus);

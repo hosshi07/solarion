@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ASA",
+    "SSS",
+    "ASA"
+  ],
+  "key": {
+    "S": {
+      "item": "solarion:silver_ingot"
+    },
+    "A": {
+      "item": "solarion:grave_ash"
+    }
+  },
+  "result": {
+    "item": "solarion:holy_cross",
+    "count": 1
+  }
+}

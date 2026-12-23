@@ -1,0 +1,56 @@
+[
+  {
+    "prompt": "One sharp crackling silver electric holy spark hit snapping brightly against undead flesh, metallic chime ring with crispy zap. Immediate onset, isolated short fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.3,
+    "seed": 91601,
+    "out": "build/heretic_elder_audio/silver_spark.wav"
+  },
+  {
+    "prompt": "One crisp magical arcane gunshot firing a ringing crystalline silver bullet with bright high shimmer tail. Immediate onset, isolated short fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.4,
+    "seed": 91602,
+    "out": "build/heretic_elder_audio/silver_bullet_fire.wav"
+  },
+  {
+    "prompt": "One radiant protective silver bell chime barrier ward blocking a dark blow. Immediate onset, isolated short fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.4,
+    "seed": 91603,
+    "out": "build/heretic_elder_audio/holy_ward.wav"
+  },
+  {
+    "prompt": "One deep aristocratic ominous vampire lord whisper and low velvet cape rustle, eerie gothic horror presence. Immediate onset, isolated short game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 2.0,
+    "seed": 91604,
+    "out": "build/heretic_elder_audio/elder_vampire_ambient.wav"
+  },
+  {
+    "prompt": "One vicious sweeping dark crimson claw slash with a resonant metallic edge whoosh and sharp rip. Immediate onset, isolated short dark fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.4,
+    "seed": 91605,
+    "out": "build/heretic_elder_audio/elder_vampire_slash.wav"
+  },
+  {
+    "prompt": "One dramatic triple volley of high-speed dark blood magic spears shooting out with whistling crimson energy hum. Immediate onset, isolated short dark fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.6,
+    "seed": 91606,
+    "out": "build/heretic_elder_audio/elder_vampire_lance.wav"
+  },
+  {
+    "prompt": "One ominous gothic ritual magic circle activating followed by a deep rising crimson energy beam surge. Immediate onset, isolated short dark fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 2.2,
+    "seed": 91607,
+    "out": "build/heretic_elder_audio/elder_vampire_sigil.wav"
+  },
+  {
+    "prompt": "One massive explosive crimson shockwave pulse radiating outward with resonant bass boom and crystalline red shimmer. Immediate onset, isolated short dark fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.8,
+    "seed": 91608,
+    "out": "build/heretic_elder_audio/elder_vampire_nova.wav"
+  },
+  {
+    "prompt": "One tragic echoing gothic vampire lord death scream fading into shattering red crystal embers and falling cloak. Immediate onset, isolated short dark fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 2.5,
+    "seed": 91609,
+    "out": "build/heretic_elder_audio/elder_vampire_death.wav"
+  }
+]

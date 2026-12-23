@@ -37,6 +37,13 @@ public class HereticForestTest {
             assertTrue(spec.hp() > 0 && spec.damage() > 0 && spec.speed() > 0);
             assertTrue(spec.eyeHeight() > 0 && spec.eyeHeight() < spec.height());
         }
+        assertEquals(6.0, s.gear().silverKnifeDamage(), 1e-6);
+        assertEquals(2.0, s.gear().silverKnifeUndeadMultiplier(), 1e-6);
+        assertEquals(10.0, s.gear().silverBulletDamage(), 1e-6);
+        assertEquals(2.0, s.gear().silverBulletUndeadMultiplier(), 1e-6);
+        assertTrue(s.gear().holyCrossUndeadReduction() > 0 && s.gear().holyCrossUndeadReduction() < 1);
+        assertEquals(175.0, s.elderVampire().hp(), 1e-6);
+        assertTrue(s.elderVampire().eyeHeight() < s.elderVampire().height());
     }
 
     @Test public void sourceBiomeMatchingAndBroadClustering() {
@@ -55,11 +62,11 @@ public class HereticForestTest {
         var none = new HereticForestRules.Settings(base.sourceBiomes(), 0.0, base.biomeHashSalt(), base.climateCluster(),
                 base.lanternLightLevel(), base.nightshadeLightLevel(), base.ashParticleChance(),
                 base.mistParticleChance(), base.briarSlowFactor(), base.fog(), base.ground(), base.tree(),
-                base.graveyard(), base.props(), base.mobBehavior(), base.foes());
+                base.graveyard(), base.props(), base.mobBehavior(), base.foes(), base.gear(), base.elderVampire());
         var all = new HereticForestRules.Settings(base.sourceBiomes(), 1.0, base.biomeHashSalt(), base.climateCluster(),
                 base.lanternLightLevel(), base.nightshadeLightLevel(), base.ashParticleChance(),
                 base.mistParticleChance(), base.briarSlowFactor(), base.fog(), base.ground(), base.tree(),
-                base.graveyard(), base.props(), base.mobBehavior(), base.foes());
+                base.graveyard(), base.props(), base.mobBehavior(), base.foes(), base.gear(), base.elderVampire());
         assertFalse(HereticForestRules.shouldReplaceClimate(pointA, none));
         assertTrue(HereticForestRules.shouldReplaceClimate(pointA, all));
     }
@@ -74,10 +81,14 @@ public class HereticForestTest {
         assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.PropsSettings(1.2, 0.3, 0.3, 0.2));
         assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.MobBehaviorSettings(16, 40, 12f, 2f, 1f, 40, 0.1));
         assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.FoeSettings(20, 5, 1, 0.2, 0.3, 16, 1f, 2f, 2.1f));
+        assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.GearSettings(6, 1.6, 0, 2, 10, 2, 20, 2, 30, 0.3, 20));
+        assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.GearSettings(6, 1.6, 250, 2, 10, 2, 20, 2, 30, 1.0, 20));
         assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.Settings(base.sourceBiomes(), 0.2, 1, "invalid",
-                10, 5, 0.05, 0.05, 0.7, base.fog(), base.ground(), base.tree(), base.graveyard(), base.props(), base.mobBehavior(), base.foes()));
+                10, 5, 0.05, 0.05, 0.7, base.fog(), base.ground(), base.tree(), base.graveyard(), base.props(),
+                base.mobBehavior(), base.foes(), base.gear(), base.elderVampire()));
         assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.Settings(List.of(), 0.2, 1, "broad",
-                10, 5, 0.05, 0.05, 0.7, base.fog(), base.ground(), base.tree(), base.graveyard(), base.props(), base.mobBehavior(), base.foes()));
+                10, 5, 0.05, 0.05, 0.7, base.fog(), base.ground(), base.tree(), base.graveyard(), base.props(),
+                base.mobBehavior(), base.foes(), base.gear(), base.elderVampire()));
     }
 
     @Test public void encounterProfilesAndLootTablesParse() throws Exception {
@@ -94,15 +105,40 @@ public class HereticForestTest {
                 assertNotNull("Missing loot table JSON for " + foe, in);
                 var json = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
                 var rates = DropRates.parse(json);
-                assertEquals(3, rates.getAllKeys().size());
+                int expected = (foe.equals("frankenstein") || foe.equals("ghoul")) ? 4 : 3;
+                assertEquals(expected, rates.getAllKeys().size());
+                if (foe.equals("frankenstein") || foe.equals("ghoul")) {
+                    assertEquals(0.5, rates.getDouble("solarion:silver_ingot"), 1e-6);
+                }
             }
         }
-        try (var in = HereticForestTest.class.getResourceAsStream("/data/solarion/loot_tables/entities/frankenstein.json")) {
+        try (var in = HereticForestTest.class.getResourceAsStream("/data/solarion/solarion_encounters/elder_vampire.json");
+             var vin = HereticForestTest.class.getResourceAsStream("/data/solarion/solarion_encounters/vampire.json")) {
+            assertNotNull(in);
+            assertNotNull(vin);
+            var elder = gson.fromJson(new InputStreamReader(in, StandardCharsets.UTF_8), Encounters.Profile.class);
+            var vamp = gson.fromJson(new InputStreamReader(vin, StandardCharsets.UTF_8), Encounters.Profile.class);
+            assertEquals(26, elder.level());
+            assertEquals(vamp.factors(), elder.factors());
+        }
+        try (var in = HereticForestTest.class.getResourceAsStream("/data/solarion/loot_tables/entities/elder_vampire.json")) {
+            assertNotNull(in);
             var json = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
             var rates = DropRates.parse(json);
-            assertEquals(1.0, rates.getDouble("solarion:voltaic_bolt"), 1e-6);
-            assertEquals(0.35, rates.getDouble("minecraft:iron_ingot"), 1e-6);
-            assertEquals(0.4, rates.getDouble("minecraft:redstone"), 1e-6);
+            assertEquals(1.0, rates.getDouble("solarion:crimson_gem"), 1e-6);
+            assertEquals(1.0, rates.getDouble("minecraft:emerald"), 1e-6);
+            assertEquals(1.0, rates.getDouble("solarion:crimson_vial"), 1e-6);
+        }
+    }
+
+    @Test public void silverShapedRecipesValid() throws Exception {
+        for (String name : List.of("silver_knife", "silver_bullet", "holy_cross")) {
+            try (var in = HereticForestTest.class.getResourceAsStream("/data/solarion/recipes/" + name + ".json")) {
+                assertNotNull("Missing recipe " + name, in);
+                var json = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+                assertEquals("minecraft:crafting_shaped", json.get("type").getAsString());
+                assertEquals("solarion:" + name, json.getAsJsonObject("result").get("item").getAsString());
+            }
         }
     }
 }

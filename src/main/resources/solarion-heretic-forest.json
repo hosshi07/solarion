@@ -107,5 +107,46 @@
       "height": 1.62,
       "eyeHeight": 1.32
     }
+  },
+  "gear": {
+    "silverKnifeDamage": 6.0,
+    "silverKnifeSpeed": 1.6,
+    "silverKnifeDurability": 250,
+    "silverKnifeUndeadMultiplier": 2.0,
+    "silverBulletDamage": 10.0,
+    "silverBulletUndeadMultiplier": 2.0,
+    "silverBulletCooldownTicks": 24,
+    "silverBulletSpeed": 2.1,
+    "silverBulletMaxTicks": 36,
+    "holyCrossUndeadReduction": 0.35,
+    "holyCrossSoundCooldownTicks": 20
+  },
+  "elderVampire": {
+    "hp": 175.0,
+    "damage": 13.0,
+    "armor": 8.0,
+    "knockbackResistance": 0.65,
+    "speed": 0.31,
+    "follow": 28.0,
+    "width": 0.82,
+    "height": 2.28,
+    "eyeHeight": 1.98,
+    "meleeReach": 3.5,
+    "slashCooldownTicks": 26,
+    "magicCooldownTicks": 64,
+    "lanceDamage": 10.0,
+    "lanceCount": 3,
+    "lanceSpeed": 1.35,
+    "lanceHeal": 4.0,
+    "sigilDamage": 14.0,
+    "sigilRadius": 3.2,
+    "sigilWarningTicks": 24,
+    "novaDamage": 12.0,
+    "novaRadius": 5.2,
+    "novaKnockback": 1.25,
+    "biomePresenceRadius": 160,
+    "spawnMinDistance": 24,
+    "spawnMaxDistance": 52,
+    "respawnCooldownTicks": 6000
   }
 }

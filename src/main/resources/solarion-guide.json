@@ -10,6 +10,7 @@
     "solarion:frankenstein": "frankenstein",
     "solarion:werewolf": "werewolf",
     "solarion:vampire": "vampire",
+    "solarion:elder_vampire": "elder_vampire",
     "solarion:ghoul": "ghoul",
     "minecraft:zombie": "zombie",
     "minecraft:husk": "zombie",

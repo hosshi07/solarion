@@ -71,6 +71,10 @@ final class HereticMob extends Monster implements RangedAttackMob {
         return blockLight <= HereticForest.SETTINGS.mobBehavior().daySpawnMaxLight() && skyLight <= 12;
     }
 
+    @Override public MobType getMobType() {
+        return "werewolf".equals(kind()) ? MobType.UNDEFINED : MobType.UNDEAD;
+    }
+
     @Override protected float getStandingEyeHeight(Pose pose, EntityDimensions size) {
         var spec = HereticForest.SETTINGS.foes().get(kind());
         return spec != null ? spec.eyeHeight() : super.getStandingEyeHeight(pose, size);
