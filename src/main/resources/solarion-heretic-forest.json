@@ -151,7 +151,7 @@
     "respawnCooldownTicks": 6000
   },
   "armor": {
-    "durabilityMultiplier": 24,
+    "durabilityMultiplier": 0,
     "helmetDefense": 3,
     "chestDefense": 7,
     "legsDefense": 6,

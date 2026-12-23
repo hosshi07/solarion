@@ -22,6 +22,7 @@ public final class ClientPlayerData {
     }
 
     static void journal(net.minecraft.nbt.CompoundTag recipes) {
+        PinnedRecipes.update(recipes);
         if (net.minecraft.client.Minecraft.getInstance().screen instanceof GuideScreen screen)
             screen.journal(recipes);
     }
@@ -35,5 +36,6 @@ public final class ClientPlayerData {
     public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
         current = null;
         magic = null;
+        PinnedRecipes.clear();
     }
 }

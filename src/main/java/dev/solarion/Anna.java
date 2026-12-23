@@ -75,8 +75,9 @@ final class Anna extends Entity {
     private Vec3 chooseAnchor(ServerPlayer player) {
         var forward = Vec3.directionFromRotation(0, player.getYRot());
         var origin = player.position().add(0, Math.min(player.getEyeHeight(), HEIGHT.get()), 0);
+        boolean beside=guided || player.isHolding(Castle.INVITATION.get()) || player.level().dimension()==Castle.KEY;
         for (int i = 0; i < 8; i++) {
-            var offset = forward.yRot((float) ((i + (guided ? 2 : 0)) * Math.PI / 4)).scale(DISTANCE.get());
+            var offset = forward.yRot((float) ((i + (beside ? 2 : 0)) * Math.PI / 4)).scale(DISTANCE.get());
             var candidate = origin.add(offset);
             if (level().noCollision(this, getBoundingBox().move(candidate.subtract(position())))
                     && clear(player, candidate)) return candidate;

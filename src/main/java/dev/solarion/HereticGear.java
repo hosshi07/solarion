@@ -30,6 +30,7 @@ import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
@@ -39,6 +40,7 @@ import net.minecraftforge.fml.common.Mod;
 import java.util.List;
 import java.util.UUID;
 import java.util.WeakHashMap;
+import java.util.function.Consumer;
 
 @Mod.EventBusSubscriber(modid = Solarion.ID)
 public final class HereticGear {
@@ -60,7 +62,8 @@ public final class HereticGear {
         }
 
         @Override public int getDurabilityForType(ArmorItem.Type type) {
-            return ARMOR_BASE_DURABILITY[type.getSlot().getIndex()] * HereticForest.SETTINGS.armor().durabilityMultiplier();
+            int mult = HereticForest.SETTINGS.armor().durabilityMultiplier();
+            return mult <= 0 ? 0 : ARMOR_BASE_DURABILITY[type.getSlot().getIndex()] * mult;
         }
 
         @Override public int getDefenseForType(ArmorItem.Type type) {
@@ -212,7 +215,7 @@ public final class HereticGear {
         private final Multimap<Attribute, AttributeModifier> bonusModifiers;
 
         HereticArmorItem(ArmorItem.Type type) {
-            super(HERETIC_ARMOR_MATERIAL, type, new Properties());
+            super(HERETIC_ARMOR_MATERIAL, type, new Properties().stacksTo(1));
             var a = HereticForest.SETTINGS.armor();
             var builder = ImmutableMultimap.<Attribute, AttributeModifier>builder();
             builder.putAll(super.getDefaultAttributeModifiers(type.getSlot()));
@@ -226,6 +229,36 @@ public final class HereticGear {
                 default -> {}
             }
             bonusModifiers = builder.build();
+        }
+
+        @Override public boolean isDamageable(ItemStack stack) {
+            return HereticForest.SETTINGS.armor().durabilityMultiplier() > 0 && super.isDamageable(stack);
+        }
+
+        @Override public boolean isBarVisible(ItemStack stack) {
+            return HereticForest.SETTINGS.armor().durabilityMultiplier() > 0 && super.isBarVisible(stack);
+        }
+
+        @Override public void setDamage(ItemStack stack, int damage) {
+            if (HereticForest.SETTINGS.armor().durabilityMultiplier() > 0) super.setDamage(stack, damage);
+        }
+
+        @Override public boolean isEnchantable(ItemStack stack) {
+            return true;
+        }
+
+        @Override public String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, String type) {
+            return Solarion.ID + ":textures/models/armor/heretic_hunter_3d.png";
+        }
+
+        @Override public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+            consumer.accept(new IClientItemExtensions() {
+                @Override public net.minecraft.client.model.HumanoidModel<?> getHumanoidArmorModel(
+                        LivingEntity living, ItemStack stack, EquipmentSlot slot,
+                        net.minecraft.client.model.HumanoidModel<?> original) {
+                    return HereticArmorClient.model(living, slot, original);
+                }
+            });
         }
 
         @Override public Multimap<Attribute, AttributeModifier> getDefaultAttributeModifiers(EquipmentSlot slot) {
@@ -243,6 +276,9 @@ public final class HereticGear {
                         (int) Math.round(a.legsBonusKnockbackResistance() * 100.0)));
                 case BOOTS -> lines.add(Component.translatable("tooltip.solarion.heretic_boots",
                         (int) Math.round(a.bootsSpeedBonus() * 100.0)));
+            }
+            if (a.durabilityMultiplier() <= 0) {
+                lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
             }
             lines.add(Component.translatable("tooltip.solarion.heretic_set_bonus",
                     (int) Math.round(a.fullSetUndeadDamageBonus() * 100.0),

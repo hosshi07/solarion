@@ -3,6 +3,10 @@
   "pools": [
     {
       "rolls": 1,
+      "entries": [{ "type": "minecraft:item", "name": "solarion:elisabeth_invitation" }]
+    },
+    {
+      "rolls": 1,
       "entries": [
         {
           "type": "minecraft:item",

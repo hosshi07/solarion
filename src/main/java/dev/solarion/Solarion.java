@@ -26,6 +26,7 @@ public final class Solarion {
         context.registerConfig(ModConfig.Type.SERVER, GrowthConfig.SPEC, "solarion-growth.toml");
         context.registerConfig(ModConfig.Type.SERVER, FormConfig.SPEC, "solarion-form.toml");
         Meadow.register(context.getModEventBus());
+        Castle.register(context.getModEventBus());
         HereticForest.register(context.getModEventBus());
         Magic.register(context.getModEventBus());
         FormDefinitions.registerBuiltins();

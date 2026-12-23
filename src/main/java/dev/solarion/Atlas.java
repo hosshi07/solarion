@@ -35,6 +35,7 @@ final class Atlas {
         return data.contains(key)?BlockPos.of(data.getLong(key)):null;
     }
     static Component place() {
+        if(MC.level.dimension()==Castle.KEY) return Component.translatable("dimension.solarion.elisabeth_castle");
         var p=MC.player;
         for (var key:List.of("vault","cave","warp")) {
             if (home() && data.contains(key) && BlockPos.of(data.getLong(key)).closerToCenterThan(p.position(),AtlasRules.DATA.arrival()))
@@ -171,7 +172,11 @@ final class Atlas {
 
     static int miniBottom(int width,int height) {
         if(MC.options.renderDebug || data.isEmpty()) return 0;
-        return 9+miniSide(width,height)+(data.getString("route").isEmpty()?16:30);
+        return 9+miniSide(width,height)+(showRoute()?30:16);
+    }
+
+    private static boolean showRoute() {
+        return MC.level!=null && MC.level.dimension()!=Castle.KEY && !data.getString("route").isEmpty();
     }
 
     static void mini(ForgeGui gui,GuiGraphics g,float partial,int width,int height) {
@@ -186,7 +191,7 @@ final class Atlas {
         g.drawCenteredString(MC.font,text("north"),x+side/2,y-2,color("gold"));
         var name=place();
         fit(g,name,x+Math.max(1,(side-MC.font.width(name))/2),y+side+4,side,color("paper"));
-        if (data.getString("route").isEmpty()) return;
+        if (!showRoute()) return;
         Component info=distance();
         frame(g,x-2,y+side+16,side+4,14,color("rim"),color("button"),color("well"));
         fit(g,info,x+Math.max(0,(side-MC.font.width(info))/2),y+side+19,side,color("gold"));

@@ -55,7 +55,9 @@ public class HereticForestTest {
         assertTrue(s.gear().holyCrossUndeadReduction() > 0 && s.gear().holyCrossUndeadReduction() < 1);
         assertEquals(175.0, s.elderVampire().hp(), 1e-6);
         assertTrue(s.elderVampire().eyeHeight() < s.elderVampire().height());
-        assertTrue(s.armor().durabilityMultiplier() >= 1);
+        assertEquals(0, s.armor().durabilityMultiplier());
+        assertTrue(s.gear().silverKnifeDurability() > 0);
+        assertTrue(s.extraGear().fangClawsDurability() > 0);
         assertTrue(s.armor().chestUndeadReduction() > 0 && s.armor().chestUndeadReduction() < 1);
         assertTrue(s.armor().bootsSpeedBonus() > 0);
         assertTrue(s.armor().fullSetUndeadDamageBonus() > 0);
@@ -103,8 +105,9 @@ public class HereticForestTest {
         assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.FoeSettings(20, 5, 1, 0.2, 0.3, 16, 1f, 2f, 2.1f));
         assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.GearSettings(6, 1.6, 0, 2, 10, 2, 10, 20, 2, 30, 0.3, 20));
         assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.GearSettings(6, 1.6, 250, 2, 10, 2, 10, 20, 2, 30, 1.0, 20));
-        assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.ArmorSettings(24, 3, 7, 6, 3, 1.5f, 14, 2, 1.0, 0.2, 0.12, 10, 0.2, 2));
-        assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.ArmorSettings(24, 3, 7, 6, 3, 1.5f, 14, 2, 0.15, 0.2, 0.12, 0, 0.2, 2));
+        assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.ArmorSettings(-1, 3, 7, 6, 3, 1.5f, 14, 2, 0.15, 0.2, 0.12, 10, 0.2, 2));
+        assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.ArmorSettings(0, 3, 7, 6, 3, 1.5f, 14, 2, 1.0, 0.2, 0.12, 10, 0.2, 2));
+        assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.ArmorSettings(0, 3, 7, 6, 3, 1.5f, 14, 2, 0.15, 0.2, 0.12, 0, 0.2, 2));
         assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.ExtraGearSettings(5.5, 2.4, 320, 0.5, 40, 6, 8, 1.5, 0.9, 50, 1, 14, 90, 8, 15, 120, 0, 24, 60, 16));
         assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.ExtraGearSettings(5.5, 2.4, 320, 1.5, 40, 6, 8, 1.5, 0.9, 50, 1, 14, 90, 8, 15, 120, 0, 24, 60, 65));
         assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.Settings(base.sourceBiomes(), 0.2, 1, "invalid",

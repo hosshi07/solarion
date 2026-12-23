@@ -79,18 +79,13 @@ final class CraftPanel extends JournalGrid<GuideData.Recipe> {
             g.fill(x+2, y+78, x+w-2, y+79, color("rim"));
             diamond(g, x+w/2, y+78, color("gold"));
         }
-        int stride = craft instanceof ShapedRecipe shaped ? shaped.getWidth() : 3;
-        var ingredients = craft.getIngredients();
         ItemStack hover = ItemStack.EMPTY;
         for (int i=0; i<9; i++) {
             int col = i%3, row = i/3;
-            int slot = row*stride+col;
             int left = x+2+col*size, ty = top+row*size;
             frame(g, left, ty, size-1, size-1, color("rim"), color("ink"), color("well"));
-            if (col >= stride || slot >= ingredients.size()) continue;
-            var options = ingredients.get(slot).getItems();
-            if (options.length == 0) continue;
-            var ingredient = options[(int)((mc.level.getGameTime()/30) % options.length)];
+            var ingredient = ingredient(craft,i,mc.level.getGameTime());
+            if (ingredient.isEmpty()) continue;
             g.renderItem(ingredient, left+(size-16)/2, ty+(size-16)/2);
             if (inside(mx,my,left,ty,size)) hover = ingredient;
         }
@@ -129,6 +124,14 @@ final class CraftPanel extends JournalGrid<GuideData.Recipe> {
 
     private static boolean inside(int mx, int my, int x, int y, int size) {
         return mx>=x && my>=y && mx<x+size && my<y+size;
+    }
+
+    static ItemStack ingredient(CraftingRecipe craft,int cell,long tick) {
+        int stride=craft instanceof ShapedRecipe shaped?shaped.getWidth():3;
+        int slot=cell/3*stride+cell%3;
+        if(cell%3>=stride || slot>=craft.getIngredients().size()) return ItemStack.EMPTY;
+        var options=craft.getIngredients().get(slot).getItems();
+        return options.length==0?ItemStack.EMPTY:options[(int)(tick/30%options.length)];
     }
 
     private void supplies(GuiGraphics g, GuideData.Recipe recipe, int mx, int my) {

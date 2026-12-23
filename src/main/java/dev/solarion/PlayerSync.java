@@ -8,7 +8,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 final class PlayerSync {
-    private static final String PROTOCOL = "17";
+    private static final String PROTOCOL = "18";
     private record Allocate(Growth.Stat stat, int rank) {}
     private record Learn(Growth.Node node, int rank) {}
     private record CastTitle(java.util.UUID session,int slot) {}
@@ -182,9 +182,17 @@ final class PlayerSync {
                 .encoder((v,b)->b.writeUUID(v.session()).writeVarInt(v.slot()))
                 .decoder(b->new CastTitle(b.readUUID(),b.readVarInt()))
                 .consumerMainThread((v,c)->CombatHud.castTitle(v.session(),v.slot())).add();
+        CHANNEL.messageBuilder(Castle.Signal.class,25,NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((v,b)->{ b.writeEnum(v.phase()); b.writeDouble(v.position().x); b.writeDouble(v.position().y); b.writeDouble(v.position().z); b.writeFloat(v.yaw()); b.writeBoolean(v.back()); })
+                .decoder(b->new Castle.Signal(b.readEnum(Castle.Phase.class),new net.minecraft.world.phys.Vec3(b.readDouble(),b.readDouble(),b.readDouble()),b.readFloat(),b.readBoolean()))
+                .consumerMainThread((v,c)->CastleClient.receive(v)).add();
         CHANNEL.messageBuilder(Slash.class,21,NetworkDirection.PLAY_TO_SERVER)
                 .encoder((v,b)->{}).decoder(b->new Slash())
                 .consumerMainThread((v,ctx)->FlowerBlade.slash(ctx.get().getSender())).add();
+    }
+
+    static void rift(ServerPlayer player,Castle.Signal signal) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(()->player),signal);
     }
 
     private record Chart(net.minecraft.nbt.CompoundTag data) {}

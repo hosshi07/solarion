@@ -59,6 +59,10 @@ public final class HereticForestClient {
             event.enqueueWork(NobleBloodClient::setup);
         }
 
+        @SubscribeEvent public static void addLayers(EntityRenderersEvent.AddLayers event) {
+            HereticArmorClient.addGlowLayers(event);
+        }
+
         @SubscribeEvent public static void particles(RegisterParticleProvidersEvent event) {
             event.registerSpriteSet(HereticForest.HERETIC_ASH.get(), sprites ->
                     (type, level, x, y, z, dx, dy, dz) -> new AshParticle(level, x, y, z, sprites));

@@ -131,6 +131,7 @@ public final class CraftJournal {
         var book = Guide.book(Solarion.persisted(player));
         if (unlock(book, GuideData.DATA.recipes())) notifyPlayer(player);
         scan(player);
+        PlayerSync.journal(player,book.getCompound(RECIPES));
         watch(player, player.inventoryMenu);
     }
 

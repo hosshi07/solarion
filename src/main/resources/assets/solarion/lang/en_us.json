@@ -1,4 +1,10 @@
 {
+  "item.solarion.elisabeth_invitation": "Elisabeth's Invitation",
+  "block.solarion.return_mirror": "Mirror of Return",
+  "dimension.solarion.elisabeth_castle": "Elisabeth's Castle",
+  "tooltip.solarion.invitation": "Use to open a rift to the castle. Inside, open a rift home.",
+  "message.solarion.rift_blocked": "Clear some space ahead to open a rift.",
+  "message.solarion.rift_failed": "No safe destination found. Try again.",
   "hud.solarion.more_effects": "+%s",
   "form.solarion.test_target": "Target strike",
   "form.solarion.test_homing": "Homing bolts",
@@ -481,6 +487,7 @@
   "tooltip.solarion.heretic_chestplate": "Max HP +%1$s · −%2$s%% damage taken from Undead",
   "tooltip.solarion.heretic_leggings": "Knockback resistance +%s%%",
   "tooltip.solarion.heretic_boots": "Movement speed +%s%% · Immune to Blood Briar slow",
+  "tooltip.solarion.heretic_unbreakable": "Unbreakable",
   "tooltip.solarion.heretic_set_bonus": "4-piece set: +%1$s%% damage vs Undead · Heal %2$s HP on kill",
   "tooltip.solarion.fang_claws": "Fast melee · %1$sx vs Undead · Speed boost on hit (%2$ss)",
   "tooltip.solarion.voltaic_censer": "Right-click: %1$s-block shockwave (%2$s dmg, %3$sx vs Undead) & cleanse debuffs",

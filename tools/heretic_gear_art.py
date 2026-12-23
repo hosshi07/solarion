@@ -294,6 +294,304 @@ def make_armor_layers():
     img2.save(TEX_ARMOR / "heretic_hunter_layer_2.png")
 
 
+# ---------------------------------------------------------------------------
+# High-Detail 256x256 3D Armor Atlas & Emissive Glow Mask (exact match to HereticArmorClient.java)
+# ---------------------------------------------------------------------------
+def _hex_rgba(color: str, a: int = 255):
+    return (int(color[1:3], 16), int(color[3:5], 16), int(color[5:7], 16), a)
+
+
+def _shade(color, delta: int):
+    return (
+        max(0, min(255, color[0] + delta)),
+        max(0, min(255, color[1] + delta)),
+        max(0, min(255, color[2] + delta)),
+        color[3],
+    )
+
+
+def _paint_box(px, u, v, w, h, d, hex_color, noise=4, bevel=10, seed=1):
+    import random
+    rng = random.Random(seed)
+    base = _hex_rgba(hex_color)
+    faces = [
+        (u + d, v, w, d, 10),              # top
+        (u + d + w, v, w, d, -18),         # bottom
+        (u, v + d, d, h, -6),              # right (-X)
+        (u + d, v + d, w, h, 4),           # front (-Z)
+        (u + d + w, v + d, d, h, -6),      # left (+X)
+        (u + 2 * d + w, v + d, w, h, -10), # back (+Z)
+    ]
+    for fx, fy, fw, fh, bias in faces:
+        for y in range(fh):
+            for x in range(fw):
+                edge = 0
+                if bevel and fw >= 3 and fh >= 3:
+                    if x == 0 or y == 0:
+                        edge = bevel
+                    elif x == fw - 1 or y == fh - 1:
+                        edge = -bevel
+                n = rng.randint(-noise, noise) if noise > 0 else 0
+                px[fx + x, fy + y] = _shade(base, bias + edge + n)
+
+
+def _frect(px, x0, y0, w, h, hex_color, a=255):
+    c = _hex_rgba(hex_color, a)
+    for y in range(y0, y0 + h):
+        for x in range(x0, x0 + w):
+            px[x, y] = c
+
+
+def make_armor_3d_textures():
+    img = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+    glow = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+    px = img.load()
+    gx = glow.load()
+
+    # === HEAD (y=0..31) ===
+    # Helm shell (0,0) 9x9x9 -> front (9,9,9,9)
+    _paint_box(px, 0, 0, 9, 9, 9, SLATE_MD, noise=5, bevel=8, seed=101)
+    # Dark interior eye visor band (front rows y=13..14)
+    _frect(px, 9, 13, 9, 2, "#0d0c14")
+    # Glowing crimson eye slits
+    for ex in (10, 15):
+        _frect(px, ex, 13, 2, 1, "#ff2b52")
+        _frect(px, ex, 14, 2, 1, "#b81234")
+        px[ex, 13] = _hex_rgba("#ffd0da")
+        _frect(gx, ex, 13, 2, 1, "#ff3b60")
+        _frect(gx, ex, 14, 2, 1, "#a8102e")
+        gx[ex, 13] = _hex_rgba("#ffe4ea")
+    # Silver trim along back of helm shell
+    _frect(px, 27, 15, 9, 1, SILVER_DK)
+    _frect(px, 27, 16, 9, 1, SILVER_MD)
+
+    # Silver mouth/jaw mask plate (40,0) 8x4x1 -> front (41,1,8,4)
+    _paint_box(px, 40, 0, 8, 4, 1, SILVER_MD, noise=3, bevel=14, seed=102)
+    for vx in (42, 44, 46, 48):
+        _frect(px, vx, 2, 1, 2, SLATE_DK)
+    _frect(px, 41, 1, 8, 1, SILVER_LT)
+
+    # Cheek armor plates (64,0) 1x5x5
+    _paint_box(px, 64, 0, 1, 5, 5, SLATE_LT, noise=3, bevel=8, seed=103)
+    _frect(px, 64, 5, 12, 1, SILVER_MD)
+
+    # Brow visor ridge (80,0) 9x2x1 -> front (81,1,9,2)
+    _paint_box(px, 80, 0, 9, 2, 1, SILVER_MD, noise=2, bevel=14, seed=104)
+    _frect(px, 81, 1, 9, 1, SILVER_LT)
+
+    # Nose crest (104,0) 2x2x1
+    _paint_box(px, 104, 0, 2, 2, 1, SILVER_LT, noise=2, bevel=8, seed=105)
+
+    # Wide swept tricorn brim (116,0) 13x1x13
+    _paint_box(px, 116, 0, 13, 1, 13, SLATE_DK, noise=4, bevel=6, seed=106)
+    # Silver filigree edge trim on brim top & bottom
+    for bx in range(129, 142):
+        px[bx, 0] = _hex_rgba(SILVER_MD)
+        px[bx, 12] = _hex_rgba(SILVER_MD)
+    for by in range(0, 13):
+        px[129, by] = _hex_rgba(SILVER_MD)
+        px[141, by] = _hex_rgba(SILVER_MD)
+    # Crimson underside lining on brim bottom face
+    _frect(px, 142, 0, 13, 13, CRIMSON_DK)
+    for bx in range(142, 155):
+        px[bx, 0] = _hex_rgba(SILVER_DK)
+        px[bx, 12] = _hex_rgba(SILVER_DK)
+
+    # Angled tricorn brim wings (172,0) 2x2x11
+    _paint_box(px, 172, 0, 2, 2, 11, SLATE_MD, noise=4, bevel=10, seed=107)
+    _frect(px, 172, 11, 26, 1, SILVER_MD)
+
+    # Hat crown (204,0) 8x4x8
+    _paint_box(px, 204, 0, 8, 4, 8, SLATE_MD, noise=5, bevel=8, seed=108)
+    _frect(px, 212, 8, 8, 1, SLATE_LT)
+
+    # Silver hatband (40,14) 9x1x9
+    _paint_box(px, 40, 14, 9, 1, 9, CRIMSON_MD, noise=2, bevel=6, seed=109)
+    _frect(px, 40, 23, 36, 1, SILVER_MD)
+
+    # Front hat clasp (80,14) 3x2x1
+    _paint_box(px, 80, 14, 3, 2, 1, SILVER_LT, noise=1, bevel=10, seed=110)
+    px[82, 16] = _hex_rgba(CRIMSON_LT)
+
+    # Trailing crimson hat plume (92,14) 3x7x1
+    _paint_box(px, 92, 14, 3, 7, 1, CRIMSON_MD, noise=5, bevel=10, seed=111)
+    _frect(px, 94, 15, 1, 6, CRIMSON_LT)
+    _frect(px, 94, 21, 1, 1, SILVER_LT)
+
+    # === BODY CHEST (y=32..79) ===
+    # Tailored coat torso (0,32) 9x12x5
+    _paint_box(px, 0, 32, 9, 12, 5, SLATE_MD, noise=5, bevel=8, seed=201)
+    # Front crimson velvet vest center (front x=5..13, y=37..48)
+    _frect(px, 7, 37, 5, 10, CRIMSON_DK)
+    _frect(px, 8, 38, 3, 8, CRIMSON_MD)
+    # Silver lapels & center buttons
+    _frect(px, 6, 37, 1, 10, SILVER_MD)
+    _frect(px, 12, 37, 1, 10, SILVER_MD)
+    for by in (40, 43, 46):
+        px[9, by] = _hex_rgba(SILVER_LT)
+    # Back silver Gothic cross emblem (back x=19..27, y=37..48)
+    _frect(px, 23, 39, 1, 7, SILVER_MD)
+    _frect(px, 21, 41, 5, 1, SILVER_MD)
+    px[23, 41] = _hex_rgba(CRIMSON_LT)
+
+    # Silver-ribbed cuirass front (32,32) 8x7x1 -> front (33,33,8,7)
+    _paint_box(px, 32, 32, 8, 7, 1, SLATE_LT, noise=3, bevel=10, seed=202)
+    _frect(px, 35, 33, 4, 6, CRIMSON_DK)
+    _frect(px, 34, 33, 1, 7, SILVER_MD)
+    _frect(px, 39, 33, 1, 7, SILVER_MD)
+    _frect(px, 33, 39, 8, 1, SILVER_LT)
+    # Rib lines
+    for ry in (35, 37):
+        _frect(px, 33, ry, 2, 1, SILVER_DK)
+        _frect(px, 39, ry, 2, 1, SILVER_DK)
+
+    # Raised crimson gem brooch (54,32) 3x3x1 -> front (55,33,3,3)
+    _paint_box(px, 54, 32, 3, 3, 1, SILVER_LT, noise=0, bevel=0, seed=203)
+    _frect(px, 55, 33, 3, 3, "#d91a3d")
+    px[56, 34] = _hex_rgba("#ff9eb0")
+    px[55, 33] = _hex_rgba(SILVER_LT)
+    px[57, 33] = _hex_rgba(SILVER_LT)
+    px[55, 35] = _hex_rgba(SILVER_LT)
+    px[57, 35] = _hex_rgba(SILVER_LT)
+    _frect(gx, 55, 33, 3, 3, "#ff1e4a")
+    gx[56, 34] = _hex_rgba("#ffd6e0")
+    gx[55, 33] = (0, 0, 0, 0)
+    gx[57, 33] = (0, 0, 0, 0)
+    gx[55, 35] = (0, 0, 0, 0)
+    gx[57, 35] = (0, 0, 0, 0)
+
+    # Silver-buckled chest harness (66,32) 10x2x6
+    _paint_box(px, 66, 32, 10, 2, 6, LEATHER_MD, noise=3, bevel=6, seed=204)
+    _frect(px, 66, 38, 32, 1, SILVER_DK)
+    _frect(px, 75, 38, 4, 2, SILVER_LT)
+    _frect(px, 76, 38, 2, 2, CRIMSON_MD)
+
+    # Shoulder mantle drape (102,32) 10x3x6
+    _paint_box(px, 102, 32, 10, 3, 6, SLATE_DK, noise=4, bevel=8, seed=205)
+    _frect(px, 102, 40, 32, 1, SILVER_MD)
+    # Crimson outer crest lines on shoulders
+    _frect(px, 108, 32, 10, 1, SILVER_LT)
+    _frect(px, 108, 37, 10, 1, CRIMSON_MD)
+
+    # High standing Gothic collar back (140,32) 10x5x1 & wings (166,32) 1x4x5
+    _paint_box(px, 140, 32, 10, 5, 1, SLATE_DK, noise=4, bevel=10, seed=206)
+    _frect(px, 142, 34, 8, 3, CRIMSON_MD)   # inner lining facing neck
+    _frect(px, 141, 33, 10, 1, SILVER_LT)   # top rim
+    _paint_box(px, 166, 32, 1, 4, 5, SLATE_DK, noise=3, bevel=8, seed=207)
+    _frect(px, 166, 37, 12, 1, SILVER_LT)
+
+    # 3-panel royal hunter cape: center (0,54) 9x17x1 & side (24,54) 5x16x1
+    _paint_box(px, 0, 54, 9, 17, 1, SLATE_DK, noise=5, bevel=6, seed=208)
+    # Front (inner face facing player back) -> crimson velvet lining!
+    _frect(px, 1, 55, 9, 17, CRIMSON_DK)
+    _frect(px, 2, 56, 7, 14, CRIMSON_MD)
+    # Back (outer face) -> dark slate with ornate silver cross & bottom trim!
+    _frect(px, 11, 55, 9, 17, SLATE_MD)
+    _frect(px, 15, 58, 1, 10, SILVER_MD)
+    _frect(px, 13, 61, 5, 1, SILVER_MD)
+    _frect(px, 14, 59, 3, 1, SILVER_LT)
+    px[15, 61] = _hex_rgba(CRIMSON_LT)
+    _frect(px, 11, 70, 9, 1, SILVER_DK)
+    _frect(px, 11, 71, 9, 1, SILVER_LT)
+    # Side cape panels (24,54) 5x16x1
+    _paint_box(px, 24, 54, 5, 16, 1, SLATE_DK, noise=4, bevel=6, seed=209)
+    _frect(px, 25, 55, 5, 16, CRIMSON_DK)   # inner crimson lining
+    _frect(px, 31, 55, 5, 16, SLATE_MD)     # outer dark cloth
+    _frect(px, 31, 69, 5, 1, SILVER_DK)
+    _frect(px, 31, 70, 5, 1, SILVER_LT)
+
+    # === ARMS (y=80..111) ===
+    # Sleeves (0,80) 5x12x5
+    _paint_box(px, 0, 80, 5, 12, 5, SLATE_MD, noise=4, bevel=6, seed=301)
+    _frect(px, 0, 91, 20, 1, CRIMSON_MD)
+    _frect(px, 0, 92, 20, 1, SILVER_MD)
+
+    # Multi-tier silver pauldrons (24,80) 6x4x6
+    _paint_box(px, 24, 80, 6, 4, 6, SILVER_MD, noise=3, bevel=12, seed=302)
+    _frect(px, 30, 80, 6, 6, SILVER_LT)
+    _frect(px, 24, 89, 24, 1, SLATE_DK)
+    _frect(px, 26, 87, 2, 2, CRIMSON_MD)
+    _frect(px, 38, 87, 2, 2, CRIMSON_MD)
+
+    # Outer flared pauldron wing (52,80) 2x4x6
+    _paint_box(px, 52, 80, 2, 4, 6, SILVER_DK, noise=3, bevel=12, seed=303)
+    _frect(px, 52, 86, 16, 1, SILVER_LT)
+
+    # Forearm bracers (72,80) 5x5x5
+    _paint_box(px, 72, 80, 5, 5, 5, SLATE_LT, noise=3, bevel=10, seed=304)
+    _frect(px, 72, 85, 20, 1, SILVER_MD)
+    _frect(px, 72, 89, 20, 1, SILVER_DK)
+
+    # Flared gauntlet cuffs (96,80) 5x2x6
+    _paint_box(px, 96, 80, 5, 2, 6, SILVER_MD, noise=2, bevel=12, seed=305)
+    _frect(px, 96, 86, 22, 1, SILVER_LT)
+
+    # === LEGS & WAIST (y=112..143) ===
+    # Waist belt (0,112) 9x3x6
+    _paint_box(px, 0, 112, 9, 3, 6, LEATHER_MD, noise=3, bevel=6, seed=401)
+    _frect(px, 0, 118, 30, 1, SILVER_DK)
+    _frect(px, 0, 120, 30, 1, SILVER_MD)
+
+    # Raised crimson belt buckle (34,112) 3x3x1 -> front (35,113,3,3)
+    _paint_box(px, 34, 112, 3, 3, 1, SILVER_LT, noise=0, bevel=0, seed=402)
+    px[36, 114] = _hex_rgba(CRIMSON_LT)
+    gx[36, 114] = _hex_rgba("#ff264e")
+
+    # Hip tassets (46,112) 1x6x5
+    _paint_box(px, 46, 112, 1, 6, 5, SLATE_MD, noise=4, bevel=10, seed=403)
+    _frect(px, 46, 122, 12, 1, SILVER_MD)
+    _frect(px, 48, 118, 2, 3, CRIMSON_MD)
+
+    # Back coat-tail flap (62,112) 8x7x1
+    _paint_box(px, 62, 112, 8, 7, 1, SLATE_MD, noise=4, bevel=8, seed=404)
+    _frect(px, 63, 113, 8, 7, CRIMSON_DK)
+    _frect(px, 72, 119, 8, 1, SILVER_MD)
+
+    # Greave shell (84,112) 5x9x5
+    _paint_box(px, 84, 112, 5, 9, 5, SLATE_MD, noise=4, bevel=8, seed=405)
+    _frect(px, 84, 123, 20, 1, SILVER_MD)
+    _frect(px, 84, 125, 20, 1, SLATE_DK)
+
+    # Sculpted silver knee cop (108,112) 4x3x1 -> front (109,113,4,3)
+    _paint_box(px, 108, 112, 4, 3, 1, SILVER_MD, noise=2, bevel=14, seed=406)
+    _frect(px, 110, 114, 2, 1, SILVER_LT)
+
+    # Glowing 3D cyan voltaic rail (122,112) 1x7x2
+    _paint_box(px, 122, 112, 1, 7, 2, VOLT_DK, noise=1, bevel=0, seed=407)
+    _frect(px, 122, 114, 6, 7, VOLT_LT)
+    _frect(px, 123, 115, 1, 5, "#e6fbff")
+    _frect(px, 126, 115, 1, 5, "#e6fbff")
+    _frect(gx, 122, 114, 6, 7, "#64e6ff")
+    _frect(gx, 123, 115, 1, 5, "#e6fbff")
+    _frect(gx, 126, 115, 1, 5, "#e6fbff")
+
+    # Coil clamps (132,112) 2x1x3
+    _paint_box(px, 132, 112, 2, 1, 3, SILVER_LT, noise=1, bevel=8, seed=408)
+
+    # === BOOTS (y=144..175) ===
+    # Boot shaft (0,144) 5x5x5
+    _paint_box(px, 0, 144, 5, 5, 5, LEATHER_MD, noise=4, bevel=6, seed=501)
+    _frect(px, 0, 151, 20, 1, CRIMSON_MD)
+
+    # Folded silver boot collar (24,144) 6x2x6
+    _paint_box(px, 24, 144, 6, 2, 6, SILVER_MD, noise=2, bevel=12, seed=502)
+    _frect(px, 24, 150, 24, 1, SILVER_LT)
+
+    # Reinforced Gothic sabaton sole/toe (52,144) 5x3x7
+    _paint_box(px, 52, 144, 5, 3, 7, SLATE_DK, noise=3, bevel=8, seed=503)
+    # Gleaming silver toe cap on front (59,151,5,3)
+    _frect(px, 59, 151, 5, 2, SILVER_MD)
+    _frect(px, 60, 151, 3, 1, SILVER_LT)
+    _frect(px, 59, 153, 5, 1, OUTLINE)
+
+    # Outer silver wolf-fang spur (80,144) 1x2x3
+    _paint_box(px, 80, 144, 1, 2, 3, SILVER_LT, noise=1, bevel=10, seed=504)
+    _frect(px, 80, 147, 8, 1, SILVER_MD)
+
+    img.save(TEX_ARMOR / "heretic_hunter_3d.png")
+    glow.save(TEX_ARMOR / "heretic_hunter_3d_glow.png")
+
+
 if __name__ == "__main__":
     make_item_icon("heretic_helmet", draw_heretic_helmet)
     make_item_icon("heretic_chestplate", draw_heretic_chestplate)
@@ -303,4 +601,5 @@ if __name__ == "__main__":
     make_item_icon("voltaic_censer", draw_voltaic_censer)
     make_item_icon("crimson_elixir", draw_crimson_elixir)
     make_armor_layers()
-    print("Generated Heretic Forest armor layers, icons, and gear item models.")
+    make_armor_3d_textures()
+    print("Generated Heretic Forest armor 3D atlas, glow mask, layers, icons, and gear item models.")

@@ -133,7 +133,7 @@ final class HereticForestRules {
                          int helmetCleanseIntervalTicks,
                          double fullSetUndeadDamageBonus, double fullSetKillHeal) {
         ArmorSettings {
-            if (durabilityMultiplier < 1 || helmetDefense < 0 || chestDefense < 0 || legsDefense < 0
+            if (durabilityMultiplier < 0 || helmetDefense < 0 || chestDefense < 0 || legsDefense < 0
                     || bootsDefense < 0 || toughness < 0 || enchantability < 0
                     || chestBonusHp < 0 || chestUndeadReduction < 0 || chestUndeadReduction >= 1.0
                     || legsBonusKnockbackResistance < 0 || legsBonusKnockbackResistance > 1.0

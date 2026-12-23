@@ -1,4 +1,10 @@
 {
+  "item.solarion.elisabeth_invitation": "エリザベートの招待状",
+  "block.solarion.return_mirror": "帰還の鏡",
+  "dimension.solarion.elisabeth_castle": "エリザベートの城",
+  "tooltip.solarion.invitation": "右クリックで城への亀裂を開く。城内では帰還の亀裂を開く。",
+  "message.solarion.rift_blocked": "亀裂を開くには前方に空間が必要です。",
+  "message.solarion.rift_failed": "行き先を確保できませんでした。もう一度お試しください。",
   "hud.solarion.more_effects": "+%s",
   "form.solarion.test_target": "照準打撃",
   "form.solarion.test_homing": "追尾弾",
@@ -488,6 +494,7 @@
   "tooltip.solarion.heretic_chestplate": "最大HP +%1$s ・ アンデットからの被ダメージ −%2$s%%",
   "tooltip.solarion.heretic_leggings": "ノックバック耐性 +%s%%",
   "tooltip.solarion.heretic_boots": "移動速度 +%s%% ・ 血茨の減速を無効化",
+  "tooltip.solarion.heretic_unbreakable": "耐久値なし",
   "tooltip.solarion.heretic_set_bonus": "4部位セット：アンデット特効 +%1$s%% ・ 討伐時HP +%2$s 回復",
   "tooltip.solarion.fang_claws": "高速近接 ・ アンデット%1$sx ・ 命中時に移動速度上昇(%2$s秒)",
   "tooltip.solarion.voltaic_censer": "右クリック：周囲%1$sマスに雷灰衝波(%2$s・アンデット%3$sx)＋弱体化/毒/鈍足を浄化",
