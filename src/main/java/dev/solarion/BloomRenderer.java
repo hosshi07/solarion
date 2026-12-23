@@ -35,13 +35,13 @@ final class BloomRenderer extends EntityRenderer<StorageBloom> {
                     PartPose.offsetAndRotation(0,10,0,-.98f,angle+Mth.PI/8,0));
         }
         root=LayerDefinition.create(mesh,128,64).bakeRoot();
-        shadowRadius=.55f;
+        shadowRadius=.35f;
     }
     @Override public ResourceLocation getTextureLocation(StorageBloom entity) { return IMAGE; }
     @Override public void render(StorageBloom entity,float yaw,float partial,PoseStack pose,MultiBufferSource buffers,int light) {
         pose.pushPose();
         float time=entity.tickCount+partial;
-        float scale=Math.min(1,time/7);
+        float scale=Math.min(1,time/7)*.57f;
         pose.scale(scale,scale,scale);
         for (int i=0;i<8;i++) root.getChild("petal"+i).xRot=(i%2==0?-.35f:-.61f)-.045f*Mth.sin(time*.09f+i);
         root.render(pose,buffers.getBuffer(RenderType.entityCutout(IMAGE)),light,OverlayTexture.NO_OVERLAY);

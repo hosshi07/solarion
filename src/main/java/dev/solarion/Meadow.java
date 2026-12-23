@@ -61,7 +61,7 @@ final class Meadow {
     static final RegistryObject<Item> BLADE = ITEMS.register("red_flower_blade", FlowerBlade::new);
     static final RegistryObject<Item> BOX = ITEMS.register("flower_box", FlowerBox::new);
     static final RegistryObject<EntityType<StorageBloom>> STORAGE = TYPES.register("storage_bloom", ()->
-            EntityType.Builder.<StorageBloom>of(StorageBloom::new,MobCategory.MISC).sized(1.25f,1.4f)
+            EntityType.Builder.<StorageBloom>of(StorageBloom::new,MobCategory.MISC).sized(.96f,.82f)
                     .noSave().noSummon().fireImmune().build("solarion:storage_bloom"));
     static final RegistryObject<Item> LARGE = ITEMS.register("large_skill_crystal", SkillCrystal::new);
     static final RegistryObject<Item> SEED = ITEMS.register("guardian_seed", FlowerGuardian.Seed::new);

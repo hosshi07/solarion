@@ -124,7 +124,7 @@ public final class MagicClient {
             mc.player.resetAttackStrengthTicker();
             return;
         }
-        if (!event.isUseItem() || MarkingClient.target() != null || mc.player == null || mc.level == null || mc.screen != null) return;
+        if (!event.isUseItem() || FormClient.active() || MarkingClient.target() != null || mc.player == null || mc.level == null || mc.screen != null) return;
         var player = mc.player;
         var nearby = player.getBoundingBox().inflate(MagicConfig.REACH.get());
         if (mc.level.getEntitiesOfClass(Anna.class, nearby, anna -> anna.lookingAt(player)).isEmpty()) return;
@@ -163,6 +163,7 @@ public final class MagicClient {
     @SubscribeEvent
     public static void overlays(RegisterGuiOverlaysEvent event) {
         event.registerAbove(VanillaGuiOverlay.BOSS_EVENT_PROGRESS.id(), "atlas", Atlas::mini);
+        event.registerAbove(VanillaGuiOverlay.POTION_ICONS.id(), "status_effects", EffectHud::draw);
         event.registerAbove(VanillaGuiOverlay.PLAYER_HEALTH.id(), "vitality", CombatHud::health);
         event.registerAbove(VanillaGuiOverlay.FOOD_LEVEL.id(), "mana", CombatHud::mana);
         event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "spirit_bar", CombatHud::spiritBar);

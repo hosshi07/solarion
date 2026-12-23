@@ -50,7 +50,7 @@ public final class StorageBloom extends Entity {
 
     @Override public InteractionResult interact(Player player,InteractionHand hand) {
         if (!(player instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
-        if (!valid(p) || Form.active(p)) return InteractionResult.FAIL;
+        if (!valid(p) || (Form.active(p) && p.isShiftKeyDown())) return InteractionResult.FAIL;
         if (p.isShiftKeyDown()) FlowerMenu.deposit(p,p.getMainHandItem().is(Meadow.BOX.get())
                 ?InteractionHand.OFF_HAND:InteractionHand.MAIN_HAND);
         else open(p);

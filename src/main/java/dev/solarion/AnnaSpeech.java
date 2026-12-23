@@ -51,7 +51,8 @@ public final class AnnaSpeech {
     static int draw(GuiGraphics g, int width) {
         var mc = Minecraft.getInstance();
         if (queue.isEmpty() || mc.screen != null) return 0;
-        int available = Math.min(setting("speechWidth"), width-134);
+        int mapLeft=width-Atlas.miniSide(width,mc.getWindow().getGuiScaledHeight())-12;
+        int available = Math.min(setting("speechWidth"), mapLeft-setting("inset")-44-16-5);
         if (MarkingClient.speechOffset()>0) available = Math.min(available,width/2-82);
         var lines = mc.font.split(queue.peekFirst(), Math.max(80, available));
         int x = setting("inset"), y = x+5+MarkingClient.speechOffset(), left = x+44;

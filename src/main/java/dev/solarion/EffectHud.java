@@ -17,11 +17,11 @@ import java.util.*;
 import static dev.solarion.MagicClient.color;
 import static dev.solarion.MagicClient.setting;
 
-/** One compact row per gauge. The server sends remaining ticks, not the original duration. */
+/** A single column below the minimap. The server sends remaining ticks, not the original duration. */
 final class EffectHud {
-    private static final int WIDTH=15, HEIGHT=17, STEP=16;
+    private static final int WIDTH=15, HEIGHT=17, STEP=19;
     private static final Map<MobEffect,Timer> timers=new HashMap<>();
-    private static final List<Timer> buffs=new ArrayList<>(), debuffs=new ArrayList<>();
+    private static final List<Timer> effects=new ArrayList<>();
     private static final Comparator<Timer> priority=Comparator
             .comparingInt((Timer t)->t.effect.isInfiniteDuration()?Integer.MAX_VALUE:t.effect.getDuration())
             .thenComparingInt(t->MobEffect.getId(t.effect.getEffect()));
@@ -40,8 +40,7 @@ final class EffectHud {
 
     static void clear() {
         timers.clear();
-        buffs.clear();
-        debuffs.clear();
+        effects.clear();
     }
 
     static void update(Player player) {
@@ -50,39 +49,39 @@ final class EffectHud {
             return;
         }
         timers.keySet().removeIf(type->!player.hasEffect(type));
-        buffs.clear();
-        debuffs.clear();
+        effects.clear();
         for(var effect:player.getActiveEffects()) {
             if(!effect.showIcon() || !IClientMobEffectExtensions.of(effect).isVisibleInGui(effect)) continue;
             var type=effect.getEffect();
             var timer=timers.computeIfAbsent(type,key->new Timer());
             timer.observe(effect);
-            (type.getCategory()==MobEffectCategory.HARMFUL?debuffs:buffs).add(timer);
+            effects.add(timer);
         }
-        buffs.sort(priority);
-        debuffs.sort(priority);
+        effects.sort(priority);
     }
 
-    static int draw(ForgeGui gui,GuiGraphics g,int center,int bottom,boolean harmful) {
-        var row=harmful?debuffs:buffs;
-        if(row.isEmpty()) return 0;
+    static void draw(ForgeGui gui,GuiGraphics g,float partial,int width,int height) {
+        var mc=Minecraft.getInstance();
+        if(effects.isEmpty() || mc.options.hideGui || mc.player==null || mc.player.isSpectator() || mc.screen!=null) return;
+        int start=Atlas.miniBottom(width,height)+4;
+        int bottom=height-setting("inset")-(CombatHud.showRefill()?33:0);
+        int room=(bottom-start+STEP-HEIGHT)/STEP;
+        if(room<=0) return;
+        int limit=Mth.clamp(setting("effectSlots"),1,5);
+        int icons=Math.min(limit,effects.size());
+        if(icons>room || icons==room && icons<effects.size()) icons=room-1;
+        int slots=icons+(icons<effects.size()?1:0);
         var theme=FormClient.active()?FormClient.definition().theme():null;
-        int edge=theme==null?color(harmful?"rose":"gold"):harmful?theme.accent():theme.selected();
-        int top=theme==null?color(harmful?"chosenBase":"well"):theme.light();
         int base=theme==null?color("ink"):theme.base();
-        int slots=Math.min(row.size(),Mth.clamp(setting("effectSlots"),2,5));
-        int icons=slots<row.size()?slots-1:slots;
-        int left=center-slots*STEP/2, y=bottom-HEIGHT;
-        if(theme!=null && !theme.motif().isEmpty()) {
-            var motif=ResourceLocation.tryParse(theme.motif());
-            g.blit(motif,left-7,y+3,9,10,0f,0f,36,32,72,32);
-            g.blit(motif,left+slots*STEP-3,y+3,9,10,36f,0f,36,32,72,32);
-        }
+        gui.setupOverlayRenderState(true,false);
         for(int i=0;i<slots;i++) {
-            int x=left+i*STEP;
+            int x=width-4-WIDTH, y=start+i*STEP;
+            boolean harmful=i<icons && effects.get(i).effect.getEffect().getCategory()==MobEffectCategory.HARMFUL;
+            int edge=color(harmful?"rose":"gold");
+            int top=theme==null?color(harmful?"chosenBase":"well"):theme.light();
             if(i==icons) {
                 GuideButton.frame(g,x,y,WIDTH,HEIGHT,edge,top,base);
-                var label=Component.translatable("hud.solarion.more_effects",row.size()-icons);
+                var label=Component.translatable("hud.solarion.more_effects",effects.size()-icons);
                 var font=Minecraft.getInstance().font;
                 float scale=Math.min(1,13f/Math.max(1,font.width(label)));
                 g.pose().pushPose();
@@ -92,7 +91,7 @@ final class EffectHud {
                 g.pose().popPose();
                 break;
             }
-            var timer=row.get(i);
+            var timer=effects.get(i);
             var effect=timer.effect;
             int ticks=effect.getDuration();
             boolean warn=!effect.isInfiniteDuration() && ticks<=setting("effectWarningTicks");
@@ -108,7 +107,6 @@ final class EffectHud {
                 g.fill(x+2,y+13,x+2+fill,y+15,tint);
             }
         }
-        return HEIGHT+2;
     }
 
     private static void icon(ForgeGui gui,GuiGraphics g,MobEffectInstance effect,int x,int y) {

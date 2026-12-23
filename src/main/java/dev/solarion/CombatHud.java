@@ -36,7 +36,7 @@ public final class CombatHud {
     @SubscribeEvent public static void replace(RenderGuiOverlayEvent.Pre event) {
         if (!visible()) return;
         var layer = event.getOverlay();
-        if (layer == VanillaGuiOverlay.POTION_ICONS.type()
+        if (layer == VanillaGuiOverlay.POTION_ICONS.type() || layer == VanillaGuiOverlay.ARMOR_LEVEL.type()
                 || layer == VanillaGuiOverlay.PLAYER_HEALTH.type() || layer == VanillaGuiOverlay.ITEM_NAME.type()
                 || (layer == VanillaGuiOverlay.HOTBAR.type() || layer == VanillaGuiOverlay.FOOD_LEVEL.type()) && FormClient.active()) event.setCanceled(true);
     }
@@ -74,10 +74,7 @@ public final class CombatHud {
     static void health(ForgeGui gui, GuiGraphics g, float partial, int width, int height) {
         if (!visible()) return;
         gui.setupOverlayRenderState(true, false);
-        if (!gui.shouldDrawSurvivalElements()) {
-            gui.leftHeight += EffectHud.draw(gui,g,width/2-51,height-gui.leftHeight+9,false);
-            return;
-        }
+        if (!gui.shouldDrawSurvivalElements()) return;
         var p = Minecraft.getInstance().player;
         int hp = Mth.ceil(p.getHealth()), bonus = Mth.ceil(p.getAbsorptionAmount());
         String tint = p.hasEffect(MobEffects.WITHER) ? "wither" : p.hasEffect(MobEffects.POISON) ? "poison"
@@ -85,21 +82,18 @@ public final class CombatHud {
         gauge(g, width/2-92, height-gui.leftHeight-5, 6, hp, Mth.ceil(p.getMaxHealth()), bonus,
                 color(tint), tint.equals("healthFill") ? color("healthLight") : color(tint),
                 p.hurtTime > 0 || hp <= p.getMaxHealth() / 4 && p.tickCount % 20 < 8);
-        gui.leftHeight += 16 + EffectHud.draw(gui,g,width/2-51,height-gui.leftHeight-7,false);
+        gui.leftHeight += 16;
     }
 
     static void mana(ForgeGui gui, GuiGraphics g, float partial, int width, int height) {
         var magic = ClientPlayerData.magic;
         if (!visible()) return;
         gui.setupOverlayRenderState(true, false);
-        if (magic == null) {
-            gui.rightHeight += EffectHud.draw(gui,g,width/2+51,height-gui.rightHeight+9,true);
-            return;
-        }
-        // Air and mount health stack above the gauge and its effects.
+        if (magic == null) return;
+        // Air and mount health stack above the gauge.
         gauge(g, width/2+10, height-gui.rightHeight-5, 7, magic.mana(), magic.capacity(), 0,
                 color("manaFill"), color("manaLight"), false);
-        gui.rightHeight += 16 + EffectHud.draw(gui,g,width/2+51,height-gui.rightHeight-7,true);
+        gui.rightHeight += 16;
     }
 
     private static void gauge(GuiGraphics g, int x, int y, int glyph, int value, int max, int bonus,
@@ -107,15 +101,31 @@ public final class CombatHud {
         int edge = color(flash ? "rose" : "gold");
         frame(g, x, y, 82, 14, edge, color("ink"), color("well"));
         double capacity = Math.max(1d, (double)max+bonus);
-        int filled = pixels(65, value, capacity);
-        int total = pixels(65, (double)value+bonus, capacity);
-        g.fillGradient(x+14, y+2, x+14+filled, y+12, light, fill);
-        if (bonus>0) g.fillGradient(x+14+filled, y+2, x+14+total, y+12, color("current"), color("absorption"));
-        g.fill(x+14, y+3, x+79, y+11, 0x720d1024);
-        icon(g, glyph, x+1, y+1, 12);
+        int armor=glyph==6?Minecraft.getInstance().player.getArmorValue():0;
+        int offset=armor>0?24:14;
+        int filled = pixels(79-offset, value, capacity);
+        int total = pixels(79-offset, (double)value+bonus, capacity);
+        g.fillGradient(x+offset, y+2, x+offset+filled, y+12, light, fill);
+        if (bonus>0) g.fillGradient(x+offset+filled, y+2, x+offset+total, y+12, color("current"), color("absorption"));
+        g.fill(x+offset, y+3, x+79, y+11, 0x720d1024);
+        if(armor>0) {
+            shield(g,x+3,y+3);
+            centered(g,Component.literal(Integer.toString(armor)),x+17,y+3,12,color("paper"));
+        } else icon(g, glyph, x+1, y+1, 12);
         var label = bonus>0 ? Component.translatable("hud.solarion.shield", value, bonus, max)
                 : Component.translatable("hud.solarion.value", value, max);
-        centered(g, label, x+46, y+3, 63, color(glyph==6 ? "current" : "mana"));
+        centered(g, label, x+(offset+79)/2, y+3, 77-offset, color(glyph==6 ? "current" : "mana"));
+    }
+
+    private static void shield(GuiGraphics g,int x,int y) {
+        int rim=color("gold");
+        g.fill(x,y,x+7,y+5,rim);
+        g.fill(x+1,y+5,x+6,y+6,rim);
+        g.fill(x+2,y+6,x+5,y+7,rim);
+        g.fill(x+3,y+7,x+4,y+8,rim);
+        g.fill(x+1,y+1,x+6,y+5,color("rim"));
+        g.fill(x+1,y+1,x+4,y+5,color("paper"));
+        g.fill(x+3,y+5,x+4,y+6,color("paper"));
     }
 
     private static int pixels(int width, double amount, double max) {
@@ -183,6 +193,11 @@ public final class CombatHud {
         centered(g, selected.title(), cx, bottom-11, label-5, color(now<flashEnd ? "mana" : "current"));
     }
 
+    static boolean showRefill() {
+        var state=FormClient.state();
+        return state!=null && state.duration()>0 && FormClient.definition().theme().supplies() && !state.consumable().isEmpty();
+    }
+
     static void spiritBar(ForgeGui gui, GuiGraphics g, float partial, int width, int height) {
         var state=FormClient.state();
         if(!visible() || state==null || state.slots().isEmpty()) return;
@@ -214,7 +229,7 @@ public final class CombatHud {
         }
         if(start>0) centered(g,Component.literal("‹"),left-9,y+6,10,theme.selected());
         if(start+visible<count) centered(g,Component.literal("›"),left+span+9,y+6,10,theme.selected());
-        if(state.duration()>0 && theme.supplies() && !state.consumable().isEmpty()) {
+        if(showRefill()) {
             int x=width-setting("inset")-42, top=height-setting("inset")-18;
             centered(g,Component.translatable("form.solarion.refill_key",MagicClient.REFILL.getTranslatedKeyMessage()),
                     x+21,top-11,42,theme.text());
@@ -278,20 +293,17 @@ public final class CombatHud {
         boolean unlimited=!charging && state.duration()<0;
         long remaining=charging?FormItem.charge(mantle()):unlimited?state.charge():Math.max(0,state.end()-now);
         int max=charging?gauge.capacity():unlimited?state.capacity():state.duration();
-        boolean ready=charging&&remaining>=gauge.cost();
-        int cx=x+(small?29:43),wing=small?58:86,cy=bottom-33;
-        if(!theme.motif().isEmpty())
-            g.blit(ResourceLocation.tryParse(theme.motif()),cx-wing/2,cy-16,wing,32,0f,0f,72,32,72,32);
-        frame(g,cx-15,cy-15,30,30,theme.selected(),theme.light(),theme.base());
-        if(charging) g.renderItem(mantle(),cx-8,cy-8);
-        else formIcon(g,theme,theme.emblem(),cx,cy,24,0,1,false);
-        int left=cx-wing/2;
-        frame(g,left,bottom-17,wing,17,theme.edge(),theme.base(),color("ink"));
-        g.fill(left+3,bottom-5,left+wing-3,bottom-2,color("track"));
-        g.fill(left+3,bottom-5,left+3+pixels(wing-6,remaining,max),bottom-2,ready?theme.selected():theme.accent());
-        if(charging&&gauge.cost()<max) diamond(g,left+3+pixels(wing-6,gauge.cost(),max),bottom-4,theme.selected());
+        boolean ready=charging && remaining>=gauge.cost();
+        int w=small?56:78, y=bottom-22;
+        frame(g,x,y,w,22,ready?theme.selected():theme.edge(),theme.light(),theme.base());
+        if(charging) g.renderItem(mantle(),x+3,y+3);
+        else formIcon(g,theme,theme.emblem(),x+11,y+11,18,0,1,false);
+        int left=x+22, track=w-26;
+        g.fill(left,y+15,left+track,y+18,color("track"));
+        g.fill(left,y+15,left+pixels(track,remaining,max),y+18,ready?theme.selected():theme.accent());
+        if(charging && gauge.cost()<max) diamond(g,left+pixels(track,gauge.cost(),max),y+16,theme.selected());
         centered(g,charging || unlimited?Component.translatable("hud.solarion.value",remaining,max)
-                :Component.translatable("hud.solarion.time",(remaining+19)/20),cx,bottom-15,wing-6,theme.text());
+                :Component.translatable("hud.solarion.time",(remaining+19)/20),left+track/2,y+4,track,theme.text());
     }
 
     private static boolean compact(int width) {
@@ -344,7 +356,7 @@ public final class CombatHud {
         int speechBottom=AnnaSpeech.draw(g, width);
         if (now<scanEnd) reticle(g,width/2,height/2,scanEnd-now-partial);
         if (state!=null) {
-            spirit(g,state,now,x,bottom,compact(width));
+            spirit(g,state,now,x,height-setting("inset"),compact(width));
             drawTitle(g,state,width,now,partial,speechBottom);
         }
         else {

@@ -38,9 +38,9 @@ public final class FlowerBox extends Item {
 
     @Override public InteractionResult useOn(UseOnContext ctx) {
         var level=ctx.getLevel();
-        var pos=ctx.getClickedPos().above();
+        var pos=ctx.getClickedPos().relative(ctx.getClickedFace());
         Player player=ctx.getPlayer();
-        if (player==null || player.isSpectator() || player.isShiftKeyDown() || ctx.getClickedFace()!=Direction.UP
+        if (player==null || player.isSpectator() || player.isShiftKeyDown() || !level.isInWorldBounds(pos)
                 || !level.getBlockState(pos.below()).isFaceSturdy(level,pos.below(),Direction.UP))
             return InteractionResult.FAIL;
         if (!(player instanceof ServerPlayer p)) return InteractionResult.SUCCESS;

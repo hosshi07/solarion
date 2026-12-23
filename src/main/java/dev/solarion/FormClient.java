@@ -129,9 +129,24 @@ public final class FormClient {
         if(e.getScrollDelta()!=0) cycle(e.getScrollDelta()>0?-1:1);
     }
     @SubscribeEvent(priority=EventPriority.HIGHEST) public static void input(InputEvent.InteractionKeyMappingTriggered e) {
-        if(!active() || Minecraft.getInstance().screen!=null) return;
+        var mc=Minecraft.getInstance();
+        if(!active() || mc.screen!=null) return;
+        if(e.isUseItem() && e.getHand()==InteractionHand.MAIN_HAND && !mc.player.isShiftKeyDown()) {
+            if(mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit
+                    && hit.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK
+                    && Form.canOpen(mc.player,hit.getBlockPos())) return;
+            if(mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit
+                    && hit.getEntity() instanceof StorageBloom) return;
+        }
         e.setCanceled(true);e.setSwingHand(false);
         if(!e.isPickBlock() && e.getHand()==InteractionHand.MAIN_HAND)
             request(e.isAttack() && definition().normal()!=null?Form.NORMAL:selected);
+    }
+    @SubscribeEvent public static void block(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) {
+        if(e.getLevel().isClientSide && e.getEntity()==Minecraft.getInstance().player && active())
+            e.setUseItem(net.minecraftforge.eventbus.api.Event.Result.DENY);
+    }
+    @SubscribeEvent public static void item(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickItem e) {
+        if(e.getLevel().isClientSide && e.getEntity()==Minecraft.getInstance().player && active()) e.setCanceled(true);
     }
 }

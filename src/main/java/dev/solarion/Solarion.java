@@ -49,7 +49,8 @@ public final class Solarion {
             }
             var advanced = GrowthConfig.advance(GrowthConfig.rules().migrate(data), Encounters.cap(player));
             if (advanced != data) persisted(player).put(ID, advanced.save());
-            Growth.applyHealth(player, advanced);
+            if(event instanceof PlayerEvent.PlayerLoggedInEvent) Growth.loginHealth(player,advanced);
+            else Growth.applyHealth(player, advanced);
             Passives.refresh(player,advanced);
             PlayerSync.send(player, advanced);
             Survey.reset(player);

@@ -165,10 +165,19 @@ final class Atlas {
         return text(!home()?"overworld":failed?"failed":"search");
     }
 
+    static int miniSide(int width,int height) {
+        return Math.min(90,Math.min(width/5,height/4));
+    }
+
+    static int miniBottom(int width,int height) {
+        if(MC.options.renderDebug || data.isEmpty()) return 0;
+        return 9+miniSide(width,height)+(data.getString("route").isEmpty()?16:30);
+    }
+
     static void mini(ForgeGui gui,GuiGraphics g,float partial,int width,int height) {
         if (MC.options.hideGui || MC.options.renderDebug || MC.player==null || MC.level==null || MC.screen!=null || data.isEmpty()) return;
         gui.setupOverlayRenderState(true,false);
-        int side=Math.min(90,Math.min(width/5,height/4)),x=width-side-8,y=9;
+        int side=miniSide(width,height),x=width-side-8,y=9;
         var p=MC.player;
         frame(g,x-4,y-4,side+8,side+20,color("gold"),color("panel"),color("ink"));
         new View(x,y,side,side,p.getX(),p.getZ(),side/(2.0*AtlasRules.DATA.radius())).draw(g,false);

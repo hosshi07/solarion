@@ -8,6 +8,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.*;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.*;
@@ -273,7 +274,25 @@ public final class Form {
     }
     @SubscribeEvent public static void attack(AttackEntityEvent e) {if(active(e.getEntity())) e.setCanceled(true);}
     @SubscribeEvent public static void use(LivingEntityUseItemEvent.Start e) {if(e.getEntity() instanceof Player p && active(p)) e.setCanceled(true);}
-    @SubscribeEvent public static void interact(PlayerInteractEvent e) {if(e.isCancelable() && active(e.getEntity())) e.setCanceled(true);}
+    static boolean canOpen(Player player,net.minecraft.core.BlockPos pos) {
+        var level=player.level();
+        var state=level.getBlockState(pos);
+        var block=state.getBlock();
+        return block instanceof ChestBlock || block instanceof EnderChestBlock || state.getMenuProvider(level,pos)!=null
+                || block instanceof DoorBlock || block instanceof TrapDoorBlock || block instanceof FenceGateBlock
+                || block instanceof ButtonBlock || block instanceof LeverBlock || block instanceof BedBlock
+                || block instanceof BellBlock || block instanceof RepeaterBlock || block instanceof ComparatorBlock;
+    }
+
+    @SubscribeEvent public static void interact(PlayerInteractEvent e) {
+        if(!e.isCancelable() || !active(e.getEntity())) return;
+        if(e instanceof PlayerInteractEvent.RightClickBlock click && canOpen(e.getEntity(),e.getPos())) {
+            click.setUseItem(net.minecraftforge.eventbus.api.Event.Result.DENY);
+            return;
+        }
+        if(e instanceof PlayerInteractEvent.EntityInteract click && click.getTarget() instanceof StorageBloom) return;
+        e.setCanceled(true);
+    }
     @SubscribeEvent public static void mine(BlockEvent.BreakEvent e) {if(active(e.getPlayer())) e.setCanceled(true);}
     @SubscribeEvent(priority=EventPriority.LOWEST) public static void damage(LivingDamageEvent e) {
         if(e.getEntity().level().isClientSide || e.isCanceled() || e.getAmount()<=0) return;

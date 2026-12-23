@@ -152,9 +152,35 @@ final class Growth {
         if (health == null) return;
         health.removeModifier(HEALTH_ID);
         double bonus = (double) data.hp() * GrowthConfig.HP.get() + Evolution.bonus(data, true);
-        if (bonus > 0) health.addTransientModifier(new AttributeModifier(HEALTH_ID,
+        // Vanilla loads saved attributes before clamping Health. Replace by UUID on every recalculation.
+        if (bonus > 0) health.addPermanentModifier(new AttributeModifier(HEALTH_ID,
                 "solarion.hp", bonus, AttributeModifier.Operation.ADDITION));
         if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
+    }
+
+    static void loginHealth(ServerPlayer player,PlayerData data) {
+        var health=player.getAttribute(Attributes.MAX_HEALTH);
+        boolean legacy=health!=null && health.getModifier(HEALTH_ID)==null
+                && player.getHealth()==player.getMaxHealth();
+        float before=player.getHealth();
+        applyHealth(player,data);
+        if(!legacy || before>=player.getMaxHealth()) return;
+        // Only old saves with a transient bonus need the original, pre-clamp Health value.
+        var server=player.server;
+        var tag=server.isSingleplayerOwner(player.getGameProfile())?server.getWorldData().getLoadedPlayerTag():null;
+        if(tag==null) {
+            var file=server.getWorldPath(net.minecraft.world.level.storage.LevelResource.PLAYER_DATA_DIR)
+                    .resolve(player.getUUID()+".dat").toFile();
+            if(!file.isFile()) return;
+            try {
+                tag=net.minecraft.nbt.NbtIo.readCompressed(file);
+            } catch(java.io.IOException ex) {
+                Solarion.LOGGER.warn("Could not migrate health for {}",player.getUUID(),ex);
+                return;
+            }
+        }
+        float saved=tag.getFloat("Health");
+        if(Float.isFinite(saved) && saved>before) player.setHealth(Math.min(saved,player.getMaxHealth()));
     }
 
     static boolean allowed(ServerPlayer player) {
