@@ -137,6 +137,7 @@ public final class MagicClient {
         if (event.phase != TickEvent.Phase.END) return;
         var mc = Minecraft.getInstance();
         boolean inGame = mc.screen == null && mc.player != null;
+        EffectHud.update(mc.player);
         Atlas.tick(mc);
         while (MAP.consumeClick()) if (mc.screen==null && mc.player!=null) mc.setScreen(new AtlasScreen());
         while (GUIDE.consumeClick()) if (inGame) PlayerSync.request(Guide.Action.OPEN);

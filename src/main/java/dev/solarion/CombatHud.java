@@ -36,12 +36,14 @@ public final class CombatHud {
     @SubscribeEvent public static void replace(RenderGuiOverlayEvent.Pre event) {
         if (!visible()) return;
         var layer = event.getOverlay();
-        if (layer == VanillaGuiOverlay.PLAYER_HEALTH.type() || layer == VanillaGuiOverlay.ITEM_NAME.type()
+        if (layer == VanillaGuiOverlay.POTION_ICONS.type()
+                || layer == VanillaGuiOverlay.PLAYER_HEALTH.type() || layer == VanillaGuiOverlay.ITEM_NAME.type()
                 || (layer == VanillaGuiOverlay.HOTBAR.type() || layer == VanillaGuiOverlay.FOOD_LEVEL.type()) && FormClient.active()) event.setCanceled(true);
     }
 
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
         AnnaSpeech.clear();
+        EffectHud.clear();
         notice = warning = null;
         noticeEnd = warningEnd = flashEnd = scanEnd = 0;
     }
@@ -70,8 +72,12 @@ public final class CombatHud {
     }
 
     static void health(ForgeGui gui, GuiGraphics g, float partial, int width, int height) {
-        if (!visible() || !gui.shouldDrawSurvivalElements()) return;
+        if (!visible()) return;
         gui.setupOverlayRenderState(true, false);
+        if (!gui.shouldDrawSurvivalElements()) {
+            gui.leftHeight += EffectHud.draw(gui,g,width/2-51,height-gui.leftHeight+9,false);
+            return;
+        }
         var p = Minecraft.getInstance().player;
         int hp = Mth.ceil(p.getHealth()), bonus = Mth.ceil(p.getAbsorptionAmount());
         String tint = p.hasEffect(MobEffects.WITHER) ? "wither" : p.hasEffect(MobEffects.POISON) ? "poison"
@@ -79,17 +85,21 @@ public final class CombatHud {
         gauge(g, width/2-92, height-gui.leftHeight-5, 6, hp, Mth.ceil(p.getMaxHealth()), bonus,
                 color(tint), tint.equals("healthFill") ? color("healthLight") : color(tint),
                 p.hurtTime > 0 || hp <= p.getMaxHealth() / 4 && p.tickCount % 20 < 8);
-        gui.leftHeight += 16;
+        gui.leftHeight += 16 + EffectHud.draw(gui,g,width/2-51,height-gui.leftHeight-7,false);
     }
 
     static void mana(ForgeGui gui, GuiGraphics g, float partial, int width, int height) {
         var magic = ClientPlayerData.magic;
-        if (!visible() || magic == null) return;
+        if (!visible()) return;
         gui.setupOverlayRenderState(true, false);
-        // Forge has just reserved the food row. Air and mount health stack above this one.
+        if (magic == null) {
+            gui.rightHeight += EffectHud.draw(gui,g,width/2+51,height-gui.rightHeight+9,true);
+            return;
+        }
+        // Air and mount health stack above the gauge and its effects.
         gauge(g, width/2+10, height-gui.rightHeight-5, 7, magic.mana(), magic.capacity(), 0,
                 color("manaFill"), color("manaLight"), false);
-        gui.rightHeight += 16;
+        gui.rightHeight += 16 + EffectHud.draw(gui,g,width/2+51,height-gui.rightHeight-7,true);
     }
 
     private static void gauge(GuiGraphics g, int x, int y, int glyph, int value, int max, int bonus,
@@ -349,7 +359,10 @@ public final class CombatHud {
 
     private static int reserved(int width) {
         boolean both = !FormClient.active() && showCharge() && Magic.holding(Minecraft.getInstance().player);
-        return equipped() ? bottomOffset(width)+58+(both ? 56 : 0) : 65;
+        int space=equipped() ? bottomOffset(width)+58+(both ? 56 : 0) : 65;
+        if(Minecraft.getInstance().gui instanceof ForgeGui gui)
+            space=Math.max(space,Math.max(gui.leftHeight,gui.rightHeight));
+        return space;
     }
 
     private static void banner(GuiGraphics g, Component message, int x, int bottom, int width, int tint) {
