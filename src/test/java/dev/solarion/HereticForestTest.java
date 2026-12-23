@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonParser;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 
 import java.io.InputStreamReader;
@@ -183,6 +184,24 @@ public class HereticForestTest {
         assertEquals(0.25, parts.get("solarion:lifesteal").value(), 1e-6);
         assertEquals(3.0, parts.get("solarion:mana_on_hit").value(), 1e-6);
         assertEquals("form.solarion.vampire_knife", parts.get("solarion:mana_on_hit").skill());
-        assertTrue(parts.containsKey("solarion:dash_float"));
+        var dash = parts.get("solarion:vampire_dash_float");
+        assertNotNull(dash);
+        assertTrue(dash.value() > 0);
+        assertTrue(dash.secondary() < -0.03125);
+        assertTrue(dash.tertiary() >= 1.0);
+    }
+
+    @Test public void clampFallVelocityPreservesHorizontalSpeed() {
+        var falling = new Vec3(0.55, -0.35, -0.42);
+        var clamped = NobleBloodForm.clampFallVelocity(falling, -0.04);
+        assertEquals(0.55, clamped.x, 1e-9);
+        assertEquals(-0.04, clamped.y, 1e-9);
+        assertEquals(-0.42, clamped.z, 1e-9);
+
+        var rising = new Vec3(0.55, 0.42, -0.42);
+        assertSame(rising, NobleBloodForm.clampFallVelocity(rising, -0.04));
+
+        var slowFall = new Vec3(0.55, -0.02, -0.42);
+        assertSame(slowFall, NobleBloodForm.clampFallVelocity(slowFall, -0.04));
     }
 }

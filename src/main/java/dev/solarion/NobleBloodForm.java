@@ -13,6 +13,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
@@ -35,6 +36,7 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.UUID;
 import java.util.WeakHashMap;
 
 /** Content-side registration for the Noble Blood transformation, skills, and Ghoul familiar. */
@@ -43,6 +45,7 @@ public final class NobleBloodForm {
     static final String ID = "solarion:noble_vampire";
     private static final double SIGIL_RADIUS = 3.2;
     private static final int SIGIL_WARNING_TICKS = 20;
+    private static final UUID VAMPIRE_DASH_MOD = UUID.fromString("6f4b8e2c-9a14-4d7e-8c3b-2e5f1a9d4c71");
 
     private static final WeakHashMap<ServerPlayer, Boolean> SLASH_SIDE = new WeakHashMap<>();
     private static final List<PendingSigil> PENDING_SIGILS = new ArrayList<>();
@@ -67,6 +70,10 @@ public final class NobleBloodForm {
         return FormDefinitions.read("/solarion-noble-blood-form.json", FormDefinitions.Spec.class);
     }
 
+    static Vec3 clampFallVelocity(Vec3 velocity, double minFallY) {
+        return velocity.y < minFallY ? new Vec3(velocity.x, minFallY, velocity.z) : velocity;
+    }
+
     static void registerDefinitions() {
         FormBehaviors.registerAction("solarion:vampire_slash", NobleBloodForm::vampireSlash);
         FormBehaviors.registerAction("solarion:vampire_knife", NobleBloodForm::vampireKnife);
@@ -74,7 +81,30 @@ public final class NobleBloodForm {
         FormBehaviors.registerPart("solarion:vial_chime",(session,part,event,target,amount)->{
             if(event==FormBehaviors.Event.REFILL) HereticForest.playSound(session.player,"noble_blood_refill");
         });
+        FormBehaviors.registerPart("solarion:vampire_dash_float", NobleBloodForm::vampireDash);
         FormDefinitions.registerData(loadSpec());
+    }
+
+    private static void vampireDash(Form.Session s, FormDefinitions.Part part, FormBehaviors.Event event,
+                                    LivingEntity target, float amount) {
+        if (event != FormBehaviors.Event.MOVE && event != FormBehaviors.Event.END) return;
+        var p = s.player;
+        var speed = p.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed == null) return;
+        boolean running = event == FormBehaviors.Event.MOVE && p.isSprinting() && !p.isInWaterOrBubble()
+                && !p.isInLava() && !p.isFallFlying() && !p.isPassenger() && !p.getAbilities().flying;
+        if (running) {
+            if (speed.getModifier(VAMPIRE_DASH_MOD) == null) {
+                speed.addTransientModifier(new AttributeModifier(VAMPIRE_DASH_MOD, "noble blood dash",
+                        Math.max(0, part.value()), AttributeModifier.Operation.MULTIPLY_TOTAL));
+            }
+            p.setMaxUpStep(Math.max(s.originalStep, (float) part.tertiary()));
+            if (!p.onGround()) p.fallDistance = 0f;
+            s.fire(FormBehaviors.Event.DASH, null, 0);
+        } else {
+            speed.removeModifier(VAMPIRE_DASH_MOD);
+            p.setMaxUpStep(s.originalStep);
+        }
     }
 
     private static boolean vampireSlash(Form.Session s, FormDefinitions.Skill skill, FormConfig.Skill stats) {

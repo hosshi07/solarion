@@ -14,6 +14,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -30,6 +31,23 @@ final class NobleBloodClient {
             vampireModel.render(event, texture);
         });
         FormClient.registerAura("solarion:crimson_aura", NobleBloodClient::renderCrimsonAura);
+        FormClient.registerMovement("solarion:vampire_dash_float", (p, part, original) -> {
+            if (!p.isSprinting() || p.isInWaterOrBubble() || p.isInLava() || p.isFallFlying()
+                    || p.isPassenger() || p.getAbilities().flying) return;
+            p.setMaxUpStep(Math.max(original, (float) part.tertiary()));
+            if (!p.onGround()) {
+                if (p.input != null && (p.input.leftImpulse != 0f || p.input.forwardImpulse != 0f)) {
+                    p.moveRelative((float) (0.026 * Math.max(0.0, part.value())),
+                            new Vec3(p.input.leftImpulse, 0.0, p.input.forwardImpulse));
+                }
+                var velocity = p.getDeltaMovement();
+                var clamped = NobleBloodForm.clampFallVelocity(velocity, part.secondary());
+                if (clamped != velocity) {
+                    p.setDeltaMovement(clamped);
+                    p.fallDistance = 0f;
+                }
+            }
+        });
     }
 
     private static void renderCrimsonAura(RenderPlayerEvent.Pre event, FormDefinitions.Definition def) {

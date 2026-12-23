@@ -119,9 +119,9 @@
       "skill": "form.solarion.vampire_knife"
     },
     {
-      "id": "solarion:dash_float",
+      "id": "solarion:vampire_dash_float",
       "value": 0.95,
-      "secondary": 0.03,
+      "secondary": -0.04,
       "tertiary": 1.0
     }
   ]
