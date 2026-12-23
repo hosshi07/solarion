@@ -6,6 +6,10 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -30,9 +34,7 @@ final class HereticProjectile extends ThrowableProjectile {
     private static final DustParticleOptions CRIMSON_TRAIL =
             new DustParticleOptions(new Vector3f(0.95f, 0.08f, 0.22f), 1.05f);
     private int maxTicks = 40;
-    private Form.Session formSession;
-    private FormDefinitions.Skill formSkill;
-    private FormConfig.Skill formStats;
+    private KnifeVolley volley;
     private double homingRange = 50.0;
 
     HereticProjectile(EntityType<? extends HereticProjectile> type, Level level) {
@@ -71,17 +73,41 @@ final class HereticProjectile extends ThrowableProjectile {
         level.addFreshEntity(proj);
     }
 
-    static void fireVampireKnife(ServerLevel level, Form.Session session, FormDefinitions.Skill skill,
-                                 FormConfig.Skill stats, Vec3 dir, double maxRange, double speed) {
+    /** Shared only by projectiles spawned by one cast. Never clear the target's global hurt timer. */
+    static final class KnifeVolley {
+        private final Form.Session session;
+        private final FormDefinitions.Skill skill;
+        private final FormConfig.Skill stats;
+        private final java.util.Set<java.util.UUID> hitTargets = new java.util.HashSet<>();
+
+        KnifeVolley(Form.Session session, FormDefinitions.Skill skill, FormConfig.Skill stats) {
+            this.session=session;
+            this.skill=skill;
+            this.stats=stats;
+        }
+
+        void strike(HereticProjectile knife, LivingEntity target) {
+            var source=knife.damageSources().indirectMagic(knife,session.player);
+            if(hitTargets.contains(target.getUUID())) {
+                source=new DamageSource(source.typeHolder(),knife,session.player) {
+                    @Override public boolean is(TagKey<DamageType> tag) {
+                        return tag==DamageTypeTags.BYPASSES_COOLDOWN || super.is(tag);
+                    }
+                };
+            }
+            if(session.hit(target,skill,stats,source)) hitTargets.add(target.getUUID());
+        }
+    }
+
+    static void fireVampireKnife(ServerLevel level, KnifeVolley volley, Vec3 dir, double maxRange, double speed) {
         var proj = HereticForest.PROJECTILE.get().create(level);
         if (proj == null) return;
+        var session=volley.session;
         proj.setOwner(session.player);
-        proj.formSession = session;
-        proj.formSkill = skill;
-        proj.formStats = stats;
+        proj.volley = volley;
         proj.homingRange = maxRange;
         proj.entityData.set(KIND, KIND_VAMPIRE_KNIFE);
-        proj.entityData.set(DAMAGE, (float) stats.damage());
+        proj.entityData.set(DAMAGE, (float) volley.stats.damage());
         proj.maxTicks = Math.max(25, (int) Math.ceil(maxRange / Math.max(0.25, speed)) + 16);
         Vec3 start = session.player.getEyePosition().add(0, -0.2, 0).add(dir.normalize().scale(0.65));
         proj.setPos(start);
@@ -113,7 +139,35 @@ final class HereticProjectile extends ThrowableProjectile {
         return true;
     }
 
+    private void steerKnife(ServerLevel server) {
+        var owner = volley.session.player;
+        double search = Math.min(20.0, homingRange);
+        var candidates = server.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(search),
+                e -> FormBehaviors.validTarget(owner, e));
+        LivingEntity target = candidates.stream()
+                .filter(e -> e instanceof Enemy)
+                .min(java.util.Comparator.comparingDouble(this::distanceToSqr))
+                .orElseGet(() -> candidates.stream()
+                        .min(java.util.Comparator.comparingDouble(this::distanceToSqr))
+                        .orElse(null));
+        if (target != null) {
+            Vec3 current = getDeltaMovement();
+            double speed = Math.max(0.6, current.length());
+            Vec3 delta = target.getBoundingBox().getCenter().subtract(position());
+            // Keep the fan at range, but finish turning before the next segment crosses the target.
+            double turn = Math.max(0.24, speed / Math.max(speed, delta.length() - speed));
+            Vec3 blended = current.normalize().lerp(delta.normalize(), turn).normalize().scale(speed);
+            setDeltaMovement(blended);
+        }
+    }
+
     @Override public void tick() {
+        if (!level().isClientSide && kind()==KIND_VAMPIRE_KNIFE
+                && (volley==null || !volley.session.current() || volley.session.player.level()!=level())) {
+            discard();
+            return;
+        }
+        if(kind()==KIND_VAMPIRE_KNIFE && level() instanceof ServerLevel server) steerKnife(server);
         super.tick();
         if (level().isClientSide) {
             Vec3 pos = position();
@@ -141,25 +195,6 @@ final class HereticProjectile extends ThrowableProjectile {
                 level().addParticle(CRIMSON_TRAIL, pos.x, pos.y, pos.z, 0, 0, 0);
             }
         } else {
-            if (kind() == KIND_VAMPIRE_KNIFE && formSession != null && level() instanceof ServerLevel server) {
-                var owner = formSession.player;
-                double search = Math.min(20.0, homingRange);
-                var candidates = server.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(search),
-                        e -> FormBehaviors.validTarget(owner, e));
-                LivingEntity target = candidates.stream()
-                        .filter(e -> e instanceof Enemy)
-                        .min(java.util.Comparator.comparingDouble(this::distanceToSqr))
-                        .orElseGet(() -> candidates.stream()
-                                .min(java.util.Comparator.comparingDouble(this::distanceToSqr))
-                                .orElse(null));
-                if (target != null) {
-                    Vec3 current = getDeltaMovement();
-                    double speed = Math.max(0.6, current.length());
-                    Vec3 desired = target.getBoundingBox().getCenter().subtract(position()).normalize();
-                    Vec3 blended = current.normalize().scale(0.76).add(desired.scale(0.24)).normalize().scale(speed);
-                    setDeltaMovement(blended);
-                }
-            }
             if (tickCount > maxTicks) discard();
         }
     }
@@ -182,11 +217,8 @@ final class HereticProjectile extends ThrowableProjectile {
                         getX(), getY(), getZ(), 10, 0.25, 0.25, 0.25, 0.08);
             }
         } else if (kind() == KIND_VAMPIRE_KNIFE) {
-            if (target instanceof LivingEntity living && formSession != null && Form.active(formSession.player)) {
-                formSession.hit(living, formSkill, formStats, true);
-            } else {
-                target.hurt(damageSources().indirectMagic(this, owner != null ? owner : this), damage);
-            }
+            if (target instanceof LivingEntity living && volley != null && volley.session.current())
+                volley.strike(this,living);
             for (int i = 0; i < 12; i++) {
                 double a = (Math.PI * 2 * i) / 12.0;
                 server.sendParticles(HereticForest.CRIMSON_GLYPH.get(),

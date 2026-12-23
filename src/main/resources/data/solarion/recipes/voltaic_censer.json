@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " I ",
+    "BAB",
+    " V "
+  ],
+  "key": {
+    "I": { "item": "minecraft:iron_ingot" },
+    "B": { "item": "solarion:voltaic_bolt" },
+    "A": { "item": "solarion:grave_ash" },
+    "V": { "item": "solarion:crimson_vial" }
+  },
+  "result": {
+    "item": "solarion:voltaic_censer",
+    "count": 1
+  }
+}

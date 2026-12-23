@@ -55,6 +55,13 @@ public class HereticForestTest {
         assertTrue(s.gear().holyCrossUndeadReduction() > 0 && s.gear().holyCrossUndeadReduction() < 1);
         assertEquals(175.0, s.elderVampire().hp(), 1e-6);
         assertTrue(s.elderVampire().eyeHeight() < s.elderVampire().height());
+        assertTrue(s.armor().durabilityMultiplier() >= 1);
+        assertTrue(s.armor().chestUndeadReduction() > 0 && s.armor().chestUndeadReduction() < 1);
+        assertTrue(s.armor().bootsSpeedBonus() > 0);
+        assertTrue(s.armor().fullSetUndeadDamageBonus() > 0);
+        assertTrue(s.extraGear().fangClawsDamage() > 0 && s.extraGear().fangClawsUndeadMultiplier() >= 1.0);
+        assertTrue(s.extraGear().censerRadius() > 0.5 && s.extraGear().censerDamage() > 0);
+        assertTrue(s.extraGear().elixirHeal() > 0 && s.extraGear().elixirMana() > 0);
     }
 
     @Test public void sourceBiomeMatchingAndBroadClustering() {
@@ -73,11 +80,13 @@ public class HereticForestTest {
         var none = new HereticForestRules.Settings(base.sourceBiomes(), 0.0, base.biomeHashSalt(), base.climateCluster(),
                 base.lanternLightLevel(), base.nightshadeLightLevel(), base.ashParticleChance(),
                 base.mistParticleChance(), base.briarSlowFactor(), base.fog(), base.ground(), base.tree(),
-                base.graveyard(), base.props(), base.mobBehavior(), base.foes(), base.gear(), base.elderVampire());
+                base.graveyard(), base.props(), base.mobBehavior(), base.foes(), base.gear(), base.elderVampire(),
+                base.armor(), base.extraGear());
         var all = new HereticForestRules.Settings(base.sourceBiomes(), 1.0, base.biomeHashSalt(), base.climateCluster(),
                 base.lanternLightLevel(), base.nightshadeLightLevel(), base.ashParticleChance(),
                 base.mistParticleChance(), base.briarSlowFactor(), base.fog(), base.ground(), base.tree(),
-                base.graveyard(), base.props(), base.mobBehavior(), base.foes(), base.gear(), base.elderVampire());
+                base.graveyard(), base.props(), base.mobBehavior(), base.foes(), base.gear(), base.elderVampire(),
+                base.armor(), base.extraGear());
         assertFalse(HereticForestRules.shouldReplaceClimate(pointA, none));
         assertTrue(HereticForestRules.shouldReplaceClimate(pointA, all));
     }
@@ -94,12 +103,16 @@ public class HereticForestTest {
         assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.FoeSettings(20, 5, 1, 0.2, 0.3, 16, 1f, 2f, 2.1f));
         assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.GearSettings(6, 1.6, 0, 2, 10, 2, 10, 20, 2, 30, 0.3, 20));
         assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.GearSettings(6, 1.6, 250, 2, 10, 2, 10, 20, 2, 30, 1.0, 20));
+        assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.ArmorSettings(24, 3, 7, 6, 3, 1.5f, 14, 2, 1.0, 0.2, 0.12, 10, 0.2, 2));
+        assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.ArmorSettings(24, 3, 7, 6, 3, 1.5f, 14, 2, 0.15, 0.2, 0.12, 0, 0.2, 2));
+        assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.ExtraGearSettings(5.5, 2.4, 320, 0.5, 40, 6, 8, 1.5, 0.9, 50, 1, 14, 90, 8, 15, 120, 0, 24, 60, 16));
+        assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.ExtraGearSettings(5.5, 2.4, 320, 1.5, 40, 6, 8, 1.5, 0.9, 50, 1, 14, 90, 8, 15, 120, 0, 24, 60, 65));
         assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.Settings(base.sourceBiomes(), 0.2, 1, "invalid",
                 10, 5, 0.05, 0.05, 0.7, base.fog(), base.ground(), base.tree(), base.graveyard(), base.props(),
-                base.mobBehavior(), base.foes(), base.gear(), base.elderVampire()));
+                base.mobBehavior(), base.foes(), base.gear(), base.elderVampire(), base.armor(), base.extraGear()));
         assertThrows(IllegalArgumentException.class, () -> new HereticForestRules.Settings(List.of(), 0.2, 1, "broad",
                 10, 5, 0.05, 0.05, 0.7, base.fog(), base.ground(), base.tree(), base.graveyard(), base.props(),
-                base.mobBehavior(), base.foes(), base.gear(), base.elderVampire()));
+                base.mobBehavior(), base.foes(), base.gear(), base.elderVampire(), base.armor(), base.extraGear()));
     }
 
     @Test public void encounterProfilesAndLootTablesParse() throws Exception {
@@ -143,13 +156,22 @@ public class HereticForestTest {
     }
 
     @Test public void silverShapedRecipesValid() throws Exception {
-        for (String name : List.of("silver_knife", "silver_bullet", "holy_cross", "noble_blood")) {
+        var added = List.of(
+                "silver_knife", "silver_bullet", "holy_cross", "noble_blood",
+                "heretic_helmet", "heretic_chestplate", "heretic_leggings", "heretic_boots",
+                "fang_claws", "voltaic_censer", "crimson_elixir"
+        );
+        for (String name : added) {
             try (var in = HereticForestTest.class.getResourceAsStream("/data/solarion/recipes/" + name + ".json")) {
                 assertNotNull("Missing recipe " + name, in);
                 var json = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
                 assertEquals("minecraft:crafting_shaped", json.get("type").getAsString());
                 assertEquals("solarion:" + name, json.getAsJsonObject("result").get("item").getAsString());
             }
+        }
+        var guideItems = GuideData.DATA.recipes().stream().map(GuideData.Recipe::item).toList();
+        for (String name : added) {
+            assertTrue("Missing craft guide entry for solarion:" + name, guideItems.contains("solarion:" + name));
         }
     }
 

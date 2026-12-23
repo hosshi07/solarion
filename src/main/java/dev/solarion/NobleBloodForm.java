@@ -142,10 +142,11 @@ public final class NobleBloodForm {
         Vec3 baseDir = player.getLookAngle().normalize();
         int count = skill.count();
         float spreadDeg = 10f;
+        var volley = new HereticProjectile.KnifeVolley(s,skill,stats);
         for (int i = 0; i < count; i++) {
             float offset = count == 1 ? 0f : (i - (count - 1) * 0.5f) * spreadDeg;
             Vec3 dir = baseDir.yRot((float) Math.toRadians(offset));
-            HereticProjectile.fireVampireKnife(server, s, skill, stats, dir, stats.range(), skill.speed());
+            HereticProjectile.fireVampireKnife(server, volley, dir, stats.range(), skill.speed());
         }
         server.sendParticles(HereticForest.CRIMSON_GLYPH.get(),
                 player.getX(), player.getY() + 1.4, player.getZ(), 14, 0.5, 0.5, 0.5, 0.06);

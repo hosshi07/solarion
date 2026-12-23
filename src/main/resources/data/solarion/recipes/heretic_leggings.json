@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SBS",
+    "S S",
+    "B B"
+  ],
+  "key": {
+    "S": { "item": "solarion:silver_ingot" },
+    "B": { "item": "solarion:voltaic_bolt" }
+  },
+  "result": {
+    "item": "solarion:heretic_leggings",
+    "count": 1
+  }
+}

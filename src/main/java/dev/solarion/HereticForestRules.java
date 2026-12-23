@@ -126,12 +126,51 @@ final class HereticForestRules {
         }
     }
 
+    record ArmorSettings(int durabilityMultiplier, int helmetDefense, int chestDefense, int legsDefense,
+                         int bootsDefense, float toughness, int enchantability,
+                         double chestBonusHp, double chestUndeadReduction,
+                         double legsBonusKnockbackResistance, double bootsSpeedBonus,
+                         int helmetCleanseIntervalTicks,
+                         double fullSetUndeadDamageBonus, double fullSetKillHeal) {
+        ArmorSettings {
+            if (durabilityMultiplier < 1 || helmetDefense < 0 || chestDefense < 0 || legsDefense < 0
+                    || bootsDefense < 0 || toughness < 0 || enchantability < 0
+                    || chestBonusHp < 0 || chestUndeadReduction < 0 || chestUndeadReduction >= 1.0
+                    || legsBonusKnockbackResistance < 0 || legsBonusKnockbackResistance > 1.0
+                    || bootsSpeedBonus < 0 || helmetCleanseIntervalTicks < 1
+                    || fullSetUndeadDamageBonus < 0 || fullSetKillHeal < 0)
+                throw new IllegalArgumentException("Invalid heretic forest armor settings");
+        }
+    }
+
+    record ExtraGearSettings(double fangClawsDamage, double fangClawsSpeed, int fangClawsDurability,
+                             double fangClawsUndeadMultiplier, int fangClawsSpeedTicks,
+                             double censerRadius, double censerDamage, double censerUndeadMultiplier,
+                             double censerKnockback, int censerSlowTicks, int censerSlowAmplifier,
+                             int censerMana, int censerCooldownTicks,
+                             double elixirHeal, int elixirMana, int elixirRegenTicks,
+                             int elixirRegenAmplifier, int elixirUseTicks, int elixirCooldownTicks,
+                             int elixirMaxStack) {
+        ExtraGearSettings {
+            if (fangClawsDamage <= 0 || fangClawsSpeed <= 0 || fangClawsDurability < 1
+                    || fangClawsUndeadMultiplier < 1.0 || fangClawsSpeedTicks < 0
+                    || censerRadius <= 0.5 || censerDamage < 0 || censerUndeadMultiplier < 1.0
+                    || censerKnockback < 0 || censerSlowTicks < 0 || censerSlowAmplifier < 0
+                    || censerMana < 0 || censerCooldownTicks < 0
+                    || elixirHeal < 0 || elixirMana < 0 || elixirRegenTicks < 0
+                    || elixirRegenAmplifier < 0 || elixirUseTicks < 1 || elixirCooldownTicks < 0
+                    || elixirMaxStack < 1 || elixirMaxStack > 64)
+                throw new IllegalArgumentException("Invalid heretic forest extra gear settings");
+        }
+    }
+
     record Settings(List<String> sourceBiomes, double biomeShare, int biomeHashSalt, String climateCluster,
                     int lanternLightLevel, int nightshadeLightLevel,
                     double ashParticleChance, double mistParticleChance, double briarSlowFactor,
                     FogSettings fog, GroundSettings ground, TreeSettings tree, GraveyardSettings graveyard,
                     PropsSettings props, MobBehaviorSettings mobBehavior, Map<String, FoeSettings> foes,
-                    GearSettings gear, ElderVampireSettings elderVampire) {
+                    GearSettings gear, ElderVampireSettings elderVampire,
+                    ArmorSettings armor, ExtraGearSettings extraGear) {
         Settings {
             if (sourceBiomes == null || sourceBiomes.isEmpty() || biomeShare < 0 || biomeShare > 1
                     || climateCluster == null || !CLUSTER_MODES.contains(climateCluster)
@@ -142,7 +181,7 @@ final class HereticForestRules {
                     || briarSlowFactor <= 0 || briarSlowFactor > 1
                     || fog == null || ground == null || tree == null || graveyard == null
                     || props == null || mobBehavior == null || foes == null || foes.isEmpty()
-                    || gear == null || elderVampire == null)
+                    || gear == null || elderVampire == null || armor == null || extraGear == null)
                 throw new IllegalArgumentException("Invalid heretic forest settings");
             sourceBiomes = List.copyOf(sourceBiomes);
             foes = Map.copyOf(foes);

@@ -93,19 +93,25 @@ public final class Form {
             } finally {eventSkill=previous;}
         }
         void hit(LivingEntity target,FormDefinitions.Skill skill,FormConfig.Skill stats,boolean magical) {
-            if(!FormBehaviors.validTarget(player,target)) return;
+            hit(target,skill,stats,magical?player.damageSources().indirectMagic(player,player):player.damageSources().playerAttack(player));
+        }
+        boolean hit(LivingEntity target,FormDefinitions.Skill skill,FormConfig.Skill stats,net.minecraft.world.damagesource.DamageSource source) {
+            if(!FormBehaviors.validTarget(player,target)) return false;
             float hit=(float)(stats.damage()*Encounters.factor(target,skill.affinity())*Passives.power(player));
-            if(hit<=0) return;
+            if(hit<=0) return false;
             striking=target; damage=0;
             boolean hurt;
             try {
-                hurt=target.hurt(magical?player.damageSources().indirectMagic(player,player):player.damageSources().playerAttack(player),hit);
+                hurt=target.hurt(source,hit);
             } finally { striking=null; }
             if(hurt && damage>0) {
                 fire(Event.HIT,target,damage,skill);
                 if(!target.isAlive()) fire(Event.KILL,target,damage,skill);
+                return true;
             }
+            return false;
         }
+        boolean current() { return ACTIVE.get(player.getUUID())==this && player.isAlive() && player.level().getGameTime()<end; }
         View view() {
             var data=Solarion.get(player);
             var gauge=definition.gauge().get();

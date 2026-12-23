@@ -13,8 +13,11 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -95,6 +98,17 @@ final class HereticForest {
     static final RegistryObject<Item> SILVER_KNIFE = ITEMS.register("silver_knife", HereticGear.SilverKnifeItem::new);
     static final RegistryObject<Item> SILVER_BULLET = ITEMS.register("silver_bullet", HereticGear.SilverBulletItem::new);
     static final RegistryObject<Item> HOLY_CROSS = ITEMS.register("holy_cross", HereticGear.HolyCrossItem::new);
+    static final RegistryObject<Item> HERETIC_HELMET = ITEMS.register("heretic_helmet",
+            () -> new HereticGear.HereticArmorItem(ArmorItem.Type.HELMET));
+    static final RegistryObject<Item> HERETIC_CHESTPLATE = ITEMS.register("heretic_chestplate",
+            () -> new HereticGear.HereticArmorItem(ArmorItem.Type.CHESTPLATE));
+    static final RegistryObject<Item> HERETIC_LEGGINGS = ITEMS.register("heretic_leggings",
+            () -> new HereticGear.HereticArmorItem(ArmorItem.Type.LEGGINGS));
+    static final RegistryObject<Item> HERETIC_BOOTS = ITEMS.register("heretic_boots",
+            () -> new HereticGear.HereticArmorItem(ArmorItem.Type.BOOTS));
+    static final RegistryObject<Item> FANG_CLAWS = ITEMS.register("fang_claws", HereticGear.FangClawsItem::new);
+    static final RegistryObject<Item> VOLTAIC_CENSER = ITEMS.register("voltaic_censer", HereticGear.VoltaicCenserItem::new);
+    static final RegistryObject<Item> CRIMSON_ELIXIR = ITEMS.register("crimson_elixir", HereticGear.CrimsonElixirItem::new);
     static final RegistryObject<Item> NOBLE_BLOOD = ITEMS.register("noble_blood", NobleBloodForm.NobleBloodItem::new);
     static final RegistryObject<EntityType<NobleBloodForm.GhoulFamiliar>> GHOUL_FAMILIAR = TYPES.register("ghoul_familiar", () ->
             EntityType.Builder.of(NobleBloodForm.GhoulFamiliar::new, MobCategory.CREATURE)
@@ -159,6 +173,8 @@ final class HereticForest {
     static final RegistryObject<Block> BLOOD_BRIAR = BLOCKS.register("blood_briar", () ->
             new AshenPlantBlock(BlockBehaviour.Properties.copy(Blocks.SWEET_BERRY_BUSH).mapColor(MapColor.COLOR_RED).sound(SoundType.SWEET_BERRY_BUSH)) {
                 @Override public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+                    if (entity instanceof LivingEntity living
+                            && living.getItemBySlot(EquipmentSlot.FEET).is(HERETIC_BOOTS.get())) return;
                     double slow = SETTINGS.briarSlowFactor();
                     entity.makeStuckInBlock(state, new Vec3(slow, slow, slow));
                 }

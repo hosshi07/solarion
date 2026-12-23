@@ -149,5 +149,43 @@
     "spawnMinDistance": 24,
     "spawnMaxDistance": 52,
     "respawnCooldownTicks": 6000
+  },
+  "armor": {
+    "durabilityMultiplier": 24,
+    "helmetDefense": 3,
+    "chestDefense": 7,
+    "legsDefense": 6,
+    "bootsDefense": 3,
+    "toughness": 1.5,
+    "enchantability": 14,
+    "chestBonusHp": 2.0,
+    "chestUndeadReduction": 0.15,
+    "legsBonusKnockbackResistance": 0.2,
+    "bootsSpeedBonus": 0.12,
+    "helmetCleanseIntervalTicks": 10,
+    "fullSetUndeadDamageBonus": 0.2,
+    "fullSetKillHeal": 2.0
+  },
+  "extraGear": {
+    "fangClawsDamage": 5.5,
+    "fangClawsSpeed": 2.4,
+    "fangClawsDurability": 320,
+    "fangClawsUndeadMultiplier": 1.5,
+    "fangClawsSpeedTicks": 40,
+    "censerRadius": 6.0,
+    "censerDamage": 8.0,
+    "censerUndeadMultiplier": 1.5,
+    "censerKnockback": 0.9,
+    "censerSlowTicks": 50,
+    "censerSlowAmplifier": 1,
+    "censerMana": 14,
+    "censerCooldownTicks": 90,
+    "elixirHeal": 8.0,
+    "elixirMana": 15,
+    "elixirRegenTicks": 120,
+    "elixirRegenAmplifier": 0,
+    "elixirUseTicks": 24,
+    "elixirCooldownTicks": 60,
+    "elixirMaxStack": 16
   }
 }

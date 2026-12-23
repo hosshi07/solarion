@@ -32,6 +32,14 @@
     {"item":"solarion:star_mantle", "materials":{"solarion:light_bloom":1, "minecraft:amethyst_shard":1, "minecraft:gold_ingot":1}},
     {"item":"solarion:silver_knife", "materials":{"solarion:silver_ingot":1, "minecraft:stick":1}},
     {"item":"solarion:silver_bullet", "materials":{"solarion:silver_ingot":4, "minecraft:diamond":2, "solarion:voltaic_bolt":1}},
-    {"item":"solarion:holy_cross", "materials":{"solarion:silver_ingot":5, "solarion:grave_ash":4}}
+    {"item":"solarion:holy_cross", "materials":{"solarion:silver_ingot":5, "solarion:grave_ash":4}},
+    {"item":"solarion:noble_blood", "materials":{"solarion:crimson_gem":1, "solarion:crimson_vial":8}},
+    {"item":"solarion:heretic_helmet", "materials":{"solarion:grave_ash":2, "solarion:silver_ingot":3, "minecraft:leather":1}},
+    {"item":"solarion:heretic_chestplate", "materials":{"solarion:silver_ingot":5, "solarion:crimson_vial":2, "solarion:crimson_gem":1}},
+    {"item":"solarion:heretic_leggings", "materials":{"solarion:silver_ingot":4, "solarion:voltaic_bolt":3}},
+    {"item":"solarion:heretic_boots", "materials":{"solarion:silvered_fang":2, "minecraft:leather":1, "solarion:silver_ingot":2}},
+    {"item":"solarion:fang_claws", "materials":{"solarion:silvered_fang":3, "solarion:silver_ingot":1, "minecraft:leather":1}},
+    {"item":"solarion:voltaic_censer", "materials":{"minecraft:iron_ingot":1, "solarion:voltaic_bolt":2, "solarion:grave_ash":1, "solarion:crimson_vial":1}},
+    {"item":"solarion:crimson_elixir", "materials":{"solarion:grave_ash":2, "solarion:crimson_vial":2, "minecraft:glass_bottle":1}}
   ]
 }

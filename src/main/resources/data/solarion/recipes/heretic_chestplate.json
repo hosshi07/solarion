@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "S S",
+    "VCV",
+    "SSS"
+  ],
+  "key": {
+    "S": { "item": "solarion:silver_ingot" },
+    "V": { "item": "solarion:crimson_vial" },
+    "C": { "item": "solarion:crimson_gem" }
+  },
+  "result": {
+    "item": "solarion:heretic_chestplate",
+    "count": 1
+  }
+}

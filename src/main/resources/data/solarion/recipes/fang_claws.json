@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "FF ",
+    "FS ",
+    " L "
+  ],
+  "key": {
+    "F": { "item": "solarion:silvered_fang" },
+    "S": { "item": "solarion:silver_ingot" },
+    "L": { "item": "minecraft:leather" }
+  },
+  "result": {
+    "item": "solarion:fang_claws",
+    "count": 1
+  }
+}

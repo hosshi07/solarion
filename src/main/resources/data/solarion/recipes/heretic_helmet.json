@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ASA",
+    "SLS"
+  ],
+  "key": {
+    "A": { "item": "solarion:grave_ash" },
+    "S": { "item": "solarion:silver_ingot" },
+    "L": { "item": "minecraft:leather" }
+  },
+  "result": {
+    "item": "solarion:heretic_helmet",
+    "count": 1
+  }
+}

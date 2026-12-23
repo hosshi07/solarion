@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " A ",
+    "VBV",
+    " A "
+  ],
+  "key": {
+    "A": { "item": "solarion:grave_ash" },
+    "V": { "item": "solarion:crimson_vial" },
+    "B": { "item": "minecraft:glass_bottle" }
+  },
+  "result": {
+    "item": "solarion:crimson_elixir",
+    "count": 1
+  }
+}
