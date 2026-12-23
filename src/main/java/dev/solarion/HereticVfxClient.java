@@ -21,6 +21,8 @@ import org.joml.Matrix4f;
 /** Fullbright emissive 3D VFX & glowing projectile renderers (crimson magic & radiant silver). */
 final class HereticVfxClient {
     private static final ResourceLocation VFX_TEX = HereticForest.id("textures/entity/vfx_glow.png");
+    private static final ResourceLocation SPELL_RIBBON=Meadow.id("textures/entity/spell_ribbon.png");
+    private static final ResourceLocation SPELL_FLARE=Meadow.id("textures/entity/spell_flare.png");
 
     private static void quad(VertexConsumer vc, PoseStack.Pose pose,
                              float x1, float y1, float z1,
@@ -155,19 +157,147 @@ final class HereticVfxClient {
         @Override public void render(HereticVfxEntity entity, float yaw, float partial, PoseStack stack,
                                        MultiBufferSource buffers, int packedLight) {
             float dur = Math.max(1f, entity.duration());
-            float progress = Mth.clamp((entity.tickCount + partial) / dur, 0f, 1f);
+            float age=entity.tickCount+partial;
+            if(entity.vfxType()==HereticVfxEntity.TYPE_LIGHT_IMPACT && age<2) return;
+            float progress = Mth.clamp(entity.vfxType()==HereticVfxEntity.TYPE_LIGHT_IMPACT
+                    ?(age-2)/(dur-2):age/dur, 0f, 1f);
             float radius = entity.radius();
-            VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucentEmissive(VFX_TEX));
+            VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucentEmissive(
+                    entity.vfxType()>=HereticVfxEntity.TYPE_LIGHT_ARROW?SPELL_RIBBON:VFX_TEX));
 
             stack.pushPose();
             switch (entity.vfxType()) {
                 case HereticVfxEntity.TYPE_SLASH_ARC -> renderSlashArc(stack, vc, progress, radius, entity.angleYaw(), entity.angleRoll());
                 case HereticVfxEntity.TYPE_BLOOD_SIGIL -> renderBloodSigil(stack, vc, progress, radius, entity.tickCount + partial);
                 case HereticVfxEntity.TYPE_CRIMSON_NOVA -> renderCrimsonNova(stack, vc, progress, radius);
+                case HereticVfxEntity.TYPE_LIGHT_ARROW -> lightArrow(stack,vc,progress,radius,entity.angleYaw(),entity.angleRoll());
+                case HereticVfxEntity.TYPE_LIGHT_IMPACT -> blossom(stack,vc,buffers,progress,radius,false);
+                case HereticVfxEntity.TYPE_POLLEN_BLOOM -> blossom(stack,vc,buffers,progress,radius,true);
+                case HereticVfxEntity.TYPE_FLOWER_SWEEP -> flowerSweep(stack,vc,progress,radius,entity.angleYaw(),entity.angleRoll());
+                case HereticVfxEntity.TYPE_BRIAR -> briar(stack,vc,progress,radius,entity.angleRoll());
+                case HereticVfxEntity.TYPE_BRIAR_CAST -> briarCast(stack,vc,progress,radius,entity.angleYaw(),entity.angleRoll());
                 default -> renderPillar(stack, vc, progress, radius, entity.tickCount + partial);
             }
             stack.popPose();
             super.render(entity, yaw, partial, stack, buffers, packedLight);
+        }
+
+        private void briarCast(PoseStack s,VertexConsumer vc,float t,float length,float yaw,float pitch) {
+            s.mulPose(Axis.YP.rotationDegrees(yaw));
+            s.mulPose(Axis.XP.rotationDegrees(-pitch));
+            float head=Math.min(1,t*5+.2f)*length;
+            int alpha=(int)(220*(1-t));
+            for(int lane=0;lane<2;lane++) {
+                s.pushPose();
+                s.mulPose(Axis.ZP.rotationDegrees(lane*90+t*55));
+                for(int i=0;i<24;i++) {
+                    float a=i/24f,b=(i+1)/24f;
+                    float x=Mth.sin(a*Mth.TWO_PI*2)*.17f,y=Mth.sin(b*Mth.TWO_PI*2)*.17f;
+                    float w=.055f*Mth.sin((a+.04f)*Mth.PI);
+                    quad(vc,s.last(),x-w,0,head*a,y-w,0,head*b,y+w,0,head*b,x+w,0,head*a,
+                            94,229,112,alpha);
+                }
+                s.popPose();
+            }
+        }
+
+        private void lightArrow(PoseStack s,VertexConsumer vc,float t,float length,float yaw,float pitch) {
+            s.mulPose(Axis.YP.rotationDegrees(yaw));
+            s.mulPose(Axis.XP.rotationDegrees(-pitch));
+            float head=length*Math.min(1,t*5+.24f);
+            int alpha=(int)(255*(1-t));
+            for (int i=0;i<3;i++) {
+                s.pushPose();
+                s.mulPose(Axis.ZP.rotationDegrees(i*60+t*100));
+                var p=s.last();
+                quad(vc,p,0,0,0,-.16f,0,head*.68f,0,0,head,.16f,0,head*.68f,85,208,255,alpha/2);
+                quad(vc,p,-.035f,0,0,.035f,0,0,.065f,0,head,-.065f,0,head,255,247,190,alpha);
+                float z=Math.max(0,head-.3f);
+                for (int side:new int[]{-1,1}) {
+                    quad(vc,p,0,0,z,side*.47f,0,z-.34f,side*.31f,0,z-.68f,0,0,z-.43f,180,244,255,alpha);
+                    quad(vc,p,0,0,z,side*.24f,0,z-.44f,side*.28f,0,z-.75f,0,0,z-.43f,255,216,127,alpha);
+                }
+                s.popPose();
+            }
+        }
+
+        private void blossom(PoseStack s,VertexConsumer vc,MultiBufferSource buffers,float t,float radius,boolean heal) {
+            float r=radius*(.35f+.65f*Math.min(1,t*3));
+            int alpha=(int)(240*(1-t));
+            ribbonRing(vc,s.last(),r*.91f,r,.05f,36,255,223,120,alpha);
+            ribbonRing(vc,s.last(),r*.64f,r*.69f,.06f,36,heal?150:190,255,heal?170:255,alpha);
+            if(heal) ribbonRing(vc,s.last(),r*.94f,r,1.0f+t*.65f,36,182,255,183,alpha/2);
+            for (int i=0;i<12;i++) {
+                s.pushPose();
+                s.mulPose(Axis.YP.rotationDegrees(i*30+t*65));
+                float h=heal?.95f+t*1.45f+(i%3)*.15f:t*.55f-.2f;
+                var p=s.last();
+                petal(vc,p,r*.77f,h,r*.35f,r*.10f,heal?229:246,heal?148:190,alpha);
+                s.popPose();
+            }
+            var flare=buffers.getBuffer(RenderType.entityTranslucentEmissive(SPELL_FLARE));
+            for(int i=0;i<(heal?12:6);i++) {
+                s.pushPose();
+                s.mulPose(Axis.YP.rotationDegrees(i*360f/(heal?12:6)+t*100));
+                float h=heal?.8f+1.3f*t+(i%3)*.18f:(i%3-1)*r*.55f;
+                float z=r*(heal?.8f+.15f*(i%2):.85f);
+                float size=(heal?.18f:.23f)*(1-t*.45f);
+                quad(flare,s.last(),-size,h-size,z,size,h-size,z,size,h+size,z,-size,h+size,z,
+                        255,240,171,alpha);
+                s.popPose();
+            }
+        }
+
+        /** Curved petal ribbon, tapered at both ends rather than a single flat quad. */
+        private void petal(VertexConsumer vc,PoseStack.Pose pose,float radius,float height,float length,float width,
+                           int green,int blue,int alpha) {
+            for(int i=0;i<8;i++) {
+                float a=i/8f,b=(i+1)/8f;
+                float w0=width*Mth.sin(a*Mth.PI),w1=width*Mth.sin(b*Mth.PI);
+                float z0=radius+length*a,z1=radius+length*b;
+                float y0=height+length*(a*a-.3f*a),y1=height+length*(b*b-.3f*b);
+                quad(vc,pose,-w0,y0,z0,-w1,y1,z1,w1,y1,z1,w0,y0,z0,255,green,blue,alpha);
+            }
+        }
+
+        private void flowerSweep(PoseStack s,VertexConsumer vc,float t,float reach,float yaw,float degrees) {
+            s.mulPose(Axis.YP.rotationDegrees(-yaw));
+            float r=reach*(.63f+t*.35f), angle=degrees*(float)Math.PI/180;
+            int alpha=(int)(240*(1-t));
+            var p=s.last();
+            for(int i=0;i<32;i++) {
+                float a=(i/32f-.5f)*angle,b=((i+1)/32f-.5f)*angle;
+                float ra=r-.55f*Mth.sin(i* Mth.PI/32), rb=r-.55f*Mth.sin((i+1)*Mth.PI/32);
+                quad(vc,p,Mth.sin(a)*ra,0,Mth.cos(a)*ra,Mth.sin(b)*rb,0,Mth.cos(b)*rb,
+                        Mth.sin(b)*r,.12f,Mth.cos(b)*r,Mth.sin(a)*r,.12f,Mth.cos(a)*r,56,228,127,alpha);
+                lineQuad(vc,p,Mth.sin(a)*r,Mth.cos(a)*r,Mth.sin(b)*r,Mth.cos(b)*r,.06f,.13f,255,247,169,alpha);
+                if(i%4==0) {
+                    s.pushPose();
+                    s.mulPose(Axis.YP.rotation(a));
+                    petal(vc,s.last(),ra-.12f,.2f+t*.22f,.28f,.105f,54,94,alpha);
+                    s.popPose();
+                }
+            }
+        }
+
+        private void briar(PoseStack s,VertexConsumer vc,float t,float radius,float height) {
+            float grow=Math.min(1,t*5),fade=Math.min(1,(1-t)*5);
+            int alpha=(int)(235*fade);
+            ribbonRing(vc,s.last(),radius*.8f,radius,.04f,32,220,182,75,alpha);
+            for(int strand=0;strand<3;strand++) {
+                float phase=strand*Mth.TWO_PI/3;
+                for(int i=0;i<24*grow;i++) {
+                    float f=i/24f,n=(i+1)/24f;
+                    float a=phase+f*7,b=phase+n*7;
+                    float r=radius*(1-.22f*f);
+                    float x=Mth.cos(a)*r,z=Mth.sin(a)*r;
+                    float u=Mth.cos(b)*r,v=Mth.sin(b)*r;
+                    quad(vc,s.last(),x-.055f,height*f,z,u-.055f,height*n,v,u+.055f,height*n,v,x+.055f,height*f,z,49,165,88,alpha);
+                    quad(vc,s.last(),x,height*f,z-.055f,u,height*n,v-.055f,u,height*n,v+.055f,x,height*f,z+.055f,137,237,103,alpha);
+                    if(i%5==0) quad(vc,s.last(),x,height*f,z,x+.23f*Mth.cos(a),height*f+.09f,z+.23f*Mth.sin(a),
+                            x,height*f+.18f,z,x-.04f,height*f+.06f,z,239,61,97,alpha);
+                }
+            }
         }
 
         private void renderSlashArc(PoseStack stack, VertexConsumer vc, float progress, float radius, float yaw, float roll) {

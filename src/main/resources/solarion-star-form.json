@@ -1,0 +1,61 @@
+{
+  "id": "solarion:star_spirit",
+  "label": "item.solarion.star_mantle",
+  "model": "solarion:star_spirit",
+  "texture": "solarion:textures/entity/star_spirit.png",
+  "aura": "solarion:none",
+  "gauge": {
+    "capacity": 100,
+    "cost": 100,
+    "interval": 20,
+    "charge": 5,
+    "heldOnly": true,
+    "consumable": ""
+  },
+  "duration": 600,
+  "removable": false,
+  "skills": [
+    {
+      "label": "form.solarion.claw",
+      "icon": 2,
+      "action": "solarion:melee",
+      "affinity": "NATURE",
+      "damage": 6,
+      "range": 3,
+      "mana": 0,
+      "delay": 12,
+      "sound": "claw",
+      "count": 1,
+      "speed": 1
+    },
+    {
+      "label": "form.solarion.ray",
+      "icon": 3,
+      "action": "solarion:ray",
+      "affinity": "ORDER",
+      "damage": 9,
+      "range": 18,
+      "mana": 8,
+      "delay": 30,
+      "sound": "ray",
+      "count": 1,
+      "speed": 1
+    }
+  ],
+  "theme": {
+    "motif": "solarion:textures/gui/spirit_wings.png",
+    "atlas": "solarion:textures/gui/abilities.png",
+    "atlasWidth": 120,
+    "atlasHeight": 24,
+    "iconSize": 24,
+    "edge": -10188880,
+    "selected": -9083,
+    "base": -14600364,
+    "light": -11965568,
+    "text": -3651,
+    "accent": -9572885,
+    "emblem": 4,
+    "supplies": false
+  },
+  "parts": []
+}

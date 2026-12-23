@@ -174,50 +174,91 @@ public final class CombatHud {
     }
 
     static void spiritBar(ForgeGui gui, GuiGraphics g, float partial, int width, int height) {
-        var state = FormClient.state();
-        if (!visible() || state == null) return;
-        gui.setupOverlayRenderState(true, false);
-        int cx = width/2, y = height-23;
-        var magic = ClientPlayerData.magic;
-        var data = ClientPlayerData.current().orElse(null);
-        long now = Minecraft.getInstance().level.getGameTime();
-        for (int i=0; i<2; i++) {
-            boolean ray = i==1, selected = ray==FormClient.raySelected();
-            int x = ray ? cx+5 : cx-94;
-            int edge = color(selected ? "gold" : "spiritEdge");
-            frame(g, x, y, 89, 22, edge, color(selected ? "spiritLight" : "spiritBase"), color("ink"));
-            if (selected) g.fill(x+4, y+19, x+85, y+21, color("current"));
-            long remaining = (ray ? state.rayReady() : state.clawReady())-now;
-            var stats = data == null ? null : FormConfig.skill(ray, data);
-            skill(g, ray ? RAY : CLAW, x+12, y+10, 18, remaining, stats == null ? 1 : stats.delay(),
-                    magic!=null && stats!=null && magic.mana()<magic.cost(stats.mana(),ClientPlayerData.current().orElse(null)));
-            centered(g, FormClient.label(i), x+54, y+6, 61, color(selected ? "current" : "mana"));
+        var state=FormClient.state();
+        if(!visible() || state==null || state.slots().isEmpty()) return;
+        gui.setupOverlayRenderState(true,false);
+        var theme=FormClient.definition().theme();
+        int count=state.slots().size(), cx=width/2, y=height-23;
+        // Reserve the left status emblem and the mirrored space on the right.
+        int available=Math.max(48,width-2*(compact(width)?85:118));
+        int preferred=Math.min(count,5);
+        int cell=Math.max(42,Math.min(count<=2?89:75,(available-4*(preferred-1))/preferred));
+        int visible=Math.max(1,Math.min(count,(available+4)/(cell+4)));
+        int start=FormDefinitions.firstVisible(FormClient.selected(),visible,count);
+        int span=visible*(cell+4)-4,left=cx-span/2;
+        long now=Minecraft.getInstance().level.getGameTime();
+        var magic=ClientPlayerData.magic;
+        for(int j=0;j<visible;j++) {
+            int i=start+j, x=left+j*(cell+4);
+            boolean selected=i==FormClient.selected();
+            var slot=state.slots().get(i);
+            frame(g,x,y,cell,22,selected?theme.selected():theme.edge(),selected?theme.light():theme.base(),color("ink"));
+            if(selected) g.fill(x+4,y+19,x+cell-4,y+21,theme.selected());
+            formIcon(g,theme,slot.icon(),x+12,y+10,18,slot.ready()-now,slot.delay(),
+                    magic!=null&&magic.mana()<magic.cost(slot.mana(),ClientPlayerData.current().orElse(null)));
+            if(cell>=58) centered(g,FormClient.label(i),x+cell/2+11,y+6,cell-26,selected?theme.text():theme.accent());
+            else centered(g,Component.literal(Integer.toString(i+1)),x+cell-10,y+6,16,theme.text());
         }
-        g.blit(JEWEL, cx-10, y+6, 20, 10, 0f, 0f, 48, 20, 48, 20);
-        g.blit(SPIRIT, cx-117, y, 26, 22, 0f, 0f, 36, 32, 72, 32);
-        g.blit(SPIRIT, cx+91, y, 26, 22, 36f, 0f, 36, 32, 72, 32);
+        if(!theme.motif().isEmpty()) {
+            var motif=ResourceLocation.tryParse(theme.motif());
+            g.blit(motif,left-24,y,24,22,0f,0f,36,32,72,32);
+            g.blit(motif,left+span,y,24,22,36f,0f,36,32,72,32);
+        }
+        if(start>0) centered(g,Component.literal("‹"),left-9,y+6,10,theme.selected());
+        if(start+visible<count) centered(g,Component.literal("›"),left+span+9,y+6,10,theme.selected());
+        if(theme.supplies() && !state.consumable().isEmpty()) {
+            var stack=CraftPanel.stack(state.consumable());
+            int x=width-86, top=height-72;
+            frame(g,x,top,80,34,theme.edge(),theme.base(),color("ink"));
+            g.renderItem(stack,x+4,top+4);
+            g.drawString(Minecraft.getInstance().font,Integer.toString(state.supplies()),x+25,top+4,theme.text());
+            fit(g,Component.translatable("form.solarion.refill_key",MagicClient.REFILL.getTranslatedKeyMessage()),x+24,top+14,52,theme.accent());
+            g.fill(x+5,top+27,x+75,top+30,color("track"));
+            g.fill(x+5,top+27,x+5+pixels(70,state.charge(),state.capacity()),top+30,theme.accent());
+            if(state.summons()>0) fit(g,Component.translatable("form.solarion.summons",state.summons()),x,top-12,80,theme.text());
+        }
     }
 
-    private static void spirit(GuiGraphics g, Form.View state, long now, int x, int bottom, boolean small) {
-        boolean charging = state == null;
-        long remaining = charging ? StarMantle.charge(mantle()) : Math.max(0,state.end()-now);
-        int max = charging ? FormConfig.CAPACITY.get() : state.duration();
-        boolean ready = charging && remaining >= FormConfig.cost();
-        int tint = color(ready ? "gold" : "mana");
-        int cx = x+(small ? 29 : 43);
-        int wing = small ? 58 : 86;
-        int cy = bottom-33;
-        g.blit(SPIRIT, cx-wing/2, cy-16, wing, 32, 0f, 0f, 72, 32, 72, 32);
-        frame(g, cx-15, cy-15, 30, 30, color("gold"), color("spiritLight"), color("spiritBase"));
-        if (charging) g.renderItem(mantle(), cx-8, cy-8);
-        else skill(g, MASK, cx, cy, 24, 0, 1, false);
-        int left = cx-wing/2;
-        frame(g, left, bottom-17, wing, 17, color("spiritEdge"), color("spiritBase"), color("ink"));
-        g.fill(left+3, bottom-5, left+wing-3, bottom-2, color("track"));
-        g.fill(left+3, bottom-5, left+3+pixels(wing-6,remaining,max), bottom-2, tint);
-        if (charging && FormConfig.cost()<max) diamond(g, left+3+pixels(wing-6,FormConfig.cost(),max), bottom-4, color("gold"));
-        centered(g, charging ? Component.translatable("hud.solarion.value",remaining,max)
-                : Component.translatable("hud.solarion.time", (remaining+19)/20), cx, bottom-15, wing-6, color("current"));
+    private static void formIcon(GuiGraphics g,FormDefinitions.Theme theme,int index,int cx,int cy,int size,
+                                 long remaining,int delay,boolean shortMana) {
+        int left=cx-size/2, top=cy-size/2;
+        int columns=theme.atlasWidth()/theme.iconSize();
+        if(index>=0 && index<columns*(theme.atlasHeight()/theme.iconSize()))
+            g.blit(ResourceLocation.tryParse(theme.atlas()),left,top,size,size,index%columns*(float)theme.iconSize(),
+                    index/columns*(float)theme.iconSize(),theme.iconSize(),theme.iconSize(),theme.atlasWidth(),theme.atlasHeight());
+        if(remaining>0) {
+            int mask=pixels(size,remaining,Math.max(1,delay));
+            g.fill(left,top,left+size,top+mask,0xb30a0b23);
+            g.fill(left,top+mask-1,left+size,top+mask,theme.accent());
+        }
+        if(shortMana) {
+            g.fill(left,top,left+size,top+size,0x80150925);
+            icon(g,7,left+size-9,top+size-9,10);
+        }
+    }
+
+    private static void spirit(GuiGraphics g,Form.View state,long now,int x,int bottom,boolean small) {
+        boolean charging=state==null;
+        var def=charging?((FormItem)mantle().getItem()).definition():FormClient.definition();
+        var theme=def.theme();
+        var gauge=charging?def.gauge().get():null;
+        boolean unlimited=!charging && state.duration()<0;
+        long remaining=charging?FormItem.charge(mantle()):unlimited?state.charge():Math.max(0,state.end()-now);
+        int max=charging?gauge.capacity():unlimited?state.capacity():state.duration();
+        boolean ready=charging&&remaining>=gauge.cost();
+        int cx=x+(small?29:43),wing=small?58:86,cy=bottom-33;
+        if(!theme.motif().isEmpty())
+            g.blit(ResourceLocation.tryParse(theme.motif()),cx-wing/2,cy-16,wing,32,0f,0f,72,32,72,32);
+        frame(g,cx-15,cy-15,30,30,theme.selected(),theme.light(),theme.base());
+        if(charging) g.renderItem(mantle(),cx-8,cy-8);
+        else formIcon(g,theme,theme.emblem(),cx,cy,24,0,1,false);
+        int left=cx-wing/2;
+        frame(g,left,bottom-17,wing,17,theme.edge(),theme.base(),color("ink"));
+        g.fill(left+3,bottom-5,left+wing-3,bottom-2,color("track"));
+        g.fill(left+3,bottom-5,left+3+pixels(wing-6,remaining,max),bottom-2,ready?theme.selected():theme.accent());
+        if(charging&&gauge.cost()<max) diamond(g,left+3+pixels(wing-6,gauge.cost(),max),bottom-4,theme.selected());
+        centered(g,charging || unlimited?Component.translatable("hud.solarion.value",remaining,max)
+                :Component.translatable("hud.solarion.time",(remaining+19)/20),cx,bottom-15,wing-6,theme.text());
     }
 
     private static boolean compact(int width) {
@@ -231,12 +272,12 @@ public final class CombatHud {
 
     private static net.minecraft.world.item.ItemStack mantle() {
         var player = Minecraft.getInstance().player;
-        return player.getMainHandItem().is(Magic.MANTLE.get()) ? player.getMainHandItem() : player.getOffhandItem();
+        return player.getMainHandItem().getItem() instanceof FormItem ? player.getMainHandItem() : player.getOffhandItem();
     }
 
     private static boolean showCharge() {
         var p = Minecraft.getInstance().player;
-        return p.isHolding(Magic.MANTLE.get());
+        return p.getMainHandItem().getItem() instanceof FormItem || p.getOffhandItem().getItem() instanceof FormItem;
     }
 
     private static boolean equipped() {

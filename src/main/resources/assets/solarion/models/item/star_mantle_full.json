@@ -1,0 +1,4 @@
+{
+  "parent":"minecraft:item/generated",
+  "textures":{"layer0":"solarion:item/star_mantle","layer1":"solarion:item/star_mantle_charge"}
+}

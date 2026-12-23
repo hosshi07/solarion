@@ -27,6 +27,8 @@ import java.util.Properties;
 public final class MagicClient {
     private static final KeyMapping NEXT = key("next", GLFW.GLFW_KEY_R);
     private static final KeyMapping PREVIOUS = key("previous", GLFW.GLFW_KEY_UNKNOWN);
+    static final KeyMapping REFILL = key("form_refill", GLFW.GLFW_KEY_B);
+    static final KeyMapping END_FORM = key("form_end", GLFW.GLFW_KEY_X);
     static final KeyMapping MAP = key("map", GLFW.GLFW_KEY_M);
     private static final KeyMapping GUIDE = key("guide", GLFW.GLFW_KEY_G);
     private static final KeyMapping RESEARCH = key("research", GLFW.GLFW_KEY_V);
@@ -62,6 +64,8 @@ public final class MagicClient {
         MinecraftForge.EVENT_BUS.addListener(MagicClient::use);
         event.register(NEXT);
         event.register(PREVIOUS);
+        event.register(REFILL);
+        event.register(END_FORM);
         MinecraftForge.EVENT_BUS.addListener(MagicClient::tick);
     }
 
@@ -145,8 +149,11 @@ public final class MagicClient {
         }
         researchDown=inGame && RESEARCH.isDown();
         boolean enabled = inGame && Magic.holding(mc.player);
-        while (NEXT.consumeClick()) if (enabled) PlayerSync.cycle(false);
-        while (PREVIOUS.consumeClick()) if (enabled) PlayerSync.cycle(true);
+        boolean form=mc.screen==null && FormClient.active();
+        while (NEXT.consumeClick()) {if(form) FormClient.cycle(1);else if(enabled) PlayerSync.cycle(false);}
+        while (PREVIOUS.consumeClick()) {if(form) FormClient.cycle(-1);else if(enabled) PlayerSync.cycle(true);}
+        while(REFILL.consumeClick()) if(form) FormClient.request(Form.REFILL);
+        while(END_FORM.consumeClick()) if(form) FormClient.request(Form.END);
     }
 
     @SubscribeEvent

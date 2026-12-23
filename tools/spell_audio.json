@@ -1,0 +1,38 @@
+[
+  {
+    "prompt": "Bright butterfly fairy magic, delicate wing flutter then sharp crystalline bowstring release and short ascending bell shimmer. Isolated one-shot game sound, immediate onset, short clean decay, no music, no voice.",
+    "seconds": 1.6,
+    "seed": 931200,
+    "out": "build/spell_audio/wand_release.wav"
+  },
+  {
+    "prompt": "Tiny brilliant crystal star breaking on contact, sharp chime transient then sparkling glass decay. Isolated one-shot game sound, immediate onset, short clean decay, no music, no voice.",
+    "seconds": 1.6,
+    "seed": 931201,
+    "out": "build/spell_audio/wand_impact.wav"
+  },
+  {
+    "prompt": "Soft luminous golden pollen healing spell, layered bell droplets and airy floral swell resolving into warm shimmer. Isolated one-shot game sound, immediate onset, short clean decay, no music, no voice.",
+    "seconds": 1.6,
+    "seed": 931202,
+    "out": "build/spell_audio/pollen_bloom.wav"
+  },
+  {
+    "prompt": "Fast clean fantasy sword slicing air, leafy rustle and bright metallic singing edge, one sharp sweeping attack. Isolated one-shot game sound, immediate onset, short clean decay, no music, no voice.",
+    "seconds": 1.6,
+    "seed": 931203,
+    "out": "build/spell_audio/blade_sweep.wav"
+  },
+  {
+    "prompt": "Magical sword impact, crisp wood and steel strike with a bright emerald harmonic ping. Isolated one-shot game sound, immediate onset, short clean decay, no music, no voice.",
+    "seconds": 1.6,
+    "seed": 931204,
+    "out": "build/spell_audio/blade_hit.wav"
+  },
+  {
+    "prompt": "Thorny vines rapidly unfurl and tighten, textured wood creak, green magic rising and floral crystalline accent. Isolated one-shot game sound, immediate onset, short clean decay, no music, no voice.",
+    "seconds": 1.6,
+    "seed": 931205,
+    "out": "build/spell_audio/blade_briar.wav"
+  }
+]

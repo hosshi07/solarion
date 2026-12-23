@@ -1,6 +1,5 @@
 package dev.solarion;
 
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -40,13 +39,12 @@ final class ButterflyWand extends Item {
         price.apply(server);
         Solarion.persisted(server).putBoolean("solarion_swift_"+ability,true);
         state.spend(now, price.cost(), MagicState.delay(ability.cooldown(),Solarion.get(server))).commit(server);
-        Content.play(server,ability==Ability.LIGHT_ARROW ? "arrow" : "heal");
+        Content.play(server,ability==Ability.LIGHT_ARROW ? "wand_release" : "pollen_bloom");
         switch (ability) {
             case LIGHT_ARROW -> shoot(server, hand);
             case POLLEN_HEAL -> {
                 player.heal(HEAL.get().floatValue());
-                server.serverLevel().sendParticles(ParticleTypes.HAPPY_VILLAGER, player.getX(), player.getY() + 1,
-                        player.getZ(), 18, .45, .55, .45, .02);
+                HereticVfxEntity.pollen(server.serverLevel(),player);
             }
         }
         return InteractionResultHolder.consume(stack);
@@ -61,7 +59,8 @@ final class ButterflyWand extends Item {
         var level = player.serverLevel();
         var start = player.getEyePosition();
         // Stop at the first solid block before looking for a target on this segment.
-        var end = player.pick(RANGE.get(), 1, false).getLocation();
+        var block = player.pick(RANGE.get(), 1, false);
+        var end = block.getLocation();
         var bounds = player.getBoundingBox().expandTowards(end.subtract(start)).inflate(1);
         var hit = ProjectileUtil.getEntityHitResult(player, start, end, bounds,
                 entity -> entity instanceof LivingEntity && entity.isAlive() && entity.isPickable()
@@ -77,12 +76,7 @@ final class ButterflyWand extends Item {
         boolean right = (player.getMainArm() == HumanoidArm.RIGHT) == (hand == InteractionHand.MAIN_HAND);
         var side = Vec3.directionFromRotation(0, player.getYRot() + (right ? 90 : -90));
         var origin = start.add(side.scale(.38)).add(0, -.25, 0);
-        Vec3 ray = end.subtract(origin);
-        int count = (int) Math.ceil(ray.length() * 3);
-        // Keep the first particles away from the camera.
-        for (int i = 4; i <= count; i++) {
-            var p = origin.add(ray.scale((double) i / count));
-            level.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 1, 0, 0, 0, 0);
-        }
+        boolean impact = hit != null || block.getType() != net.minecraft.world.phys.HitResult.Type.MISS;
+        HereticVfxEntity.lightArrow(level,origin,end,impact);
     }
 }

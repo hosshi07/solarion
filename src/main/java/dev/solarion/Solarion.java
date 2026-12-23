@@ -28,6 +28,8 @@ public final class Solarion {
         Meadow.register(context.getModEventBus());
         HereticForest.register(context.getModEventBus());
         Magic.register(context.getModEventBus());
+        FormDefinitions.registerBuiltins();
+        FormSummon.register(context.getModEventBus());
         Content.register(context.getModEventBus());
         PlayerSync.register();
         var bus = MinecraftForge.EVENT_BUS;

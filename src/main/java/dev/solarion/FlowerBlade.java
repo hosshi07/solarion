@@ -2,7 +2,6 @@ package dev.solarion;
 
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -18,7 +17,6 @@ import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import org.joml.Vector3f;
 
 import java.util.List;
 import java.util.WeakHashMap;
@@ -28,8 +26,6 @@ import static dev.solarion.PetalRules.DATA;
 public final class FlowerBlade extends Item {
     private final Multimap<Attribute,AttributeModifier> bonuses;
     private static final WeakHashMap<ServerPlayer,Long> swings=new WeakHashMap<>();
-    private static final DustParticleOptions GREEN=new DustParticleOptions(new Vector3f(.21f,1,.44f),1.3f);
-    private static final DustParticleOptions RED=new DustParticleOptions(new Vector3f(1,.08f,.22f),1);
     private static final String ROOT="solarion_briar";
 
     FlowerBlade() {
@@ -75,18 +71,15 @@ public final class FlowerBlade extends Item {
         p.resetAttackStrengthTicker();
         var forward=Vec3.directionFromRotation(0,p.getYRot());
         var eye=p.getEyePosition();
+        Content.play(p,"blade_sweep");
         for (var mob:targets(p,DATA.reach())) {
             var delta=mob.position().subtract(p.position()).multiply(1,0,1);
             if (delta.lengthSqr()>0 && !DATA.inside(delta.normalize().dot(forward))) continue;
-            mob.hurt(p.damageSources().playerAttack(p),(float)DATA.attack());
+            if (mob.hurt(p.damageSources().playerAttack(p),(float)DATA.attack()))
+                Content.play(mob,"blade_hit");
         }
-        Content.play(p,"claw");
-        for (int i=0;i<=32;i++) {
-            double phase=(i/32.0-.5);
-            var point=eye.add(forward.yRot((float)Math.toRadians(phase*DATA.sweepDegrees()))
-                    .scale(DATA.reach()*.8)).add(0,-.55+phase*.66,0);
-            p.serverLevel().sendParticles(GREEN,point.x,point.y,point.z,1,.02,.02,.02,0);
-        }
+        HereticVfxEntity.flowerSweep(p.serverLevel(),eye.add(0,-.45,0),p.getYRot(),
+                (float)DATA.reach(),(float)DATA.sweepDegrees());
     }
 
     private static LivingEntity aim(ServerPlayer p) {
@@ -126,10 +119,12 @@ public final class FlowerBlade extends Item {
         p.getCooldowns().addCooldown(this,MagicState.delay(DATA.cooldownTicks(),data));
         boolean boss=Survey.boss(mob);
         int ticks=DATA.duration(data.nature(),boss);
-        Content.play(mob,"vines");
-        thorns(p.serverLevel(),mob,0);
+        Content.play(p,"blade_briar");
+        HereticVfxEntity.briarCast(p.serverLevel(),p.getEyePosition().add(0,-.35,0),mob.getBoundingBox().getCenter());
+        HereticVfxEntity.briar(p.serverLevel(),mob,mob.getBbWidth()*.7f+.15f,
+                mob.getBbHeight(),ticks);
         double damage=DATA.damage(data.nature())*Encounters.factor(mob,PlayerData.Affinity.NATURE)*Passives.power(p);
-        if (damage>0) mob.hurt(p.damageSources().indirectMagic(p,p),(float)damage);
+        if (damage>0 && mob.hurt(p.damageSources().indirectMagic(p,p),(float)damage)) Content.play(mob,"blade_hit");
         if (mob.isAlive() && ticks>0) {
             if (boss) mob.addEffect(new net.minecraft.world.effect.MobEffectInstance(
                     net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN,ticks,DATA.bossSlowness()-1));
@@ -160,14 +155,5 @@ public final class FlowerBlade extends Item {
         if (mob instanceof Mob enemy) enemy.getNavigation().stop();
         mob.setDeltaMovement(Vec3.ZERO);
         mob.setPos(root.getDouble("x"),root.getDouble("y"),root.getDouble("z"));
-        if (remaining%5==0) thorns(level,mob,remaining*.1);
-    }
-
-    private static void thorns(ServerLevel level,LivingEntity mob,double phase) {
-        for (int i=0;i<24;i++) {
-            double a=i*.55+phase,r=mob.getBbWidth()*.55+.12;
-            level.sendParticles(i%5==0?RED:GREEN,mob.getX()+r*Math.cos(a),mob.getY()+mob.getBbHeight()*.75*i/24,
-                    mob.getZ()+r*Math.sin(a),1,.02,.02,.02,0);
-        }
     }
 }

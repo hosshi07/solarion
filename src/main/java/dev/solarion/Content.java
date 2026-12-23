@@ -18,7 +18,7 @@ final class Content {
 
     static void register(IEventBus bus) {
         var events = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS,Solarion.ID);
-        for (String name : "arrow heal scan form claw ray sprout briar vesper guardian roots vines pollen shatter pulse".split(" "))
+        for (String name : "arrow heal scan form claw ray sprout briar vesper guardian roots vines pollen shatter pulse wand_release wand_impact pollen_bloom blade_sweep blade_hit blade_briar".split(" "))
             sounds.put(name,events.register(name,()->SoundEvent.createVariableRangeEvent(Meadow.id(name))));
         events.register(bus);
         var tabs = DeferredRegister.create(Registries.CREATIVE_MODE_TAB,Solarion.ID);
@@ -36,5 +36,10 @@ final class Content {
     static void play(Entity source, String id) {
         source.level().playSound(null,source.getX(),source.getY(),source.getZ(),sound(id),
                 source.getSoundSource(),MagicConfig.EFFECT_VOLUME.get().floatValue(),1);
+    }
+
+    static void playAt(net.minecraft.server.level.ServerLevel level, net.minecraft.world.phys.Vec3 pos, String id) {
+        level.playSound(null,pos.x,pos.y,pos.z,sound(id),net.minecraft.sounds.SoundSource.PLAYERS,
+                MagicConfig.EFFECT_VOLUME.get().floatValue(),1);
     }
 }

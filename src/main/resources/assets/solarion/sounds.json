@@ -1,4 +1,40 @@
 {
+  "wand_release": {
+    "subtitle": "subtitle.solarion.wand_release",
+    "sounds": [
+      "solarion:wand_release"
+    ]
+  },
+  "wand_impact": {
+    "subtitle": "subtitle.solarion.wand_impact",
+    "sounds": [
+      "solarion:wand_impact"
+    ]
+  },
+  "pollen_bloom": {
+    "subtitle": "subtitle.solarion.pollen_bloom",
+    "sounds": [
+      "solarion:pollen_bloom"
+    ]
+  },
+  "blade_sweep": {
+    "subtitle": "subtitle.solarion.blade_sweep",
+    "sounds": [
+      "solarion:blade_sweep"
+    ]
+  },
+  "blade_hit": {
+    "subtitle": "subtitle.solarion.blade_hit",
+    "sounds": [
+      "solarion:blade_hit"
+    ]
+  },
+  "blade_briar": {
+    "subtitle": "subtitle.solarion.blade_briar",
+    "sounds": [
+      "solarion:blade_briar"
+    ]
+  },
   "switch": {
     "subtitle": "subtitle.solarion.switch",
     "sounds": [

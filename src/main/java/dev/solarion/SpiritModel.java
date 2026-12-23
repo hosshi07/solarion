@@ -54,7 +54,7 @@ final class SpiritModel {
         root = LayerDefinition.create(mesh, 256, 128).bakeRoot();
     }
 
-    void render(RenderPlayerEvent.Pre event) {
+    void render(RenderPlayerEvent.Pre event,ResourceLocation texture) {
         var p = event.getEntity();
         float t = event.getPartialTick(), age = p.tickCount + t;
         float yaw = Mth.rotLerp(t, p.yBodyRotO, p.yBodyRot);
@@ -74,7 +74,7 @@ final class SpiritModel {
         pose.mulPose(Axis.YP.rotationDegrees(180 - yaw));
         pose.scale(-1, -1, 1);
         pose.translate(0, -1.5f + .05f * Mth.sin(age * .16f), 0);
-        root.render(pose, event.getMultiBufferSource().getBuffer(RenderType.entityCutoutNoCull(TEXTURE)),
+        root.render(pose, event.getMultiBufferSource().getBuffer(RenderType.entityCutoutNoCull(texture)),
                 event.getPackedLight(), OverlayTexture.NO_OVERLAY);
         pose.popPose();
     }

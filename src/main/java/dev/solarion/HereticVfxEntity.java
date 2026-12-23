@@ -16,6 +16,12 @@ final class HereticVfxEntity extends Entity {
     static final int TYPE_BLOOD_SIGIL = 1;
     static final int TYPE_CRIMSON_NOVA = 2;
     static final int TYPE_SPAWN_PILLAR = 3;
+    static final int TYPE_LIGHT_ARROW = 4;
+    static final int TYPE_LIGHT_IMPACT = 5;
+    static final int TYPE_POLLEN_BLOOM = 6;
+    static final int TYPE_FLOWER_SWEEP = 7;
+    static final int TYPE_BRIAR = 8;
+    static final int TYPE_BRIAR_CAST = 9;
 
     private static final EntityDataAccessor<Integer> VFX_TYPE =
             SynchedEntityData.defineId(HereticVfxEntity.class, EntityDataSerializers.INT);
@@ -27,6 +33,7 @@ final class HereticVfxEntity extends Entity {
             SynchedEntityData.defineId(HereticVfxEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> ANGLE_ROLL =
             SynchedEntityData.defineId(HereticVfxEntity.class, EntityDataSerializers.FLOAT);
+    private Entity follow;
 
     HereticVfxEntity(EntityType<? extends HereticVfxEntity> type, Level level) {
         super(type, level);
@@ -39,16 +46,16 @@ final class HereticVfxEntity extends Entity {
     float angleYaw() { return entityData.get(ANGLE_YAW); }
     float angleRoll() { return entityData.get(ANGLE_ROLL); }
 
-    private static void spawn(ServerLevel level, Vec3 pos, int type, int duration, float radius, float yaw, float roll) {
+    private static HereticVfxEntity spawn(ServerLevel level, Vec3 pos, int type, int duration, float radius, float yaw, float roll) {
         var fx = HereticForest.VFX.get().create(level);
-        if (fx == null) return;
+        if (fx == null) return null;
         fx.setPos(pos);
         fx.entityData.set(VFX_TYPE, type);
         fx.entityData.set(DURATION, duration);
         fx.entityData.set(RADIUS, radius);
         fx.entityData.set(ANGLE_YAW, yaw);
         fx.entityData.set(ANGLE_ROLL, roll);
-        level.addFreshEntity(fx);
+        return level.addFreshEntity(fx)?fx:null;
     }
 
     static void spawnSlashArc(ServerLevel level, Vec3 pos, float yaw, float roll, float radius) {
@@ -65,6 +72,35 @@ final class HereticVfxEntity extends Entity {
 
     static void spawnPillar(ServerLevel level, Vec3 pos, float radius, int duration) {
         spawn(level, pos, TYPE_SPAWN_PILLAR, duration, radius, 0f, 0f);
+    }
+
+    static void lightArrow(ServerLevel level, Vec3 start, Vec3 end, boolean impact) {
+        Vec3 delta = end.subtract(start);
+        spawn(level, start, TYPE_LIGHT_ARROW, 8, (float) delta.length(),
+                (float) Math.toDegrees(Math.atan2(delta.x, delta.z)),
+                (float) Math.toDegrees(Math.atan2(delta.y, delta.horizontalDistance())));
+        if (impact) spawn(level,end,TYPE_LIGHT_IMPACT,14,.85f,0,0);
+    }
+
+    static void pollen(ServerLevel level, Entity target) {
+        var fx=spawn(level,target.position(),TYPE_POLLEN_BLOOM,28,1.75f,0,0);
+        if(fx!=null) fx.follow=target;
+    }
+
+    static void flowerSweep(ServerLevel level, Vec3 pos, float yaw, float radius, float degrees) {
+        spawn(level,pos,TYPE_FLOWER_SWEEP,10,radius,yaw,degrees);
+    }
+
+    static void briar(ServerLevel level, Entity target, float radius, float height, int duration) {
+        var fx=spawn(level,target.position(),TYPE_BRIAR,Math.max(12,duration),radius,0,height);
+        if(fx!=null) fx.follow=target;
+    }
+
+    static void briarCast(ServerLevel level,Vec3 from,Vec3 to) {
+        var delta=to.subtract(from);
+        spawn(level,from,TYPE_BRIAR_CAST,10,(float)delta.length(),
+                (float)Math.toDegrees(Math.atan2(delta.x,delta.z)),
+                (float)Math.toDegrees(Math.atan2(delta.y,delta.horizontalDistance())));
     }
 
     @Override protected void defineSynchedData() {
@@ -89,8 +125,14 @@ final class HereticVfxEntity extends Entity {
                             getZ() + Math.sin(a) * dist, 0, 0.09, 0);
                 }
             }
-        } else if (tickCount >= duration()) {
-            discard();
+        } else {
+            if(vfxType()==TYPE_LIGHT_IMPACT && tickCount==2 && level() instanceof ServerLevel level)
+                Content.playAt(level,position(),"wand_impact");
+            if(follow!=null) {
+                if(!follow.isAlive() || follow.level()!=level()) {discard();return;}
+                setPos(follow.position());
+            }
+            if(tickCount >= duration()) discard();
         }
     }
 
@@ -98,4 +140,8 @@ final class HereticVfxEntity extends Entity {
     @Override protected void addAdditionalSaveData(CompoundTag tag) {}
     @Override public boolean shouldBeSaved() { return false; }
     @Override public boolean isPickable() { return false; }
+    @Override public boolean shouldRenderAtSqrDistance(double distance) {return distance<128*128;}
+    @Override public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
+        return getBoundingBox().inflate(Math.max(2,radius()),Math.max(3,vfxType()==TYPE_BRIAR?angleRoll():radius()),Math.max(2,radius()));
+    }
 }

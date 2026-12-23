@@ -40,7 +40,8 @@ public final class MarkingClient {
         if (mc.player==null || mc.level==null || mc.options.hideGui || !mob.isAlive()
                 || mc.level.getEntity(mob.getId())!=mob || mob.isInvisibleTo(mc.player)) return;
         var data = ClientPlayerData.current().orElse(null);
-        if (!Exploration.scanned(mob) || isBoss(mob)) return;
+        boolean companion=mob instanceof FormSummon;
+        if (!companion && (!Exploration.scanned(mob) || isBoss(mob))) return;
         var pose = e.getPoseStack();
         pose.pushPose();
         pose.translate(0,mob.getBbHeight()+MagicConfig.MARK_HEIGHT.get()+(mob.hasCustomName() ? .42 : 0),0);
@@ -56,8 +57,8 @@ public final class MarkingClient {
         rect(buffer,m,-30,3,30,4,rim);
         rect(buffer,m,-30,-3,30,-2,ink);
         rect(buffer,m,-30,2,30,3,ink);
-        rect(buffer,m,-29,-2,end,1,color("healthFill"));
-        rect(buffer,m,-29,1,end,2,color("healthLight"));
+        rect(buffer,m,-29,-2,end,1,companion?0xff3bc978:color("healthFill"));
+        rect(buffer,m,-29,1,end,2,companion?0xff9afed0:color("healthLight"));
         rect(buffer,m,end,-2,29,2,color("track"));
         for (int side : new int[]{-1,1}) {
             rect(buffer,m,side*29,-2,side*30,2,ink);
@@ -78,7 +79,7 @@ public final class MarkingClient {
                     e.getMultiBufferSource(),net.minecraft.client.gui.Font.DisplayMode.NORMAL,0,LightTexture.FULL_BRIGHT);
             pose.popPose();
         }
-        var items=Exploration.drops(mob);
+        var items=companion?java.util.List.<Exploration.Drop>of():Exploration.drops(mob);
         int cols=Math.min(6,items.size());
         for (int i=0;i<items.size();i++) {
             int row=i/cols;

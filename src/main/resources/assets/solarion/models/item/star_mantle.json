@@ -2,5 +2,6 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "solarion:item/star_mantle"
-  }
+  },
+  "overrides": [{"predicate":{"solarion:full":1},"model":"solarion:item/star_mantle_full"}]
 }

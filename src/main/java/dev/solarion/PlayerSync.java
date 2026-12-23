@@ -8,10 +8,10 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 final class PlayerSync {
-    private static final String PROTOCOL = "15";
+    private static final String PROTOCOL = "16";
     private record Allocate(Growth.Stat stat, int rank) {}
     private record Learn(Growth.Node node, int rank) {}
-    private record Cast(boolean ray) {}
+    private record Cast(java.util.UUID session,int slot) {}
     private record Cycle(boolean previous) {}
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ResourceLocation.fromNamespaceAndPath(Solarion.ID, "player"),
@@ -89,18 +89,34 @@ final class PlayerSync {
                             data -> GrowthConfig.rules().learn(data, request.node(),request.rank()));
                 }).add();
         CHANNEL.messageBuilder(Cast.class, 7, NetworkDirection.PLAY_TO_SERVER)
-                .encoder((cast, buf) -> buf.writeBoolean(cast.ray()))
-                .decoder(buf -> new Cast(buf.readBoolean()))
-                .consumerMainThread((cast, context) -> Form.cast(context.get().getSender(), cast.ray())).add();
+                .encoder((cast, buf) -> {buf.writeUUID(cast.session());buf.writeVarInt(cast.slot());})
+                .decoder(buf -> new Cast(buf.readUUID(),buf.readVarInt()))
+                .consumerMainThread((cast, context) -> Form.cast(context.get().getSender(), cast.session(),cast.slot())).add();
         CHANNEL.messageBuilder(Form.View.class, 8, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder((state, buf) -> {
                     buf.writeUUID(state.id());
+                    buf.writeUUID(state.session());
+                    buf.writeUtf(state.definition());
                     buf.writeLong(state.end());
                     buf.writeVarInt(state.duration());
-                    buf.writeLong(state.clawReady());
-                    buf.writeLong(state.rayReady());
+                    buf.writeVarInt(state.slots().size());
+                    for(var slot:state.slots()) {
+                        buf.writeUtf(slot.label());buf.writeVarInt(slot.icon());buf.writeVarInt(slot.mana());
+                        buf.writeVarInt(slot.delay());buf.writeLong(slot.ready());
+                    }
+                    buf.writeVarInt(state.charge());buf.writeVarInt(state.capacity());
+                    buf.writeUtf(state.consumable());buf.writeVarInt(state.supplies());buf.writeVarInt(state.summons());
+                    buf.writeBoolean(state.removable());
                 })
-                .decoder(buf -> new Form.View(buf.readUUID(), buf.readLong(), buf.readVarInt(), buf.readLong(), buf.readLong()))
+                .decoder(buf -> {
+                    var id=buf.readUUID();var session=buf.readUUID();var definition=buf.readUtf(256);
+                    long end=buf.readLong();int duration=buf.readVarInt(),count=buf.readVarInt();
+                    if(count<0 || count>64) throw new IllegalArgumentException("Invalid form slot count");
+                    var slots=new java.util.ArrayList<Form.Slot>();
+                    for(int i=0;i<count;i++) slots.add(new Form.Slot(buf.readUtf(256),buf.readVarInt(),buf.readVarInt(),buf.readVarInt(),buf.readLong()));
+                    return new Form.View(id,session,definition,end,duration,slots,buf.readVarInt(),buf.readVarInt(),
+                            buf.readUtf(256),buf.readVarInt(),buf.readVarInt(),buf.readBoolean());
+                })
                 .consumerMainThread((state, context) -> FormClient.receive(state)).add();
         CHANNEL.messageBuilder(Evolution.Choice.class, 9, NetworkDirection.PLAY_TO_SERVER)
                 .encoder((c, b) -> { b.writeVarInt(c.level()); b.writeEnum(c.affinity()); })
@@ -200,12 +216,13 @@ final class PlayerSync {
     static void choose(Evolution.Choice choice) { CHANNEL.sendToServer(choice); }
     static void parts(boolean visible) { CHANNEL.sendToServer(new Evolution.Parts(visible)); }
 
-    static void cast(boolean ray) {
-        CHANNEL.sendToServer(new Cast(ray));
+    static void cast(java.util.UUID session,int slot) {
+        CHANNEL.sendToServer(new Cast(session,slot));
     }
 
     static void broadcast(ServerPlayer player, Form.View state) {
-        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), state);
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> player),state.observer());
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),state);
     }
 
     static void show(ServerPlayer viewer, Form.View state) {
