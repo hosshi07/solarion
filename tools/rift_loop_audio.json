@@ -1,0 +1,14 @@
+[
+  {
+    "prompt": "Continuous quiet supernatural spatial distortion ambience. A low velvety warbling drone with subtle rippling airy glass harmonics, gently undulating in slow waves like spacetime bending, seamless sustained texture, no beats, no music, no voices or impacts.",
+    "seconds": 7,
+    "seed": 92343,
+    "out": "build/rift_audio/rift_loop.wav"
+  },
+  {
+    "prompt": "A single magic portal sealing shut. Fast reverse airy suction swoosh converges into a tight crisp crystalline snap with a deep short resonant thump and delicate shimmering decay. Isolated dark fantasy game sound effect, no music or speech.",
+    "seconds": 1.6,
+    "seed": 92344,
+    "out": "build/rift_audio/rift_close.wav"
+  }
+]

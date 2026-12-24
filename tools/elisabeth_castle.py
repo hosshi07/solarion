@@ -138,47 +138,82 @@ for y in range(256):
         if r<69:moon.putpixel((x,y),(255,int(122-r*.8+noise),int(87-r*.6+noise),255))
         else:moon.putpixel((x,y),(255,22,45,int(210*math.exp((69-r)/17))))
 texture('environment/blood_moon',moon)
-scene=Image.new('RGBA',(128,256),'#1d0b24')
+# The aperture clips the whole landscape, so the towers remain at fixed scale.
+W,H=384,768
+scene=Image.new('RGBA',(W,H))
 d=ImageDraw.Draw(scene)
-for y in range(256):
-    glow=math.exp(-((y-121)/50)**2)
-    d.line((0,y,127,y),(int(26+145*glow),12,int(35+20*glow)))
-for _ in range(120):
-    d.point((rng.randrange(128),rng.randrange(142)),gold)
-scene.alpha_composite(moon.resize((108,108)),(10,14))
-for x,h in [(12,90),(35,63),(93,63),(116,90)]:
-    d.rectangle((x-11,h+32,x+11,169),'#100b1b')
-    d.polygon([(x,h),(x-13,h+34),(x+13,h+34)],'#290e22','#941530')
-    d.line((x,h-6,x,h),gold)
-    for y in range(h+39,148,15):
-        d.rectangle((x-1,y,x+1,y+7),'#ff6240')
-d.rectangle((0,119,127,171),'#110b19')
-for x in range(0,128,7): d.rectangle((x,114,x+3,120),'#170e20')
-for size,col in [(20,gold),(18,'#450d22'),(15,'#0b0713')]:
-    d.polygon([(64,148-size),(64-size,147),(64-size,172),(64+size,172),(64+size,147)],col)
-d.polygon([(60,163),(68,163),(124,256),(4,256)],'#631432','#dc4840')
+for y in range(H):
+    t=math.exp(-((y-304)/143)**2)
+    d.line((0,y,W,y),(int(19+180*t),int(5+16*t),int(29+25*t)))
+for _ in range(600):
+    x,y=rng.randrange(W),rng.randrange(380)
+    d.point((x,y),rng.choice([gold,'#f0384c','#882148']))
+    if rng.random()<.04:d.line((x,y-2,x,y+2),gold)
+scene.alpha_composite(moon.resize((342,342)),(21,24))
+light=Image.new('RGBA',scene.size)
+lit=ImageDraw.Draw(light)
+def ember(x,y,r):
+    lit.ellipse((x-r,y-r,x+r,y+r),'#ff391a')
+    d.ellipse((x-r//3,y-r//3,x+r//3,y+r//3),'#fff1ae')
+def tower(x,y,w,far=False):
+    shade='#43142b' if far else '#100d1e'
+    h=y+w*3
+    d.rectangle((x-w,h,x+w,530),shade)
+    d.line((x,y-30,x,y+10),gold)
+    d.polygon([(x,y-22),(x+w,y-19),(x+6,y-13),(x,y-12)],'#920f34')
+    for i in range(4):
+        z=y+i*w*.66
+        r=(i+1)*w*.29
+        d.polygon([(x,y),(x-r,z+w*.78),(x+r,z+w*.78)],'#290e23','#8d263c')
+        d.line((x,y,x-r*.42,z+w*.78),'#60203b',2)
+    if far:return
+    for k in range(h,500,9):
+        for j in range(x-w+4,x+w-10,12):
+            d.rectangle((j,k,j+10,k+6),rng.choice(['#201426','#171322','#291526']))
+    for i in (-1,1):
+        d.rectangle((x+i*w-3,h,x+i*w+3,530),'#0b0b19','#702239')
+    for k in range(h,490,61):
+        d.rectangle((x-w-4,k,x+w+4,k+7),'#090819','#6d273b')
+        for i in (-9,0,9):
+            d.polygon([(x+i,k+11),(x+i-3,k+20),(x+i-3,k+45),(x+i+3,k+45),(x+i+3,k+20)],'#9b1d28','#eb5a35')
+            d.line((x+i,k+23,x+i,k+39),gold,2)
+        ember(x,k+29,6)
 for sign in (-1,1):
-    for j in range(5):
-        x=64+sign*(12+j*7);y=163+j*j*3
-        d.rectangle((x-2,y,x+2,y+9),'#351226')
-        d.ellipse((x-2,y-4,x+2,y),gold)
-for i in range(4):
-    fog=Image.new('RGBA',scene.size)
-    pen=ImageDraw.Draw(fog)
-    for _ in range(18):
-        x=rng.randrange(-50,120);y=rng.randrange(145,202)
-        pen.ellipse((x,y,x+rng.randrange(25,78),y+4),(243,95,119,48))
-    scene.alpha_composite(fog.filter(ImageFilter.GaussianBlur(4)))
+    for i in range(8):tower(192+sign*(30+19*i),rng.randrange(237,320),13,True)
+    tower(192+sign*139,211,24)
+    tower(192+sign*89,126,30)
+d.rectangle((127,345,257,510),'#130e20')
+for i in range(128,258,16):d.rectangle((i,334,i+8,345),'#191121','#672231')
+for r,c in [(68,'#3c1c31'),(63,'#0a0715'),(57,'#622139'),(54,gold),(51,'#170b22'),(44,'#38162a'),(42,'#080516'),(29,'#591931'),(25,'#170919')]:
+    d.polygon([(192,430-r*1.33),(192-r,432),(192-r,508),(192+r,508),(192+r,432)],c)
+for i in (-1,1):
+    d.line((192,360,192+i*53,432),gold,3)
+    for j in range(4):ember(192+i*(j*13),361+j*17,5)
+    d.rectangle((192+i*33-2,434,192+i*33+2,510),'#952435')
+d.polygon([(0,768),(0,506),(384,506),(384,768)],'#100c1a')
+for i in range(13):
+    y=507+i*i*2
+    d.line((0,y,384,y),'#43162b',2)
+for i in range(-9,10):d.line((192+i*10,506,192+i*80,768),'#42132a')
+for r,c in [(20,gold),(18,'#531127'),(15,'#a11435'),(14,'#601129')]:
+    d.polygon([(192-r,506),(192+r,506),(192+r*7,768),(192-r*7,768)],c)
+for sign in (-1,1):
+    for i in range(6):
+        x=192+sign*(38+i*i*6);y=508+i*i*7;r=4+i*2
+        d.rectangle((x-r,y-r*4,x+r,y),'#100a19','#92313b')
+        d.rectangle((x-r,y-r*4,x+r,y-r*3),gold)
+        ember(x,y-r*4,r+3)
+scene.alpha_composite(light.filter(ImageFilter.GaussianBlur(10)))
+mist=Image.new('RGBA',scene.size)
+pen=ImageDraw.Draw(mist)
+for _ in range(320):
+    x=rng.randrange(W);y=rng.choice([183,296,468,536,620])+rng.randrange(-38,39)
+    r=rng.randrange(12,85);alpha=rng.randrange(25,152)
+    for dx in (-W,0,W):pen.ellipse((x+dx-r,y,x+dx+r,y+r//9),(255,227,234,alpha))
+texture('environment/rift_mist',mist.filter(ImageFilter.GaussianBlur(5)))
 for away in [False,True]:
-    frame=Image.new('RGBA',scene.size)
-    mask=Image.new('L',scene.size)
-    points=[(64+s*int(53*(math.sin(math.pi*y/256)**.62)*rng.uniform(.78,1)),y) for s in [-1,1] for y in (range(4,255,6) if s==1 else range(254,3,-6))]
-    ImageDraw.Draw(mask).polygon(points,255)
-    d=ImageDraw.Draw(frame)
-    d.line(points+[points[0]],'#ff143b',10)
-    frame=frame.filter(ImageFilter.GaussianBlur(5))
-    frame.paste(scene,(0,0),mask)
-    ImageDraw.Draw(frame).line(points+[points[0]],'#ff9990',2)
+    # RiftMesh reveals the stationary landscape through a moving aperture.
+    frame=scene
     if away:
         r,g,b,a=frame.split()
         frame=Image.merge('RGBA',(b,g,r,a))

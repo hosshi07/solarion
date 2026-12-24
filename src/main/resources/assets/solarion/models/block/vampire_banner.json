@@ -1,0 +1,80 @@
+{
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "solarion:block/vampire_banner_front",
+    "front": "solarion:block/vampire_banner_front",
+    "rod": "solarion:block/gilded_obsidian_trim"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        13.5,
+        0.4
+      ],
+      "to": [
+        16,
+        15.8,
+        2.2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rod"
+        },
+        "south": {
+          "texture": "#rod"
+        },
+        "east": {
+          "texture": "#rod"
+        },
+        "west": {
+          "texture": "#rod"
+        },
+        "up": {
+          "texture": "#rod"
+        },
+        "down": {
+          "texture": "#rod"
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        -14,
+        1.0
+      ],
+      "to": [
+        15,
+        14,
+        1.8
+      ],
+      "faces": {
+        "south": {
+          "texture": "#front",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#front",
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#rod"
+        },
+        "west": {
+          "texture": "#rod"
+        }
+      }
+    }
+  ]
+}

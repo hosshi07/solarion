@@ -1,0 +1,80 @@
+{
+  "textures": {
+    "particle": "solarion:block/crimson_carpet_runner",
+    "stone": "solarion:block/obsidian_ashlar",
+    "carpet": "solarion:block/crimson_carpet_runner",
+    "gold": "solarion:block/gilded_obsidian_trim"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        8,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#stone",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#carpet"
+        },
+        "north": {
+          "texture": "#stone",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#stone",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#carpet",
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#gold",
+          "cullface": "east"
+        }
+      }
+    },
+    {
+      "from": [
+        8,
+        8,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#carpet",
+          "cullface": "up"
+        },
+        "north": {
+          "texture": "#stone",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#stone",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#carpet"
+        },
+        "east": {
+          "texture": "#gold",
+          "cullface": "east"
+        }
+      }
+    }
+  ]
+}

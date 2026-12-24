@@ -1,0 +1,124 @@
+package dev.solarion;
+
+import com.google.gson.Gson;
+
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+
+/** Pure-Java configuration loader and validator for Elisabeth's Castle regular mobs, 4 lieutenants, and rewards. */
+final class CastleMobsRules {
+    record RegularSpec(double hp, double damage, double armor, double knockbackResistance,
+                       double speed, double follow, float width, float height, float eyeHeight) {
+        RegularSpec {
+            if (hp <= 0 || damage < 0 || armor < 0 || knockbackResistance < 0 || knockbackResistance > 1
+                    || speed <= 0 || follow <= 0 || width <= 0 || height <= 0
+                    || eyeHeight <= 0 || eyeHeight >= height)
+                throw new IllegalArgumentException("Invalid castle regular mob spec");
+        }
+    }
+
+    record AgraSpec(double hp, double damage, double armor, double knockbackResistance,
+                    double speed, double follow, float width, float height, float eyeHeight,
+                    int castCooldownTicks, double sigilDamage, double sigilRadius,
+                    int sigilWarningTicks, double orbDamage, double orbSpeed) {
+        AgraSpec {
+            if (hp <= 0 || damage < 0 || armor < 0 || knockbackResistance < 0 || knockbackResistance > 1
+                    || speed <= 0 || follow <= 0 || width <= 0 || height <= 0
+                    || eyeHeight <= 0 || eyeHeight >= height || castCooldownTicks < 10
+                    || sigilDamage < 0 || sigilRadius <= 0.5 || sigilWarningTicks < 5
+                    || orbDamage < 0 || orbSpeed <= 0.1)
+                throw new IllegalArgumentException("Invalid Agra spec");
+        }
+    }
+
+    record SataratSpec(double hp, double damage, double armor, double knockbackResistance,
+                       double speed, double follow, float width, float height, float eyeHeight,
+                       double cloneHp, double cloneDamage, int maxClones,
+                       int illusionCooldownTicks, int slashCooldownTicks) {
+        SataratSpec {
+            if (hp <= 0 || damage < 0 || armor < 0 || knockbackResistance < 0 || knockbackResistance > 1
+                    || speed <= 0 || follow <= 0 || width <= 0 || height <= 0
+                    || eyeHeight <= 0 || eyeHeight >= height || cloneHp <= 0 || cloneDamage < 0
+                    || maxClones < 1 || maxClones > 8 || illusionCooldownTicks < 20 || slashCooldownTicks < 5)
+                throw new IllegalArgumentException("Invalid Satarat spec");
+        }
+    }
+
+    record GuapalSpec(double hp, double damage, double armor, double knockbackResistance,
+                      double speed, double follow, float width, float height, float eyeHeight,
+                      int meleeCooldownTicks, int scytheCooldownTicks, double scytheDamage,
+                      double scytheSpeed, int debuffTicks) {
+        GuapalSpec {
+            if (hp <= 0 || damage < 0 || armor < 0 || knockbackResistance < 0 || knockbackResistance > 1
+                    || speed <= 0 || follow <= 0 || width <= 0 || height <= 0
+                    || eyeHeight <= 0 || eyeHeight >= height || meleeCooldownTicks < 5
+                    || scytheCooldownTicks < 10 || scytheDamage < 0 || scytheSpeed <= 0.1 || debuffTicks < 0)
+                throw new IllegalArgumentException("Invalid Guapal spec");
+        }
+    }
+
+    record DemonSpec(double hp, double damage, double armor, double knockbackResistance,
+                     double speed, double follow, float width, float height, float eyeHeight,
+                     int slamCooldownTicks, int novaCooldownTicks, double novaDamage,
+                     double novaRadius, double orbDamage, double orbSpeed) {
+        DemonSpec {
+            if (hp <= 0 || damage < 0 || armor < 0 || knockbackResistance < 0 || knockbackResistance > 1
+                    || speed <= 0 || follow <= 0 || width <= 0 || height <= 0
+                    || eyeHeight <= 0 || eyeHeight >= height || slamCooldownTicks < 5
+                    || novaCooldownTicks < 15 || novaDamage < 0 || novaRadius <= 0.5
+                    || orbDamage < 0 || orbSpeed <= 0.1)
+                throw new IllegalArgumentException("Invalid Abyssal Demon spec");
+        }
+    }
+
+    record RewardSpec(int agraStaffMana, int agraStaffCooldownTicks, double agraStaffDamage,
+                      double agraStaffRange, double agraStaffRadius,
+                      int sataratBellMana, int sataratBellCooldownTicks, double sataratBellDashSpeed,
+                      int sataratBellInvisTicks, int sataratBellSpeedTicks,
+                      double sataratBellSlashDamage, double sataratBellSlashRadius,
+                      double guapalScytheDamage, double guapalScytheSpeed, double guapalScytheUndeadMultiplier,
+                      int guapalScytheMana, int guapalScytheCooldownTicks,
+                      double guapalScytheThrowDamage, double guapalScytheThrowSpeed, int guapalScytheDebuffTicks,
+                      double demonGreatswordDamage, double demonGreatswordSpeed,
+                      int demonGreatswordMana, int demonGreatswordCooldownTicks,
+                      double demonGreatswordWaveDamage, double demonGreatswordWaveRadius,
+                      double demonGreatswordWaveKnockback) {
+        RewardSpec {
+            if (agraStaffMana < 0 || agraStaffCooldownTicks < 0 || agraStaffDamage < 0 || agraStaffRange <= 1 || agraStaffRadius <= 0.5
+                    || sataratBellMana < 0 || sataratBellCooldownTicks < 0 || sataratBellDashSpeed <= 0
+                    || sataratBellInvisTicks < 0 || sataratBellSpeedTicks < 0
+                    || sataratBellSlashDamage < 0 || sataratBellSlashRadius <= 0.5
+                    || guapalScytheDamage <= 0 || guapalScytheSpeed <= 0 || guapalScytheUndeadMultiplier < 1.0
+                    || guapalScytheMana < 0 || guapalScytheCooldownTicks < 0
+                    || guapalScytheThrowDamage < 0 || guapalScytheThrowSpeed <= 0.1 || guapalScytheDebuffTicks < 0
+                    || demonGreatswordDamage <= 0 || demonGreatswordSpeed <= 0
+                    || demonGreatswordMana < 0 || demonGreatswordCooldownTicks < 0
+                    || demonGreatswordWaveDamage < 0 || demonGreatswordWaveRadius <= 0.5 || demonGreatswordWaveKnockback < 0)
+                throw new IllegalArgumentException("Invalid castle reward spec");
+        }
+    }
+
+    record Settings(Map<String, RegularSpec> regular, AgraSpec agra, SataratSpec satarat,
+                    GuapalSpec guapal, DemonSpec abyssalDemon, RewardSpec rewards) {
+        Settings {
+            if (regular == null || regular.isEmpty() || agra == null || satarat == null
+                    || guapal == null || abyssalDemon == null || rewards == null)
+                throw new IllegalArgumentException("Invalid castle mob settings");
+            regular = Map.copyOf(regular);
+        }
+    }
+
+    static final Settings DATA = load();
+
+    static Settings load() {
+        try (var in = new InputStreamReader(CastleMobsRules.class.getResourceAsStream("/solarion-castle-mobs.json"),
+                StandardCharsets.UTF_8)) {
+            return new Gson().fromJson(in, Settings.class);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+}

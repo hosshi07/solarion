@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "solarion:block/elisabeth_throne_crest"
+    },
+    "facing=east": {
+      "model": "solarion:block/elisabeth_throne_crest",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "solarion:block/elisabeth_throne_crest",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "solarion:block/elisabeth_throne_crest",
+      "y": 270
+    }
+  }
+}

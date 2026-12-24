@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/iron_bars_post_ends",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "solarion:block/castle_balustrade",
+    "bars": "solarion:block/castle_balustrade",
+    "edge": "solarion:block/castle_balustrade"
+  }
+}

@@ -18,7 +18,7 @@ final class Content {
 
     static void register(IEventBus bus) {
         var events = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS,Solarion.ID);
-        for (String name : "arrow heal scan form claw ray sprout briar vesper guardian roots vines pollen shatter pulse wand_release wand_impact pollen_bloom blade_sweep blade_hit blade_briar".split(" "))
+        for (String name : "arrow heal scan form claw ray sprout briar vesper guardian roots vines pollen shatter pulse wand_release wand_impact pollen_bloom blade_sweep blade_hit blade_briar rift_open rift_enter rift_loop rift_close".split(" "))
             sounds.put(name,events.register(name,()->SoundEvent.createVariableRangeEvent(Meadow.id(name))));
         events.register(bus);
         var tabs = DeferredRegister.create(Registries.CREATIVE_MODE_TAB,Solarion.ID);

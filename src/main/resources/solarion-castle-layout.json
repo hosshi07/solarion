@@ -1,0 +1,312 @@
+{
+  "origin": [
+    -44,
+    62,
+    -6
+  ],
+  "dims": [
+    89,
+    68,
+    114
+  ],
+  "arrival": [
+    0,
+    65,
+    0
+  ],
+  "returnMirror": [
+    4,
+    66,
+    3
+  ],
+  "floors": {
+    "f1": 64,
+    "f2": 78,
+    "f3": 92
+  },
+  "lieutenantHalls": [
+    {
+      "id": "staff_scriptorium",
+      "role": "staff_mage",
+      "floor": 1,
+      "center": [
+        -32,
+        65,
+        47
+      ],
+      "bounds": [
+        -42,
+        64,
+        32,
+        -22,
+        77,
+        62
+      ]
+    },
+    {
+      "id": "feline_menagerie",
+      "role": "feline",
+      "floor": 1,
+      "center": [
+        32,
+        65,
+        47
+      ],
+      "bounds": [
+        22,
+        64,
+        32,
+        42,
+        77,
+        62
+      ]
+    },
+    {
+      "id": "reaper_ossuary",
+      "role": "scythe_reaper",
+      "floor": 2,
+      "center": [
+        -32,
+        79,
+        47
+      ],
+      "bounds": [
+        -42,
+        78,
+        32,
+        -22,
+        91,
+        62
+      ]
+    },
+    {
+      "id": "demon_crucible",
+      "role": "great_demon",
+      "floor": 2,
+      "center": [
+        32,
+        79,
+        47
+      ],
+      "bounds": [
+        22,
+        78,
+        32,
+        42,
+        93,
+        62
+      ]
+    }
+  ],
+  "chests": [
+    {
+      "id": "west_cloister_1f",
+      "floor": 1,
+      "room": "west_cloister",
+      "pos": [
+        -17,
+        65,
+        38
+      ]
+    },
+    {
+      "id": "scriptorium_1f",
+      "floor": 1,
+      "room": "staff_scriptorium",
+      "pos": [
+        -39,
+        65,
+        47
+      ]
+    },
+    {
+      "id": "east_cloister_1f",
+      "floor": 1,
+      "room": "east_cloister",
+      "pos": [
+        17,
+        65,
+        38
+      ]
+    },
+    {
+      "id": "menagerie_1f",
+      "floor": 1,
+      "room": "feline_menagerie",
+      "pos": [
+        39,
+        65,
+        47
+      ]
+    },
+    {
+      "id": "crypt_altar_1f",
+      "floor": 1,
+      "room": "north_crypt",
+      "pos": [
+        0,
+        65,
+        91
+      ]
+    },
+    {
+      "id": "south_gallery_2f",
+      "floor": 2,
+      "room": "south_gallery",
+      "pos": [
+        0,
+        79,
+        30
+      ]
+    },
+    {
+      "id": "reaper_ossuary_2f",
+      "floor": 2,
+      "room": "reaper_ossuary",
+      "pos": [
+        -39,
+        79,
+        47
+      ]
+    },
+    {
+      "id": "demon_crucible_2f",
+      "floor": 2,
+      "room": "demon_crucible",
+      "pos": [
+        39,
+        79,
+        47
+      ]
+    }
+  ],
+  "mobZones": [
+    {
+      "id": "nave_south",
+      "floor": 1,
+      "room": "grand_nave",
+      "pos": [
+        0,
+        65,
+        38
+      ]
+    },
+    {
+      "id": "nave_north",
+      "floor": 1,
+      "room": "grand_nave",
+      "pos": [
+        0,
+        65,
+        54
+      ]
+    },
+    {
+      "id": "west_cloister_1f",
+      "floor": 1,
+      "room": "west_cloister",
+      "pos": [
+        -17,
+        65,
+        46
+      ]
+    },
+    {
+      "id": "east_cloister_1f",
+      "floor": 1,
+      "room": "east_cloister",
+      "pos": [
+        17,
+        65,
+        46
+      ]
+    },
+    {
+      "id": "crypt_west",
+      "floor": 1,
+      "room": "north_crypt",
+      "pos": [
+        -10,
+        65,
+        84
+      ]
+    },
+    {
+      "id": "crypt_east",
+      "floor": 1,
+      "room": "north_crypt",
+      "pos": [
+        10,
+        65,
+        84
+      ]
+    },
+    {
+      "id": "gallery_west",
+      "floor": 2,
+      "room": "west_balcony",
+      "pos": [
+        -10,
+        79,
+        47
+      ]
+    },
+    {
+      "id": "gallery_east",
+      "floor": 2,
+      "room": "east_balcony",
+      "pos": [
+        10,
+        79,
+        47
+      ]
+    }
+  ],
+  "greatDoor": {
+    "min": [
+      -4,
+      93,
+      61
+    ],
+    "max": [
+      4,
+      102,
+      61
+    ],
+    "center": [
+      0,
+      93,
+      61
+    ],
+    "trigger": [
+      0,
+      93,
+      56
+    ]
+  },
+  "throneRoom": {
+    "arenaCenter": [
+      0,
+      93,
+      79
+    ],
+    "thronePos": [
+      0,
+      95,
+      95
+    ],
+    "bossSpawn": [
+      0,
+      95,
+      94
+    ],
+    "bounds": [
+      -16,
+      92,
+      62,
+      16,
+      114,
+      102
+    ]
+  }
+}

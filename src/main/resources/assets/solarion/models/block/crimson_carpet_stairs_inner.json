@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "solarion:block/obsidian_ashlar",
+    "top": "solarion:block/crimson_carpet_runner",
+    "side": "solarion:block/obsidian_ashlar"
+  }
+}

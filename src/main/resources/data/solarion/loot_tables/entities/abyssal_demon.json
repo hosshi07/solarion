@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "solarion:demon_heart_greatsword", "functions": [{"function": "minecraft:set_count", "count": 1}]}]},
+    {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "solarion:crimson_gem", "functions": [{"function": "minecraft:set_count", "count": 2}]}]},
+    {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "solarion:voltaic_bolt", "functions": [{"function": "minecraft:set_count", "count": 6}]}]},
+    {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:emerald", "functions": [{"function": "minecraft:set_count", "count": 32}]}]},
+    {"rolls": 1, "conditions": [{"condition": "minecraft:random_chance", "chance": 0.7}], "entries": [{"type": "minecraft:item", "name": "solarion:large_skill_crystal", "functions": [{"function": "minecraft:set_count", "count": 1}]}]}
+  ]
+}

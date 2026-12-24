@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:amethyst_shard", "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 2, "max": 4}}]}]},
+    {"rolls": 1, "conditions": [{"condition": "minecraft:random_chance", "chance": 0.4}], "entries": [{"type": "minecraft:item", "name": "solarion:grave_ash", "functions": [{"function": "minecraft:set_count", "count": 2}]}]},
+    {"rolls": 1, "conditions": [{"condition": "minecraft:random_chance", "chance": 0.15}], "entries": [{"type": "minecraft:item", "name": "solarion:small_skill_crystal", "functions": [{"function": "minecraft:set_count", "count": 1}]}]}
+  ]
+}

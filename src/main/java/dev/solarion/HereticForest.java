@@ -269,6 +269,8 @@ final class HereticForest {
         ITEMS.register(bus);
         TYPES.register(bus);
         FEATURES.register(bus);
+        CastleBlocks.register(bus);
+        CastleMobs.register(bus);
         bus.addListener(HereticForest::attributes);
         bus.addListener(HereticForest::spawns);
         bus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(NobleBloodForm::registerDefinitions));

@@ -53,6 +53,7 @@ public final class HereticForestClient {
                         private final ResourceLocation texture = HereticForest.id("textures/entity/ghoul.png");
                         @Override public ResourceLocation getTextureLocation(NobleBloodForm.GhoulFamiliar entity) { return texture; }
                     });
+            CastleMobsClient.registerRenderers(event);
         }
 
         @SubscribeEvent public static void setup(FMLClientSetupEvent event) {

@@ -1,4 +1,8 @@
 {
+  "rift_loop": {"subtitle": "subtitle.solarion.rift_loop", "sounds": ["solarion:rift_loop"]},
+  "rift_close": {"subtitle": "subtitle.solarion.rift_close", "sounds": ["solarion:rift_close"]},
+  "rift_open": {"subtitle": "subtitle.solarion.rift_open", "sounds": ["solarion:rift_open"]},
+  "rift_enter": {"subtitle": "subtitle.solarion.rift_enter", "sounds": ["solarion:rift_enter"]},
   "wand_release": {
     "subtitle": "subtitle.solarion.wand_release",
     "sounds": [
@@ -277,5 +281,45 @@
     "sounds": [
       "solarion:noble_blood_refill"
     ]
+  },
+  "dark_knight_slash": {
+    "subtitle": "subtitle.solarion.dark_knight_slash",
+    "sounds": ["solarion:dark_knight_slash"]
+  },
+  "eima_dagger": {
+    "subtitle": "subtitle.solarion.eima_dagger",
+    "sounds": ["solarion:eima_dagger"]
+  },
+  "arcane_tome_cast": {
+    "subtitle": "subtitle.solarion.arcane_tome_cast",
+    "sounds": ["solarion:arcane_tome_cast"]
+  },
+  "agra_cast": {
+    "subtitle": "subtitle.solarion.agra_cast",
+    "sounds": ["solarion:agra_cast"]
+  },
+  "satarat_slash": {
+    "subtitle": "subtitle.solarion.satarat_slash",
+    "sounds": ["solarion:satarat_slash"]
+  },
+  "satarat_mirage": {
+    "subtitle": "subtitle.solarion.satarat_mirage",
+    "sounds": ["solarion:satarat_mirage"]
+  },
+  "guapal_scythe": {
+    "subtitle": "subtitle.solarion.guapal_scythe",
+    "sounds": ["solarion:guapal_scythe"]
+  },
+  "guapal_curse": {
+    "subtitle": "subtitle.solarion.guapal_curse",
+    "sounds": ["solarion:guapal_curse"]
+  },
+  "demon_slam": {
+    "subtitle": "subtitle.solarion.demon_slam",
+    "sounds": ["solarion:demon_slam"]
+  },
+  "castle_lieutenant_death": {
+    "subtitle": "subtitle.solarion.castle_lieutenant_death",
+    "sounds": ["solarion:castle_lieutenant_death"]
   }
 }

@@ -1,0 +1,62 @@
+[
+  {
+    "prompt": "One heavy black knight greatsword cleave swinging through dark stone air with deep resonant steel ring. Immediate onset, isolated short dark fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.4,
+    "seed": 94201,
+    "out": "build/castle_mobs_audio/dark_knight_slash.wav"
+  },
+  {
+    "prompt": "One swift razor twin silver dagger slash with delicate chilling gothic whisper. Immediate onset, isolated short dark fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.2,
+    "seed": 94202,
+    "out": "build/castle_mobs_audio/eima_dagger.wav"
+  },
+  {
+    "prompt": "One floating enchanted grimoire book fluttering pages sharply followed by an arcane crystalline bolt spark. Immediate onset, isolated short fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.5,
+    "seed": 94203,
+    "out": "build/castle_mobs_audio/arcane_tome_cast.wav"
+  },
+  {
+    "prompt": "One ominous gothic witch casting elemental blood magic with a resonant dark crystal staff chime and deep swirling rune surge. Immediate onset, isolated short dark fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.8,
+    "seed": 94204,
+    "out": "build/castle_mobs_audio/agra_cast.wav"
+  },
+  {
+    "prompt": "One fierce agile shadow cat hiss combined with rapid sharp claw slash ripping through air. Immediate onset, isolated short dark fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.3,
+    "seed": 94205,
+    "out": "build/castle_mobs_audio/satarat_slash.wav"
+  },
+  {
+    "prompt": "One eerie shimmering golden collar bell chime dissolving into ghostly dark mirage vanish whoosh. Immediate onset, isolated short dark fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.6,
+    "seed": 94206,
+    "out": "build/castle_mobs_audio/satarat_mirage.wav"
+  },
+  {
+    "prompt": "One massive spectral grim reaper scythe spinning furiously through cold wind with dark violet metallic whistle. Immediate onset, isolated short dark fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.6,
+    "seed": 94207,
+    "out": "build/castle_mobs_audio/guapal_scythe.wav"
+  },
+  {
+    "prompt": "One haunting cursed death bell toll accompanied by ominous whispering dark purple fog decay. Immediate onset, isolated short dark fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 2.0,
+    "seed": 94208,
+    "out": "build/castle_mobs_audio/guapal_curse.wav"
+  },
+  {
+    "prompt": "One colossal abyssal demon fist slamming obsidian stone with monstrous seismic bass shockwave and roaring embers. Immediate onset, isolated short dark fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.9,
+    "seed": 94209,
+    "out": "build/castle_mobs_audio/demon_slam.wav"
+  },
+  {
+    "prompt": "One dramatic gothic boss defeat resonance fading into shattering obsidian shards, crimson chime, and receding echo. Immediate onset, isolated short dark fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 2.6,
+    "seed": 94210,
+    "out": "build/castle_mobs_audio/castle_lieutenant_death.wav"
+  }
+]

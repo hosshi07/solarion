@@ -32,16 +32,19 @@ public final class Castle {
     private static final TicketType<UUID> TICKET=TicketType.create("solarion_rift",UUID::compareTo);
     private static final Map<UUID,Passage> open=new HashMap<>();
     record Settings(int durationTicks,int cooldownTicks,int preloadRadius,double distance,double width,double height,
-                    int fadeTicks,int loadTimeoutTicks,int safeRadius,String template,int[] origin,int[] arrival) {
+                    int slashTicks,int splitTicks,int shards,float openVolume,float enterVolume,float returnPitch,
+                    int closeTicks,float loopVolume,float closeVolume,int fadeTicks,int loadTimeoutTicks,int safeRadius,String template,int[] origin,int[] arrival,float moonElevation,float arrivalPitch,int cloudPeriodTicks) {
         Settings {
-            if(durationTicks<1 || cooldownTicks<0 || preloadRadius<0 || preloadRadius>8 || distance<=width/2
+            if(cloudPeriodTicks<1 || moonElevation<0 || moonElevation>90 || Math.abs(arrivalPitch)>90
+                    || closeTicks<1 || loopVolume<0 || closeVolume<0 || returnPitch<=0 || slashTicks<1 || splitTicks<1 || shards<0 || shards>256 || openVolume<0 || enterVolume<0
+                    || durationTicks<1 || cooldownTicks<0 || preloadRadius<0 || preloadRadius>8 || distance<=width/2
                     || width<=0 || height<=0 || fadeTicks<1 || loadTimeoutTicks<=fadeTicks || safeRadius<0 || safeRadius>16
                     || arrival.length!=3 || origin.length!=3) throw new IllegalArgumentException("Invalid castle settings");
         }
         BlockPos entrance(){return new BlockPos(arrival[0],arrival[1],arrival[2]);}
     }
     static final Settings CFG=FormDefinitions.read("/solarion-castle.json",Settings.class);
-    enum Phase { OPEN, ENTER, ARRIVE, CLOSE }
+    enum Phase { OPEN, ENTER, ARRIVE, CLOSE, EXPIRE }
     record Signal(Phase phase,Vec3 position,float yaw,boolean back) {}
     private static final DeferredRegister<Item> ITEMS=DeferredRegister.create(ForgeRegistries.ITEMS,Solarion.ID);
     private static final DeferredRegister<Block> BLOCKS=DeferredRegister.create(ForgeRegistries.BLOCKS,Solarion.ID);
@@ -165,7 +168,7 @@ public final class Castle {
         var from=new Point(p.serverLevel(),p.position(),p.getYRot(),p.getXRot());
         var level=p.server.getLevel(KEY);
         if(level==null) {fail(p);return false;}
-        var to=from.level==level?Point.home(p):new Point(level,Vec3.atBottomCenterOf(CFG.entrance()).add(0,1/16d,0),0,-21);
+        var to=from.level==level?Point.home(p):new Point(level,Vec3.atBottomCenterOf(CFG.entrance()).add(0,1/16d,0),0,CFG.arrivalPitch);
         if(from.level!=level) {
             var used=new HashSet<BlockPos>();
             for(var trip:open.values()) if(!trip.back) used.add(BlockPos.containing(trip.to.pos));
@@ -219,7 +222,7 @@ public final class Castle {
         if(!p.isAlive() || p.isSpectator() || p.isPassenger() || p.level()!=trip.from.level) {close(p);return;}
         trip.age++;
         if(trip.enter<0) {
-            if(trip.age>=CFG.durationTicks) {close(p);return;}
+            if(trip.age>=CFG.durationTicks) {remove(p);trip.signal(p,Phase.EXPIRE);return;}
             if(trip.inside(p)) trip.enter(p);
             return;
         }

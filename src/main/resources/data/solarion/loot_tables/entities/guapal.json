@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "solarion:guapal_scythe", "functions": [{"function": "minecraft:set_count", "count": 1}]}]},
+    {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "solarion:grave_ash", "functions": [{"function": "minecraft:set_count", "count": 8}]}]},
+    {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "solarion:silver_ingot", "functions": [{"function": "minecraft:set_count", "count": 6}]}]},
+    {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:emerald", "functions": [{"function": "minecraft:set_count", "count": 28}]}]},
+    {"rolls": 1, "conditions": [{"condition": "minecraft:random_chance", "chance": 0.6}], "entries": [{"type": "minecraft:item", "name": "solarion:large_skill_crystal", "functions": [{"function": "minecraft:set_count", "count": 1}]}]}
+  ]
+}

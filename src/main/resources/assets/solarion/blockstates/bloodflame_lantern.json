@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "solarion:block/bloodflame_lantern"
+    },
+    "hanging=true": {
+      "model": "solarion:block/bloodflame_lantern_hanging"
+    }
+  }
+}

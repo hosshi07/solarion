@@ -8,6 +8,36 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class CastleTest {
+    @Test public void castleMoonMasksCloudsAndFitsDefaultFieldOfView() throws Exception {
+        var settings=FormDefinitions.read("/solarion-castle.json",Castle.Settings.class);
+        String root="/assets/solarion/textures/environment/";
+        var moon=javax.imageio.ImageIO.read(getClass().getResource(root+"castle_moon.png"));
+        var sky=javax.imageio.ImageIO.read(getClass().getResource(root+"castle_night.png"));
+        assertEquals(sky.getHeight()*2,sky.getWidth());
+        int half=moon.getWidth()/2;
+        int radius=(int)(moon.getWidth()*.27)-1;
+        for(int y=-radius;y<=radius;y++) for(int x=-radius;x<=radius;x++)
+            if(x*x+y*y<radius*radius) assertEquals(255,moon.getRGB(half+x,half+y)>>>24);
+        double angularRadius=Math.toDegrees(Math.atan(.27*16/20));
+        assertTrue(Math.abs(settings.moonElevation()+settings.arrivalPitch())+angularRadius<35);
+    }
+
+    @Test public void riftEffectsHaveAudioAndLocalizedSubtitles() throws Exception {
+        var sounds=FormDefinitions.read("/assets/solarion/sounds.json",JsonObject.class);
+        var jp=FormDefinitions.read("/assets/solarion/lang/ja_jp.json",JsonObject.class);
+        var en=FormDefinitions.read("/assets/solarion/lang/en_us.json",JsonObject.class);
+        for(String name:new String[]{"rift_open","rift_enter","rift_loop","rift_close"}) {
+            var event=sounds.getAsJsonObject(name);
+            var key=event.get("subtitle").getAsString();
+            assertTrue(jp.has(key) && en.has(key));
+            assertEquals("solarion:"+name,event.getAsJsonArray("sounds").get(0).getAsString());
+            try(var in=getClass().getResourceAsStream("/assets/solarion/sounds/"+name+".ogg")) {
+                assertNotNull(in);
+                assertArrayEquals(new byte[]{'O','g','g','S'},in.readNBytes(4));
+            }
+        }
+    }
+
     @Test public void invitationIsGuaranteedByOneIndependentPool() {
         var table=FormDefinitions.read("/data/solarion/loot_tables/chests/heretic_ruin.json",JsonObject.class);
         int count=0;
