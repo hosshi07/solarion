@@ -87,6 +87,20 @@ final class SpellCasting {
         if(state.hp<=0 && state.casts.isEmpty() && shapes.isEmpty()) ACTIVE.remove(p);
     }
 
+    static final double CIRCLE_FORWARD = 1.15;
+
+    static Vec3 circleAnchor(Vec3 origin, float yaw, float pitch, double orbit, int index, int total, double forward) {
+        var axis = Vec3.directionFromRotation(pitch, yaw);
+        var right = Vec3.directionFromRotation(0, yaw + 90);
+        var down = axis.cross(right);
+        if (down.lengthSqr() < 1e-6) down = new Vec3(0, -1, 0);
+        else down = down.normalize();
+        double angle = SigilArt.TAU * (index + 0.5) / total;
+        return origin.add(axis.scale(forward))
+                .add(right.scale(orbit * Math.cos(angle)))
+                .add(down.scale(orbit * Math.sin(angle)));
+    }
+
     private static HitResult clip(ServerPlayer p,Vec3 from,Vec3 to) {
         return p.level().clip(new ClipContext(from,to,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p));
     }
@@ -122,6 +136,7 @@ final class SpellCasting {
         final Spell s;
         final Set<UUID> damaged=new HashSet<>();
         final List<Bolt> bolts=new ArrayList<>();
+        Vec3[] fixedAnchors;
         int age;
         Cast(Spell s){this.s=s;}
 
@@ -158,17 +173,28 @@ final class SpellCasting {
             } else if(s.kind()==Kind.BOLT && age==0) {
                 bolts.add(new Bolt(p,eye,look,s.color(0)));
             } else if(s.kind()==Kind.CIRCLES && age<=((long)s.circles()*s.shots()-1)*s.interval()) {
-                var right=Vec3.directionFromRotation(0,p.getYRot()+90);
-                var up=look.cross(right).normalize();
-                var aim=eye.add(look.scale(s.range()));
-                if(age==0 && s.circle()!=null) PlayerSync.startCircle(p,SigilStart.of(p,s));
+                if(age==0) {
+                    fixedAnchors=new Vec3[s.circles()];
+                    for(int i=0;i<s.circles();i++){
+                        var candidate=circleAnchor(eye,p.getYRot(),p.getXRot(),s.orbit(),i,s.circles(),CIRCLE_FORWARD);
+                        var hit=clip(p,eye,candidate);
+                        if(hit.getType()!=HitResult.Type.MISS){
+                            var backed=eye.lerp(hit.getLocation(),0.85);
+                            fixedAnchors[i]=backed.distanceToSqr(eye)>=0.35*0.35?backed:null;
+                        } else fixedAnchors[i]=candidate;
+                    }
+                    if(s.circle()!=null) PlayerSync.startCircle(p,SigilStart.of(p,s));
+                }
+                var aim=clip(p,eye,eye.add(look.scale(s.range()))).getLocation();
                 for(int i=0;i<s.circles();i++) {
-                    double angle=2*Math.PI*(i+.5)/s.circles();
-                    var origin=eye.add(right.scale(s.orbit()*Math.cos(angle))).add(up.scale(s.orbit()*Math.sin(angle)));
-                    if(clip(p,eye,origin).getType()!=HitResult.Type.MISS) continue;
-                    if(s.circle()==null) shapes.add(new Shape(Kind.CIRCLES,origin,origin.add(look),(float)s.radius(),s.color(i),s.visual(),false));
+                    var origin=fixedAnchors==null?null:fixedAnchors[i];
+                    if(origin==null) continue;
+                    var aimDir=aim.subtract(origin);
+                    if(aimDir.lengthSqr()<1e-6) aimDir=look;
+                    else aimDir=aimDir.normalize();
+                    if(s.circle()==null) shapes.add(new Shape(Kind.CIRCLES,origin,origin.add(aimDir),(float)s.radius(),s.color(i),s.visual(),false));
                     if(s.firing(age) && age/s.interval()%s.circles()==i)
-                        bolts.add(new Bolt(p,origin,aim.subtract(origin).normalize(),s.color(i)));
+                        bolts.add(new Bolt(p,origin,aimDir,s.color(i)));
                 }
                 pending=age<((long)s.circles()*s.shots()-1)*s.interval();
             }

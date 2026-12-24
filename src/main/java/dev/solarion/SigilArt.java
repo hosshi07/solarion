@@ -12,7 +12,7 @@ record SigilArt(int maxCircles,int maxSymbols,double distance,double simplifyAt,
                  double recoil,double outline,String shadow,List<String> palette,List<Plane> planes) {}
     record Plane(double z,List<Part> parts) {}
     record Part(String type,double at,double span,double radius,int count,int skip,double phase,
-                double width,double size,double tilt,double spin,double[] axis,double alpha,
+                double width,double size,double tilt,double spin,double idleSpin,double[] axis,double alpha,
                 double x,double y,double z) {}
     record Point(double x,double y,double z) {
         Point(double x,double y){this(x,y,0);}
@@ -49,7 +49,8 @@ record SigilArt(int maxCircles,int maxSymbols,double distance,double simplifyAt,
         if(s.scale<=0 || s.assemble<=0 || s.fade<=0 || s.pulse<=0 || s.palette.isEmpty())
             throw new IllegalArgumentException("Invalid magic circle "+key);
         return new Pattern(s,build(s,false),build(s,true),
-                s.palette.stream().mapToInt(c->Integer.parseInt(c,16)).toArray(),Integer.parseInt(s.shadow,16));
+                s.palette.stream().mapToInt(c->Integer.parseInt(c,16)).toArray(),
+                s.shadow==null || s.shadow.isEmpty()?0:Integer.parseInt(s.shadow,16));
     }
     private List<Piece> build(Style style,boolean far){
         List<Piece> pieces=new ArrayList<>();

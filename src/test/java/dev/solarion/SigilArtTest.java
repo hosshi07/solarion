@@ -44,6 +44,25 @@ public class SigilArtTest {
             assertTrue(design.style().assemble()<volley.circles()*volley.interval());
             assertTrue(design.near().stream().mapToInt(p->p.strokes().size()).sum()>
                     design.far().stream().mapToInt(p->p.strokes().size()).sum());
+            int runeCount=0;
+            boolean hasIdleSpin=false;
+            for(var plane:design.style().planes()) for(var p:plane.parts()){
+                assertFalse("Small sigil must omit clutter: "+p.type(),
+                        Set.of("rays","diamonds","symbols","bloom").contains(p.type()));
+                if(p.type().equals("runes")) runeCount+=p.count();
+                if(Math.abs(p.idleSpin())>0.0) hasIdleSpin=true;
+            }
+            assertTrue("Small sigil runes must be <= 12, got "+runeCount,runeCount<=12);
+            assertTrue("Layers must keep rotating while active",hasIdleSpin);
+            // Higher-tier scale styles compile cleanly
+            assertEquals(4,art.compile("crimson_pillar").style().planes().size());
+            assertEquals(5,art.compile("grand_sanctum").style().planes().size());
+            // World-fixed anchor helper produces 4 distinct deterministic coordinates
+            var base=new Vec3(10,64,20);
+            var a0=SpellCasting.circleAnchor(base,45f,10f,volley.orbit(),0,4,SpellCasting.CIRCLE_FORWARD);
+            var a1=SpellCasting.circleAnchor(base,45f,10f,volley.orbit(),1,4,SpellCasting.CIRCLE_FORWARD);
+            assertEquals(a0,SpellCasting.circleAnchor(base,45f,10f,volley.orbit(),0,4,SpellCasting.CIRCLE_FORWARD));
+            assertTrue(a0.distanceTo(a1)>0.5);
             for(var part:design.near()) for(var stroke:part.strokes()){
                 assertTrue(stroke.begin()>=0 && stroke.end()>stroke.begin() && stroke.end()<=1.000001);
                 assertTrue(Double.isFinite(stroke.a().x()) && Double.isFinite(stroke.b().y()));

@@ -27,6 +27,13 @@ public class PixelLibraryTest {
         assertNull(wand.slot(2).visual());
         assertEquals(2,lib.effects().get("heavy_demo").stream().filter(l->l.shape()==PixelLibrary.Shape.RING).count());
         assertTrue(lib.effects().get("model_demo").stream().allMatch(l->lib.meshes().containsKey(l.model())));
+        for(String s:List.of("square","cross","diamond","shard","ember","droplet","leaf","petal","ash","smoke","rock",
+                "orb","glass","flash","butterfly_wing","rose_bloom","blood_moon","fang","reaper_eye"))
+            assertTrue("Missing sprite: "+s,lib.sprites().containsKey(s));
+        for(String m:List.of("tooth","thorn_rose","ward_panel","butterfly_crest","blood_moon_orb","crystal_spire"))
+            assertTrue("Missing 3D mesh: "+m,lib.meshes().containsKey(m));
+        for(String e:List.of("scythe_slash","sword_slash","hellfire_slam","hellfire_plunge"))
+            assertTrue("Missing weapon VFX effect: "+e,lib.effects().containsKey(e));
     }
 
     @Test public void contactAndVisualSurviveNetwork() {
