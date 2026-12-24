@@ -8,7 +8,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 final class PlayerSync {
-    private static final String PROTOCOL = "19";
+    private static final String PROTOCOL = "23";
     private record Allocate(Growth.Stat stat, int rank) {}
     private record Learn(Growth.Node node, int rank) {}
     private record CastTitle(java.util.UUID session,int slot) {}
@@ -175,6 +175,22 @@ final class PlayerSync {
         CHANNEL.messageBuilder(Chart.class,22,NetworkDirection.PLAY_TO_CLIENT)
                 .encoder((v,b)->b.writeNbt(v.data())).decoder(b->new Chart(b.readNbt()))
                 .consumerMainThread((v,c)->Atlas.receive(v.data())).add();
+        CHANNEL.messageBuilder(TravelCrystal.Prompt.class,27,NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((v,b)->b.writeBlockPos(v.pos()).writeUUID(v.session()))
+                .decoder(b->new TravelCrystal.Prompt(b.readBlockPos(),b.readUUID()))
+                .consumerMainThread((v,c)->CrystalClient.open(v)).add();
+        CHANNEL.messageBuilder(TravelCrystal.Name.class,28,NetworkDirection.PLAY_TO_SERVER)
+                .encoder((v,b)->b.writeBlockPos(v.pos()).writeUUID(v.session()).writeUtf(v.name(),128))
+                .decoder(b->new TravelCrystal.Name(b.readBlockPos(),b.readUUID(),b.readUtf(128)))
+                .consumerMainThread((v,c)->TravelCrystal.name(c.get().getSender(),v)).add();
+        CHANNEL.messageBuilder(TravelCrystal.Visit.class,29,NetworkDirection.PLAY_TO_SERVER)
+                .encoder((v,b)->b.writeBlockPos(v.pos()).writeUUID(v.id()))
+                .decoder(b->new TravelCrystal.Visit(b.readBlockPos(),b.readUUID()))
+                .consumerMainThread((v,c)->TravelCrystal.visit(c.get().getSender(),v)).add();
+        CHANNEL.messageBuilder(MapEdit.class,26,NetworkDirection.PLAY_TO_SERVER)
+                .encoder((v,b)->{b.writeEnum(v.action()).writeResourceLocation(v.dimension()).writeLong(v.pos()); b.writeUtf(v.name(),128).writeInt(v.tint());})
+                .decoder(b->new MapEdit(b.readEnum(MapAction.class),b.readResourceLocation(),b.readLong(),b.readUtf(128),b.readInt()))
+                .consumerMainThread((v,c)->Navigation.edit(c.get().getSender(),v)).add();
         CHANNEL.messageBuilder(Route.class,23,NetworkDirection.PLAY_TO_SERVER)
                 .encoder((v,b)->b.writeEnum(v)).decoder(b->b.readEnum(Route.class))
                 .consumerMainThread((v,c)->Navigation.select(c.get().getSender(),v)).add();
@@ -186,16 +202,39 @@ final class PlayerSync {
                 .encoder((v,b)->{ b.writeEnum(v.phase()); b.writeDouble(v.position().x); b.writeDouble(v.position().y); b.writeDouble(v.position().z); b.writeFloat(v.yaw()); b.writeBoolean(v.back()); })
                 .decoder(b->new Castle.Signal(b.readEnum(Castle.Phase.class),new net.minecraft.world.phys.Vec3(b.readDouble(),b.readDouble(),b.readDouble()),b.readFloat(),b.readBoolean()))
                 .consumerMainThread((v,c)->CastleClient.receive(v)).add();
+        CHANNEL.messageBuilder(SpellAttack.class,30,NetworkDirection.PLAY_TO_SERVER)
+                .encoder((v,b)->{}).decoder(b->new SpellAttack())
+                .consumerMainThread((v,c)->SpellWand.attack(c.get().getSender())).add();
+        CHANNEL.messageBuilder(SpellState.class,31,NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((v,b)->b.writeNbt(v.tag())).decoder(b->new SpellState(b.readNbt()))
+                .consumerMainThread((v,c)->SpellVisuals.state=v.tag()).add();
+        CHANNEL.messageBuilder(SpellCasting.Frame.class,32,NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(SpellCasting.Frame::write).decoder(SpellCasting.Frame::read)
+                .consumerMainThread((v,c)->SpellVisuals.receive(v)).add();
         CHANNEL.messageBuilder(Slash.class,21,NetworkDirection.PLAY_TO_SERVER)
                 .encoder((v,b)->{}).decoder(b->new Slash())
-                .consumerMainThread((v,ctx)->FlowerBlade.slash(ctx.get().getSender())).add();
+                .consumerMainThread((v,ctx)->{
+                    var sender=ctx.get().getSender();
+                    FlowerBlade.slash(sender);
+                    CastleRewards.swing(sender);
+                }).add();
     }
 
     static void rift(ServerPlayer player,Castle.Signal signal) {
         CHANNEL.send(PacketDistributor.PLAYER.with(()->player),signal);
     }
 
+    static void prompt(ServerPlayer p,TravelCrystal.Prompt v){CHANNEL.send(PacketDistributor.PLAYER.with(()->p),v);}
+    static void name(TravelCrystal.Name v){CHANNEL.sendToServer(v);}
+    static void visit(TravelCrystal.Visit v){CHANNEL.sendToServer(v);}
+
     private record Chart(net.minecraft.nbt.CompoundTag data) {}
+    enum MapAction { PIN, UNPIN, REACHED, GUIDE_PIN, GUIDE_DEATH, STYLE }
+    record MapEdit(MapAction action,ResourceLocation dimension,long pos,String name,int tint) {
+        MapEdit(MapAction action,ResourceLocation dimension,long pos) {this(action,dimension,pos,"",0);}
+    }
+    static void editMap(MapEdit change) { CHANNEL.sendToServer(change); }
+
     enum Route { CAVE, VAULT, WARP, MEADOW }
     static void route(Route route) { CHANNEL.sendToServer(route); }
     static void chart(ServerPlayer player,net.minecraft.nbt.CompoundTag data) {
@@ -206,6 +245,16 @@ final class PlayerSync {
     static void lift(ServerPlayer p,double speed) {
         CHANNEL.send(PacketDistributor.PLAYER.with(()->p),new Lift(speed));
     }
+    private record SpellAttack() {}
+    private record SpellState(net.minecraft.nbt.CompoundTag tag) {}
+    static void attackSpell(){CHANNEL.sendToServer(new SpellAttack());}
+    static void spells(ServerPlayer p){
+        CHANNEL.send(PacketDistributor.PLAYER.with(()->p),new SpellState(SpellWand.state(p).copy()));
+    }
+    static void effects(ServerPlayer p,SpellCasting.Frame frame){
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(()->p),frame);
+    }
+
     private record Slash() {}
     static void slash() { CHANNEL.sendToServer(new Slash()); }
 

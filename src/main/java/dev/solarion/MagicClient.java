@@ -117,10 +117,24 @@ public final class MagicClient {
     private static void use(net.minecraftforge.client.event.InputEvent.InteractionKeyMappingTriggered event) {
         var mc = Minecraft.getInstance();
         if (event.isAttack() && mc.player!=null && !FormClient.active() && mc.screen==null
-                && mc.player.getMainHandItem().is(Meadow.BLADE.get())) {
+                && (mc.player.getMainHandItem().is(Meadow.BLADE.get())
+                    || CastleRewards.isCustomSwing(mc.player.getMainHandItem())
+                    || SpellWand.normal(mc.player))) {
             event.setCanceled(true);
             event.setSwingHand(true);
-            PlayerSync.slash();
+            if(SpellWand.normal(mc.player)) {
+                PlayerSync.attackSpell();
+                if (mc.player.getMainHandItem().is(CastleMobs.AGRA_STAFF.get())) {
+                    CastleMobsClient.triggerMotion(CastleMobsClient.MOTION_STAFF_CAST, 9);
+                }
+            } else {
+                if (mc.player.getMainHandItem().is(CastleMobs.GUAPAL_SCYTHE.get())) {
+                    CastleMobsClient.triggerMotion(CastleMobsClient.MOTION_SCYTHE_CLEAVE, 12);
+                } else if (mc.player.getMainHandItem().is(CastleMobs.DEMON_HEART_GREATSWORD.get())) {
+                    CastleMobsClient.triggerMotion(CastleMobsClient.MOTION_SWORD_SLAM, 14);
+                }
+                PlayerSync.slash();
+            }
             mc.player.resetAttackStrengthTicker();
             return;
         }

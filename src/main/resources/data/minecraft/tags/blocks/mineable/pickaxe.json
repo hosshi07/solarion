@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "solarion:travel_crystal",
     "solarion:gothic_cobble",
     "solarion:gravestone",
     "solarion:stone_cross",

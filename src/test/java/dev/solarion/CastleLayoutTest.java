@@ -269,5 +269,35 @@ public class CastleLayoutTest {
                 assertArrayEquals(new byte[]{'O', 'g', 'g', 'S'}, in.readNBytes(4));
             }
         }
+
+        // Stage 2 weapon specs & black_branch SpellBook contract
+        var rewards = CastleMobsRules.DATA.rewards();
+        assertEquals(35, rewards.guapalScytheMana());
+        assertEquals(80, rewards.guapalScytheCooldownTicks());
+        assertEquals(45.0, rewards.guapalScytheThrowDamage(), 1e-6);
+        assertEquals(34.0, rewards.guapalScytheThrowRange(), 1e-6);
+        assertEquals(5.0, rewards.demonGreatswordLineRange(), 1e-6);
+        assertEquals(100, rewards.demonGreatswordMana());
+        assertEquals(100, rewards.demonGreatswordCooldownTicks());
+        assertEquals(60.0, rewards.demonGreatswordWaveDamage(), 1e-6);
+
+        var branch = SpellBook.BOOKS.get("black_branch");
+        assertNotNull("Missing black_branch SpellBook", branch);
+        assertEquals(0, branch.normal().mana());
+        assertEquals(10.0f, branch.normal().damage(), 1e-6);
+        assertEquals(PlayerData.Affinity.CHAOS, branch.normal().affinity());
+        assertTrue(branch.normal().homing());
+        assertEquals(3, branch.skills().size());
+        assertEquals("barrage", branch.slot(0).id());
+        assertEquals(20, branch.slot(0).mana());
+        assertEquals(120, branch.slot(0).cooldown());
+        assertEquals("beam", branch.slot(1).id());
+        assertEquals(100, branch.slot(1).mana());
+        assertEquals(300, branch.slot(1).cooldown());
+        assertEquals("ward", branch.slot(2).id());
+        assertEquals(60, branch.slot(2).mana());
+        assertEquals(400, branch.slot(2).cooldown());
+        assertEquals(30.0f, branch.slot(2).hp(), 1e-6);
+        assertEquals(1200, branch.slot(2).duration());
     }
 }

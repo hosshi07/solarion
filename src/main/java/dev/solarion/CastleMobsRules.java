@@ -79,10 +79,14 @@ final class CastleMobsRules {
                       int sataratBellMana, int sataratBellCooldownTicks, double sataratBellDashSpeed,
                       int sataratBellInvisTicks, int sataratBellSpeedTicks,
                       double sataratBellSlashDamage, double sataratBellSlashRadius,
-                      double guapalScytheDamage, double guapalScytheSpeed, double guapalScytheUndeadMultiplier,
+                      double guapalScytheDamage, double guapalScytheSpeed,
+                      double guapalScytheReach, double guapalScytheSweepDegrees,
+                      double guapalScytheUndeadMultiplier,
                       int guapalScytheMana, int guapalScytheCooldownTicks,
-                      double guapalScytheThrowDamage, double guapalScytheThrowSpeed, int guapalScytheDebuffTicks,
+                      double guapalScytheThrowDamage, double guapalScytheThrowRange,
+                      double guapalScytheThrowSpeed, int guapalScytheDebuffTicks,
                       double demonGreatswordDamage, double demonGreatswordSpeed,
+                      double demonGreatswordLineRange, double demonGreatswordLineWidth,
                       int demonGreatswordMana, int demonGreatswordCooldownTicks,
                       double demonGreatswordWaveDamage, double demonGreatswordWaveRadius,
                       double demonGreatswordWaveKnockback) {
@@ -91,10 +95,14 @@ final class CastleMobsRules {
                     || sataratBellMana < 0 || sataratBellCooldownTicks < 0 || sataratBellDashSpeed <= 0
                     || sataratBellInvisTicks < 0 || sataratBellSpeedTicks < 0
                     || sataratBellSlashDamage < 0 || sataratBellSlashRadius <= 0.5
-                    || guapalScytheDamage <= 0 || guapalScytheSpeed <= 0 || guapalScytheUndeadMultiplier < 1.0
+                    || guapalScytheDamage <= 0 || guapalScytheSpeed <= 0
+                    || guapalScytheReach <= 1.0 || guapalScytheSweepDegrees <= 0 || guapalScytheSweepDegrees > 360
+                    || guapalScytheUndeadMultiplier < 1.0
                     || guapalScytheMana < 0 || guapalScytheCooldownTicks < 0
-                    || guapalScytheThrowDamage < 0 || guapalScytheThrowSpeed <= 0.1 || guapalScytheDebuffTicks < 0
+                    || guapalScytheThrowDamage < 0 || guapalScytheThrowRange <= 1.0
+                    || guapalScytheThrowSpeed <= 0.1 || guapalScytheDebuffTicks < 0
                     || demonGreatswordDamage <= 0 || demonGreatswordSpeed <= 0
+                    || demonGreatswordLineRange <= 1.0 || demonGreatswordLineWidth <= 0.5
                     || demonGreatswordMana < 0 || demonGreatswordCooldownTicks < 0
                     || demonGreatswordWaveDamage < 0 || demonGreatswordWaveRadius <= 0.5 || demonGreatswordWaveKnockback < 0)
                 throw new IllegalArgumentException("Invalid castle reward spec");

@@ -56,6 +56,7 @@ public final class Solarion {
             PlayerSync.send(player, advanced);
             Survey.reset(player);
             Magic.join(player);
+            PlayerSync.spells(player);
             Navigation.welcome(player);
             if (!(event instanceof PlayerEvent.PlayerChangedDimensionEvent)) CraftJournal.join(player);
             GuardianRewards.join(player);

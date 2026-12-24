@@ -32,11 +32,76 @@ final class NavigationPanel {
         }
     }
 
+    private boolean saved;
+    private int offset;
+    private record Entry(net.minecraft.core.BlockPos pos,boolean death,double distance) {}
+    private final java.util.List<Entry> entries=new java.util.ArrayList<>();
+    private int rows(){return Math.max(1,(h-44)/27);}
+    void scroll(int step) {
+        if(saved) offset=net.minecraft.util.Mth.clamp(offset+step,0,Math.max(0,entries.size()-rows()));
+    }
+    private Entry entry(net.minecraft.core.BlockPos pos,boolean death) {
+        var p=Minecraft.getInstance().player;
+        return new Entry(pos,death,Math.hypot(p.getX()-pos.getX()-.5,p.getZ()-pos.getZ()-.5));
+    }
+    private void markers(GuiGraphics g,int mx,int my) {
+        entries.clear();
+        var pins=data.getCompound("pins");
+        for(String key:pins.getAllKeys()) entries.add(entry(net.minecraft.core.BlockPos.of(pins.getLong(key)),false));
+        entries.sort(java.util.Comparator.comparingDouble(Entry::distance));
+        if(data.contains("death")) entries.add(0,entry(point("death"),true));
+        scroll(0);
+        if(entries.isEmpty()) g.drawWordWrap(Minecraft.getInstance().font,text("no_markers"),x+4,y+34,w-8,color("neighbor"));
+        int count=Math.min(rows(),entries.size()-offset);
+        for(int i=0;i<count;i++) {
+            var item=entries.get(offset+i);
+            int top=y+26+i*27;
+            boolean hover=mx>=x && mx<x+w && my>=top && my<top+25;
+            boolean active=item.pos.equals(destination()) && (item.death?"DEATH":"PIN").equals(data.getString("route"));
+            int tint=item.death?0xffff5266:Atlas.tint(item.pos);
+            frame(g,x,top,w,25,active?tint:color(hover?"gold":"rim"),color(hover||active?"chosen":"button"),color("ink"));
+            if(item.death) {
+                for(int d=-3;d<=3;d++)for(int sign:new int[]{-1,1})g.fill(x+10+d,top+12+sign*d,x+12+d,top+14+sign*d,tint);
+            } else {
+                diamond(g,x+11,top+10,tint);
+                g.fill(x+10,top+10,x+12,top+18,tint);
+            }
+            String name=style(item.pos).getString("name");
+            var title=item.death?text("death_short"):name.isEmpty()?text("pin_short"):net.minecraft.network.chat.Component.literal(name);
+            fit(g,title,x+21,top+3,w-26,tint);
+            var font=Minecraft.getInstance().font;
+            if(hover && font.width(title)>w-26) g.renderTooltip(font,title,mx,my);
+            var dist=text("distance",Math.round(item.distance));
+            int dw=Minecraft.getInstance().font.width(dist);
+            fit(g,text("coords",item.pos.getX(),item.pos.getZ()),x+21,top+14,w-dw-30,color("neighbor"));
+            g.drawString(Minecraft.getInstance().font,dist,x+w-dw-5,top+14,color("paper"));
+        }
+        if(entries.size()>count) {
+            int bottom=y+26+count*27;
+            g.fill(x,bottom,x+w,bottom+14,color("ink"));
+            fit(g,text("marker_count",offset+1,offset+count,entries.size()),x+4,bottom+3,w-8,color("neighbor"));
+        }
+    }
+
     private boolean contains(double mx,double my) {
         return mx>=mapX-5 && mx<mapX+side+5 && my>=mapY-5 && my<mapY+side+43;
     }
 
     boolean openMap(double mx,double my) {
+        if(mx>=x && mx<x+w && my>=y && my<y+21) {
+            saved=mx>=x+w/2;
+            buttons.values().forEach(b->{b.visible=false;b.active=false;});
+            return true;
+        }
+        if(saved && mx>=x && mx<x+w && my>=y+26) {
+            int index=(int)(my-y-26)/27;
+            if(index<rows() && index+offset<entries.size()) {
+                var item=entries.get(index+offset);
+                var action=item.death?PlayerSync.MapAction.GUIDE_DEATH:PlayerSync.MapAction.GUIDE_PIN;
+                PlayerSync.editMap(new PlayerSync.MapEdit(action,Minecraft.getInstance().level.dimension().location(),item.pos.asLong()));
+            }
+            return true;
+        }
         if (!contains(mx,my)) return false;
         Minecraft.getInstance().setScreen(new AtlasScreen());
         return true;
@@ -58,21 +123,29 @@ final class NavigationPanel {
         if (!visible) return;
         var mc=Minecraft.getInstance();
         var p=mc.player;
-        int gap=Math.min(40,(h-62)/3);
-        fit(g,text("main"),x+2,y+3,w,color("gold"));
-        int next=y+17;
-        row(Route.MEADOW,"meadow",next);
-        next+=gap;
-        if (data.getBoolean("goal")) {
-            row(Route.CAVE,data.getBoolean("arrived")?"explore_short":"cave",next);
+        for(int i=0;i<2;i++) {
+            int left=x+i*(w/2);
+            boolean on=saved==(i==1);
+            frame(g,left,y,w/2-1,21,color(on?"gold":"rim"),color(on?"chosen":"button"),color("ink"));
+            var label=text(i==0?"goals":"markers");
+            fit(g,label,left+Math.max(3,(w/2-mc.font.width(label))/2),y+6,w/2-7,color(on?"gold":"paper"));
+        }
+        if(saved) markers(g,mx,my);
+        else {
+            int next=y+25;
+            int gap=Math.min(40,(h-25)/3);
+            row(Route.MEADOW,"meadow",next);
             next+=gap;
+            if(data.getBoolean("goal")) {
+                row(Route.CAVE,data.getBoolean("arrived")?"explore_short":"cave",next);
+                next+=gap;
+            }
+            if(data.contains("vault")) {
+                row(Route.VAULT,"vault",next);
+                next+=gap;
+            }
+            if(next+13<=y+h) fit(g,text("toggle"),x+2,next+1,w-4,color("neighbor"));
         }
-        if (data.contains("vault")) {
-            fit(g,text("sub"),x+2,next+1,w,color("gold"));
-            row(Route.VAULT,"vault",next+15);
-            next+=15+gap;
-        }
-        if (next+12<=y+h) fit(g,text("toggle"),x+2,next+4,w-4,color("neighbor"));
         frame(g,mapX-5,mapY-5,side+10,side+48,color(contains(mx,my)?"mana":"gold"),color("panel"),color("ink"));
         new View(mapX,mapY,side,side,p.getX(),p.getZ(),side/(2.0*AtlasRules.DATA.radius())).draw(g,false);
         g.drawCenteredString(mc.font,text("north"),mapX+side/2,mapY+2,color("gold"));

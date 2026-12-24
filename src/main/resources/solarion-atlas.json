@@ -1,8 +1,8 @@
 {
-  "radius": 64, "refreshTicks": 4, "samples": 512,
+  "radius": 64, "maxPins": 64, "pinNameLength": 24, "pinArrival": 3, "refreshTicks": 4, "samples": 512,
   "peerRange": 512, "syncTicks": 10, "bossRange": 48,
   "arrival": 12, "warpMana": 0, "cooldown": 100, "combatTicks": 200,
   "searchMin": 192, "searchMax": 1536, "attempts": 80, "chunkWait": 200,
-  "landingRadius": 3,
+  "landingRadius": 3, "crystalBlueLight": 8, "crystalGoldLight": 14,
   "meadowRange": 3072, "meadowStep": 32, "meadowSamples": 128
 }

@@ -49,45 +49,66 @@ public final class MarkingClient {
         float scale = MagicConfig.MARK_WIDTH.get().floatValue()/64;
         pose.scale(-scale,scale,scale); // camera-local X points left in the entity renderer.
         var m = pose.last().pose();
-        var buffer = e.getMultiBufferSource().getBuffer(RenderType.entityTranslucentEmissive(AnnaRenderer.SOLID));
-        int rim = color("gold");
-        int ink = color("ink");
-        int end = -29+Mth.ceil(58*ratio(mob));
-        rect(buffer,m,-30,-4,30,-3,rim);
-        rect(buffer,m,-30,3,30,4,rim);
-        rect(buffer,m,-30,-3,30,-2,ink);
-        rect(buffer,m,-30,2,30,3,ink);
-        rect(buffer,m,-29,-2,end,1,companion?0xff3bc978:color("healthFill"));
-        rect(buffer,m,-29,1,end,2,companion?0xff9afed0:color("healthLight"));
-        rect(buffer,m,end,-2,29,2,color("track"));
-        for (int side : new int[]{-1,1}) {
-            rect(buffer,m,side*29,-2,side*30,2,ink);
-            rect(buffer,m,side*30,-3,side*31,3,rim);
-            rect(buffer,m,side*31,-1,side*33,1,rim);
-        }
         int detail = Growth.Node.VITALS.value(data);
-        if (detail>0) {
-            int hp = Mth.ceil(mob.getHealth()), max = Mth.ceil(mob.getMaxHealth());
-            var label = switch(detail) {
-                case 1 -> Component.translatable("guide.solarion.percent",Math.round(100*ratio(mob)));
-                case 2 -> Component.translatable("guide.solarion.vital",hp,max,Math.round(100*ratio(mob)));
-                default -> Component.translatable("hud.solarion.value",hp,max);
-            };
+        boolean showBar=companion || (Exploration.level(mob)>=0 && detail>0);
+        if (!companion) {
+            int level=Exploration.level(mob);
+            var name=Component.literal(mob.getName().getString()).withStyle(net.minecraft.ChatFormatting.WHITE);
+            var label=level>=0 && Growth.Node.SCAN.rank(data)>=2
+                    ? Component.translatable("guide.solarion.scan_target",level,name).withStyle(net.minecraft.ChatFormatting.GOLD)
+                    : name;
             pose.pushPose();
-            pose.scale(1,-1,1);
-            mc.font.drawInBatch(label,-mc.font.width(label)/2f,-15,color("paper"),true,pose.last().pose(),
+            pose.translate(0,showBar?18:0,0);
+            float size=Math.min(1.08f,106f/Math.max(1,mc.font.width(label)));
+            pose.scale(size,-size,1);
+            int half=(mc.font.width(label)+1)/2;
+            var plate=e.getMultiBufferSource().getBuffer(RenderType.entityTranslucentEmissive(AnnaRenderer.SOLID));
+            rect(plate,pose.last().pose(),-half-3,-11,half+3,1,0x60000000);
+            pose.translate(0,0,.5);
+            mc.font.drawInBatch(label,-mc.font.width(label)/2f,-9,0xffffffff,true,pose.last().pose(),
                     e.getMultiBufferSource(),net.minecraft.client.gui.Font.DisplayMode.NORMAL,0,LightTexture.FULL_BRIGHT);
             pose.popPose();
+        }
+        if(showBar) {
+            var buffer = e.getMultiBufferSource().getBuffer(RenderType.entityTranslucentEmissive(AnnaRenderer.SOLID));
+            int rim = color("gold");
+            int ink = color("ink");
+            int end = -29+Mth.ceil(58*ratio(mob));
+            rect(buffer,m,-30,-4,30,-3,rim);
+            rect(buffer,m,-30,3,30,4,rim);
+            rect(buffer,m,-30,-3,30,-2,ink);
+            rect(buffer,m,-30,2,30,3,ink);
+            rect(buffer,m,-29,-2,end,1,companion?0xff3bc978:color("healthFill"));
+            rect(buffer,m,-29,1,end,2,companion?0xff9afed0:color("healthLight"));
+            rect(buffer,m,end,-2,29,2,color("track"));
+            for (int side : new int[]{-1,1}) {
+                rect(buffer,m,side*29,-2,side*30,2,ink);
+                rect(buffer,m,side*30,-3,side*31,3,rim);
+                rect(buffer,m,side*31,-1,side*33,1,rim);
+            }
+            if (detail>0) {
+                int hp = Mth.ceil(mob.getHealth()), max = Mth.ceil(mob.getMaxHealth());
+                var label = switch(detail) {
+                    case 1 -> Component.translatable("guide.solarion.percent",Math.round(100*ratio(mob)));
+                    case 2 -> Component.translatable("guide.solarion.vital",hp,max,Math.round(100*ratio(mob)));
+                    default -> Component.translatable("hud.solarion.value",hp,max);
+                };
+                pose.pushPose();
+                pose.scale(1,-1,1);
+                mc.font.drawInBatch(label,-mc.font.width(label)/2f,-15,color("paper"),true,pose.last().pose(),
+                        e.getMultiBufferSource(),net.minecraft.client.gui.Font.DisplayMode.NORMAL,0,LightTexture.FULL_BRIGHT);
+                pose.popPose();
+            }
         }
         var items=companion?java.util.List.<Exploration.Drop>of():Exploration.drops(mob);
         int cols=Math.min(6,items.size());
         for (int i=0;i<items.size();i++) {
             int row=i/cols;
             int x=(2*(i%cols)+1-Math.min(cols,items.size()-row*cols))*9;
-            int y=(detail>0?26:15)+row*18;
+            int y=(showBar?38:21)+row*18;
             var item=items.get(i);
             boolean rare=item.rare() && Growth.Node.FORECAST.value(data)>=3;
-            buffer=e.getMultiBufferSource().getBuffer(RenderType.entityTranslucentEmissive(AnnaRenderer.SOLID));
+            var buffer=e.getMultiBufferSource().getBuffer(RenderType.entityTranslucentEmissive(AnnaRenderer.SOLID));
             rect(buffer,m,x-8,y-8,x+8,y+8,color(rare?"gold":"rim"));
             pose.pushPose();
             pose.translate(x,y,.5);

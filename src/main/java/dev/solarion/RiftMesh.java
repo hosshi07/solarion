@@ -60,16 +60,19 @@ final class RiftMesh {
         RenderSystem.setShaderColor(1,1,1,1);
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
         RenderSystem.setShaderTexture(0,scene);
+        // Forward view is a 3:2 capture of the actual gateway. Crop its centre to
+        // the opening without stretching the moon. The return art is already 1:2.
+        float span=back?1:(float)(cfg.width()/cfg.height()/1.5);
         b.begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_TEX);
         for(int i=0;i<rows;i++) {
             // UVs stay fixed in space as the cut advances. The moon never stretches.
-            window(b,m,0,i);window(b,m,0,i+1);window(b,m,1,i+1);window(b,m,1,i);
+            window(b,m,0,i,span);window(b,m,0,i+1,span);window(b,m,1,i+1,span);window(b,m,1,i,span);
         }
         tess.end();
         RenderSystem.depthMask(false);
         // Scroll translucent mist only inside the same aperture.
         RenderSystem.setShaderTexture(0,MIST);
-        RenderSystem.setShaderColor(1,back?.72f:.53f,back?1:.56f,.58f);
+        RenderSystem.setShaderColor(1,back?.72f:.53f,back?1:.56f,back?.58f:.25f);
         float drift=time*.0027f;
         b.begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_TEX);
         for(int i=0;i<rows;i++) {
@@ -137,9 +140,9 @@ final class RiftMesh {
         b.vertex(m,x,.5f-v,0).uv(.5f-x+drift,v).endVertex();
     }
 
-    private static void window(BufferBuilder b,Matrix4f m,int side,int i) {
+    private static void window(BufferBuilder b,Matrix4f m,int side,int i,float span) {
         float x=edge[side][i],v=(float)i/ROWS;
-        b.vertex(m,x,.5f-v,0).uv(.5f-x,v).endVertex();
+        b.vertex(m,x,.5f-v,0).uv(.5f-x*span,v).endVertex();
     }
     private static void point(BufferBuilder b,Matrix4f m,float x,float y,float z,int color,int alpha) {
         b.vertex(m,x,y,z).color(color>>16,(color>>8)&255,color&255,alpha).endVertex();

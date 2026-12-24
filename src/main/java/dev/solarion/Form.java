@@ -284,7 +284,7 @@ public final class Form {
         var level=player.level();
         var state=level.getBlockState(pos);
         var block=state.getBlock();
-        return block instanceof Castle.Mirror || block instanceof ChestBlock || block instanceof EnderChestBlock || state.getMenuProvider(level,pos)!=null
+        return block instanceof TravelCrystal || block instanceof Castle.Mirror || block instanceof ChestBlock || block instanceof EnderChestBlock || state.getMenuProvider(level,pos)!=null
                 || block instanceof DoorBlock || block instanceof TrapDoorBlock || block instanceof FenceGateBlock
                 || block instanceof ButtonBlock || block instanceof LeverBlock || block instanceof BedBlock
                 || block instanceof BellBlock || block instanceof RepeaterBlock || block instanceof ComparatorBlock;

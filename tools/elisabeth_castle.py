@@ -211,11 +211,6 @@ for _ in range(320):
     r=rng.randrange(12,85);alpha=rng.randrange(25,152)
     for dx in (-W,0,W):pen.ellipse((x+dx-r,y,x+dx+r,y+r//9),(255,227,234,alpha))
 texture('environment/rift_mist',mist.filter(ImageFilter.GaussianBlur(5)))
-for away in [False,True]:
-    # RiftMesh reveals the stationary landscape through a moving aperture.
-    frame=scene
-    if away:
-        r,g,b,a=frame.split()
-        frame=Image.merge('RGBA',(b,g,r,a))
-    texture('environment/'+('return_rift' if away else 'castle_rift'),frame)
-
+# The forward view is captured in-game, never overwrite it with the return artwork.
+r,g,b,a=scene.split()
+texture('environment/return_rift',Image.merge('RGBA',(b,g,r,a)))

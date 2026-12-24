@@ -92,16 +92,22 @@ final class Magic {
     }
 
     static boolean holding(Player player) {
-        return player.isHolding(WAND.get());
+        return player.isHolding(WAND.get()) || SpellWand.held(player)!=null;
     }
 
     static void cycle(ServerPlayer player, boolean previous) {
         if (!player.isAlive() || player.isSpectator() || Form.active(player) || !holding(player)) return;
         var state = MagicState.get(player);
         if (!state.guided()) return;
+        var wand=SpellWand.held(player);
+        if(wand!=null){wand.cycle(player,previous);return;}
         var next = state.cycle(previous).onSwitch(player);
         next.commit(player);
+        switched(player,next.selected().title());
+    }
+
+    static void switched(ServerPlayer player,Component title) {
         player.playNotifySound(SWITCH.get(), SoundSource.PLAYERS, VOLUME.get().floatValue(), PITCH.get().floatValue());
-        player.displayClientMessage(Component.translatable("message.solarion.switched", next.selected().title()), true);
+        player.displayClientMessage(Component.translatable("message.solarion.switched", title), true);
     }
 }

@@ -1,0 +1,26 @@
+{
+  "black_branch": {
+    "normal": {
+      "id":"seeker", "kind":"BOLT", "affinity":"CHAOS", "damage":10, "mana":0, "cooldown":10,
+      "range":30, "speed":1.6, "width":0.18, "homing":true, "cone":25, "turn":0.24,
+      "colors":["C779FF"]
+    },
+    "skills":[
+      {
+        "id":"barrage", "kind":"CIRCLES", "glyph":0, "affinity":"SPACE", "damage":7, "mana":20, "cooldown":120,
+        "range":30, "speed":1.8, "width":0.15, "homing":false, "cone":25, "turn":0.24,
+        "circles":4, "shots":3, "interval":2, "orbit":0.85, "radius":0.30, "repeat":true,
+        "colors":["66EFFF","FF85C2","B788FF","FFDA68"]
+      },
+      {
+        "id":"beam", "kind":"LASER", "glyph":3, "affinity":"NATURE", "damage":5, "mana":100, "cooldown":300,
+        "range":50, "width":0.5, "duration":80, "interval":5, "pierce":true, "colors":["FF183A"]
+      },
+      {
+        "id":"ward", "kind":"BARRIER", "glyph":4, "affinity":"SPACE", "mana":60, "cooldown":400,
+        "hp":30, "duration":1200, "types":["*"], "exclude":["minecraft:out_of_world","minecraft:generic_kill"],
+        "overflow":true, "replace":false, "colors":["BB85FF"]
+      }
+    ]
+  }
+}

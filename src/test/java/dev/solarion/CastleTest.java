@@ -8,6 +8,14 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class CastleTest {
+    @Test public void riftTexturesMatchApertureMapping() throws Exception {
+        String root="/assets/solarion/textures/environment/";
+        var gate=javax.imageio.ImageIO.read(getClass().getResource(root+"castle_rift.png"));
+        var home=javax.imageio.ImageIO.read(getClass().getResource(root+"return_rift.png"));
+        assertEquals(3*gate.getHeight(),2*gate.getWidth());
+        assertEquals(2*home.getWidth(),home.getHeight());
+    }
+
     @Test public void castleMoonMasksCloudsAndFitsDefaultFieldOfView() throws Exception {
         var settings=FormDefinitions.read("/solarion-castle.json",Castle.Settings.class);
         String root="/assets/solarion/textures/environment/";

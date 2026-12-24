@@ -943,7 +943,119 @@ final class CastleMobsClient {
     }
 
     // -----------------------------------------------------------------------
-    // Custom emissive projectile renderer (spinning purple-eye scythe, daggers, orbs)
+    // Custom 3D first-person attack motions for Stage 2 Castle weapons
+    // -----------------------------------------------------------------------
+    static final int MOTION_NONE = 0;
+    static final int MOTION_SCYTHE_CLEAVE = 1;
+    static final int MOTION_SCYTHE_THROW = 2;
+    static final int MOTION_SWORD_SLAM = 3;
+    static final int MOTION_SWORD_PLUNGE = 4;
+    static final int MOTION_STAFF_CAST = 5;
+
+    private static int activeMotion = MOTION_NONE;
+    private static long motionStartTick = -1000;
+    private static int motionDuration = 1;
+
+    static void triggerMotion(int kind, int durationTicks) {
+        var player = net.minecraft.client.Minecraft.getInstance().player;
+        if (player == null) return;
+        activeMotion = kind;
+        motionStartTick = player.level().getGameTime();
+        motionDuration = Math.max(1, durationTicks);
+    }
+
+    static Object createWeaponHandExtension() {
+        return new net.minecraftforge.client.extensions.common.IClientItemExtensions() {
+            @Override public boolean applyForgeHandTransform(
+                    PoseStack stack,
+                    net.minecraft.client.player.LocalPlayer player,
+                    net.minecraft.world.entity.HumanoidArm arm,
+                    net.minecraft.world.item.ItemStack item,
+                    float partialTick,
+                    float equipProcess,
+                    float swingProcess) {
+                int side = arm == net.minecraft.world.entity.HumanoidArm.RIGHT ? 1 : -1;
+                long now = player.level().getGameTime();
+                float elapsed = (now - motionStartTick) + partialTick;
+                if (activeMotion != MOTION_NONE && elapsed >= motionDuration) {
+                    activeMotion = MOTION_NONE;
+                }
+                // Base vanilla hand anchor (keeps JSON firstperson display transforms crisp when idle)
+                stack.translate(side * 0.56f, -0.52f + equipProcess * -0.6f, -0.72f);
+
+                if (activeMotion == MOTION_NONE || arm != player.getMainArm()) {
+                    return true;
+                }
+                float t = Mth.clamp(elapsed / motionDuration, 0f, 1f);
+                boolean isScythe = item.is(CastleMobs.GUAPAL_SCYTHE.get());
+                boolean isSword = item.is(CastleMobs.DEMON_HEART_GREATSWORD.get());
+                boolean isStaff = item.is(CastleMobs.AGRA_STAFF.get());
+
+                if (isScythe && activeMotion == MOTION_SCYTHE_CLEAVE) {
+                    // Horizontal 3D reaper cleave: windup right & flat -> sweep wide across screen -> recover
+                    float p = t < 0.25f ? -(t / 0.25f) : (t < 0.62f ? Mth.lerp((t - 0.25f) / 0.37f, -1f, 1f) : Mth.lerp((t - 0.62f) / 0.38f, 1f, 0f));
+                    float env = t < 0.25f ? (t / 0.25f) : (t < 0.65f ? 1f : (1f - (t - 0.65f) / 0.35f));
+                    stack.translate(side * (-0.36f * p - 0.14f * env), 0.10f * env - 0.08f * Math.abs(p), -0.22f * env);
+                    stack.mulPose(Axis.YP.rotationDegrees(side * (62f * p)));
+                    stack.mulPose(Axis.ZP.rotationDegrees(side * (78f * env)));
+                    stack.mulPose(Axis.XP.rotationDegrees(-18f * env));
+                } else if (isScythe && activeMotion == MOTION_SCYTHE_THROW) {
+                    // Crisp horizontal disc-throw flick forward
+                    float arc = Mth.sin(t * Mth.PI);
+                    stack.translate(side * (-0.18f * arc), 0.06f * arc, -0.34f * arc);
+                    stack.mulPose(Axis.ZP.rotationDegrees(side * (74f * arc)));
+                    stack.mulPose(Axis.YP.rotationDegrees(side * (48f * arc)));
+                } else if (isSword && activeMotion == MOTION_SWORD_SLAM) {
+                    // Colossal overhead vertical slam: heave high -> slam down hard -> heavy recovery
+                    if (t < 0.30f) {
+                        float u = t / 0.30f;
+                        float e = u * u;
+                        stack.translate(side * 0.04f * e, 0.38f * e, 0.10f * e);
+                        stack.mulPose(Axis.XP.rotationDegrees(38f * e));
+                    } else if (t < 0.56f) {
+                        float u = (t - 0.30f) / 0.26f;
+                        float e = u * u;
+                        stack.translate(side * (-0.08f * e), Mth.lerp(e, 0.38f, -0.32f), Mth.lerp(e, 0.10f, -0.36f));
+                        stack.mulPose(Axis.XP.rotationDegrees(Mth.lerp(e, 38f, -94f)));
+                    } else {
+                        float u = (t - 0.56f) / 0.44f;
+                        float e = 1f - (1f - u) * (1f - u);
+                        stack.translate(side * (-0.08f * (1f - e)), Mth.lerp(e, -0.32f, 0f), Mth.lerp(e, -0.36f, 0f));
+                        stack.mulPose(Axis.XP.rotationDegrees(Mth.lerp(e, -94f, 0f)));
+                    }
+                } else if (isSword && activeMotion == MOTION_SWORD_PLUNGE) {
+                    // Reverse-grip downward earth plunge with subtle seismic shake at bottom
+                    if (t < 0.28f) {
+                        float u = t / 0.28f;
+                        stack.translate(side * (-0.22f * u), 0.36f * u, -0.18f * u);
+                        stack.mulPose(Axis.XP.rotationDegrees(-148f * u));
+                    } else if (t < 0.52f) {
+                        float u = (t - 0.28f) / 0.24f;
+                        stack.translate(side * -0.22f, Mth.lerp(u * u, 0.36f, -0.44f), -0.26f);
+                        stack.mulPose(Axis.XP.rotationDegrees(-154f));
+                    } else if (t < 0.72f) {
+                        float shake = Mth.sin((t - 0.52f) * 65f) * 0.025f;
+                        stack.translate(side * -0.22f + shake, -0.44f + shake * 0.5f, -0.26f);
+                        stack.mulPose(Axis.XP.rotationDegrees(-154f));
+                    } else {
+                        float u = (t - 0.72f) / 0.28f;
+                        float e = 1f - (1f - u) * (1f - u);
+                        stack.translate(side * (-0.22f * (1f - e)), Mth.lerp(e, -0.44f, 0f), Mth.lerp(e, -0.26f, 0f));
+                        stack.mulPose(Axis.XP.rotationDegrees(Mth.lerp(e, -154f, 0f)));
+                    }
+                } else if (isStaff && activeMotion == MOTION_STAFF_CAST) {
+                    // Crisp forward arcane thrust recoil
+                    float arc = Mth.sin(t * Mth.PI);
+                    stack.translate(side * (-0.06f * arc), 0.08f * arc, -0.26f * arc);
+                    stack.mulPose(Axis.XP.rotationDegrees(-24f * arc));
+                }
+                return true;
+            }
+        };
+    }
+
+    // -----------------------------------------------------------------------
+    // Custom emissive projectile renderer (spinning 3D purple-eye scythe, daggers, orbs)
     // -----------------------------------------------------------------------
     static final class CastleProjectileRenderer extends EntityRenderer<CastleProjectile> {
         private static final ResourceLocation VFX_TEX = HereticForest.id("textures/entity/vfx_glow.png");
@@ -954,25 +1066,38 @@ final class CastleMobsClient {
         @Override public void render(CastleProjectile e, float yaw, float partial, PoseStack stack,
                                        MultiBufferSource buffer, int light) {
             float age = e.tickCount + partial;
-            var vc = buffer.getBuffer(RenderType.entityTranslucentEmissive(VFX_TEX));
             stack.pushPose();
-            stack.translate(0, 0.25, 0);
+            stack.translate(0, 0.28, 0);
             int k = e.kind();
             if (k == CastleProjectile.KIND_REAPER_SCYTHE) {
-                // Spinning purple glowing spectral Grim Scythe blade ring
-                stack.mulPose(Axis.YP.rotationDegrees(age * 38f));
-                var m = stack.last().pose();
-                var n = stack.last().normal();
+                // Horizontal spinning 3D Reaper's Scythe model + glowing purple crescent energy ring!
+                stack.mulPose(Axis.YP.rotationDegrees(age * (e.wallPiercing() ? 44f : 36f)));
+                float modelScale = e.wallPiercing() ? 1.55f : 1.05f;
+                stack.pushPose();
+                stack.scale(modelScale, modelScale, modelScale);
+                stack.mulPose(Axis.XP.rotationDegrees(90f));
+                var mc = net.minecraft.client.Minecraft.getInstance();
+                mc.getItemRenderer().renderStatic(
+                        new net.minecraft.world.item.ItemStack(CastleMobs.GUAPAL_SCYTHE.get()),
+                        net.minecraft.world.item.ItemDisplayContext.FIXED,
+                        LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+                        stack, buffer, e.level(), e.getId());
+                stack.popPose();
+
+                // Emissive violet vortex ring halo around spinning scythe
+                var vc = buffer.getBuffer(RenderType.entityTranslucentEmissive(VFX_TEX));
+                float r = e.wallPiercing() ? 1.45f : 0.98f;
                 for (int arm = 0; arm < 2; arm++) {
                     stack.pushPose();
                     stack.mulPose(Axis.YP.rotationDegrees(arm * 180f));
-                    m = stack.last().pose();
-                    n = stack.last().normal();
-                    quad(vc, m, n, -0.95f, 0f, -0.18f, 0.95f, 0f, 0.18f, 185, 55, 255, 235);
-                    quad(vc, m, n, 0.35f, 0f, -0.58f, 1.05f, 0f, 0.12f, 235, 165, 255, 250);
+                    var m = stack.last().pose();
+                    var n = stack.last().normal();
+                    quad(vc, m, n, -r, 0f, -0.22f, r, 0f, 0.22f, 185, 55, 255, 195);
+                    quad(vc, m, n, r * 0.35f, 0f, -r * 0.55f, r * 1.05f, 0f, 0.14f, 232, 168, 255, 235);
                     stack.popPose();
                 }
             } else {
+                var vc = buffer.getBuffer(RenderType.entityTranslucentEmissive(VFX_TEX));
                 int[] rgb = switch (k) {
                     case CastleProjectile.KIND_DEMON_ORB -> new int[]{255, 65, 30};
                     case CastleProjectile.KIND_EIMA_DAGGER -> new int[]{255, 140, 165};

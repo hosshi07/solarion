@@ -110,7 +110,8 @@ final class GuideScreen extends Screen {
 
     @Override public boolean mouseScrolled(double mx, double my, double delta) {
         int step = -(int)Math.signum(delta);
-        if (tab == 3) bestiary.scroll(step);
+        if (tab == 6) navigation.scroll(step);
+        else if (tab == 3) bestiary.scroll(step);
         else if (tab == 4) craft.scroll(step);
         else scroll = Math.max(0, scroll + step);
         return true;

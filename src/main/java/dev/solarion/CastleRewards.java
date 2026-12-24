@@ -22,133 +22,157 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.fml.common.Mod;
 
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
+import java.util.WeakHashMap;
+import java.util.function.Consumer;
 
 /** Four unbreakable signature weapons dropped by Elisabeth's 4 Direct Lieutenants. */
 @Mod.EventBusSubscriber(modid = Solarion.ID)
 public final class CastleRewards {
-    private static final List<PendingSigil> PENDING_SIGILS = new ArrayList<>();
+    private static final WeakHashMap<ServerPlayer, Long> SWINGS = new WeakHashMap<>();
 
-    private static final class PendingSigil {
-        final ServerLevel level;
-        final ServerPlayer owner;
-        final Vec3 pos;
-        final float radius;
-        final float damage;
-        final int element;
-        int ticks;
+    static boolean isCustomSwing(ItemStack stack) {
+        return stack.is(CastleMobs.GUAPAL_SCYTHE.get()) || stack.is(CastleMobs.DEMON_HEART_GREATSWORD.get());
+    }
 
-        PendingSigil(ServerLevel level, ServerPlayer owner, Vec3 pos, float radius, float damage, int element, int ticks) {
-            this.level = level;
-            this.owner = owner;
-            this.pos = pos;
-            this.radius = radius;
-            this.damage = damage;
-            this.element = element;
-            this.ticks = ticks;
+    @SubscribeEvent public static void onAttackEntity(AttackEntityEvent event) {
+        var stack = event.getEntity().getMainHandItem();
+        if (!isCustomSwing(stack)) return;
+        event.setCanceled(true);
+        if (event.getEntity() instanceof ServerPlayer player) swing(player);
+    }
+
+    static void swing(ServerPlayer p) {
+        if (p == null || !p.isAlive() || p.isSpectator() || Form.active(p)) return;
+        var main = p.getMainHandItem();
+        if (!isCustomSwing(main)) return;
+        long now = p.level().getGameTime();
+        if (now < SWINGS.getOrDefault(p, 0L)) return;
+
+        var cfg = CastleMobs.CFG.rewards();
+        if (main.is(CastleMobs.GUAPAL_SCYTHE.get())) {
+            SWINGS.put(p, now + (long) Math.ceil(20.0 / cfg.guapalScytheSpeed()));
+            p.resetAttackStrengthTicker();
+            p.swing(InteractionHand.MAIN_HAND, true);
+            reaperCleave(p, cfg);
+        } else if (main.is(CastleMobs.DEMON_HEART_GREATSWORD.get())) {
+            SWINGS.put(p, now + (long) Math.ceil(20.0 / cfg.demonGreatswordSpeed()));
+            p.resetAttackStrengthTicker();
+            p.swing(InteractionHand.MAIN_HAND, true);
+            hellfireSlam(p, cfg);
         }
     }
 
-    @SubscribeEvent public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || PENDING_SIGILS.isEmpty()) return;
-        var it = PENDING_SIGILS.iterator();
-        while (it.hasNext()) {
-            var s = it.next();
-            if (--s.ticks > 0) continue;
-            it.remove();
-            if (!s.owner.isAlive()) continue;
-            var box = new AABB(s.pos.x - s.radius, s.pos.y - 1.5, s.pos.z - s.radius,
-                    s.pos.x + s.radius, s.pos.y + 4.0, s.pos.z + s.radius);
-            for (LivingEntity hit : s.level.getEntitiesOfClass(LivingEntity.class, box,
-                    e -> FormBehaviors.validTarget(s.owner, e) && e.position().subtract(s.pos).horizontalDistance() <= s.radius)) {
-                hit.hurt(s.owner.damageSources().indirectMagic(s.owner, s.owner), s.damage);
-                switch (s.element) {
-                    case 1 -> hit.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
-                    case 2 -> hit.addEffect(new MobEffectInstance(MobEffects.POISON, 70, 0));
-                    case 3 -> hit.addEffect(new MobEffectInstance(MobEffects.GLOWING, 80, 0));
-                    default -> hit.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 0));
-                }
-            }
-            HereticVfxEntity.spawnCrimsonNova(s.level, s.pos.add(0, 0.35, 0), s.radius, 10);
-        }
-    }
-
-    @SubscribeEvent public static void onLivingHurt(LivingHurtEvent event) {
-        if (event.getEntity().level().isClientSide || event.getAmount() <= 0f) return;
-        if (event.getSource().getEntity() instanceof LivingEntity attacker
-                && event.getSource().getDirectEntity() == attacker
-                && attacker.getMainHandItem().is(CastleMobs.GUAPAL_SCYTHE.get())) {
-            var victim = event.getEntity();
-            if (victim.getMobType() == MobType.UNDEAD) {
-                event.setAmount((float) (event.getAmount() * CastleMobs.CFG.rewards().guapalScytheUndeadMultiplier()));
-            }
-            int dt = CastleMobs.CFG.rewards().guapalScytheDebuffTicks();
-            if (dt > 0) {
-                victim.addEffect(new MobEffectInstance(MobEffects.WITHER, dt, 0));
-                victim.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, dt, 0));
+    private static void reaperCleave(ServerPlayer p, CastleMobsRules.RewardSpec cfg) {
+        double reach = cfg.guapalScytheReach();
+        double minDot = Math.cos(Math.toRadians(cfg.guapalScytheSweepDegrees() * 0.5));
+        Vec3 forward = Vec3.directionFromRotation(0, p.getYRot());
+        Vec3 eye = p.getEyePosition();
+        ServerLevel server = p.serverLevel();
+        for (LivingEntity mob : server.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(reach),
+                e -> FormBehaviors.validTarget(p, e)
+                        && e.getBoundingBox().distanceToSqr(eye) <= reach * reach
+                        && p.hasLineOfSight(e))) {
+            Vec3 delta = mob.position().subtract(p.position()).multiply(1, 0, 1);
+            if (delta.lengthSqr() > 1e-4 && delta.normalize().dot(forward) < minDot) continue;
+            float dmg = (float) (cfg.guapalScytheDamage()
+                    * Encounters.factor(mob, PlayerData.Affinity.CHAOS)
+                    * Passives.power(p)
+                    * (mob.getMobType() == MobType.UNDEAD ? cfg.guapalScytheUndeadMultiplier() : 1.0));
+            if (mob.hurt(p.damageSources().playerAttack(p), dmg) && cfg.guapalScytheDebuffTicks() > 0) {
+                mob.addEffect(new MobEffectInstance(MobEffects.WITHER, cfg.guapalScytheDebuffTicks(), 0));
+                mob.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, cfg.guapalScytheDebuffTicks(), 0));
             }
         }
+        HereticVfxEntity.reaperSweep(server, eye.add(0, -0.35, 0), p.getYRot(),
+                (float) reach, (float) cfg.guapalScytheSweepDegrees());
+        CastleMobs.playSound(p, "guapal_scythe");
     }
 
-    static final class AgraStaffItem extends Item {
+    private static void hellfireSlam(ServerPlayer p, CastleMobsRules.RewardSpec cfg) {
+        double range = cfg.demonGreatswordLineRange();
+        double halfWidth = cfg.demonGreatswordLineWidth() * 0.5;
+        Vec3 forward = Vec3.directionFromRotation(0, p.getYRot()).normalize();
+        Vec3 right = new Vec3(-forward.z, 0, forward.x);
+        ServerLevel server = p.serverLevel();
+        for (LivingEntity mob : server.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(range + 1.0),
+                e -> FormBehaviors.validTarget(p, e))) {
+            Vec3 delta = mob.position().subtract(p.position());
+            if (delta.y < -1.8 || delta.y > 2.8) continue;
+            Vec3 horiz = new Vec3(delta.x, 0, delta.z);
+            double along = horiz.dot(forward);
+            double side = Math.abs(horiz.dot(right));
+            if (along < -0.4 || along > range || side > halfWidth) continue;
+            float dmg = (float) (cfg.demonGreatswordDamage()
+                    * Encounters.factor(mob, PlayerData.Affinity.NATURE)
+                    * Passives.power(p));
+            if (mob.hurt(p.damageSources().playerAttack(p), dmg)) {
+                mob.knockback(0.65, -forward.x, -forward.z);
+                mob.setSecondsOnFire(2);
+            }
+        }
+        HereticVfxEntity.hellfireLine(server, p.position(), p.getYRot(),
+                (float) range, (float) cfg.demonGreatswordLineWidth());
+        CastleMobs.playSound(p, "demon_slam");
+    }
+
+    private static void wireHandClient(Consumer<IClientItemExtensions> consumer) {
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+                consumer.accept((IClientItemExtensions) CastleMobsClient.createWeaponHandExtension()));
+    }
+
+    // -----------------------------------------------------------------------
+    // 1. アグラの黒枝杖 — SpellWand("black_branch") with R-key cycling & 4 abilities
+    // -----------------------------------------------------------------------
+    static final class AgraStaffItem extends SpellWand {
         AgraStaffItem() {
-            super(new Properties().stacksTo(1).rarity(Rarity.EPIC));
+            super(new Properties().stacksTo(1).rarity(Rarity.EPIC), "black_branch");
         }
 
         @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-            var stack = player.getItemInHand(hand);
-            if (player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
-            if (!level.isClientSide && player instanceof ServerPlayer caster && level instanceof ServerLevel server) {
-                if (!caster.isAlive() || caster.isSpectator() || Form.active(caster)) return InteractionResultHolder.fail(stack);
-                var cfg = CastleMobs.CFG.rewards();
-                var magic = MagicState.get(caster);
-                var price = MagicState.price(caster, cfg.agraStaffMana());
-                if (magic.mana() < price.cost()) {
-                    caster.displayClientMessage(Component.translatable("message.solarion.mana"), true);
-                    return InteractionResultHolder.fail(stack);
-                }
-                int el = stack.getOrCreateTag().getInt("AgraElement") & 3;
-                stack.getOrCreateTag().putInt("AgraElement", (el + 1) & 3);
-                double range = cfg.agraStaffRange();
-                Vec3 eye = caster.getEyePosition();
-                Vec3 look = caster.getLookAngle();
-                LivingEntity target = server.getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(range),
-                                e -> FormBehaviors.validTarget(caster, e) && caster.distanceToSqr(e) <= range * range && caster.hasLineOfSight(e))
-                        .stream()
-                        .filter(e -> e.getEyePosition().subtract(eye).normalize().dot(look) >= Math.cos(Math.toRadians(28)))
-                        .max(Comparator.comparingDouble(e -> e.getEyePosition().subtract(eye).normalize().dot(look)))
-                        .orElse(null);
-                Vec3 sigilPos = target != null ? target.position() : caster.pick(Math.min(18.0, range), 1f, false).getLocation();
-                HereticVfxEntity.spawnBloodSigil(server, sigilPos, (float) cfg.agraStaffRadius(), 18);
-                PENDING_SIGILS.add(new PendingSigil(server, caster, sigilPos, (float) cfg.agraStaffRadius(),
-                        (float) cfg.agraStaffDamage(), el, 18));
-                CastleProjectile.fire(server, caster, CastleProjectile.KIND_ARCANE_ORB, el,
-                        eye.add(look.scale(0.8)), look, (float) (cfg.agraStaffDamage() * 0.75), 1.45, 42, 60, true);
-                price.apply(caster);
-                magic.spendForm(price.cost()).commit(caster);
-                player.getCooldowns().addCooldown(this, cfg.agraStaffCooldownTicks());
-                CastleMobs.playSound(caster, "agra_cast");
+            int selected = 0;
+            if (!level.isClientSide && player instanceof ServerPlayer sp) {
+                selected = settings(SpellWand.state(sp)).getInt("selected");
             }
-            player.swing(hand);
-            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+            var result = super.use(level, player, hand);
+            if (result.getResult().consumesAction()) {
+                if (!level.isClientSide && player instanceof ServerPlayer sp) {
+                    var skill = book.slot(selected);
+                    CastleMobs.playSound(sp, "agra_cast");
+                    if ("beam".equals(skill.id())) {
+                        HereticVfxEntity.spawnFollowingSigil(sp.serverLevel(), sp, 1.55f, skill.duration());
+                    }
+                } else {
+                    DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+                            CastleMobsClient.triggerMotion(CastleMobsClient.MOTION_STAFF_CAST, 9));
+                }
+            }
+            return result;
+        }
+
+        @Override public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+            wireHandClient(consumer);
         }
 
         @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
-            var cfg = CastleMobs.CFG.rewards();
-            lines.add(Component.translatable("tooltip.solarion.agra_staff", (int) Math.round(cfg.agraStaffDamage()), cfg.agraStaffMana()));
+            var normal = book.normal();
+            lines.add(Component.translatable("tooltip.solarion.agra_staff",
+                    Math.round(normal.damage()), normal.mana()));
             lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
         }
     }
 
+    // -----------------------------------------------------------------------
+    // 2. サタラトの幻影鈴 (unchanged in Stage 2)
+    // -----------------------------------------------------------------------
     static final class SataratBellItem extends Item {
         SataratBellItem() {
             super(new Properties().stacksTo(1).rarity(Rarity.EPIC));
@@ -195,6 +219,9 @@ public final class CastleRewards {
         }
     }
 
+    // -----------------------------------------------------------------------
+    // 3. 死神の鎌 (Chaos) — horizontal cleave + wall-piercing 3D spinning scythe
+    // -----------------------------------------------------------------------
     static final class GuapalScytheItem extends Item {
         private final Multimap<Attribute, AttributeModifier> modifiers;
 
@@ -214,6 +241,10 @@ public final class CastleRewards {
             return slot == EquipmentSlot.MAINHAND ? modifiers : super.getDefaultAttributeModifiers(slot);
         }
 
+        @Override public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+            wireHandClient(consumer);
+        }
+
         @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
             var stack = player.getItemInHand(hand);
             if (player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
@@ -227,27 +258,38 @@ public final class CastleRewards {
                     return InteractionResultHolder.fail(stack);
                 }
                 Vec3 look = caster.getLookAngle().normalize();
+                int maxTicks = Math.max(40, (int) Math.ceil(cfg.guapalScytheThrowRange() / cfg.guapalScytheThrowSpeed()) + 12);
                 CastleProjectile.fire(server, caster, CastleProjectile.KIND_REAPER_SCYTHE, 0,
-                        caster.getEyePosition().add(look.scale(0.9)), look,
+                        caster.getEyePosition().add(look.scale(0.95)), look,
                         (float) cfg.guapalScytheThrowDamage(), cfg.guapalScytheThrowSpeed(),
-                        40, cfg.guapalScytheDebuffTicks(), true);
+                        maxTicks, cfg.guapalScytheDebuffTicks(), true, cfg.guapalScytheThrowRange());
                 price.apply(caster);
                 magic.spendForm(price.cost()).commit(caster);
                 player.getCooldowns().addCooldown(this, cfg.guapalScytheCooldownTicks());
                 CastleMobs.playSound(caster, "guapal_scythe");
             }
-            player.swing(hand);
+            if (level.isClientSide) {
+                DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+                        CastleMobsClient.triggerMotion(CastleMobsClient.MOTION_SCYTHE_THROW, 10));
+            }
+            player.swing(hand, true);
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         }
 
         @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
             var cfg = CastleMobs.CFG.rewards();
             lines.add(Component.translatable("tooltip.solarion.guapal_scythe",
-                    (int) Math.round(cfg.guapalScytheThrowDamage()), cfg.guapalScytheUndeadMultiplier(), cfg.guapalScytheMana()));
+                    (int) Math.round(cfg.guapalScytheThrowDamage()),
+                    (int) Math.round(cfg.guapalScytheThrowRange()),
+                    cfg.guapalScytheMana(),
+                    cfg.guapalScytheCooldownTicks() / 20));
             lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
         }
     }
 
+    // -----------------------------------------------------------------------
+    // 4. 地獄の豪剣 (Nature) — overhead 5-block wave + downward radial plunge (60 dmg)
+    // -----------------------------------------------------------------------
     static final class DemonGreatswordItem extends Item {
         private final Multimap<Attribute, AttributeModifier> modifiers;
 
@@ -267,6 +309,10 @@ public final class CastleRewards {
             return slot == EquipmentSlot.MAINHAND ? modifiers : super.getDefaultAttributeModifiers(slot);
         }
 
+        @Override public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+            wireHandClient(consumer);
+        }
+
         @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
             var stack = player.getItemInHand(hand);
             if (player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
@@ -282,28 +328,39 @@ public final class CastleRewards {
                 double r = cfg.demonGreatswordWaveRadius();
                 for (LivingEntity target : server.getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(r),
                         e -> FormBehaviors.validTarget(caster, e) && caster.distanceToSqr(e) <= r * r)) {
-                    target.hurt(caster.damageSources().playerAttack(caster), (float) cfg.demonGreatswordWaveDamage());
+                    float dmg = (float) (cfg.demonGreatswordWaveDamage()
+                            * Encounters.factor(target, PlayerData.Affinity.NATURE)
+                            * Passives.power(caster));
+                    target.hurt(caster.damageSources().playerAttack(caster), dmg);
                     Vec3 push = target.position().subtract(caster.position()).multiply(1, 0, 1);
                     if (push.lengthSqr() > 1e-4) {
                         push = push.normalize();
                         target.knockback(cfg.demonGreatswordWaveKnockback(), -push.x, -push.z);
+                        target.setDeltaMovement(target.getDeltaMovement().add(0, 0.32, 0));
                     }
-                    target.setSecondsOnFire(4);
+                    target.setSecondsOnFire(5);
                 }
-                HereticVfxEntity.spawnCrimsonNova(server, caster.position().add(0, 0.35, 0), (float) r, 12);
+                HereticVfxEntity.hellfireRadial(server, caster.position(), (float) r);
                 price.apply(caster);
                 magic.spendForm(price.cost()).commit(caster);
                 player.getCooldowns().addCooldown(this, cfg.demonGreatswordCooldownTicks());
                 CastleMobs.playSound(caster, "demon_slam");
             }
-            player.swing(hand);
+            if (level.isClientSide) {
+                DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+                        CastleMobsClient.triggerMotion(CastleMobsClient.MOTION_SWORD_PLUNGE, 16));
+            }
+            player.swing(hand, true);
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         }
 
         @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
             var cfg = CastleMobs.CFG.rewards();
             lines.add(Component.translatable("tooltip.solarion.demon_heart_greatsword",
-                    (int) Math.round(cfg.demonGreatswordWaveDamage()), cfg.demonGreatswordMana()));
+                    (int) Math.round(cfg.demonGreatswordLineRange()),
+                    (int) Math.round(cfg.demonGreatswordWaveDamage()),
+                    cfg.demonGreatswordMana(),
+                    cfg.demonGreatswordCooldownTicks() / 20));
             lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
         }
     }

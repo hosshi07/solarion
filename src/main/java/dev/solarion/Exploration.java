@@ -33,7 +33,7 @@ import static dev.solarion.PassiveRules.DATA;
 @Mod.EventBusSubscriber(modid=Solarion.ID,value=Dist.CLIENT)
 public final class Exploration {
     record Drop(ItemStack stack, boolean rare) {}
-    private record Seen(boolean boss,List<Drop> items) {}
+    private record Seen(boolean boss,int level,List<Drop> items,long until) {}
     private record Popup(Vec3 pos,long tick,boolean crit,String amount) {}
     private static final Map<UUID,Seen> seen = new HashMap<>();
     private static final List<Popup> hits = new ArrayList<>();
@@ -50,7 +50,12 @@ public final class Exploration {
     }
 
     static boolean scanned(LivingEntity mob) {
-        return seen.containsKey(mob.getUUID()) && SCAN.active(ClientPlayerData.current().orElse(null));
+        var entry=seen.get(mob.getUUID());
+        return entry!=null && (entry.level()<0 || SCAN.active(ClientPlayerData.current().orElse(null)));
+    }
+
+    static int level(LivingEntity mob) {
+        return seen.get(mob.getUUID()).level();
     }
 
     static boolean boss(LivingEntity mob) {
@@ -61,7 +66,7 @@ public final class Exploration {
     static List<Drop> drops(LivingEntity mob) {
         var entry=seen.get(mob.getUUID());
         int rank=FORECAST.value(ClientPlayerData.current().orElse(null));
-        if (entry==null || rank==0 || entry.items().isEmpty()) return List.of();
+        if (entry==null || world==null || world.getGameTime()>=entry.until() || rank==0 || entry.items().isEmpty()) return List.of();
         return rank==1 ? entry.items().subList(0,1) : entry.items();
     }
 
@@ -78,12 +83,17 @@ public final class Exploration {
         if (mc.level==null || mc.player==null) return;
         if(world!=mc.level) clear();
         world=mc.level;
+        if(result.hasUUID("nameOnly")) {
+            seen.put(result.getUUID("nameOnly"),new Seen(false,-1,List.of(),0));
+            return;
+        }
+        long until=result.getBoolean("restore")?0:world.getGameTime()+DATA.treasureTicks();
         var tables=result.getCompound("tables");
         var cache=new HashMap<String,List<Drop>>();
         for (var tag : result.getList("targets",Tag.TAG_COMPOUND)) {
             var target=(CompoundTag)tag;
             var items=cache.computeIfAbsent(target.getString("table"),key->items(tables.getCompound(key)));
-            seen.put(target.getUUID("id"),new Seen(target.getBoolean("boss"),items));
+            seen.put(target.getUUID("id"),new Seen(target.getBoolean("boss"),target.getInt("level"),items,until));
         }
         if(result.getBoolean("restore")) return;
         highlights.clear();

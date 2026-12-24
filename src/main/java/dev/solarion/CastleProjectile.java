@@ -23,6 +23,10 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+
 /** Custom projectiles for Elisabeth's Castle mobs, lieutenants, and player reward weapons. */
 final class CastleProjectile extends ThrowableProjectile {
     static final int KIND_EIMA_DAGGER = 0;
@@ -36,6 +40,8 @@ final class CastleProjectile extends ThrowableProjectile {
             SynchedEntityData.defineId(CastleProjectile.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> DAMAGE =
             SynchedEntityData.defineId(CastleProjectile.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Boolean> WALL_PIERCE =
+            SynchedEntityData.defineId(CastleProjectile.class, EntityDataSerializers.BOOLEAN);
 
     private static final DustParticleOptions[] ELEMENT_TRAILS = {
             new DustParticleOptions(new Vector3f(0.95f, 0.12f, 0.28f), 1.1f), // Chaos Crimson
@@ -51,6 +57,9 @@ final class CastleProjectile extends ThrowableProjectile {
     private int maxTicks = 55;
     private int debuffTicks = 100;
     private boolean playerOwned;
+    private double maxRange;
+    private double traveled;
+    private final Set<UUID> pierced = new HashSet<>();
 
     CastleProjectile(EntityType<? extends CastleProjectile> type, Level level) {
         super(type, level);
@@ -58,19 +67,30 @@ final class CastleProjectile extends ThrowableProjectile {
 
     int kind() { return entityData.get(KIND); }
     int element() { return entityData.get(ELEMENT); }
+    boolean wallPiercing() { return entityData.get(WALL_PIERCE); }
 
     static void fire(ServerLevel level, LivingEntity shooter, int kind, int element,
                      Vec3 start, Vec3 dir, float damage, double speed, int maxTicks,
                      int debuffTicks, boolean playerOwned) {
+        fire(level, shooter, kind, element, start, dir, damage, speed, maxTicks, debuffTicks, playerOwned, 0.0);
+    }
+
+    static void fire(ServerLevel level, LivingEntity shooter, int kind, int element,
+                     Vec3 start, Vec3 dir, float damage, double speed, int maxTicks,
+                     int debuffTicks, boolean playerOwned, double maxRange) {
         var proj = CastleMobs.PROJECTILE.get().create(level);
         if (proj == null) return;
         proj.setOwner(shooter);
         proj.entityData.set(KIND, kind);
         proj.entityData.set(ELEMENT, element);
         proj.entityData.set(DAMAGE, damage);
+        boolean wallPierce = playerOwned && kind == KIND_REAPER_SCYTHE;
+        proj.entityData.set(WALL_PIERCE, wallPierce);
+        proj.noPhysics = wallPierce;
         proj.maxTicks = maxTicks;
         proj.debuffTicks = debuffTicks;
         proj.playerOwned = playerOwned;
+        proj.maxRange = maxRange;
         proj.setPos(start);
         Vec3 norm = dir.lengthSqr() > 1e-6 ? dir.normalize() : new Vec3(0, 0, 1);
         proj.shoot(norm.x, norm.y, norm.z, (float) speed, 0.0f);
@@ -81,12 +101,41 @@ final class CastleProjectile extends ThrowableProjectile {
         entityData.define(KIND, KIND_ARCANE_ORB);
         entityData.define(ELEMENT, 0);
         entityData.define(DAMAGE, 12.0f);
+        entityData.define(WALL_PIERCE, false);
     }
 
     @Override public boolean isNoGravity() { return true; }
     @Override protected float getGravity() { return 0.0f; }
 
     @Override public void tick() {
+        if (wallPiercing()) {
+            // Completely bypass block & entity stopping: straight horizontal spinning 3D scythe piercing walls & foes!
+            baseTick();
+            Vec3 oldPos = position();
+            Vec3 vel = getDeltaMovement();
+            Vec3 newPos = oldPos.add(vel);
+            setPos(newPos);
+            if (level().isClientSide) {
+                for (int i = 0; i < 3; i++) {
+                    double a = (tickCount * 1.1) + i * (Math.PI * 2 / 3);
+                    level().addParticle(SCYTHE_TRAIL,
+                            getX() + Math.cos(a) * 0.95, getY() + 0.12, getZ() + Math.sin(a) * 0.95,
+                            0, 0.02, 0);
+                }
+                level().addParticle(ParticleTypes.WITCH, getX(), getY() + 0.1, getZ(), 0, 0.02, 0);
+                return;
+            }
+            if (level() instanceof ServerLevel server) {
+                var box = new net.minecraft.world.phys.AABB(oldPos, newPos).inflate(1.25, 0.75, 1.25);
+                for (LivingEntity target : server.getEntitiesOfClass(LivingEntity.class, box, this::canHitEntity)) {
+                    if (pierced.add(target.getUUID())) hitReaperTarget(server, target);
+                }
+            }
+            traveled += vel.length();
+            double limit = maxRange > 0 ? maxRange : 34.0;
+            if (traveled >= limit || tickCount >= maxTicks) discard();
+            return;
+        }
         super.tick();
         if (level().isClientSide) {
             int k = kind();
@@ -112,6 +161,28 @@ final class CastleProjectile extends ThrowableProjectile {
             return;
         }
         if (tickCount >= maxTicks) discard();
+    }
+
+    private void hitReaperTarget(ServerLevel server, LivingEntity target) {
+        var owner = getOwner();
+        float dmg = entityData.get(DAMAGE);
+        if (owner instanceof net.minecraft.server.level.ServerPlayer sp) {
+            dmg *= (float) (Encounters.factor(target, PlayerData.Affinity.CHAOS) * Passives.power(sp));
+        }
+        if (target.getMobType() == net.minecraft.world.entity.MobType.UNDEAD) {
+            dmg *= (float) CastleMobs.CFG.rewards().guapalScytheUndeadMultiplier();
+        }
+        DamageSource src = owner instanceof LivingEntity lo
+                ? damageSources().indirectMagic(this, lo)
+                : damageSources().magic();
+        if (target.hurt(src, dmg)) {
+            if (debuffTicks > 0) {
+                target.addEffect(new MobEffectInstance(MobEffects.WITHER, debuffTicks, 0));
+                target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, debuffTicks, 0));
+            }
+            server.sendParticles(SCYTHE_TRAIL, target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
+                    16, 0.4, 0.4, 0.4, 0.07);
+        }
     }
 
     @Override protected boolean canHitEntity(Entity target) {
@@ -172,6 +243,7 @@ final class CastleProjectile extends ThrowableProjectile {
     }
 
     @Override protected void onHitBlock(BlockHitResult hit) {
+        if (wallPiercing()) return;
         if (!level().isClientSide && level() instanceof ServerLevel server) {
             if (kind() == KIND_DEMON_ORB) {
                 HereticVfxEntity.spawnCrimsonNova(server, hit.getLocation(), 2.2f, 8);

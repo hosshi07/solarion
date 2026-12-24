@@ -51,6 +51,11 @@ public final class Survey {
         state.next=now+DATA.rescanTicks();
         int range = SCAN.value(data);
         LivingEntity mark = boss(aimed) ? aimed : null;
+        if (range==0 && aimed!=null && mark==null) {
+            var result=new CompoundTag();
+            result.putUUID("nameOnly",aimed.getUUID());
+            PlayerSync.survey(player,new Result(result));
+        }
         if (range>0) {
             var result = new CompoundTag();
             var targets = new ListTag();
@@ -104,6 +109,7 @@ public final class Survey {
         var entry = new CompoundTag();
         entry.putUUID("id",mob.getUUID());
         entry.putBoolean("boss",boss);
+        entry.putInt("level",Encounters.enemyLevel(EntityType.getKey(mob.getType()).toString()));
         if (!boss && FORECAST.owned(Solarion.get(player))) {
             String table = EntityType.getKey(mob.getType())+"/"+mob.getLootTable();
             if (!tables.contains(table)) {

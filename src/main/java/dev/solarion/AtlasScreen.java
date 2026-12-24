@@ -11,14 +11,40 @@ import static dev.solarion.MagicClient.color;
 final class AtlasScreen extends Screen {
     private double cx,cz,scale=1;
     private GuideButton warp,goal,cave;
-    private boolean travelOpen;
+    private boolean travelOpen,initialized;
+    private java.util.List<CrystalMarkers.Icon> icons=java.util.List.of();
+    private int first;
+    private int top(){return cave.visible?90:61;}
+    private int capacity(){return Math.max(1,(height-59-top())/27);}
+    private boolean inDrawer(double x,double y){
+        return travelOpen && x>=width-14-drawer() && x<width-14 && y>=33 && y<height-45;
+    }
+    private int hovered(double x,double y){
+        if(!inDrawer(x,y)||y<top()) return -1;
+        int row=(int)(y-top())/27;
+        return row<capacity() && first+row<stops.size()?first+row:-1;
+    }
+    private void drawStops(GuiGraphics g,int left,int mx,int my){
+        first=Mth.clamp(first,0,Math.max(0,stops.size()-capacity()));
+        int end=Math.min(stops.size(),first+capacity());
+        for(int i=first;i<end;i++){
+            int y=top()+(i-first)*27;
+            var stop=stops.get(i);
+            boolean hover=i==hovered(mx,my);
+            frame(g,left+6,y,drawer()-12,25,color(hover?"gold":"rim"),color("panel"),color(hover?"chosenBase":"well"));
+            icon(g,CRYSTAL,left+10,y+4,16);
+            fit(g,net.minecraft.network.chat.Component.literal(stop.name()),left+29,y+3,drawer()-39,color("gold"));
+            fit(g,text("xyz",stop.pos().getX(),stop.pos().getY(),stop.pos().getZ()),left+29,y+14,drawer()-39,color("neighbor"));
+        }
+        if(stops.size()>capacity()) fit(g,text("marker_count",first+1,end,stops.size()),left+7,height-58,drawer()-14,color("neighbor"));
+    }
     private int drawer() { return Math.min(150,width/3); }
     AtlasScreen() { super(text("title")); }
     @Override public boolean isPauseScreen() { return false; }
     private Atlas.View view() { return new Atlas.View(14,35,width-28-(travelOpen?drawer()+5:0),height-82,cx,cz,scale); }
     private void center(BlockPos pos) { cx=pos.getX()+.5; cz=pos.getZ()+.5; }
     @Override protected void init() {
-        center(minecraft.player.blockPosition());
+        if(!initialized) {center(minecraft.player.blockPosition());initialized=true;}
         addRenderableWidget(new GuideButton(text("center"),5,14,height-38,68,22,b->center(minecraft.player.blockPosition())));
         goal=addRenderableWidget(new GuideButton(text("destination"),FLAG,86,height-38,70,22,b->{
             if (destination()!=null) center(destination());
@@ -48,7 +74,8 @@ final class AtlasScreen extends Screen {
         cz+=(my-v.y()-v.h()*.5)*(1/scale-1/next);
         scale=next;
     }
-    @Override public boolean mouseScrolled(double a,double b,double amount) { zoom(amount,a,b); return true; }
+    @Override public boolean mouseScrolled(double a,double b,double amount) { if(inDrawer(a,b)){first-= (int)Math.signum(amount);return true;}
+        zoom(amount,a,b); return true; }
     @Override public boolean mouseDragged(double a,double b,int button,double dx,double dy) {
         if (button!=0 || !view().inside((int)a,(int)b)) return false;
         cx=Mth.clamp(cx-dx/scale,-29999984,29999984);
@@ -62,6 +89,34 @@ final class AtlasScreen extends Screen {
                 Math.abs(x-v.px(p.getX()+.5))<=6 && Math.abs(y-v.py(p.getZ()+.5))<=6;
     }
     @Override public boolean mouseClicked(double x,double y,int button) {
+        var v=view();
+        int index=hovered(x,y);
+        var stop=index>=0?stops.get(index):v.inside((int)x,(int)y)?CrystalMarkers.at(icons,(int)x,(int)y):null;
+        if(button==0 && stop!=null){
+            PlayerSync.visit(new TravelCrystal.Visit(stop.pos(),stop.id()));
+            onClose();
+            return true;
+        }
+        if(v.inside((int)x,(int)y) && !data.isEmpty()) {
+            var pin=v.pinAt((int)x,(int)y);
+            boolean death=data.contains("death") && v.hits(point("death"),(int)x,(int)y);
+            if(button==0 && (death || pin!=null)) {
+                var action=death?PlayerSync.MapAction.GUIDE_DEATH:PlayerSync.MapAction.GUIDE_PIN;
+                PlayerSync.editMap(new PlayerSync.MapEdit(action,minecraft.level.dimension().location(),
+                        (death?point("death"):pin).asLong()));
+                return true;
+            }
+            if(button==1 && pin!=null && hasShiftDown()) {
+                minecraft.setScreen(new PinEditor(this,pin));
+                return true;
+            }
+            if(button==1) {
+                var action=pin==null?PlayerSync.MapAction.PIN:PlayerSync.MapAction.UNPIN;
+                var pos=pin==null?v.location(x,y):pin;
+                PlayerSync.editMap(new PlayerSync.MapEdit(action,minecraft.level.dimension().location(),pos.asLong()));
+                return true;
+            }
+        }
         if (button==0 && crystal((int)x,(int)y)) { travelOpen=true; center(point("warp")); return true; }
         return super.mouseClicked(x,y,button);
     }
@@ -73,7 +128,7 @@ final class AtlasScreen extends Screen {
         fit(g,place(),134,16,width-204,color("paper"));
         var v=view();
         frame(g,v.x()-2,v.y()-2,v.w()+4,v.h()+4,color("rim"),color("panel"),color("well"));
-        v.draw(g,true);
+        icons=v.draw(g,true);
         g.drawString(font,text("north"),20,40,color("gold"));
         if (width>490) fit(g,text("controls"),239,height-31,width-370,color("neighbor"));
         warp.selected=travelOpen;
@@ -84,7 +139,8 @@ final class AtlasScreen extends Screen {
             frame(g,left,33,drawer(),v.h()+4,color("gold"),color("chosenBase"),color("ink"));
             fit(g,text("fast"),left+7,43,drawer()-14,color("gold"));
             g.fill(left+6,55,width-20,56,color("rim"));
-            if (!cave.visible || !home()) {
+            drawStops(g,left,mx,my);
+            if (stops.isEmpty() && (!cave.visible || !home())) {
                 int y=cave.visible?92:63;
                 for (var line:font.split(text(cave.visible?"overworld":"no_warp"),drawer()-16)) {
                     g.drawString(font,line,left+8,y,color("paper"));
@@ -94,6 +150,36 @@ final class AtlasScreen extends Screen {
         }
         goal.active=destination()!=null;
         super.render(g,mx,my,partial);
-        if (crystal(mx,my)) g.renderTooltip(font,text("warp"),mx,my);
+        int index=hovered(mx,my);
+        if(index>=0) {
+            var stop=stops.get(index);
+            var coords=text("xyz",stop.pos().getX(),stop.pos().getY(),stop.pos().getZ());
+            if(font.width(stop.name())>drawer()-39 || font.width(coords)>drawer()-39)
+                g.renderComponentTooltip(font,java.util.List.of(net.minecraft.network.chat.Component.literal(stop.name()),coords),mx,my);
+        }
+        if(v.inside(mx,my)) {
+            var crystal=CrystalMarkers.at(icons,mx,my);
+            if(crystal!=null) {
+                var pos=crystal.pos();
+                g.renderComponentTooltip(font,java.util.List.of(
+                        net.minecraft.network.chat.Component.literal(crystal.name()).withStyle(net.minecraft.ChatFormatting.GOLD),
+                        text("xyz",pos.getX(),pos.getY(),pos.getZ()),text("crystal_click")),mx,my);
+                return;
+            }
+            var pin=v.pinAt(mx,my);
+            if(data.contains("death") && v.hits(point("death"),mx,my)) {
+                var death=point("death");
+                g.renderComponentTooltip(font,java.util.List.of(text("death",death.getX(),death.getY(),death.getZ()),
+                        text("DEATH".equals(data.getString("route"))?"stop_marker":"guide")),mx,my);
+            } else if(pin!=null) {
+                var name=style(pin).getString("name");
+                var lines=new java.util.ArrayList<net.minecraft.network.chat.Component>();
+                if(!name.isEmpty()) lines.add(net.minecraft.network.chat.Component.literal(name).withStyle(s->s.withColor(tint(pin))));
+                lines.add(text("pin",pin.getX(),pin.getZ()));
+                lines.add(text("PIN".equals(data.getString("route")) && pin.equals(destination())?"stop_marker":"guide"));
+                lines.add(text("edit_hint"));
+                g.renderComponentTooltip(font,lines,mx,my);
+            } else if(crystal(mx,my)) g.renderTooltip(font,text("warp"),mx,my);
+        }
     }
 }

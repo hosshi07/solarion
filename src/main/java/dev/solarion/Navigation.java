@@ -28,6 +28,110 @@ public final class Navigation {
         if (!state.hasUUID("id")) state.putUUID("id",UUID.randomUUID());
         return state;
     }
+    @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void death(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
+        if(event.getEntity() instanceof ServerPlayer p)
+            recordDeath(state(p),p.level().dimension().location().toString(),p.blockPosition().asLong());
+    }
+
+    static void recordDeath(CompoundTag a,String dim,long pos) {
+        if("DEATH".equals(a.getString("route"))) clearMarkerRoute(a);
+        a.putString("deathDim",dim);
+        a.putLong("death",pos);
+    }
+
+    static boolean reached(CompoundTag a,String dim,long pos) {
+        if(!dim.equals(a.getString("deathDim")) || !a.contains("death") || a.getLong("death")!=pos) return false;
+        if("DEATH".equals(a.getString("route"))) clearMarkerRoute(a);
+        a.remove("deathDim");
+        a.remove("death");
+        return true;
+    }
+
+    static boolean pin(CompoundTag a,String dim,long pos,boolean add) {
+        var all=a.getCompound("pins");
+        var pins=all.getCompound(dim);
+        String key=Long.toString(pos);
+        if(add) {
+            if(pins.size()>=DATA.maxPins()) return false;
+            pins.putLong(key,pos);
+        } else {
+            pins.remove(key);
+            a.getCompound("styles").getCompound(dim).remove(key);
+            if(activePin(a,dim,pos)) clearMarkerRoute(a);
+        }
+        all.put(dim,pins);
+        a.put("pins",all);
+        return true;
+    }
+
+    static final int[] PALETTE={0xffffc855,0xffff657f,0xffff9149,0xff91ec72,0xff51ebcb,0xff60bbff,0xffbf90ff,0xffff94d8};
+
+    private static boolean activePin(CompoundTag a,String dim,long pos) {
+        return "PIN".equals(a.getString("route")) && dim.equals(a.getString("pinDim")) && pos==a.getLong("pin");
+    }
+
+    private static void clearMarkerRoute(CompoundTag a) {
+        a.remove("route");
+        a.remove("pinDim");
+        a.remove("pin");
+    }
+
+    static boolean marker(CompoundTag a,PlayerSync.MapEdit change) {
+        String dim=change.dimension().toString();
+        long pos=change.pos();
+        String key=Long.toString(pos);
+        if(change.action()==PlayerSync.MapAction.GUIDE_DEATH) {
+            if(!dim.equals(a.getString("deathDim")) || !a.contains("death") || a.getLong("death")!=pos) return false;
+            boolean active="DEATH".equals(a.getString("route"));
+            clearMarkerRoute(a);
+            if(!active) a.putString("route","DEATH");
+            return true;
+        }
+        if(!a.getCompound("pins").getCompound(dim).contains(key)) return false;
+        if(change.action()==PlayerSync.MapAction.GUIDE_PIN) {
+            boolean active=activePin(a,dim,pos);
+            clearMarkerRoute(a);
+            if(!active) {
+                a.putString("route","PIN");
+                a.putString("pinDim",dim);
+                a.putLong("pin",pos);
+            }
+            return true;
+        }
+        if(change.action()!=PlayerSync.MapAction.STYLE || change.tint()<0 || change.tint()>=PALETTE.length
+                || change.name().length()>DATA.pinNameLength()
+                || change.name().chars().anyMatch(c->Character.isISOControl(c) || c==167)) return false;
+        var all=a.getCompound("styles");
+        var styles=all.getCompound(dim);
+        var style=new CompoundTag();
+        style.putString("name",change.name().strip());
+        style.putInt("tint",change.tint());
+        styles.put(key,style);
+        all.put(dim,styles);
+        a.put("styles",all);
+        return true;
+    }
+
+    static void edit(ServerPlayer p,PlayerSync.MapEdit change) {
+        if(p==null || !p.isAlive() || !p.level().dimension().location().equals(change.dimension())) return;
+        var pos=BlockPos.of(change.pos());
+        var dim=change.dimension().toString();
+        var a=state(p);
+        if(change.action()==PlayerSync.MapAction.REACHED) {
+            // The client knows the HUD scale. Only accept its own nearby, current marker.
+            if(Math.abs(p.getX()-pos.getX()-.5)>DATA.radius() || Math.abs(p.getZ()-pos.getZ()-.5)>DATA.radius()
+                    || !reached(a,dim,change.pos())) return;
+        } else if(change.action()==PlayerSync.MapAction.PIN || change.action()==PlayerSync.MapAction.UNPIN) {
+            if(pos.getY()!=0 || !p.level().getWorldBorder().isWithinBounds(pos)) return;
+            if(!pin(a,dim,change.pos(),change.action()==PlayerSync.MapAction.PIN)) {
+                tell(p,"pins_full");
+                return;
+            }
+        } else if(!marker(a,change)) return;
+        send(p);
+    }
+
     private static void tell(ServerPlayer p,String key) {
         p.displayClientMessage(Component.translatable("map.solarion."+key),true);
     }
@@ -73,6 +177,11 @@ public final class Navigation {
         for (var p:server.getPlayerList().getPlayers()) {
             if (p.tickCount%DATA.syncTicks()!=0 || !p.isAlive()) continue;
             var state=state(p);
+            if(activePin(state,p.level().dimension().location().toString(),state.getLong("pin"))) {
+                var pos=BlockPos.of(state.getLong("pin"));
+                if(Math.hypot(p.getX()-pos.getX()-.5,p.getZ()-pos.getZ()-.5)<=DATA.pinArrival())
+                    clearMarkerRoute(state);
+            }
             if (p.level()==world && !p.isSpectator()) {
                 welcome(p);
                 MeadowSearch.update(p,state);
@@ -102,11 +211,15 @@ public final class Navigation {
                 m->m.isAlive() && Survey.boss(m) && p.distanceTo(m)<=DATA.bossRange());
     }
 
-    private static void send(ServerPlayer p) {
+    static void send(ServerPlayer p) {
         var a=state(p);
         var out=new CompoundTag();
         String dim=p.level().dimension().location().toString();
         out.putString("dim",dim);
+        if(dim.equals(a.getString("deathDim"))) out.putLong("death",a.getLong("death"));
+        out.put("pins",a.getCompound("pins").getCompound(dim).copy());
+        out.put("styles",a.getCompound("styles").getCompound(dim).copy());
+        if(activePin(a,dim,a.getLong("pin"))) out.putLong("pin",a.getLong("pin"));
         out.putUUID("id",a.getUUID("id"));
         out.putString("route",a.getString("route"));
         var bosses=new CompoundTag();
@@ -136,6 +249,7 @@ public final class Navigation {
                     && p.distanceTo(other)<=DATA.peerRange()) peers.putLong(other.getScoreboardName(),other.blockPosition().asLong());
         }
         out.put("peers",peers);
+        out.put("crystals",TravelCrystal.Directory.of(p.serverLevel()).list(p.getUUID()));
         PlayerSync.chart(p,out);
     }
 
@@ -148,6 +262,7 @@ public final class Navigation {
             CaveSite.get(p.server.overworld()).request(true);
         } else if (route==PlayerSync.Route.MEADOW) {
             if (a.getBoolean("meadowFailed")) {
+                clearMarkerRoute(a);
                 MeadowSearch.restart(p,a);
                 a.putString("route","MEADOW");
                 send(p);
@@ -160,8 +275,9 @@ public final class Navigation {
 
     static void toggle(CompoundTag a,PlayerSync.Route route) {
         if (route==PlayerSync.Route.WARP) return;
-        if (route.name().equals(a.getString("route"))) a.remove("route");
-        else a.putString("route",route.name());
+        boolean active=route.name().equals(a.getString("route"));
+        clearMarkerRoute(a);
+        if(!active) a.putString("route",route.name());
     }
 
     static void unlock(ServerPlayer p,BlockPos pos) {
@@ -188,6 +304,12 @@ public final class Navigation {
         if (!a.getBoolean("warp") || p.level()!=w || p.isPassenger() || p.isSleeping()) return;
         var site=CaveSite.get(w).entrance();
         if (site==null) return;
+        warpTo(p,CaveSite.crystal(site),false);
+    }
+
+    static void warpTo(ServerPlayer p,BlockPos crystal,boolean custom) {
+        var a=state(p);
+        var w=p.serverLevel();
         long now=w.getGameTime();
         if (now<a.getLong("ready")) { tell(p,"cooldown"); return; }
         if (now<a.getLong("combat") || !nearbyBosses(p).isEmpty() || !w.getEntities(Meadow.GUARDIAN.get(),boss->boss.isAlive() && boss.tracking(p)).isEmpty()) {
@@ -195,12 +317,17 @@ public final class Navigation {
         }
         var magic=MagicState.get(p);
         if (magic.mana()<DATA.warpMana()) { tell(p,"mana"); return; }
-        var crystal=CaveSite.crystal(site);
-        if (!w.getWorldBorder().isWithinBounds(crystal) || !w.getBlockState(crystal).is(Meadow.WARP.get())) {
+        if (!w.getWorldBorder().isWithinBounds(crystal) || !w.getBlockState(crystal).is(custom?Meadow.TRAVEL.get():Meadow.WARP.get())
+                || custom && !w.getBlockState(crystal).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)) {
             tell(p,"unsafe"); return;
         }
         for (var pos:BlockPos.spiralAround(crystal,DATA.landingRadius(),net.minecraft.core.Direction.SOUTH,net.minecraft.core.Direction.EAST)) {
-            if (!w.getBlockState(pos.below()).is(Blocks.STONE_BRICKS) && !w.getBlockState(pos.below()).is(Blocks.MOSSY_STONE_BRICKS)) continue;
+            var floor=w.getBlockState(pos.below());
+            if(custom) {
+                if(!floor.isFaceSturdy(w,pos.below(),net.minecraft.core.Direction.UP)
+                        || !floor.getFluidState().isEmpty() || floor.is(Blocks.MAGMA_BLOCK) || floor.is(Blocks.CACTUS)
+                        || floor.is(Blocks.CAMPFIRE) || floor.is(Blocks.SOUL_CAMPFIRE) || floor.is(Blocks.POWDER_SNOW)) continue;
+            } else if(!floor.is(Blocks.STONE_BRICKS) && !floor.is(Blocks.MOSSY_STONE_BRICKS)) continue;
             if (!w.getBlockState(pos).isAir() || !w.getBlockState(pos.above()).isAir()) continue;
             var to=Vec3.atBottomCenterOf(pos);
             var box=p.getBoundingBox().move(to.subtract(p.position()));
@@ -211,7 +338,7 @@ public final class Navigation {
             p.hurtMarked=true;
             if (DATA.warpMana()>0) magic.spendForm(DATA.warpMana()).commit(p);
             a.putLong("ready",now+DATA.cooldown());
-            tell(p,"warped");
+            tell(p,custom?"travelled":"warped");
             return;
         }
         tell(p,"unsafe");

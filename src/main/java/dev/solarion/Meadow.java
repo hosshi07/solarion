@@ -44,6 +44,7 @@ final class Meadow {
             DeferredRegister.create(ForgeRegistries.PARTICLE_TYPES, Solarion.ID);
     static final RegistryObject<SimpleParticleType> BUTTERFLY =
             PARTICLES.register("meadow_butterfly", () -> new SimpleParticleType(false));
+    static final RegistryObject<Block> TRAVEL = BLOCKS.register("travel_crystal",TravelCrystal::new);
     static final RegistryObject<Block> WARP = BLOCKS.register("warp_crystal", Waystone::new);
     static final RegistryObject<Block> BLOOM = BLOCKS.register("light_bloom", () -> new BushBlock(
             BlockBehaviour.Properties.copy(Blocks.ALLIUM).lightLevel(state -> SETTINGS.light())) {
@@ -82,6 +83,8 @@ final class Meadow {
 
     static void register(IEventBus bus) {
         FlowerMenu.register(bus);
+        TravelCrystal.register(bus);
+        ITEMS.register("travel_crystal",()->new BlockItem(TRAVEL.get(),new Item.Properties()));
         ITEMS.register("light_bloom", () -> new BlockItem(BLOOM.get(), new Item.Properties()));
         SETTINGS.foes().forEach((name, spec) -> MOBS.put(name, TYPES.register(name, () ->
                 EntityType.Builder.of(MeadowMob::new, MobCategory.MONSTER).sized(spec.width(), spec.height())

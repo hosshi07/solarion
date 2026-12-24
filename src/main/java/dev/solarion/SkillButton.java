@@ -55,6 +55,7 @@ final class SkillButton extends Button {
         var tip=Component.empty().append(action.copy().withStyle(ChatFormatting.WHITE));
         if (rank<node.limit()) {
             var next=node.affinity!=null ? text("branch_open")
+                    : node==Node.SCAN && rank==1 ? text("effect.SCAN.2",node.at(2))
                     : node==Node.VITALS || node==Node.FORECAST ? text("effect."+node.name()+"."+(rank+1))
                     : text("effect."+node.name(),node.at(rank+1));
             tip.append("\n").append(text("upgrade",next,price).copy().withStyle(ChatFormatting.YELLOW));
