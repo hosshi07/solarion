@@ -159,6 +159,7 @@ final class SpellCasting {
             var look=p.getLookAngle();
             boolean pending=false;
             if(s.kind()==Kind.LASER) {
+                if(age==0 && s.circle()!=null) PlayerSync.startCircle(p,SigilStart.of(p,s));
                 var block=clip(p,eye,eye.add(look.scale(s.range())));
                 var end=block.getLocation();
                 boolean impact=block.getType()!=HitResult.Type.MISS;

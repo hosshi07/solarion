@@ -24,7 +24,7 @@ public class SigilArtTest {
         var wand=SpellBook.BOOKS.get("black_branch");
         var volley=wand.slot(0);
         assertNull(wand.normal().circle());
-        assertNull(wand.slot(1).circle());
+        assertEquals("crimson_pillar",wand.slot(1).circle());
         assertNull(wand.slot(2).circle());
         assertEquals(20,volley.mana());
         assertEquals(120,volley.cooldown());

@@ -93,6 +93,37 @@ final class HereticVfxClient {
                 r, g, b, a);
     }
 
+    static void playPixelVfx(HereticVfxEntity entity) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        int t = entity.vfxType();
+        var forward = net.minecraft.world.phys.Vec3.directionFromRotation(0, entity.angleYaw()).normalize();
+        if (t == HereticVfxEntity.TYPE_REAPER_SWEEP) {
+            var from = entity.position().add(forward.scale(1.15));
+            var to = from.add(forward.scale(0.34)).add(0, 0.94, 0);
+            PixelFx.play(entity, "scythe_slash", from, to);
+        } else if (t == HereticVfxEntity.TYPE_HELLFIRE_LINE) {
+            var right = new net.minecraft.world.phys.Vec3(-forward.z, 0, forward.x);
+            boolean isCaster = mc.player != null
+                    && entity.distanceToSqr(mc.player) < 1.44
+                    && mc.player.getMainHandItem().is(CastleMobs.DEMON_HEART_GREATSWORD.get());
+            net.minecraft.world.entity.Entity fxOwner = isCaster ? mc.player : entity;
+            var slashPos = entity.position().add(0, 1.35, 0).add(forward.scale(1.75));
+            PixelFx.play(fxOwner, "hellfire_slam", slashPos, slashPos.add(right));
+            var w1 = entity.position().add(forward.scale(2.6)).add(0, 0.04, 0);
+            var w2 = entity.position().add(forward.scale(4.4)).add(0, 0.04, 0);
+            PixelFx.play(entity, "hellfire_line_wave", w1, w1.add(0, 1, 0));
+            PixelFx.play(entity, "hellfire_line_wave", w2, w2.add(0, 1, 0));
+        } else if (t == HereticVfxEntity.TYPE_HELLFIRE_RADIAL) {
+            boolean isCaster = mc.player != null
+                    && entity.distanceToSqr(mc.player) < 1.44
+                    && mc.player.getMainHandItem().is(CastleMobs.DEMON_HEART_GREATSWORD.get());
+            net.minecraft.world.entity.Entity fxOwner = isCaster ? mc.player : entity;
+            PixelFx.play(fxOwner, "hellfire_plunge",
+                    entity.position().add(0, 0.05, 0),
+                    entity.position().add(0, 1.05, 0));
+        }
+    }
+
     static final class ProjectileRenderer extends EntityRenderer<HereticProjectile> {
         ProjectileRenderer(EntityRendererProvider.Context ctx) {
             super(ctx);
@@ -162,6 +193,12 @@ final class HereticVfxClient {
 
         @Override public void render(HereticVfxEntity entity, float yaw, float partial, PoseStack stack,
                                        MultiBufferSource buffers, int packedLight) {
+            int t = entity.vfxType();
+            if (t == HereticVfxEntity.TYPE_REAPER_SWEEP
+                    || t == HereticVfxEntity.TYPE_HELLFIRE_LINE
+                    || t == HereticVfxEntity.TYPE_HELLFIRE_RADIAL) {
+                return;
+            }
             float dur = Math.max(1f, entity.duration());
             float age=entity.tickCount+partial;
             if(entity.vfxType()==HereticVfxEntity.TYPE_LIGHT_IMPACT && age<2) return;
@@ -184,9 +221,6 @@ final class HereticVfxClient {
                 case HereticVfxEntity.TYPE_FLOWER_SWEEP -> flowerSweep(stack,vc,progress,radius,entity.angleYaw(),entity.angleRoll());
                 case HereticVfxEntity.TYPE_BRIAR -> briar(stack,vc,progress,radius,entity.angleRoll());
                 case HereticVfxEntity.TYPE_BRIAR_CAST -> briarCast(stack,vc,progress,radius,entity.angleYaw(),entity.angleRoll());
-                case HereticVfxEntity.TYPE_REAPER_SWEEP -> renderReaperSweep(stack, vc, progress, radius, entity.angleYaw(), entity.angleRoll());
-                case HereticVfxEntity.TYPE_HELLFIRE_LINE -> renderHellfireLine(stack, vc, progress, radius, entity.angleYaw(), entity.angleRoll());
-                case HereticVfxEntity.TYPE_HELLFIRE_RADIAL -> renderHellfireRadial(stack, vc, progress, radius);
                 default -> renderPillar(stack, vc, progress, radius, entity.tickCount + partial);
             }
             stack.popPose();
@@ -403,97 +437,6 @@ final class HereticVfxClient {
             ribbonRing(vc, p, Math.max(0.05f, r - 0.72f), r, 0.06f, 24, 255, 18, 48, aMain);
             ribbonRing(vc, p, Math.max(0.05f, r - 0.25f), r, 0.10f, 24, 255, 195, 210, aCore);
             wallRing(vc, p, r * 0.96f, 0f, 1.35f * (1f - progress * 0.5f), 20, 255, 28, 60, (int) (180 * alphaF), 0);
-        }
-
-        private void renderReaperSweep(PoseStack stack, VertexConsumer vc, float progress, float reach, float yaw, float degrees) {
-            stack.mulPose(Axis.YP.rotationDegrees(-yaw));
-            stack.mulPose(Axis.ZP.rotationDegrees(-8f));
-            PoseStack.Pose p = stack.last();
-            float halfArc = degrees * 0.5f * Mth.DEG_TO_RAD;
-            int segs = 28;
-            // 3 staggered purple lingering afterimage crescent ribbons sweeping right -> left
-            for (int trail = 0; trail < 3; trail++) {
-                float localP = Mth.clamp(progress * 1.18f - trail * 0.14f, 0f, 1f);
-                if (localP <= 0f) continue;
-                float fade = (1f - progress) * (trail == 0 ? 1.0f : (trail == 1 ? 0.62f : 0.36f));
-                int aOuter = (int) (225 * fade);
-                int aEdge = (int) (255 * fade);
-                float rOuter = reach * (0.86f + localP * 0.14f) - trail * 0.22f;
-                float yOff = (trail - 1) * 0.08f;
-                int cr = trail == 0 ? 175 : (trail == 1 ? 132 : 86);
-                int cg = trail == 0 ? 62 : (trail == 1 ? 34 : 18);
-                int cb = trail == 0 ? 255 : (trail == 1 ? 225 : 175);
-                for (int i = 0; i < segs; i++) {
-                    float f0 = (float) i / segs;
-                    float f1 = (float) (i + 1) / segs;
-                    if (f0 > Math.min(1f, localP * 2.2f)) break;
-                    float a0 = Mth.lerp(f0, -halfArc, halfArc);
-                    float a1 = Mth.lerp(f1, -halfArc, halfArc);
-                    float w0 = (1.35f - trail * 0.22f) * Mth.sin(f0 * Mth.PI);
-                    float w1 = (1.35f - trail * 0.22f) * Mth.sin(f1 * Mth.PI);
-                    float in0 = Math.max(0.25f, rOuter - w0);
-                    float in1 = Math.max(0.25f, rOuter - w1);
-                    quad(vc, p,
-                            Mth.sin(a0) * in0, yOff, Mth.cos(a0) * in0,
-                            Mth.sin(a1) * in1, yOff, Mth.cos(a1) * in1,
-                            Mth.sin(a1) * rOuter, yOff + 0.06f, Mth.cos(a1) * rOuter,
-                            Mth.sin(a0) * rOuter, yOff + 0.06f, Mth.cos(a0) * rOuter,
-                            cr, cg, cb, aOuter);
-                    if (trail == 0) {
-                        lineQuad(vc, p,
-                                Mth.sin(a0) * rOuter, Mth.cos(a0) * rOuter,
-                                Mth.sin(a1) * rOuter, Mth.cos(a1) * rOuter,
-                                0.14f, yOff + 0.07f, 232, 178, 255, aEdge);
-                    }
-                }
-            }
-        }
-
-        private void renderHellfireLine(PoseStack stack, VertexConsumer vc, float progress, float length, float yaw, float width) {
-            stack.mulPose(Axis.YP.rotationDegrees(-yaw));
-            PoseStack.Pose p = stack.last();
-            float head = length * Math.min(1f, progress * 2.8f);
-            float fade = 1f - Math.max(0f, (progress - 0.35f) / 0.65f);
-            float hw = Math.max(0.5f, width * 0.5f);
-            int segs = 12;
-            for (int i = 0; i < segs; i++) {
-                float z0 = length * i / segs;
-                float z1 = length * (i + 1) / segs;
-                if (z0 >= head) break;
-                z1 = Math.min(z1, head);
-                float wave = Mth.sin((z0 / length) * Mth.PI);
-                float crestH = (1.35f + 0.85f * wave) * fade;
-                // Glowing molten ground fissure
-                quad(vc, p, -hw, 0.06f, z0, hw, 0.06f, z0, hw, 0.06f, z1, -hw, 0.06f, z1,
-                        255, 84, 20, (int) (200 * fade));
-                quad(vc, p, -hw * 0.32f, 0.09f, z0, hw * 0.32f, 0.09f, z0, hw * 0.32f, 0.09f, z1, -hw * 0.32f, 0.09f, z1,
-                        255, 212, 92, (int) (245 * fade));
-                // Erupting jagged seismic hellfire fins along left, center, and right
-                for (float side : new float[]{-hw * 0.62f, 0f, hw * 0.62f}) {
-                    float h = crestH * (side == 0f ? 1.15f : 0.72f);
-                    quad(vc, p, side, 0.05f, z0, side, 0.05f, z1, side, h, z1, side, h * 0.82f, z0,
-                            255, side == 0f ? 148 : 68, 22, (int) (215 * fade));
-                }
-            }
-        }
-
-        private void renderHellfireRadial(PoseStack stack, VertexConsumer vc, float progress, float radius) {
-            float ease = 1f - (1f - progress) * (1f - progress) * (1f - progress);
-            float r = Math.max(0.3f, radius * ease);
-            float fade = 1f - progress;
-            PoseStack.Pose p = stack.last();
-            // Dual expanding molten shockwave rings
-            ribbonRing(vc, p, Math.max(0.05f, r - 1.05f), r, 0.08f, 32, 255, 72, 16, (int) (235 * fade));
-            ribbonRing(vc, p, Math.max(0.05f, r - 0.36f), r, 0.14f, 32, 255, 218, 96, (int) (255 * fade));
-            ribbonRing(vc, p, Math.max(0.05f, r * 0.58f - 0.45f), r * 0.58f, 0.07f, 24, 255, 118, 24, (int) (185 * fade));
-            // Rising volcanic fire wall
-            wallRing(vc, p, r * 0.96f, 0f, 2.35f * (1f - progress * 0.55f), 28, 255, 88, 18, (int) (200 * fade), 0);
-            // 8 radiating volcanic orange fissure beams
-            for (int i = 0; i < 8; i++) {
-                float a = i * Mth.PI / 4f;
-                lineQuad(vc, p, 0f, 0f, Mth.cos(a) * r, Mth.sin(a) * r, 0.34f, 0.10f, 255, 108, 22, (int) (220 * fade));
-                lineQuad(vc, p, 0f, 0f, Mth.cos(a) * r, Mth.sin(a) * r, 0.12f, 0.13f, 255, 232, 128, (int) (250 * fade));
-            }
         }
 
         private void renderPillar(PoseStack stack, VertexConsumer vc, float progress, float radius, float age) {

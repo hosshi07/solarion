@@ -37,9 +37,10 @@ final class SigilRenderer {
             this.pattern = pattern;
             this.level = level;
             this.lastNow = packet.start();
-            int n = spell.circles();
+            int n = spell.kind() == SpellBook.Kind.LASER ? 0 : spell.circles();
             this.fixedAnchors = new Vec3[n];
             this.smoothedDirs = new Vec3[n];
+            if (n == 0) return;
             var initDir = Vec3.directionFromRotation(packet.pitch(), packet.yaw()).normalize();
             var owner = level.getEntity(packet.anchor());
             for (int i = 0; i < n; i++) {
@@ -154,6 +155,41 @@ final class SigilRenderer {
                         ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner)).getLocation();
             }
 
+            if (s.kind() == SpellBook.Kind.LASER) {
+                if (count >= art.maxCircles()) continue;
+                Vec3 anchor = owner != null ? owner.getPosition(partial).add(0, 0.06, 0) : p.position().add(0, -1.56, 0);
+                if (anchor.distanceToSqr(eye) > art.distance() * art.distance()) continue;
+                var axis = new Vec3(0, 1, 0);
+                var right = new Vec3(1, 0, 0);
+                var up = new Vec3(0, 0, 1);
+                var center = anchor.subtract(eye);
+                double distance = center.length();
+                var parts = distance > art.simplifyAt() ? show.pattern.far() : show.pattern.near();
+                var color = show.pattern.palette()[0];
+                double lock = Math.max(1.0, style.assemble());
+                double t = limit(age / lock);
+                double fade = limit((lifetime(show) - age) / style.fade());
+                double pulse = limit(1 - (age % Math.max(1, s.interval())) / style.pulse());
+                double scale = 1.38 * style.scale() * (1 - style.recoil() * pulse);
+                double seed = (p.seed() & 15) * TAU / 16;
+
+                var brush = new Brush(mesh, center, right, up, axis, scale,
+                        art.minPixels() * pixel * distance, color);
+                double activeAge = Math.max(0.0, age - lock);
+                for (var piece : parts) {
+                    var part = piece.part();
+                    double progress = limit((t - part.at()) / part.span());
+                    if (progress <= 0) continue;
+                    double timeLeft = (1 - t) * lock;
+                    double spin = -Math.toRadians(part.spin()) * timeLeft * (1 - t) * 0.5
+                            + Math.toRadians(part.idleSpin()) * activeAge;
+                    int available = art.maxSymbols() - symbols;
+                    symbols += brush.draw(piece, progress, spin, seed, style, fade, pulse, available);
+                }
+                count++;
+                continue;
+            }
+
             for (int i = 0; i < s.circles() && count < art.maxCircles(); i++) {
                 var anchor = show.fixedAnchors[i];
                 if (anchor == null) continue;
@@ -211,6 +247,7 @@ final class SigilRenderer {
 
     private static double lifetime(Show show) {
         var s = show.spell;
+        if (s.kind() == SpellBook.Kind.LASER) return s.duration() + show.pattern.style().fade();
         return ((long) s.circles() * s.shots() - 1) * s.interval() + show.pattern.style().fade();
     }
 

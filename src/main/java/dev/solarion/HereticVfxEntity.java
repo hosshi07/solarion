@@ -9,6 +9,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 
 /** Short-lived, non-saved emissive 3D VFX entity for crimson slashes, blood sigils, novas, and pillars. */
 final class HereticVfxEntity extends Entity {
@@ -144,21 +146,10 @@ final class HereticVfxEntity extends Entity {
                             getX() + Math.cos(a) * dist, getY() + 0.15 + random.nextDouble() * 0.5,
                             getZ() + Math.sin(a) * dist, 0, 0.09, 0);
                 }
-            } else if (t == TYPE_HELLFIRE_LINE || t == TYPE_HELLFIRE_RADIAL) {
-                float r = radius();
-                for (int i = 0; i < 3; i++) {
-                    double a = random.nextDouble() * Math.PI * 2;
-                    double dist = r * random.nextDouble();
-                    level().addParticle(net.minecraft.core.particles.ParticleTypes.FLAME,
-                            getX() + Math.cos(a) * dist, getY() + 0.2 + random.nextDouble() * 0.5,
-                            getZ() + Math.sin(a) * dist, 0, 0.08, 0);
+            } else if (t == TYPE_REAPER_SWEEP || t == TYPE_HELLFIRE_LINE || t == TYPE_HELLFIRE_RADIAL) {
+                if (tickCount == 1) {
+                    DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> HereticVfxClient.playPixelVfx(this));
                 }
-            } else if (t == TYPE_REAPER_SWEEP && tickCount < 5) {
-                float r = radius() * 0.85f;
-                double yawRad = Math.toRadians(-angleYaw() + (random.nextDouble() - 0.5) * angleRoll());
-                level().addParticle(net.minecraft.core.particles.ParticleTypes.WITCH,
-                        getX() + Math.sin(yawRad) * r, getY() + (random.nextDouble() - 0.5) * 0.3,
-                        getZ() + Math.cos(yawRad) * r, 0, 0.03, 0);
             }
         } else {
             if(vfxType()==TYPE_LIGHT_IMPACT && tickCount==2 && level() instanceof ServerLevel level)

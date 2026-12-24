@@ -414,7 +414,7 @@ def sheet_assets(pixel):
         "・scythe_slash：薄い紫三日月＋残像＋煙片",
         "・sword_slash：鋭く短い弧＋鋼破片",
         "・hellfire_slam：黒赤火の粉→太斬撃→ひび割れ",
-        "　＋四角土煙＋岩片＋ピクセル輪",
+        "　＋四角土煙＋岩片＋前方衝撃波(line_wave)",
         "・hellfire_plunge：2連ピクセル輪＋8方向ひび",
         "　＋黒赤灰＋岩片＋画面揺れ",
     ]
@@ -455,11 +455,11 @@ def sheet_scenes(sigils, pixel):
 
     scenes = [
         ("昼・屋外（青空での加算発光視認性）", "day", "prism_group"),
-        ("夜・屋外（赤砲＋足元陣＋暗所発光）", "night", "beam"),
-        ("屋内・エリザベートの城（地獄の豪剣）", "indoor", "hellfire"),
+        ("夜・屋外（赤砲＋足元4層crimson_pillar陣）", "night", "beam"),
+        ("屋内・城（地獄の豪剣 ドット衝撃波＋ひび＋岩片）", "indoor", "hellfire"),
         ("一人称視点（黒枝杖＋れんぞく魔弾）", "indoor", "first_person"),
-        ("三人称視点（結界＋4陣＋追尾弾）", "night", "third_person"),
-        ("他プレイヤー視点（多角形結界＋赤砲）", "day", "other_player"),
+        ("三人称視点（死神の鎌 ドット三日月紫残像）", "night", "third_person"),
+        ("他プレイヤー視点（多角形結界＋赤砲＋足元陣）", "day", "other_player"),
     ]
     for idx, (lbl, bg, mode) in enumerate(scenes):
         r, c = divmod(idx, 3)
@@ -492,19 +492,37 @@ def sheet_scenes(sigils, pixel):
             for rx in (170, 232, 294, 356):
                 draw_additive_line(buf, rx, 152, rx, 196, 4, (255, 215, 120), 0.85)
         elif mode == "hellfire":
-            # Two stepped orange/red pixel shockwave rings + fiery cracks + flying rock squares
-            render_sigil_to_buf(buf, sigils, "crimson_pillar", 226, 264, 122, color_idx=1, age=22.0, pulse=0.6, view_pitch=66)
-            draw_additive_line(buf, 160, 266, 292, 266, 14, (255, 90, 31), 0.72)
-            draw_additive_line(buf, 226, 220, 226, 274, 8, (255, 219, 110), 0.88)
+            # Crisp dot-style pixel shockwave rings (basalt + nature_flame), glowing red cracks, NO smooth circle
+            basalt = pixel["materials"]["basalt"]
+            flame = pixel["materials"]["nature_flame"]
+            for rad, rx_y, col in ((136, 0.25, hex_rgb(flame["light"])), (104, 0.25, hex_rgb(basalt["main"]))):
+                for s in range(44):
+                    a = s * math.tau / 44
+                    px = int(226 + round(math.cos(a) * rad / 8) * 8)
+                    py = int(272 + round(math.sin(a) * rad * rx_y / 6) * 6)
+                    buf[max(0, py):min(344, py + 6), max(0, px):min(452, px + 8)] = col
+            for j in range(8):
+                a = j * math.tau / 8
+                for k in range(1, 14):
+                    px = int(226 + round(math.cos(a) * k * 9 / 6) * 6)
+                    py = int(272 + round(math.sin(a) * k * 2.4 / 4) * 4)
+                    cc = hex_rgb(basalt["light"] if k % 3 == 0 else basalt["main"])
+                    buf[max(0, py):min(344, py + 4), max(0, px):min(452, px + 6)] = cc
         elif mode == "third_person":
-            for sx, sy, ci in ((148, 134, 0), (304, 134, 1), (156, 198, 2), (296, 198, 3)):
-                render_sigil_to_buf(buf, sigils, "filigree", sx, sy, 36, color_idx=ci, age=18.0, pulse=0.35)
-            # Polygonal ward barrier around player
-            for k in range(6):
-                a0 = k * math.tau / 6
-                a1 = (k + 1) * math.tau / 6
-                draw_additive_line(buf, 226 + math.cos(a0) * 34, 214 + math.sin(a0) * 46,
-                                   226 + math.cos(a1) * 34, 214 + math.sin(a1) * 46, 3, (187, 133, 255), 0.85)
+            # Crisp dot-style purple crescent slash + delayed echo for Reaper's Scythe
+            reaper = pixel["materials"]["reaper"]
+            for off, fade, w in ((0, 1.0, 9), (18, 0.42, 7)):
+                for s in range(34):
+                    u = s / 33.0
+                    h = math.sqrt(max(0.0, 1.0 - (u * 2 - 1) ** 2))
+                    px = int(124 + u * 230)
+                    py = int(198 - round(h * 52 / 6) * 6 + off)
+                    c_edge = np.array(hex_rgb(reaper["light"]), dtype=np.float32) * fade
+                    c_body = np.array(hex_rgb(reaper["main"]), dtype=np.float32) * fade
+                    c_shad = np.array(hex_rgb(reaper["shadow"]), dtype=np.float32) * fade
+                    buf[max(0, py):min(344, py + 4), max(0, px):min(452, px + 7)] = np.clip(c_edge, 0, 255)
+                    buf[max(0, py + 4):min(344, py + 4 + w), max(0, px):min(452, px + 7)] = np.clip(c_body, 0, 255)
+                    buf[max(0, py + 4 + w):min(344, py + 8 + w), max(0, px):min(452, px + 7)] = np.clip(c_shad, 0, 255)
 
         img_s = Image.fromarray(np.clip(buf, 0, 255).astype(np.uint8))
         ds = ImageDraw.Draw(img_s)

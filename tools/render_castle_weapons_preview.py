@@ -138,6 +138,150 @@ def validate_and_build_quads(model_name: str, anim_frame: int = 0):
     return data, quads
 
 
+def apply_item_transform_mc(quads, xform: dict, left_hand: bool = False,
+                            motion_pos=(0.0, 0.0, 0.0), motion_rot=None,
+                            hand_anchor=(0.0, 0.0, 0.0)):
+    """Exact Minecraft 1.20.1 ItemTransform.apply(leftHand) + PoseStack hand/motion transform.
+    Coordinates are in model units (1 block = 16 units), centered at (8,8,8) -> (0,0,0).
+    """
+    side = -1.0 if left_hand else 1.0
+    sc = np.array(xform.get("scale", [1, 1, 1]), dtype=np.float64)
+    rx, ry, rz = xform.get("rotation", [0, 0, 0])
+    if left_hand:
+        ry = -ry
+        rz = -rz
+    R_item = rot_x(math.radians(rx)) @ rot_y(math.radians(ry)) @ rot_z(math.radians(rz))
+    tr_raw = xform.get("translation", [0, 0, 0])
+    t_item = np.array([side * tr_raw[0], tr_raw[1], tr_raw[2]], dtype=np.float64)
+    t_motion = np.array(motion_pos, dtype=np.float64)
+    t_hand = np.array(hand_anchor, dtype=np.float64)
+    R_m = np.eye(3) if motion_rot is None else motion_rot
+    out = []
+    for wv, uv, tarr, wn, glow in quads:
+        nv = (wv * sc) @ R_item.T + t_item
+        nn = R_item @ wn
+        nv = nv @ R_m.T + t_motion + t_hand
+        nn = R_m @ nn
+        out.append((nv, uv, tarr, nn, glow))
+    return out
+
+
+def rasterize_perspective(quads, W, H, fov_y_deg, bg_top, bg_bot, draw_lines=None, supersample=2, near=0.8):
+    """Perspective camera at origin looking along -Z (+X right, +Y up), matching Minecraft 1st-person."""
+    SW, SH = W * supersample, H * supersample
+    img = np.zeros((SH, SW, 4), dtype=np.float32)
+    ys = np.linspace(0.0, 1.0, SH, dtype=np.float32)[:, None]
+    for c in range(3):
+        img[:, :, c] = bg_top[c] * (1 - ys) + bg_bot[c] * ys
+    img[:, :, 3] = 255.0
+    zbuf = np.full((SH, SW), 1e9, dtype=np.float64)  # depth d = -z > 0; smaller d is closer
+
+    f_y = (SH * 0.5) / math.tan(math.radians(fov_y_deg * 0.5))
+    l1 = np.array([0.45, 0.55, 0.70]); l1 /= np.linalg.norm(l1)
+    l2 = np.array([-0.55, 0.25, -0.78]); l2 /= np.linalg.norm(l2)
+
+    for wv, uv, tarr, wn, glow in quads:
+        depths = -wv[:, 2]
+        if np.any(depths < near):
+            # Clip quads fully behind near plane; clamp close vertices softly if slightly inside
+            if np.all(depths < near):
+                continue
+            depths = np.maximum(depths, near)
+        sx = (wv[:, 0] / depths) * f_y + SW * 0.5
+        sy = -(wv[:, 1] / depths) * f_y + SH * 0.5
+        inv_d = 1.0 / depths
+
+        vn = wn.copy()
+        if vn[2] < 0:
+            vn = -vn
+        shade = 1.0 if glow >= 11 else min(1.16, 0.48 + 0.54 * max(0.0, float(np.dot(vn, l1))) + 0.20 * max(0.0, float(np.dot(vn, l2))))
+        th, tw = tarr.shape[:2]
+        u0_px = uv[0] / 16.0 * tw
+        v0_px = uv[1] / 16.0 * th
+        u1_px = uv[2] / 16.0 * tw
+        v1_px = uv[3] / 16.0 * th
+        uv_corners = np.array([[u0_px, v0_px], [u1_px, v0_px], [u1_px, v1_px], [u0_px, v1_px]], dtype=np.float64)
+
+        for tri in ((0, 1, 2), (0, 2, 3)):
+            i0, i1, i2 = tri
+            x0, x1, x2 = sx[i0], sx[i1], sx[i2]
+            y0, y1, y2 = sy[i0], sy[i1], sy[i2]
+            id0, id1, id2 = inv_d[i0], inv_d[i1], inv_d[i2]
+            tu0, tu1, tu2 = uv_corners[i0, 0] * id0, uv_corners[i1, 0] * id1, uv_corners[i2, 0] * id2
+            tv0, tv1, tv2 = uv_corners[i0, 1] * id0, uv_corners[i1, 1] * id1, uv_corners[i2, 1] * id2
+            minx = max(0, int(math.floor(min(x0, x1, x2))))
+            maxx = min(SW - 1, int(math.ceil(max(x0, x1, x2))))
+            miny = max(0, int(math.floor(min(y0, y1, y2))))
+            maxy = min(SH - 1, int(math.ceil(max(y0, y1, y2))))
+            if minx > maxx or miny > maxy:
+                continue
+            denom = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
+            if abs(denom) < 1e-9:
+                continue
+            pxs = np.arange(minx, maxx + 1, dtype=np.float64)[None, :] + 0.5
+            pys = np.arange(miny, maxy + 1, dtype=np.float64)[:, None] + 0.5
+            w0 = ((y1 - y2) * (pxs - x2) + (x2 - x1) * (pys - y2)) / denom
+            w1 = ((y2 - y0) * (pxs - x2) + (x0 - x2) * (pys - y2)) / denom
+            w2 = 1.0 - w0 - w1
+            inside = (w0 >= -1e-4) & (w1 >= -1e-4) & (w2 >= -1e-4)
+            if not np.any(inside):
+                continue
+            inv_depth = w0 * id0 + w1 * id1 + w2 * id2
+            valid = inside & (inv_depth > 1e-6)
+            if not np.any(valid):
+                continue
+            d = np.where(valid, 1.0 / np.maximum(inv_depth, 1e-6), 1e9)
+            u_raw = np.where(valid, (w0 * tu0 + w1 * tu1 + w2 * tu2) * d, 0.0)
+            v_raw = np.where(valid, (w0 * tv0 + w1 * tv1 + w2 * tv2) * d, 0.0)
+            tu = np.clip(u_raw.astype(np.int32), 0, tw - 1)
+            tv = np.clip(v_raw.astype(np.int32), 0, th - 1)
+            tc = tarr[tv, tu]
+            opaque = tc[:, :, 3] >= 120
+            sub_z = zbuf[miny:maxy + 1, minx:maxx + 1]
+            mask = valid & opaque & (d < sub_z)
+            if not np.any(mask):
+                continue
+            sub_z[mask] = d[mask]
+            sub_img = img[miny:maxy + 1, minx:maxx + 1]
+            lit = tc[:, :, :3].astype(np.float32) * shade
+            if glow >= 11:
+                lit = np.clip(lit * 1.08, 0, 255)
+            sub_img[mask, :3] = np.clip(lit[mask], 0, 255)
+
+    out = Image.fromarray(img.astype(np.uint8), "RGBA").resize((W, H), Image.Resampling.LANCZOS)
+    if draw_lines:
+        d = ImageDraw.Draw(out)
+        draw_lines(d, W, H, np.zeros(3), 1.0, np.eye(3))
+    return out
+
+
+def fp_crosshair_overlay(d, W, H, c, s, R):
+    cx, cy = W // 2, H // 2
+    d.line([(cx - 10, cy), (cx + 10, cy)], fill=(255, 255, 255), width=2)
+    d.line([(cx, cy - 10), (cx, cy + 10)], fill=(255, 255, 255), width=2)
+
+
+def attack_motion_sample(name: str, side: float = 1.0):
+    """Return (motion_pos_units, motion_rot_matrix, label) matching CastleMobsClient.java mid-attack peak."""
+    if name == "guapal_scythe":
+        # MOTION_SCYTHE_CLEAVE peak sweep at t = 0.44
+        t = 0.44
+        p = -1.0 + ((t - 0.25) / 0.37) * 2.0
+        env = 1.0
+        pos = (side * (-0.28 * p - 0.12 * env) * 16.0, (0.18 * env - 0.04 * abs(p)) * 16.0, -0.18 * env * 16.0)
+        R = rot_y(math.radians(side * 54.0 * p)) @ rot_z(math.radians(side * 62.0 * env)) @ rot_x(math.radians(-28.0 * env))
+        return pos, R, "First-Person Mid-Attack (Scythe Cleave, t=0.44)"
+    if name == "demon_heart_greatsword":
+        # MOTION_SWORD_SLAM strike frame at t = 0.50
+        t = 0.50
+        u = (t - 0.30) / 0.26
+        e = u * u
+        pos = (side * (-0.06 * e) * 16.0, ((1 - e) * 0.30 + e * (-0.24)) * 16.0, ((1 - e) * 0.08 + e * (-0.26)) * 16.0)
+        R = rot_x(math.radians((1 - e) * 32.0 + e * (-72.0)))
+        return pos, R, "First-Person Mid-Attack (Greatsword Slam, t=0.50)"
+    return (0.0, 0.0, 0.0), np.eye(3), "First-Person Mid-Attack"
+
+
 def apply_display_transform(quads, xform: dict, extra_pos=(0, 0, 0), extra_rot=None):
     """Apply Minecraft ItemTransform (scale -> ZYX rotation -> translation) around origin (0,0,0)."""
     sc = np.array(xform.get("scale", [1, 1, 1]), dtype=np.float64)
@@ -303,14 +447,10 @@ def render_weapon(name: str, title: str):
     gui_img.paste(mini.resize((60, 60), Image.Resampling.NEAREST), (241, 241))
     dg.text((18, 282), "1:1 mini ->", fill=(245, 245, 245), font=f_sm)
 
-    # 2. First-Person right-hand (16:9 viewport simulation with center crosshair!)
-    # MC FP hand anchor sits around right-bottom (+9, -7, -14) in camera space
-    fp_q = apply_display_transform(quads, disp["firstperson_righthand"], extra_pos=(8.5, -5.8, 0.0))
-    def fp_overlay(d, W, H, c, s, R):
-        cx, cy = W // 2, H // 2
-        d.line([(cx - 10, cy), (cx + 10, cy)], fill=(255, 255, 255), width=2)
-        d.line([(cx, cy - 10), (cx, cy + 10)], fill=(255, 255, 255), width=2)
-    fp_img = rasterize(fp_q, 480, 270, 0.0, 0.0, (0, 0, 0), 10.5, (38, 24, 46), (22, 16, 30), draw_lines=fp_overlay)
+    # 2. First-Person right-hand (exact MC 1.20.1 ItemTransform + 70deg FOV perspective + hand anchor!)
+    fp_r_q = apply_item_transform_mc(quads, disp["firstperson_righthand"], left_hand=False,
+                                     hand_anchor=(0.56 * 16.0, -0.52 * 16.0, -0.72 * 16.0))
+    fp_img = rasterize_perspective(fp_r_q, 480, 270, 70.0, (46, 36, 62), (24, 18, 34), draw_lines=fp_crosshair_overlay)
 
     # 3. Third-Person right-hand vs TRUE-SCALE 1.8-block (28.8u) Player silhouette!
     # Player feet y=0, waist y=12, shoulders y=24, head y=24..32 (MC player height 1.8m = 28.8u visual)
@@ -362,6 +502,44 @@ def render_weapon(name: str, title: str):
     for d in OUT_DIRS:
         angles.save(d / f"{name}_angles.png")
         ctx.save(d / f"{name}_contexts.png")
+
+    # --- Sheet 3: Dedicated First-Person Orientation Verification Sheet (Idle R / Idle L / Mid-Attack / 3rd-Person) ---
+    if name in ("guapal_scythe", "demon_heart_greatsword"):
+        fp_l_q = apply_item_transform_mc(quads, disp["firstperson_lefthand"], left_hand=True,
+                                         hand_anchor=(-0.56 * 16.0, -0.52 * 16.0, -0.72 * 16.0))
+        m_pos, m_rot, m_lbl = attack_motion_sample(name, side=1.0)
+        fp_atk_q = apply_item_transform_mc(quads, disp["firstperson_righthand"], left_hand=False,
+                                           motion_pos=m_pos, motion_rot=m_rot,
+                                           hand_anchor=(0.56 * 16.0, -0.52 * 16.0, -0.72 * 16.0))
+        # Use sky-like brighter background so dark obsidian edges & blade thickness read super clearly!
+        p_idle_r = rasterize_perspective(fp_r_q, 640, 360, 70.0, (72, 92, 128), (38, 42, 62), draw_lines=fp_crosshair_overlay)
+        p_idle_l = rasterize_perspective(fp_l_q, 640, 360, 70.0, (72, 92, 128), (38, 42, 62), draw_lines=fp_crosshair_overlay)
+        p_atk = rasterize_perspective(fp_atk_q, 640, 360, 70.0, (72, 92, 128), (38, 42, 62), draw_lines=fp_crosshair_overlay)
+        p_tp = tp_img.resize((360, 360), Image.Resampling.LANCZOS)
+
+        check = Image.new("RGBA", (1340, 900), (14, 11, 22, 255))
+        check.paste(p_idle_r, (20, 102))
+        check.paste(p_idle_l, (680, 102))
+        check.paste(p_atk, (20, 512))
+        check.paste(p_tp, (820, 512))
+        dk = ImageDraw.Draw(check)
+        dk.text((20, 14), f"{title} — First-Person Orientation Check (Exact MC 1.20.1 Math, FOV=70)", fill=(244, 236, 252), font=f_lg)
+        for rect, lbl in (
+            ([20, 102, 660, 462], "First-Person Idle — Right Hand"),
+            ([680, 102, 1320, 462], "First-Person Idle — Left Hand (Mirror Check)"),
+            ([20, 512, 660, 872], m_lbl),
+            ([820, 512, 1180, 872], "Third-Person (Unchanged Reference, vs 1.8m Player)"),
+        ):
+            dk.rectangle(rect, outline=(108, 88, 146), width=2)
+            dk.text((rect[0] + 6, rect[1] - 24), lbl, fill=(224, 212, 244), font=f_md)
+        r_cfg = disp["firstperson_righthand"]
+        l_cfg = disp["firstperson_lefthand"]
+        dk.text((20, 48), f"RH rot={r_cfg['rotation']} tr={r_cfg['translation']} sc={r_cfg['scale']}   |   LH rot={l_cfg['rotation']} tr={l_cfg['translation']} sc={l_cfg['scale']}",
+                fill=(186, 214, 245), font=f_sm)
+        for d in OUT_DIRS:
+            check.save(d / f"{name}_firstperson_check.png")
+        print(f"Rendered {name}_firstperson_check.png")
+
     print(f"Rendered {name}_angles.png & {name}_contexts.png (OK, all validations passed)")
 
 

@@ -992,56 +992,56 @@ final class CastleMobsClient {
                 boolean isStaff = item.is(CastleMobs.AGRA_STAFF.get());
 
                 if (isScythe && activeMotion == MOTION_SCYTHE_CLEAVE) {
-                    // Horizontal 3D reaper cleave: windup right & flat -> sweep wide across screen -> recover
+                    // Horizontal 3D reaper cleave: grounded hilt pivot, angled arc sweeping right -> left
                     float p = t < 0.25f ? -(t / 0.25f) : (t < 0.62f ? Mth.lerp((t - 0.25f) / 0.37f, -1f, 1f) : Mth.lerp((t - 0.62f) / 0.38f, 1f, 0f));
                     float env = t < 0.25f ? (t / 0.25f) : (t < 0.65f ? 1f : (1f - (t - 0.65f) / 0.35f));
-                    stack.translate(side * (-0.36f * p - 0.14f * env), 0.10f * env - 0.08f * Math.abs(p), -0.22f * env);
-                    stack.mulPose(Axis.YP.rotationDegrees(side * (62f * p)));
-                    stack.mulPose(Axis.ZP.rotationDegrees(side * (78f * env)));
-                    stack.mulPose(Axis.XP.rotationDegrees(-18f * env));
+                    stack.translate(side * (-0.28f * p - 0.12f * env), 0.18f * env - 0.04f * Math.abs(p), -0.18f * env);
+                    stack.mulPose(Axis.YP.rotationDegrees(side * (54f * p)));
+                    stack.mulPose(Axis.ZP.rotationDegrees(side * (62f * env)));
+                    stack.mulPose(Axis.XP.rotationDegrees(-28f * env));
                 } else if (isScythe && activeMotion == MOTION_SCYTHE_THROW) {
                     // Crisp horizontal disc-throw flick forward
                     float arc = Mth.sin(t * Mth.PI);
-                    stack.translate(side * (-0.18f * arc), 0.06f * arc, -0.34f * arc);
-                    stack.mulPose(Axis.ZP.rotationDegrees(side * (74f * arc)));
-                    stack.mulPose(Axis.YP.rotationDegrees(side * (48f * arc)));
+                    stack.translate(side * (-0.14f * arc), 0.06f * arc, -0.24f * arc);
+                    stack.mulPose(Axis.ZP.rotationDegrees(side * (58f * arc)));
+                    stack.mulPose(Axis.YP.rotationDegrees(side * (42f * arc)));
                 } else if (isSword && activeMotion == MOTION_SWORD_SLAM) {
-                    // Colossal overhead vertical slam: heave high -> slam down hard -> heavy recovery
+                    // Colossal overhead vertical slam: restrained hilt pivot, crisp forward strike
                     if (t < 0.30f) {
                         float u = t / 0.30f;
                         float e = u * u;
-                        stack.translate(side * 0.04f * e, 0.38f * e, 0.10f * e);
-                        stack.mulPose(Axis.XP.rotationDegrees(38f * e));
+                        stack.translate(side * 0.03f * e, 0.30f * e, 0.08f * e);
+                        stack.mulPose(Axis.XP.rotationDegrees(32f * e));
                     } else if (t < 0.56f) {
                         float u = (t - 0.30f) / 0.26f;
                         float e = u * u;
-                        stack.translate(side * (-0.08f * e), Mth.lerp(e, 0.38f, -0.32f), Mth.lerp(e, 0.10f, -0.36f));
-                        stack.mulPose(Axis.XP.rotationDegrees(Mth.lerp(e, 38f, -94f)));
+                        stack.translate(side * (-0.06f * e), Mth.lerp(e, 0.30f, -0.24f), Mth.lerp(e, 0.08f, -0.26f));
+                        stack.mulPose(Axis.XP.rotationDegrees(Mth.lerp(e, 32f, -72f)));
                     } else {
                         float u = (t - 0.56f) / 0.44f;
                         float e = 1f - (1f - u) * (1f - u);
-                        stack.translate(side * (-0.08f * (1f - e)), Mth.lerp(e, -0.32f, 0f), Mth.lerp(e, -0.36f, 0f));
-                        stack.mulPose(Axis.XP.rotationDegrees(Mth.lerp(e, -94f, 0f)));
+                        stack.translate(side * (-0.06f * (1f - e)), Mth.lerp(e, -0.24f, 0f), Mth.lerp(e, -0.26f, 0f));
+                        stack.mulPose(Axis.XP.rotationDegrees(Mth.lerp(e, -72f, 0f)));
                     }
                 } else if (isSword && activeMotion == MOTION_SWORD_PLUNGE) {
                     // Reverse-grip downward earth plunge with subtle seismic shake at bottom
                     if (t < 0.28f) {
                         float u = t / 0.28f;
-                        stack.translate(side * (-0.22f * u), 0.36f * u, -0.18f * u);
-                        stack.mulPose(Axis.XP.rotationDegrees(-148f * u));
+                        stack.translate(side * (-0.16f * u), 0.28f * u, -0.14f * u);
+                        stack.mulPose(Axis.XP.rotationDegrees(-142f * u));
                     } else if (t < 0.52f) {
                         float u = (t - 0.28f) / 0.24f;
-                        stack.translate(side * -0.22f, Mth.lerp(u * u, 0.36f, -0.44f), -0.26f);
-                        stack.mulPose(Axis.XP.rotationDegrees(-154f));
+                        stack.translate(side * -0.16f, Mth.lerp(u * u, 0.28f, -0.34f), -0.22f);
+                        stack.mulPose(Axis.XP.rotationDegrees(-148f));
                     } else if (t < 0.72f) {
-                        float shake = Mth.sin((t - 0.52f) * 65f) * 0.025f;
-                        stack.translate(side * -0.22f + shake, -0.44f + shake * 0.5f, -0.26f);
-                        stack.mulPose(Axis.XP.rotationDegrees(-154f));
+                        float shake = Mth.sin((t - 0.52f) * 65f) * 0.020f;
+                        stack.translate(side * -0.16f + shake, -0.34f + shake * 0.5f, -0.22f);
+                        stack.mulPose(Axis.XP.rotationDegrees(-148f));
                     } else {
                         float u = (t - 0.72f) / 0.28f;
                         float e = 1f - (1f - u) * (1f - u);
-                        stack.translate(side * (-0.22f * (1f - e)), Mth.lerp(e, -0.44f, 0f), Mth.lerp(e, -0.26f, 0f));
-                        stack.mulPose(Axis.XP.rotationDegrees(Mth.lerp(e, -154f, 0f)));
+                        stack.translate(side * (-0.16f * (1f - e)), Mth.lerp(e, -0.34f, 0f), Mth.lerp(e, -0.22f, 0f));
+                        stack.mulPose(Axis.XP.rotationDegrees(Mth.lerp(e, -148f, 0f)));
                     }
                 } else if (isStaff && activeMotion == MOTION_STAFF_CAST) {
                     // Crisp forward arcane thrust recoil

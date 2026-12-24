@@ -414,8 +414,8 @@ def build_guapal_scythe():
         "gui": view([12, -18, -32], [1.8, -0.5, 0], 0.29),
         "ground": view([0, 0, 12], [0, 6.2, 0], 0.36),
         "fixed": view([0, 180, 0], [-1.0, -1.6, 0], 0.36),
-        "firstperson_righthand": view([10, -48, 16], [1.4, 3.6, -1.6], 0.39),
-        "firstperson_lefthand": view([10, 48, -16], [1.4, 3.6, -1.6], 0.39),
+        "firstperson_righthand": view([-6, -84, 5], [1.8, 2.6, -3.8], 0.50),
+        "firstperson_lefthand": view([-6, 96, -5], [1.8, 2.6, -3.8], 0.50),
         # Blade (-X) faces FORWARD (-Z); grip held cleanly, top towers to ~2.75m (>1.8m player!)
         "thirdperson_righthand": view([0, -90, 0], [0, 10.6, 1.4], 0.88),
         "thirdperson_lefthand": view([0, 90, 0], [0, 10.6, 1.4], 0.88),
@@ -708,8 +708,8 @@ def build_demon_heart_greatsword():
         "gui": view([10, -18, -42], [-0.8, -0.6, 0], 0.32),
         "ground": view([0, 0, 10], [0, 6.8, 0], 0.38),
         "fixed": view([0, 180, 0], [0, -1.6, 0], 0.42),
-        "firstperson_righthand": view([12, -38, 12], [1.3, 3.8, -1.6], 0.41),
-        "firstperson_lefthand": view([12, 38, -12], [1.3, 3.8, -1.6], 0.41),
+        "firstperson_righthand": view([-4, -100, 3], [2.0, 3.0, -4.6], 0.56),
+        "firstperson_lefthand": view([-4, -100, 3], [2.0, 3.0, -4.6], 0.56),
         "thirdperson_righthand": view([0, -90, 0], [0, 10.2, 1.0], 0.88),
         "thirdperson_lefthand": view([0, 90, 0], [0, 10.2, 1.0], 0.88),
     }

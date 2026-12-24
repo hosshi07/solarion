@@ -13,7 +13,7 @@
         "colors":["66EFFF","FF85C2","B788FF","FFDA68"]
       },
       {
-        "id":"beam", "visual":"ember", "kind":"LASER", "glyph":3, "affinity":"NATURE", "damage":5, "mana":100, "cooldown":300,
+        "id":"beam", "visual":"ember", "circle":"crimson_pillar", "kind":"LASER", "glyph":3, "affinity":"NATURE", "damage":5, "mana":100, "cooldown":300,
         "range":50, "width":0.5, "duration":80, "interval":5, "pierce":true, "colors":["FF183A"]
       },
       {
