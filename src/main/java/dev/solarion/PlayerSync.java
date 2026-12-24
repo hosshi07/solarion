@@ -8,7 +8,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 final class PlayerSync {
-    private static final String PROTOCOL = "23";
+    private static final String PROTOCOL = "25";
     private record Allocate(Growth.Stat stat, int rank) {}
     private record Learn(Growth.Node node, int rank) {}
     private record CastTitle(java.util.UUID session,int slot) {}
@@ -208,6 +208,9 @@ final class PlayerSync {
         CHANNEL.messageBuilder(SpellState.class,31,NetworkDirection.PLAY_TO_CLIENT)
                 .encoder((v,b)->b.writeNbt(v.tag())).decoder(b->new SpellState(b.readNbt()))
                 .consumerMainThread((v,c)->SpellVisuals.state=v.tag()).add();
+        CHANNEL.messageBuilder(SigilStart.class,33,NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(SigilStart::write).decoder(SigilStart::read)
+                .consumerMainThread((v,c)->SigilRenderer.start(v)).add();
         CHANNEL.messageBuilder(SpellCasting.Frame.class,32,NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(SpellCasting.Frame::write).decoder(SpellCasting.Frame::read)
                 .consumerMainThread((v,c)->SpellVisuals.receive(v)).add();
@@ -250,6 +253,9 @@ final class PlayerSync {
     static void attackSpell(){CHANNEL.sendToServer(new SpellAttack());}
     static void spells(ServerPlayer p){
         CHANNEL.send(PacketDistributor.PLAYER.with(()->p),new SpellState(SpellWand.state(p).copy()));
+    }
+    static void startCircle(ServerPlayer p,SigilStart start){
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(()->p),start);
     }
     static void effects(ServerPlayer p,SpellCasting.Frame frame){
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(()->p),frame);

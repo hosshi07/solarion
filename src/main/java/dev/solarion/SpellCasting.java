@@ -26,14 +26,15 @@ final class SpellCasting {
     private float hp;
     private long expires;
 
-    record Shape(Kind kind,Vec3 start,Vec3 end,float radius,int color) {
+    record Shape(Kind kind,Vec3 start,Vec3 end,float radius,int color,String visual,boolean impact) {
         void write(FriendlyByteBuf buf) {
             buf.writeEnum(kind);
             for(var v:List.of(start,end)) buf.writeDouble(v.x).writeDouble(v.y).writeDouble(v.z);
             buf.writeFloat(radius).writeInt(color);
+            buf.writeUtf(visual==null?"":visual).writeBoolean(impact);
         }
         static Vec3 point(FriendlyByteBuf b){return new Vec3(b.readDouble(),b.readDouble(),b.readDouble());}
-        static Shape read(FriendlyByteBuf b){return new Shape(b.readEnum(Kind.class),point(b),point(b),b.readFloat(),b.readInt());}
+        static Shape read(FriendlyByteBuf b){return new Shape(b.readEnum(Kind.class),point(b),point(b),b.readFloat(),b.readInt(),b.readUtf(),b.readBoolean());}
     }
     record Frame(int owner,float hp,float capacity,int tint,List<Shape> shapes) {
         void write(FriendlyByteBuf b){
@@ -143,14 +144,16 @@ final class SpellCasting {
             var look=p.getLookAngle();
             boolean pending=false;
             if(s.kind()==Kind.LASER) {
-                var end=clip(p,eye,eye.add(look.scale(s.range()))).getLocation();
+                var block=clip(p,eye,eye.add(look.scale(s.range())));
+                var end=block.getLocation();
+                boolean impact=block.getType()!=HitResult.Type.MISS;
                 if(!s.pierce() || age%s.interval()==0) {
                     for(var hit:contacts(p,eye,end,s.width()/2)) {
                         if(age%s.interval()==0) damage(p,hit.target);
-                        if(!s.pierce()){end=hit.point;break;}
+                        if(!s.pierce()){end=hit.point;impact=true;break;}
                     }
                 }
-                shapes.add(new Shape(Kind.LASER,eye,end,(float)s.width()/2,s.color(0)));
+                shapes.add(new Shape(Kind.LASER,eye,end,(float)s.width()/2,s.color(0),s.visual(),impact && age%s.interval()==0));
                 pending=age+1<s.duration();
             } else if(s.kind()==Kind.BOLT && age==0) {
                 bolts.add(new Bolt(p,eye,look,s.color(0)));
@@ -158,11 +161,12 @@ final class SpellCasting {
                 var right=Vec3.directionFromRotation(0,p.getYRot()+90);
                 var up=look.cross(right).normalize();
                 var aim=eye.add(look.scale(s.range()));
+                if(age==0 && s.circle()!=null) PlayerSync.startCircle(p,SigilStart.of(p,s));
                 for(int i=0;i<s.circles();i++) {
                     double angle=2*Math.PI*(i+.5)/s.circles();
                     var origin=eye.add(right.scale(s.orbit()*Math.cos(angle))).add(up.scale(s.orbit()*Math.sin(angle)));
                     if(clip(p,eye,origin).getType()!=HitResult.Type.MISS) continue;
-                    shapes.add(new Shape(Kind.CIRCLES,origin,origin.add(look),(float)s.radius(),s.color(i)));
+                    if(s.circle()==null) shapes.add(new Shape(Kind.CIRCLES,origin,origin.add(look),(float)s.radius(),s.color(i),s.visual(),false));
                     if(s.firing(age) && age/s.interval()%s.circles()==i)
                         bolts.add(new Bolt(p,origin,aim.subtract(origin).normalize(),s.color(i)));
                 }
@@ -195,7 +199,7 @@ final class SpellCasting {
                     end=hit.point;
                     damage(p,hit.target);
                 }
-                shapes.add(new Shape(Kind.BOLT,position,end,(float)s.width()/2,color));
+                shapes.add(new Shape(Kind.BOLT,position,end,(float)s.width()/2,color,s.visual(),!hits.isEmpty() || block.getType()!=HitResult.Type.MISS));
                 left-=distance;
                 position=end;
                 return left>0 && hits.isEmpty() && block.getType()==HitResult.Type.MISS;

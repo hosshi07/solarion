@@ -138,18 +138,10 @@ public final class CastleRewards {
         }
 
         @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-            int selected = 0;
-            if (!level.isClientSide && player instanceof ServerPlayer sp) {
-                selected = settings(SpellWand.state(sp)).getInt("selected");
-            }
             var result = super.use(level, player, hand);
             if (result.getResult().consumesAction()) {
                 if (!level.isClientSide && player instanceof ServerPlayer sp) {
-                    var skill = book.slot(selected);
                     CastleMobs.playSound(sp, "agra_cast");
-                    if ("beam".equals(skill.id())) {
-                        HereticVfxEntity.spawnFollowingSigil(sp.serverLevel(), sp, 1.55f, skill.duration());
-                    }
                 } else {
                     DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
                             CastleMobsClient.triggerMotion(CastleMobsClient.MOTION_STAFF_CAST, 9));

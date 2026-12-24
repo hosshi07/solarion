@@ -22,11 +22,13 @@ final class SpellVisuals {
     static void receive(SpellCasting.Frame frame){
         var level=Minecraft.getInstance().level;
         if(level==null) return;
+        PixelFx.receive(frame);
         if(frame.hp()==0 && frame.shapes().isEmpty()) frames.remove(frame.owner());
         else frames.put(frame.owner(),new Sample(frame,level.getGameTime()));
     }
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut e){
         frames.clear();
+        PixelFx.clear();
         state=new CompoundTag();
     }
     static SpellCasting.Frame ward(){
@@ -36,12 +38,12 @@ final class SpellVisuals {
     }
 
     @SubscribeEvent public static void render(RenderLevelStageEvent event){
-        if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES || frames.isEmpty()) return;
+        if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES || frames.isEmpty() && PixelFx.empty()) return;
         var mc=Minecraft.getInstance();
         if(mc.level==null) return;
         long now=mc.level.getGameTime();
         frames.values().removeIf(v->Math.abs(now-v.tick)>4);
-        if(frames.isEmpty()) return;
+        if(frames.isEmpty() && PixelFx.empty()) return;
         var camera=event.getCamera();
         var pose=event.getPoseStack();
         pose.pushPose();
@@ -64,6 +66,7 @@ final class SpellVisuals {
             if(frame.hp()>0 && !first)
                 mesh.barrier(owner.getPosition(event.getPartialTick()).add(0,owner.getBbHeight()/2,0),frame.tint());
             for(var s:frame.shapes()) {
+                if(PixelFx.has(s.visual())) continue;
                 var axis=s.end().subtract(s.start()).normalize();
                 if(s.kind()==SpellBook.Kind.CIRCLES) {
                     mesh.sigil(first?s.start().add(axis.scale(1.6)):s.start(),axis,s.radius(),s.color());
@@ -77,6 +80,7 @@ final class SpellVisuals {
                 }
             }
         }
+        PixelFx.render(mesh,event.getPartialTick());
         tess.end();
         RenderSystem.depthMask(true);
         RenderSystem.enableCull();
@@ -84,7 +88,7 @@ final class SpellVisuals {
         pose.popPose();
     }
 
-    private record Mesh(BufferBuilder buf,Matrix4f matrix,Vec3 eye,double time) {
+    record Mesh(BufferBuilder buf,Matrix4f matrix,Vec3 eye,double time) {
         void point(Vec3 p,int color,int alpha){
             buf.vertex(matrix,(float)p.x,(float)p.y,(float)p.z).color(color>>16&255,color>>8&255,color&255,alpha).endVertex();
         }

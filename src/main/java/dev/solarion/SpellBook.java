@@ -8,7 +8,7 @@ import java.util.*;
 
 record SpellBook(Spell normal,List<Spell> skills) {
     enum Kind { BOLT, CIRCLES, LASER, BARRIER }
-    record Spell(String id,Kind kind,int glyph,PlayerData.Affinity affinity,int mana,int cooldown,
+    record Spell(String id,String visual,String circle,Kind kind,int glyph,PlayerData.Affinity affinity,int mana,int cooldown,
                  float damage,double range,double width,double speed,boolean homing,double cone,double turn,
                  int circles,int shots,int interval,double orbit,double radius,boolean repeat,List<String> colors,
                  int duration,boolean pierce,float hp,List<String> types,List<String> exclude,boolean overflow,boolean replace) {
