@@ -603,5 +603,14 @@
   "guide.solarion.source.crimson_vial": "Dropped by Vampires and Elder Vampires in the Heretic Forest.",
   "guide.solarion.source.silvered_fang": "Dropped by Werewolves in the Heretic Forest.",
   "guide.solarion.source.leather": "Dropped by cows and Werewolves in the Heretic Forest.",
-  "guide.solarion.source.glass_bottle": "Craft from three glass blocks in a V shape."
+  "guide.solarion.source.glass_bottle": "Craft from three glass blocks in a V shape.",
+  "item.solarion.dark_knight_sword": "Dark Knight's Greatsword",
+  "item.solarion.torn_grimoire": "Torn Grimoire",
+  "item.solarion.vampire_fang": "Vampire Fang",
+  "tooltip.solarion.dark_knight_sword": "Chaos | Right-click: Launch a purple slash wave (%1$s dmg, %2$s MP, %3$ss CD)",
+  "tooltip.solarion.torn_grimoire": "A tattered page from an Arcane Tome. Crafting material from Elisabeth's Castle.",
+  "tooltip.solarion.vampire_fang": "A sharp crimson-stained fang. Crafting material dropped by Eima.",
+  "guide.solarion.source.dark_knight_sword": "5% drop from Dark Knights in Elisabeth's Castle.",
+  "guide.solarion.source.torn_grimoire": "40% drop from Arcane Tomes in Elisabeth's Castle.",
+  "guide.solarion.source.vampire_fang": "20% drop from Eima in Elisabeth's Castle."
 }

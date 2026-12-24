@@ -91,6 +91,14 @@ final class CastleMobs {
     static final RegistryObject<Item> DEMON_HEART_GREATSWORD = ITEMS.register("demon_heart_greatsword",
             CastleRewards.DemonGreatswordItem::new);
 
+    // Stage 3 Castle Regular Mob Drops
+    static final RegistryObject<Item> DARK_KNIGHT_SWORD = ITEMS.register("dark_knight_sword",
+            CastleRewards.DarkKnightSwordItem::new);
+    static final RegistryObject<Item> TORN_GRIMOIRE = ITEMS.register("torn_grimoire",
+            () -> new CastleRewards.CastleMaterialItem("tooltip.solarion.torn_grimoire"));
+    static final RegistryObject<Item> VAMPIRE_FANG = ITEMS.register("vampire_fang",
+            () -> new CastleRewards.CastleMaterialItem("tooltip.solarion.vampire_fang"));
+
     static SoundEvent sound(String name) {
         return SOUND_MAP.get(name).get();
     }
@@ -135,9 +143,15 @@ final class CastleMobs {
 
         record Hall(String id, String role, int floor, int[] center, int[] bounds) {}
         record Marker(String id, int floor, String room, int[] pos) {}
-        record Layout(List<Hall> lieutenantHalls, List<Marker> chests, List<Marker> mobZones) {}
+        record Layout(int[] origin, int[] dims, List<Hall> lieutenantHalls, List<Marker> chests, List<Marker> mobZones) {}
 
+        private static Layout cachedLayout;
         private boolean populated;
+
+        private static Layout layout() {
+            if (cachedLayout == null) cachedLayout = FormDefinitions.read("/solarion-castle-layout.json", Layout.class);
+            return cachedLayout;
+        }
 
         CastleContents() {}
         CastleContents(CompoundTag tag) { populated = tag.getBoolean("populated"); }
@@ -153,14 +167,98 @@ final class CastleMobs {
             // Wait until Castle.Built has placed the castle floor at arrival column (0, 64, 0)
             if (level.isEmptyBlock(new BlockPos(0, 64, 0))) return;
             var data = level.getDataStorage().computeIfAbsent(CastleContents::new, CastleContents::new, "solarion_castle_stage2");
-            if (data.populated) return;
-            populate(level);
-            data.populated = true;
-            data.setDirty();
+            if (!data.populated) {
+                populate(level);
+                data.populated = true;
+                data.setDirty();
+                return;
+            }
+            if (level.getGameTime() % CFG.respawn().intervalTicks() == 0) {
+                tickRespawn(level);
+            }
+        }
+
+        private static boolean isRegularCastleMob(Entity e) {
+            return e instanceof CastleMobEntities.DarkKnight
+                    || e instanceof CastleMobEntities.Eima
+                    || e instanceof CastleMobEntities.ArcaneTome
+                    || e.getType() == HereticForest.MOBS.get("vampire").get();
+        }
+
+        private static void tickRespawn(ServerLevel level) {
+            if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return;
+            var players = level.players().stream().filter(p -> p.isAlive() && !p.isSpectator()).toList();
+            if (players.isEmpty()) return;
+            var layout = layout();
+            var rc = CFG.respawn();
+            var origin = layout.origin();
+            var dims = layout.dims();
+            var castleBox = new net.minecraft.world.phys.AABB(
+                    origin[0], origin[1], origin[2],
+                    origin[0] + dims[0], origin[1] + dims[1], origin[2] + dims[2]);
+            int total = level.getEntitiesOfClass(Mob.class, castleBox, m -> m.isAlive() && isRegularCastleMob(m)).size();
+            if (total >= rc.maxRegularMobs()) return;
+
+            var zones = new java.util.ArrayList<>(layout.mobZones());
+            java.util.Collections.shuffle(zones, new java.util.Random(level.random.nextLong()));
+            double minSq = rc.minPlayerDistance() * rc.minPlayerDistance();
+            double maxSq = rc.maxPlayerDistance() * rc.maxPlayerDistance();
+            int spawned = 0;
+
+            for (var z : zones) {
+                if (spawned >= rc.spawnsPerCycle() || total >= rc.maxRegularMobs()) break;
+                double zx = z.pos()[0] + 0.5;
+                double zy = z.pos()[1];
+                double zz = z.pos()[2] + 0.5;
+                double nearestSq = Double.MAX_VALUE;
+                for (var p : players) {
+                    nearestSq = Math.min(nearestSq, p.distanceToSqr(zx, zy, zz));
+                }
+                if (nearestSq < minSq || nearestSq > maxSq) continue;
+
+                double r = rc.zoneCheckRadius();
+                var zoneBox = new net.minecraft.world.phys.AABB(zx - r, zy - 4.0, zz - r, zx + r, zy + 5.0, zz + r);
+                int local = level.getEntitiesOfClass(Mob.class, zoneBox, m -> m.isAlive() && isRegularCastleMob(m)).size();
+                if (local >= rc.perZoneCap()) continue;
+
+                var type = pickZoneMob(z.id(), level.random);
+                double ox = (level.random.nextDouble() - 0.5) * 3.0;
+                double oz = (level.random.nextDouble() - 0.5) * 3.0;
+                double sy = type == ARCANE_TOME.get() ? zy + 1.3 : zy;
+                var feetPos = BlockPos.containing(zx + ox, sy, zz + oz);
+                if (!level.getBlockState(feetPos).getCollisionShape(level, feetPos).isEmpty()
+                        || !level.getBlockState(feetPos.above()).getCollisionShape(level, feetPos.above()).isEmpty()) {
+                    ox = 0.0;
+                    oz = 0.0;
+                    feetPos = BlockPos.containing(zx, sy, zz);
+                    if (!level.getBlockState(feetPos).getCollisionShape(level, feetPos).isEmpty()) continue;
+                }
+                spawnPatrol(level, type, zx + ox, sy, zz + oz);
+                spawned++;
+                total++;
+            }
+        }
+
+        private static EntityType<? extends Mob> pickZoneMob(String zoneId, net.minecraft.util.RandomSource random) {
+            return switch (zoneId) {
+                case "nave_south" -> random.nextBoolean() ? DARK_KNIGHT.get() : EIMA.get();
+                case "nave_north" -> switch (random.nextInt(3)) {
+                    case 0 -> DARK_KNIGHT.get();
+                    case 1 -> ARCANE_TOME.get();
+                    default -> HereticForest.MOBS.get("vampire").get();
+                };
+                case "west_cloister_1f" -> random.nextBoolean() ? ARCANE_TOME.get() : EIMA.get();
+                case "east_cloister_1f" -> random.nextBoolean() ? EIMA.get() : HereticForest.MOBS.get("vampire").get();
+                case "crypt_west" -> random.nextBoolean() ? DARK_KNIGHT.get() : HereticForest.MOBS.get("vampire").get();
+                case "crypt_east" -> random.nextBoolean() ? DARK_KNIGHT.get() : ARCANE_TOME.get();
+                case "gallery_west" -> random.nextBoolean() ? EIMA.get() : ARCANE_TOME.get();
+                case "gallery_east" -> random.nextBoolean() ? DARK_KNIGHT.get() : HereticForest.MOBS.get("vampire").get();
+                default -> DARK_KNIGHT.get();
+            };
         }
 
         private static void populate(ServerLevel level) {
-            var layout = FormDefinitions.read("/solarion-castle-layout.json", Layout.class);
+            var layout = layout();
 
             // 1. Place 8 treasure chests on top of the 8 royal_pedestals (facing toward room center)
             for (var c : layout.chests()) {

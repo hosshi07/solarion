@@ -279,6 +279,8 @@ def attack_motion_sample(name: str, side: float = 1.0):
         pos = (side * (-0.06 * e) * 16.0, ((1 - e) * 0.30 + e * (-0.24)) * 16.0, ((1 - e) * 0.08 + e * (-0.26)) * 16.0)
         R = rot_x(math.radians((1 - e) * 32.0 + e * (-72.0)))
         return pos, R, "First-Person Mid-Attack (Greatsword Slam, t=0.50)"
+    if name == "dark_knight_sword":
+        return (0.0, 0.0, 0.0), np.eye(3), "First-Person Idle Preview (Vanilla Swing Sword)"
     return (0.0, 0.0, 0.0), np.eye(3), "First-Person Mid-Attack"
 
 
@@ -504,7 +506,7 @@ def render_weapon(name: str, title: str):
         ctx.save(d / f"{name}_contexts.png")
 
     # --- Sheet 3: Dedicated First-Person Orientation Verification Sheet (Idle R / Idle L / Mid-Attack / 3rd-Person) ---
-    if name in ("guapal_scythe", "demon_heart_greatsword"):
+    if name in ("guapal_scythe", "demon_heart_greatsword", "dark_knight_sword"):
         fp_l_q = apply_item_transform_mc(quads, disp["firstperson_lefthand"], left_hand=True,
                                          hand_anchor=(-0.56 * 16.0, -0.52 * 16.0, -0.72 * 16.0))
         m_pos, m_rot, m_lbl = attack_motion_sample(name, side=1.0)
@@ -548,6 +550,7 @@ if __name__ == "__main__":
         ("guapal_scythe", "死神の鎌 / Reaper's Scythe (guapal_scythe)"),
         ("agra_staff", "アグラの黒枝杖 / Agra's Branch Staff (agra_staff)"),
         ("demon_heart_greatsword", "地獄の豪剣 / Hellfire Greatsword (demon_heart_greatsword)"),
+        ("dark_knight_sword", "黒騎士の剣 / Dark Knight's Greatsword (dark_knight_sword)"),
     ):
         render_weapon(n, t)
-    print("All 6 weapon preview sheets generated.")
+    print("All weapon preview sheets generated.")

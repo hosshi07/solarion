@@ -1096,6 +1096,45 @@ final class CastleMobsClient {
                     quad(vc, m, n, r * 0.35f, 0f, -r * 0.55f, r * 1.05f, 0f, 0.14f, 232, 168, 255, 235);
                     stack.popPose();
                 }
+            } else if (k == CastleProjectile.KIND_DARK_SLASH) {
+                // Crisp stepped glowing purple Chaos crescent slash wave flying forward
+                var vel = e.getDeltaMovement();
+                float hLen = (float) vel.horizontalDistance();
+                float rotY = (float) Math.toDegrees(Math.atan2(vel.x, vel.z));
+                float rotX = (float) Math.toDegrees(Math.atan2(vel.y, hLen));
+                stack.mulPose(Axis.YP.rotationDegrees(rotY));
+                stack.mulPose(Axis.XP.rotationDegrees(-rotX));
+                stack.mulPose(Axis.ZP.rotationDegrees(-14f));
+                var vc = buffer.getBuffer(RenderType.entityTranslucentEmissive(VFX_TEX));
+                var m = stack.last().pose();
+                var n = stack.last().normal();
+                int segs = 12;
+                float rOuter = 1.45f;
+                float halfArc = 1.15f;
+                for (int i = 0; i < segs; i++) {
+                    float t0 = (float) i / segs;
+                    float t1 = (float) (i + 1) / segs;
+                    float a0 = Mth.lerp(t0, -halfArc, halfArc);
+                    float a1 = Mth.lerp(t1, -halfArc, halfArc);
+                    float w0 = 0.58f * Mth.sin(t0 * Mth.PI);
+                    float w1 = 0.58f * Mth.sin(t1 * Mth.PI);
+                    float x0o = Mth.sin(a0) * rOuter, z0o = Mth.cos(a0) * rOuter - rOuter * 0.55f;
+                    float x1o = Mth.sin(a1) * rOuter, z1o = Mth.cos(a1) * rOuter - rOuter * 0.55f;
+                    float x0i = Mth.sin(a0) * (rOuter - w0), z0i = Mth.cos(a0) * (rOuter - w0) - rOuter * 0.55f;
+                    float x1i = Mth.sin(a1) * (rOuter - w1), z1i = Mth.cos(a1) * (rOuter - w1) - rOuter * 0.55f;
+                    // Outer vivid violet body
+                    vc.vertex(m, x0i, -0.02f, z0i).color(82, 22, 148, 195).uv(0, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+                    vc.vertex(m, x1i, -0.02f, z1i).color(82, 22, 148, 195).uv(1, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+                    vc.vertex(m, x1o, 0.02f, z1o).color(185, 72, 255, 240).uv(1, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+                    vc.vertex(m, x0o, 0.02f, z0o).color(185, 72, 255, 240).uv(0, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+                    // Sharp bright lilac-white leading razor edge
+                    float x0c = Mth.sin(a0) * (rOuter - w0 * 0.28f), z0c = Mth.cos(a0) * (rOuter - w0 * 0.28f) - rOuter * 0.55f;
+                    float x1c = Mth.sin(a1) * (rOuter - w1 * 0.28f), z1c = Mth.cos(a1) * (rOuter - w1 * 0.28f) - rOuter * 0.55f;
+                    vc.vertex(m, x0c, 0.04f, z0c).color(228, 165, 255, 245).uv(0, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+                    vc.vertex(m, x1c, 0.04f, z1c).color(228, 165, 255, 245).uv(1, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+                    vc.vertex(m, x1o, 0.05f, z1o).color(250, 226, 255, 255).uv(1, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+                    vc.vertex(m, x0o, 0.05f, z0o).color(250, 226, 255, 255).uv(0, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+                }
             } else {
                 var vc = buffer.getBuffer(RenderType.entityTranslucentEmissive(VFX_TEX));
                 int[] rgb = switch (k) {

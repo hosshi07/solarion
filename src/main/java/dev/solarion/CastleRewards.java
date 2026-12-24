@@ -356,4 +356,82 @@ public final class CastleRewards {
             lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
         }
     }
+
+    // -----------------------------------------------------------------------
+    // 5. Stage 3 Material Drop Items (破れた魔導書 / ヴァンパイアの牙)
+    // -----------------------------------------------------------------------
+    static final class CastleMaterialItem extends Item {
+        private final String tooltipKey;
+
+        CastleMaterialItem(String tooltipKey) {
+            super(new Properties().rarity(Rarity.UNCOMMON));
+            this.tooltipKey = tooltipKey;
+        }
+
+        @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
+            lines.add(Component.translatable(tooltipKey));
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // 6. 黒騎士の剣 — Vanilla left-click sword (10 dmg, durability) + Right-click purple Chaos wave
+    // -----------------------------------------------------------------------
+    static final class DarkKnightSwordItem extends net.minecraft.world.item.SwordItem {
+        private static final net.minecraft.world.item.Tier TIER = new net.minecraft.world.item.Tier() {
+            @Override public int getUses() { return CastleMobs.CFG.rewards().darkKnightSwordDurability(); }
+            @Override public float getSpeed() { return 8.0f; }
+            @Override public float getAttackDamageBonus() { return 0.0f; }
+            @Override public int getLevel() { return 3; }
+            @Override public int getEnchantmentValue() { return 14; }
+            @Override public net.minecraft.world.item.crafting.Ingredient getRepairIngredient() {
+                return net.minecraft.world.item.crafting.Ingredient.of(HereticForest.SILVER_INGOT.get());
+            }
+        };
+
+        DarkKnightSwordItem() {
+            super(TIER,
+                    (int) Math.round(CastleMobs.CFG.rewards().darkKnightSwordDamage()) - 1,
+                    (float) (CastleMobs.CFG.rewards().darkKnightSwordSpeed() - 4.0),
+                    new Properties().rarity(Rarity.RARE));
+        }
+
+        @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+            var stack = player.getItemInHand(hand);
+            if (player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
+            if (!level.isClientSide && player instanceof ServerPlayer caster && level instanceof ServerLevel server) {
+                if (!caster.isAlive() || caster.isSpectator() || Form.active(caster)) return InteractionResultHolder.fail(stack);
+                var cfg = CastleMobs.CFG.rewards();
+                var magic = MagicState.get(caster);
+                var price = MagicState.price(caster, cfg.darkKnightSwordMana());
+                if (magic.mana() < price.cost()) {
+                    caster.displayClientMessage(Component.translatable("message.solarion.mana"), true);
+                    return InteractionResultHolder.fail(stack);
+                }
+                Vec3 look = caster.getLookAngle().normalize();
+                int maxTicks = Math.max(20, (int) Math.ceil(cfg.darkKnightSwordWaveRange() / cfg.darkKnightSwordWaveSpeed()) + 6);
+                CastleProjectile.fire(server, caster, CastleProjectile.KIND_DARK_SLASH, 0,
+                        caster.getEyePosition().add(look.scale(0.85)), look,
+                        (float) cfg.darkKnightSwordWaveDamage(), cfg.darkKnightSwordWaveSpeed(),
+                        maxTicks, 0, true, cfg.darkKnightSwordWaveRange());
+                price.apply(caster);
+                magic.spendForm(price.cost()).commit(caster);
+                player.getCooldowns().addCooldown(this, cfg.darkKnightSwordCooldownTicks());
+                stack.hurtAndBreak(1, caster, p -> p.broadcastBreakEvent(hand));
+                CastleMobs.playSound(caster, "dark_knight_slash");
+            }
+            if (level.isClientSide) {
+                DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> HereticVfxClient.playDarkKnightSlash(player));
+            }
+            player.swing(hand, true);
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        }
+
+        @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
+            var cfg = CastleMobs.CFG.rewards();
+            lines.add(Component.translatable("tooltip.solarion.dark_knight_sword",
+                    (int) Math.round(cfg.darkKnightSwordWaveDamage()),
+                    cfg.darkKnightSwordMana(),
+                    cfg.darkKnightSwordCooldownTicks() / 20));
+        }
+    }
 }

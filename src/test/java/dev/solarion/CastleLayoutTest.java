@@ -272,11 +272,12 @@ public class CastleLayoutTest {
 
         // Stage 2 weapon specs & black_branch SpellBook contract
         var rewards = CastleMobsRules.DATA.rewards();
+        assertEquals(2.0, rewards.guapalScytheSpeed(), 1e-6);
         assertEquals(35, rewards.guapalScytheMana());
         assertEquals(80, rewards.guapalScytheCooldownTicks());
         assertEquals(45.0, rewards.guapalScytheThrowDamage(), 1e-6);
         assertEquals(34.0, rewards.guapalScytheThrowRange(), 1e-6);
-        assertEquals(5.0, rewards.demonGreatswordLineRange(), 1e-6);
+        assertEquals(10.0, rewards.demonGreatswordLineRange(), 1e-6);
         assertEquals(100, rewards.demonGreatswordMana());
         assertEquals(100, rewards.demonGreatswordCooldownTicks());
         assertEquals(60.0, rewards.demonGreatswordWaveDamage(), 1e-6);
@@ -299,5 +300,44 @@ public class CastleLayoutTest {
         assertEquals(400, branch.slot(2).cooldown());
         assertEquals(30.0f, branch.slot(2).hp(), 1e-6);
         assertEquals(1200, branch.slot(2).duration());
+
+        // Stage 3 respawn config, Dark Knight's Sword specs, drop loot tables, and translations
+        var respawn = cfg.respawn();
+        assertNotNull(respawn);
+        assertTrue(respawn.intervalTicks() >= 20);
+        assertTrue(respawn.maxRegularMobs() >= 1);
+        assertEquals(10.0, rewards.darkKnightSwordDamage(), 1e-6);
+        assertEquals(15, rewards.darkKnightSwordMana());
+        assertEquals(40, rewards.darkKnightSwordCooldownTicks());
+        assertEquals(14.0, rewards.darkKnightSwordWaveDamage(), 1e-6);
+        assertTrue(rewards.darkKnightSwordDurability() > 0);
+
+        for (var entry : Map.of(
+                "dark_knight", new Object[]{"solarion:dark_knight_sword", 0.05},
+                "arcane_tome", new Object[]{"solarion:torn_grimoire", 0.40},
+                "eima", new Object[]{"solarion:vampire_fang", 0.20}
+        ).entrySet()) {
+            try (var in = getClass().getResourceAsStream("/data/solarion/loot_tables/entities/" + entry.getKey() + ".json")) {
+                assertNotNull(in);
+                var json = com.google.gson.JsonParser.parseReader(
+                        new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+                boolean found = false;
+                for (var poolEl : json.getAsJsonArray("pools")) {
+                    var pool = poolEl.getAsJsonObject();
+                    if (!pool.has("conditions")) continue;
+                    double chance = pool.getAsJsonArray("conditions").get(0).getAsJsonObject().get("chance").getAsDouble();
+                    String item = pool.getAsJsonArray("entries").get(0).getAsJsonObject().get("name").getAsString();
+                    if (entry.getValue()[0].equals(item) && Math.abs(chance - (double) entry.getValue()[1]) < 1e-6) {
+                        found = true;
+                    }
+                }
+                assertTrue("Missing expected drop pool in " + entry.getKey(), found);
+            }
+        }
+        for (String key : List.of("item.solarion.dark_knight_sword", "item.solarion.torn_grimoire",
+                "item.solarion.vampire_fang", "tooltip.solarion.dark_knight_sword",
+                "tooltip.solarion.torn_grimoire", "tooltip.solarion.vampire_fang")) {
+            assertTrue("Missing lang key: " + key, jp.has(key) && en.has(key));
+        }
     }
 }

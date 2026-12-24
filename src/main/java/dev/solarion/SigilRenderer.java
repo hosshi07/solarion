@@ -157,7 +157,15 @@ final class SigilRenderer {
 
             if (s.kind() == SpellBook.Kind.LASER) {
                 if (count >= art.maxCircles()) continue;
-                Vec3 anchor = owner != null ? owner.getPosition(partial).add(0, 0.06, 0) : p.position().add(0, -1.56, 0);
+                double minDepth = 0.0;
+                for (var piece : show.pattern.near()) minDepth = Math.min(minDepth, piece.depth());
+                double lock = Math.max(1.0, style.assemble());
+                double t = limit(age / lock);
+                double fade = limit((lifetime(show) - age) / style.fade());
+                double pulse = limit(1 - (age % Math.max(1, s.interval())) / style.pulse());
+                double scale = 1.38 * style.scale() * (1 - style.recoil() * pulse);
+                double lift = Math.max(0.0, -minDepth) * style.depth() * 0.72 * scale + 0.06;
+                Vec3 anchor = owner != null ? owner.getPosition(partial).add(0, lift, 0) : p.position().add(0, -1.62 + lift, 0);
                 if (anchor.distanceToSqr(eye) > art.distance() * art.distance()) continue;
                 var axis = new Vec3(0, 1, 0);
                 var right = new Vec3(1, 0, 0);
@@ -166,11 +174,6 @@ final class SigilRenderer {
                 double distance = center.length();
                 var parts = distance > art.simplifyAt() ? show.pattern.far() : show.pattern.near();
                 var color = show.pattern.palette()[0];
-                double lock = Math.max(1.0, style.assemble());
-                double t = limit(age / lock);
-                double fade = limit((lifetime(show) - age) / style.fade());
-                double pulse = limit(1 - (age % Math.max(1, s.interval())) / style.pulse());
-                double scale = 1.38 * style.scale() * (1 - style.recoil() * pulse);
                 double seed = (p.seed() & 15) * TAU / 16;
 
                 var brush = new Brush(mesh, center, right, up, axis, scale,

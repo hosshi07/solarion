@@ -129,7 +129,7 @@ public final class MagicClient {
                 }
             } else {
                 if (mc.player.getMainHandItem().is(CastleMobs.GUAPAL_SCYTHE.get())) {
-                    CastleMobsClient.triggerMotion(CastleMobsClient.MOTION_SCYTHE_CLEAVE, 12);
+                    CastleMobsClient.triggerMotion(CastleMobsClient.MOTION_SCYTHE_CLEAVE, 9);
                 } else if (mc.player.getMainHandItem().is(CastleMobs.DEMON_HEART_GREATSWORD.get())) {
                     CastleMobsClient.triggerMotion(CastleMobsClient.MOTION_SWORD_SLAM, 14);
                 }

@@ -3,6 +3,7 @@
   "pools": [
     {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "solarion:silver_ingot", "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 1, "max": 3}}]}]},
     {"rolls": 1, "conditions": [{"condition": "minecraft:random_chance", "chance": 0.45}], "entries": [{"type": "minecraft:item", "name": "solarion:grave_ash", "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 1, "max": 2}}]}]},
-    {"rolls": 1, "conditions": [{"condition": "minecraft:random_chance", "chance": 0.35}], "entries": [{"type": "minecraft:item", "name": "minecraft:emerald", "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 2, "max": 5}}]}]}
+    {"rolls": 1, "conditions": [{"condition": "minecraft:random_chance", "chance": 0.35}], "entries": [{"type": "minecraft:item", "name": "minecraft:emerald", "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 2, "max": 5}}]}]},
+    {"rolls": 1, "conditions": [{"condition": "minecraft:random_chance", "chance": 0.05}], "entries": [{"type": "minecraft:item", "name": "solarion:dark_knight_sword", "functions": [{"function": "minecraft:set_count", "count": 1}]}]}
   ]
 }

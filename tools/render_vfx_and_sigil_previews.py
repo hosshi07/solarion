@@ -446,6 +446,216 @@ def sheet_assets(pixel):
         canvas.save(d / "vfx_pixel_assets_sheet.png")
 
 
+def draw_red_cannon_beam(buf, x0, y0, x1, y1, radius_px, pixel, mode="side", time_phase=0.0):
+    """Render the slim red-dominant 4-layer PixelBrush BEAM preview directly from pixel.json colors."""
+    nf = pixel["materials"]["nature_flame"]
+    c_shadow = hex_rgb(nf["shadow"])  # deep crimson (100% outer)
+    c_main = hex_rgb(nf["main"])      # vivid red    (78% main)
+    c_accent = hex_rgb(nf["accent"])  # fiery orange (44% inner)
+    c_light = hex_rgb(nf["light"])    # white-yellow (20% thin core)
+    dx, dy = x1 - x0, y1 - y0
+    length = max(1.0, math.hypot(dx, dy))
+    nx, ny = -dy / length, dx / length
+    near_fp = (mode == "fp")
+    no_muzzle = (mode == "closeup")
+    head_frac = 0.24 if near_fp else (0.0 if no_muzzle else 0.12)
+    tail_frac = 0.22 if no_muzzle else 0.12
+
+    def prof(u):
+        if head_frac > 0 and u < head_frac:
+            t = u / head_frac
+            s = (0.22 if near_fp else 0.32) + (1.0 - (0.22 if near_fp else 0.32)) * t
+            a = (0.36 if near_fp else 0.78) + (1.0 - (0.36 if near_fp else 0.78)) * t
+            return s, a
+        if u > 1.0 - tail_frac:
+            t = (1.0 - u) / max(1e-6, tail_frac)
+            return 0.34 + 0.66 * t, 0.85 + 0.15 * t
+        return 1.0 + 0.04 * math.sin(u * 14.0 + time_phase * 4.0), 1.0
+
+    # Render each of the 4 nested layers as ONE continuous tapered polygon (no overlap stacking!)
+    h, w, _ = buf.shape
+    samples = 40
+    us = [i / samples for i in range(samples + 1)]
+    layers = (
+        (1.00, c_shadow, 0.42),
+        (0.78, c_main, 0.84),
+        (0.44, c_accent, 0.86),
+        (0.20, c_light, 0.92),
+    )
+    for r_mul, col, base_a in layers:
+        top_pts = []
+        bot_pts = []
+        for u in us:
+            sc, _ = prof(u)
+            hw = max(0.8, radius_px * r_mul * sc)
+            px, py = x0 + dx * u, y0 + dy * u
+            top_pts.append((px + nx * hw, py + ny * hw))
+            bot_pts.append((px - nx * hw, py - ny * hw))
+        poly = top_pts + bot_pts[::-1]
+        mask_img = Image.new("L", (w, h), 0)
+        ImageDraw.Draw(mask_img).polygon(poly, fill=255)
+        m = np.array(mask_img) > 0
+        if not np.any(m):
+            continue
+        # Horizontal alpha attenuation for first-person near section
+        xs = np.arange(w, dtype=np.float32)[None, :]
+        ys = np.arange(h, dtype=np.float32)[:, None]
+        u_grid = np.clip(((xs - x0) * dx + (ys - y0) * dy) / (length * length), 0.0, 1.0)
+        a_grid = np.where(
+            (u_grid < head_frac) & (head_frac > 0),
+            (0.36 if near_fp else 0.78) + (1.0 - (0.36 if near_fp else 0.78)) * (u_grid / max(1e-6, head_frac)),
+            1.0,
+        ) * base_a
+        for c in range(3):
+            buf[:, :, c] = np.where(m, buf[:, :, c] * (1.0 - a_grid) + col[c] * a_grid, buf[:, :, c])
+
+    # Compact pulsing pixel rings along length
+    n_rings = max(3, int(length / 58))
+    for k in range(n_rings):
+        u = ((k + 0.35 + (time_phase * 0.25) % 1.0) / n_rings)
+        if u < 0.08 or u > 0.94:
+            continue
+        sc, al = prof(u)
+        cx, cy = x0 + dx * u, y0 + dy * u
+        rr = radius_px * 1.06 * sc
+        col = c_accent if k % 2 == 0 else c_main
+        for t_i in (-1.0, -0.5, 0.0, 0.5, 1.0):
+            px, py = int(cx + nx * rr * t_i), int(cy + ny * rr * t_i)
+            sz = max(2, int(radius_px * 0.22))
+            buf[max(0, py - sz):min(h, py + sz), max(0, px - sz):min(w, px + sz)] = (
+                buf[max(0, py - sz):min(h, py + sz), max(0, px - sz):min(w, px + sz)] * (1 - 0.85 * al)
+                + np.array(col, dtype=np.float32) * (0.85 * al)
+            )
+
+    # Two counter-winding helical pixel dashes scrolling toward target
+    for strand in range(2):
+        sgn = 1.0 if strand == 0 else -1.0
+        col = c_main if strand == 0 else c_accent
+        for u in np.arange(0.08 + strand * 0.09, 0.93, 0.18):
+            sc, al = prof(u)
+            for sub in range(5):
+                uu = u + sub * 0.012
+                if uu > 0.95:
+                    continue
+                ang = sgn * (uu * 18.0 - time_phase * 3.0) + strand * math.pi
+                off = math.sin(ang) * radius_px * 0.92 * sc
+                px, py = int(x0 + dx * uu + nx * off), int(y0 + dy * uu + ny * off)
+                sz = max(2, int(radius_px * 0.19))
+                buf[max(0, py - sz):min(h, py + sz), max(0, px - sz):min(w, px + sz)] = col
+
+    # Compact muzzle red glow + cross sparkle
+    if not no_muzzle:
+        mr = max(3, int(radius_px * (0.85 if near_fp else 1.4)))
+        mx, my = int(x0), int(y0)
+        buf[max(0, my - mr):min(h, my + mr), max(0, mx - 2):min(w, mx + 2)] = c_main
+        buf[max(0, my - 2):min(h, my + 2), max(0, mx - mr):min(w, mx + mr)] = c_main
+        cr = max(2, int(mr * 0.45))
+        buf[max(0, my - cr):min(h, my + cr), max(0, mx - cr):min(w, mx + cr)] = c_light
+
+
+def sheet_red_cannon_beam(sigils, pixel):
+    f_lg, f_md, f_sm = get_fonts()
+    W, H = 1440, 860
+    canvas = Image.new("RGB", (W, H), (14, 11, 22))
+    draw = ImageDraw.Draw(canvas)
+    draw.text((24, 16), "赤砲ビーム見た目修正プレビュー（赤主体4層・芯20%・細化・ねじれ流れ・小型脈動輪・地面基準4層魔法陣）", fill=(244, 236, 252), font=f_lg)
+    nf = pixel["materials"]["nature_flame"]
+    c_main, c_shadow, c_light, c_accent = hex_rgb(nf["main"]), hex_rgb(nf["shadow"]), hex_rgb(nf["light"]), hex_rgb(nf["accent"])
+
+    # Panel 1: First-Person (attenuated tapered near end, unobstructed center crosshair!)
+    p1 = make_sky_bg(688, 360, "night")
+    p1[276:, :] = (38, 48, 40)
+    # Beam starts right-bottom (wand tip) and shoots toward center crosshair
+    draw_red_cannon_beam(p1, 560, 290, 344, 180, 14.0, pixel, mode="fp", time_phase=1.2)
+    img1 = Image.fromarray(np.clip(p1, 0, 255).astype(np.uint8))
+    d1 = ImageDraw.Draw(img1)
+    d1.rectangle([552, 272, 578, 360], fill=(34, 24, 42))
+    d1.ellipse([546, 260, 582, 296], fill=c_main)
+    # Crosshair crisp & unobstructed
+    d1.line([(332, 180), (356, 180)], fill=(255, 255, 255), width=2)
+    d1.line([(344, 168), (344, 192)], fill=(255, 255, 255), width=2)
+    # Tiny muzzle ember sparks
+    for ex, ey, col in ((518, 256, c_accent), (534, 304, c_main), (496, 274, c_main)):
+        d1.rectangle([ex, ey, ex + 5, ey + 5], fill=col)
+    canvas.paste(img1, (24, 62))
+    draw.rectangle([24, 62, 712, 422], outline=(96, 72, 126), width=2)
+    draw.text((34, 70), "① 一人称視点（手元を細く弱め、照準と周囲が明瞭）", fill=(244, 236, 252), font=f_md)
+
+    # Panel 2: Third-Person (raised crimson_pillar so lowest plane sits FLUSH on ground y=276!)
+    p2 = make_sky_bg(688, 360, "night")
+    p2[276:, :] = (38, 48, 40)
+    for gx in range(0, 688, 36):
+        p2[276:, gx:gx + 2] *= 0.80
+    # Render 4 planes lifted cleanly above ground line y=276
+    render_sigil_to_buf(p2, sigils, "crimson_pillar", 150, 232, 76, color_idx=0, age=24.0, pulse=0.35, view_pitch=68)
+    draw_red_cannon_beam(p2, 174, 190, 646, 176, 10.5, pixel, mode="side", time_phase=1.2)
+    img2 = Image.fromarray(np.clip(p2, 0, 255).astype(np.uint8))
+    d2 = ImageDraw.Draw(img2)
+    d2.line([(20, 276), (310, 276)], fill=(120, 210, 140), width=1)
+    d2.text((24, 282), "地面 y=0.0（最下層 -0.28 が地面 +0.06 に一致）", fill=(180, 235, 195), font=f_sm)
+    d2.rectangle([138, 200, 162, 274], fill=(58, 68, 96))
+    d2.rectangle([139, 172, 161, 200], fill=(180, 148, 132))
+    # Wand arm + tip
+    d2.line([(160, 206), (174, 190)], fill=(48, 32, 56), width=5)
+    canvas.paste(img2, (728, 62))
+    draw.rectangle([728, 62, 1416, 422], outline=(96, 72, 126), width=2)
+    draw.text((738, 70), "② 三人称視点（足元魔法陣全体を引き上げ、赤主体ビーム発射）", fill=(244, 236, 252), font=f_md)
+
+    # Panel 3: Side Profile Full View (Day top half + Night bottom half)
+    p3 = np.zeros((360, 688, 3), dtype=np.float32)
+    p3[:180] = make_sky_bg(688, 180, "day")
+    p3[180:] = make_sky_bg(688, 180, "night")
+    draw_red_cannon_beam(p3, 56, 98, 632, 98, 12.0, pixel, mode="side", time_phase=0.8)
+    draw_red_cannon_beam(p3, 56, 266, 632, 266, 12.0, pixel, mode="side", time_phase=1.9)
+    img3 = Image.fromarray(np.clip(p3, 0, 255).astype(np.uint8))
+    d3 = ImageDraw.Draw(img3)
+    d3.line([(0, 180), (688, 180)], fill=(110, 90, 140), width=2)
+    d3.text((14, 14), "③ 横から見た全体 — 昼（赤主体4層・テーパー両端・ねじれ流れ）", fill=(22, 30, 52), font=f_sm)
+    d3.text((14, 194), "③ 横から見た全体 — 夜（白黄色芯は約20%・小型脈動リング）", fill=(242, 236, 250), font=f_sm)
+    # Swatch bar at bottom
+    for k, (nm, col) in enumerate((("外側 深赤", c_shadow), ("本体 鮮赤", c_main), ("内側 橙", c_accent), ("芯20% 白黄", c_light))):
+        bx = 18 + k * 165
+        d3.rectangle([bx, 324, bx + 28, 344], fill=col, outline=(220, 210, 230))
+        d3.text((bx + 34, 325), nm, fill=(235, 228, 245), font=f_sm)
+    canvas.paste(img3, (24, 464))
+    draw.rectangle([24, 464, 712, 824], outline=(96, 72, 126), width=2)
+
+    # Panel 4: Impact Point Close-Up
+    p4 = make_sky_bg(688, 360, "night")
+    # Dark stone wall target on right
+    p4[:, 480:] = (52, 42, 62)
+    for gy in range(0, 360, 48):
+        p4[gy:gy + 3, 480:] *= 0.72
+    draw_red_cannon_beam(p4, 0, 180, 480, 180, 26.0, pixel, mode="closeup", time_phase=1.2)
+    # Impact cross flash & red/orange pixel shards
+    ix, iy = 480, 180
+    p4[iy - 34:iy + 34, ix - 5:ix + 5] = c_accent
+    p4[iy - 5:iy + 5, ix - 34:ix + 34] = c_accent
+    p4[iy - 22:iy + 22, ix - 3:ix + 3] = c_light
+    p4[iy - 3:iy + 3, ix - 22:ix + 22] = c_light
+    img4 = Image.fromarray(np.clip(p4, 0, 255).astype(np.uint8))
+    d4 = ImageDraw.Draw(img4)
+    # Expanding red pixel ring + scattered red/orange pixel shards
+    for a_i in range(16):
+        ang = a_i * math.tau / 16
+        rx = int(ix + math.cos(ang) * 56)
+        ry = int(iy + math.sin(ang) * 56)
+        if rx < 500:
+            d4.rectangle([rx - 4, ry - 4, rx + 4, ry + 4], fill=c_main if a_i % 2 == 0 else c_accent)
+    for sx, sy, sz, col in (
+        (412, 108, 12, c_main), (382, 232, 10, c_accent), (430, 268, 11, c_main),
+        (366, 134, 9, c_shadow), (446, 92, 8, c_accent), (420, 214, 9, c_light),
+        (348, 206, 10, c_main), (464, 244, 8, c_accent),
+    ):
+        d4.rectangle([sx, sy, sx + sz, sy + sz], fill=col)
+    canvas.paste(img4, (728, 464))
+    draw.rectangle([728, 464, 1416, 824], outline=(96, 72, 126), width=2)
+    draw.text((738, 472), "④ 命中点の拡大（終点テーパー・赤と橙の破片・小さい閃光）", fill=(244, 236, 252), font=f_md)
+
+    for d in OUT_DIRS:
+        canvas.save(d / "red_cannon_beam_preview.png")
+
+
 def sheet_scenes(sigils, pixel):
     f_lg, f_md, f_sm = get_fonts()
     W, H = 1440, 820
@@ -484,13 +694,8 @@ def sheet_scenes(sigils, pixel):
                 draw_additive_line(buf, sx, sy, 226, 172, 5, col, 0.85)
                 draw_additive_line(buf, sx, sy, 226, 172, 2, (255, 255, 255), 0.95)
         elif mode in ("beam", "other_player"):
-            render_sigil_to_buf(buf, sigils, "crimson_pillar", 110, 266, 62, color_idx=0, age=24.0, pulse=0.45, view_pitch=64)
-            # Square-section pixel crimson beam with bright core + ring dividers
-            draw_additive_line(buf, 118, 176, 420, 168, 24, (231, 48, 32), 0.55)
-            draw_additive_line(buf, 118, 176, 420, 168, 12, (255, 141, 56), 0.82)
-            draw_additive_line(buf, 118, 176, 420, 168, 5, (255, 244, 190), 0.98)
-            for rx in (170, 232, 294, 356):
-                draw_additive_line(buf, rx, 152, rx, 196, 4, (255, 215, 120), 0.85)
+            render_sigil_to_buf(buf, sigils, "crimson_pillar", 110, 252, 62, color_idx=0, age=24.0, pulse=0.45, view_pitch=68)
+            draw_red_cannon_beam(buf, 118, 176, 424, 168, 7.5, pixel, mode="side", time_phase=1.2)
         elif mode == "hellfire":
             # Crisp dot-style pixel shockwave rings (basalt + nature_flame), glowing red cracks, NO smooth circle
             basalt = pixel["materials"]["basalt"]
@@ -564,4 +769,5 @@ if __name__ == "__main__":
     sheet_sigils(sigils)
     sheet_assets(pixel)
     sheet_scenes(sigils, pixel)
-    print("Generated all 3 VFX & Magic Circle preview sheets.")
+    sheet_red_cannon_beam(sigils, pixel)
+    print("Generated all 4 VFX & Magic Circle preview sheets.")

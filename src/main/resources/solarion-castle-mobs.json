@@ -114,7 +114,7 @@
     "sataratBellSlashDamage": 14.0,
     "sataratBellSlashRadius": 4.2,
     "guapalScytheDamage": 18.0,
-    "guapalScytheSpeed": 1.15,
+    "guapalScytheSpeed": 2.0,
     "guapalScytheReach": 4.8,
     "guapalScytheSweepDegrees": 150.0,
     "guapalScytheUndeadMultiplier": 1.0,
@@ -126,12 +126,29 @@
     "guapalScytheDebuffTicks": 100,
     "demonGreatswordDamage": 22.0,
     "demonGreatswordSpeed": 0.95,
-    "demonGreatswordLineRange": 5.0,
+    "demonGreatswordLineRange": 10.0,
     "demonGreatswordLineWidth": 3.0,
     "demonGreatswordMana": 100,
     "demonGreatswordCooldownTicks": 100,
     "demonGreatswordWaveDamage": 60.0,
     "demonGreatswordWaveRadius": 7.5,
-    "demonGreatswordWaveKnockback": 1.85
+    "demonGreatswordWaveKnockback": 1.85,
+    "darkKnightSwordDamage": 10.0,
+    "darkKnightSwordSpeed": 1.6,
+    "darkKnightSwordDurability": 1561,
+    "darkKnightSwordMana": 15,
+    "darkKnightSwordCooldownTicks": 40,
+    "darkKnightSwordWaveDamage": 14.0,
+    "darkKnightSwordWaveRange": 16.0,
+    "darkKnightSwordWaveSpeed": 1.35
+  },
+  "respawn": {
+    "intervalTicks": 600,
+    "maxRegularMobs": 18,
+    "perZoneCap": 3,
+    "zoneCheckRadius": 12.0,
+    "minPlayerDistance": 10.0,
+    "maxPlayerDistance": 72.0,
+    "spawnsPerCycle": 2
   }
 }

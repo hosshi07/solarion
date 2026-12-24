@@ -610,5 +610,14 @@
   "guide.solarion.source.crimson_vial": "異端の森のヴァンパイアや上位ヴァンパイアが落とす。",
   "guide.solarion.source.silvered_fang": "異端の森のウェアウルフが落とす。",
   "guide.solarion.source.leather": "ウシや異端の森のウェアウルフなどから手に入る。",
-  "guide.solarion.source.glass_bottle": "ガラスを3つV字に並べて作れる。"
+  "guide.solarion.source.glass_bottle": "ガラスを3つV字に並べて作れる。",
+  "item.solarion.dark_knight_sword": "黒騎士の剣",
+  "item.solarion.torn_grimoire": "破れた魔導書",
+  "item.solarion.vampire_fang": "ヴァンパイアの牙",
+  "tooltip.solarion.dark_knight_sword": "混沌｜右クリック：紫の斬撃を放つ（威力%1$s・消費%2$sMP・待機%3$s秒）",
+  "tooltip.solarion.torn_grimoire": "破れた魔導書の切れ端。城の自律型魔導書が落とす素材。",
+  "tooltip.solarion.vampire_fang": "紅を帯びた鋭い牙。城のエイマが落とす素材。",
+  "guide.solarion.source.dark_knight_sword": "エリザベートの城のダークナイトから5%でドロップする。",
+  "guide.solarion.source.torn_grimoire": "エリザベートの城の自律型魔導書から40%でドロップする。",
+  "guide.solarion.source.vampire_fang": "エリザベートの城のエイマから20%でドロップする。"
 }

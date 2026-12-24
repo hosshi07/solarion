@@ -66,10 +66,39 @@ record PixelBrush(SpellVisuals.Mesh mesh,int[] palette,double alpha,PixelLibrary
         tile(to,a,b,color,amount);
     }
 
+    private void taperFace(Vec3 a0,Vec3 a1,Vec3 b1,Vec3 b0,int color,int al0,int al1){
+        mesh.point(a0,color,al0);mesh.point(a1,color,al0);mesh.point(b1,color,al1);mesh.point(b0,color,al1);
+    }
+    private void taperTube(Vec3 from,Vec3 to,Vec3 u,Vec3 v,double r0,double r1,int color,double alpha0,double alpha1){
+        int al0=opacity(alpha0),al1=opacity(alpha1),col=palette[color];
+        var au=u.scale(r0);var av=v.scale(r0);
+        var bu=u.scale(r1);var bv=v.scale(r1);
+        taperFace(from.add(au).add(av),from.add(au).subtract(av),to.add(bu).subtract(bv),to.add(bu).add(bv),col,al0,al1);
+        taperFace(from.subtract(au).subtract(av),from.subtract(au).add(av),to.subtract(bu).add(bv),to.subtract(bu).subtract(bv),col,al0,al1);
+        taperFace(from.subtract(au).add(av),from.add(au).add(av),to.add(bu).add(bv),to.subtract(bu).add(bv),col,al0,al1);
+        taperFace(from.add(au).subtract(av),from.subtract(au).subtract(av),to.subtract(bu).subtract(bv),to.add(bu).subtract(bv),col,al0,al1);
+    }
+    private void pulseRing(Vec3 center,Vec3 u,Vec3 v,double r,int segs,double spin,int color,double amount){
+        double cell=Math.max(0.032,TAU*r/segs*0.42);
+        var dx=u.scale(cell);var dy=v.scale(cell);
+        for(int i=0;i<segs;i++){
+            double ang=spin+TAU*i/segs;
+            var radial=u.scale(Math.cos(ang)*r).add(v.scale(Math.sin(ang)*r));
+            tile(center.add(radial),dx,dy,color,i%2==0?amount:amount*0.72);
+        }
+    }
+    private void drawBeamSegment(Vec3 a,Vec3 b,Vec3 u,Vec3 v,double r0,double r1,double a0,double a1,double coreRatio){
+        taperTube(a,b,u,v,r0,r1,1,a0*0.38,a1*0.38);
+        taperTube(a,b,u,v,r0*0.78,r1*0.78,0,a0*0.78,a1*0.78);
+        taperTube(a,b,u,v,r0*0.44,r1*0.44,3,a0*0.82,a1*0.82);
+        taperTube(a,b,u,v,r0*coreRatio,r1*coreRatio,2,a0*0.90,a1*0.90);
+    }
+
     void body(Layer l,Grade grade,Vec3 from,Vec3 to,double size,int steps,int age){
         double t=(age+1d)/l.life();
-        var axis=to.subtract(from).normalize();
-        if(axis.lengthSqr()<.01) axis=Z;
+        var delta=to.subtract(from);
+        double len=delta.length();
+        var axis=len<.001?Z:delta.scale(1.0/len);
         var u=side(axis);var v=u.cross(axis);
         double phase=Math.floor(mesh.time()*8)/8;
         switch(l.shape()){
@@ -79,16 +108,69 @@ record PixelBrush(SpellVisuals.Mesh mesh,int[] palette,double alpha,PixelLibrary
                 sprite(to,l.sprite(),size,1);
             }
             case BEAM -> {
-                tube(from,to,u,v,size,1,.28);
-                tube(from,to,u,v,size*.76,0,.48);
-                tube(from,to,u,v,size*grade.core(),2,.96);
-                double length=from.distanceTo(to);
-                for(double d=1+(phase%1)*l.width();d<length;d+=Math.max(l.width(),length/library.limit()))
-                    ring(from.add(axis.scale(d)),u,v,size*1.45,steps,0,false);
+                if(len<.05) return;
+                boolean nearCam=from.distanceToSqr(mesh.eye())<3.6;
+                double pulse=1.0+0.05*Math.sin(mesh.time()*4.0);
+                double rMid=size*pulse;
+                double coreRatio=Math.min(0.22,grade.core()*0.34);
+                double headLen=Math.min(nearCam?2.4:1.35,len*0.32);
+                double tailLen=Math.min(1.1,len*0.24);
+                double rStart=size*(nearCam?0.22:0.32);
+                double rEnd=size*0.34;
+                double nearAlpha=nearCam?0.36:0.78;
+                Vec3 pHead=from.add(axis.scale(headLen));
+                Vec3 pTail=to.subtract(axis.scale(tailLen));
+                if(headLen+tailLen>=len){
+                    Vec3 mid=from.lerp(to,0.5);
+                    drawBeamSegment(from,mid,u,v,rStart,rMid,nearAlpha,1.0,coreRatio);
+                    drawBeamSegment(mid,to,u,v,rMid,rEnd,1.0,0.85,coreRatio);
+                } else {
+                    drawBeamSegment(from,pHead,u,v,rStart,rMid,nearAlpha,1.0,coreRatio);
+                    drawBeamSegment(pHead,pTail,u,v,rMid,rMid,1.0,1.0,coreRatio);
+                    drawBeamSegment(pTail,to,u,v,rMid,rEnd,1.0,0.85,coreRatio);
+                }
+                // Compact energy pulse rings scrolling from muzzle toward target
+                double spacing=Math.max(1.2,l.width());
+                int ringSegs=Math.max(10,Math.min(14,steps));
+                double ringOffset=(mesh.time()*3.2)%spacing;
+                for(double d=Math.max(0.55,ringOffset);d<len-0.45;d+=spacing){
+                    double fade=d<headLen?nearAlpha+(1.0-nearAlpha)*(d/headLen):1.0;
+                    int ringCol=((int)Math.floor(d/spacing))%2==0?3:0;
+                    pulseRing(from.add(axis.scale(d)),u,v,rMid*1.04,ringSegs,mesh.time()*1.5+d,ringCol,0.78*fade);
+                }
+                // Two counter-winding flowing pixel streaks orbiting the beam
+                double dashStep=2.2;
+                double dashLen=0.75;
+                double dashScroll=(mesh.time()*3.2)%dashStep;
+                for(int strand=0;strand<2;strand++){
+                    double dir=strand==0?1.0:-1.0;
+                    int sCol=strand==0?0:3;
+                    for(double d=dashScroll+strand*(dashStep*0.5);d<len-0.35;d+=dashStep){
+                        double d1=Math.min(len-0.2,d+dashLen);
+                        if(d1-d<0.15) continue;
+                        double fade=d<headLen?nearAlpha+(1.0-nearAlpha)*(d/headLen):1.0;
+                        double a0=dir*(d*0.9-mesh.time()*2.6)+strand*Math.PI;
+                        double a1=dir*(d1*0.9-mesh.time()*2.6)+strand*Math.PI;
+                        double orbit=rMid*0.90;
+                        Vec3 s0=from.add(axis.scale(d)).add(u.scale(Math.cos(a0)*orbit)).add(v.scale(Math.sin(a0)*orbit));
+                        Vec3 s1=from.add(axis.scale(d1)).add(u.scale(Math.cos(a1)*orbit)).add(v.scale(Math.sin(a1)*orbit));
+                        Vec3 perp=s1.subtract(s0).cross(mesh.eye().subtract(s0));
+                        double pLen=perp.length();
+                        if(pLen>1e-4) mesh.ribbon(s0,s1,perp.scale(size*0.18/pLen),palette[sCol],opacity(0.86*fade));
+                    }
+                }
+                // Small muzzle glow & orbiting ember tiles at origin
+                sprite(from,"cross",size*(nearCam?1.1:1.9),nearCam?0.55:0.92);
+                double chip=Math.max(0.03,size*0.24);
+                for(int i=0;i<2;i++){
+                    double a=mesh.time()*4.5+i*Math.PI;
+                    var ep=from.add(u.scale(Math.cos(a)*rMid*1.15)).add(v.scale(Math.sin(a)*rMid*1.15));
+                    tile(ep,u.scale(chip),v.scale(chip),i==0?0:3,nearCam?0.55:0.85);
+                }
             }
             case CIRCLE -> ring(from,u,v,size,steps,phase,true);
             case HIT -> {
-                if(age==0) sprite(to,"cross",size*grade.core(),1);
+                if(age==0) sprite(to,"cross",size*Math.max(0.75,grade.core()),0.95);
                 ring(to,u,v,size*t,steps,0,false);
             }
             case EXPLOSION,RING -> ring(from,X,Z,size*Math.ceil(t*steps)/steps,steps,0,false);

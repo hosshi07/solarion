@@ -89,7 +89,11 @@ final class CastleMobsRules {
                       double demonGreatswordLineRange, double demonGreatswordLineWidth,
                       int demonGreatswordMana, int demonGreatswordCooldownTicks,
                       double demonGreatswordWaveDamage, double demonGreatswordWaveRadius,
-                      double demonGreatswordWaveKnockback) {
+                      double demonGreatswordWaveKnockback,
+                      double darkKnightSwordDamage, double darkKnightSwordSpeed,
+                      int darkKnightSwordDurability, int darkKnightSwordMana,
+                      int darkKnightSwordCooldownTicks, double darkKnightSwordWaveDamage,
+                      double darkKnightSwordWaveRange, double darkKnightSwordWaveSpeed) {
         RewardSpec {
             if (agraStaffMana < 0 || agraStaffCooldownTicks < 0 || agraStaffDamage < 0 || agraStaffRange <= 1 || agraStaffRadius <= 0.5
                     || sataratBellMana < 0 || sataratBellCooldownTicks < 0 || sataratBellDashSpeed <= 0
@@ -104,16 +108,30 @@ final class CastleMobsRules {
                     || demonGreatswordDamage <= 0 || demonGreatswordSpeed <= 0
                     || demonGreatswordLineRange <= 1.0 || demonGreatswordLineWidth <= 0.5
                     || demonGreatswordMana < 0 || demonGreatswordCooldownTicks < 0
-                    || demonGreatswordWaveDamage < 0 || demonGreatswordWaveRadius <= 0.5 || demonGreatswordWaveKnockback < 0)
+                    || demonGreatswordWaveDamage < 0 || demonGreatswordWaveRadius <= 0.5 || demonGreatswordWaveKnockback < 0
+                    || darkKnightSwordDamage <= 0 || darkKnightSwordSpeed <= 0
+                    || darkKnightSwordDurability < 1 || darkKnightSwordMana < 0
+                    || darkKnightSwordCooldownTicks < 0 || darkKnightSwordWaveDamage < 0
+                    || darkKnightSwordWaveRange <= 1.0 || darkKnightSwordWaveSpeed <= 0.1)
                 throw new IllegalArgumentException("Invalid castle reward spec");
         }
     }
 
+    record RespawnSpec(int intervalTicks, int maxRegularMobs, int perZoneCap, double zoneCheckRadius,
+                       double minPlayerDistance, double maxPlayerDistance, int spawnsPerCycle) {
+        RespawnSpec {
+            if (intervalTicks < 20 || maxRegularMobs < 1 || perZoneCap < 1
+                    || zoneCheckRadius < 2.0 || minPlayerDistance < 0
+                    || maxPlayerDistance <= minPlayerDistance || spawnsPerCycle < 1)
+                throw new IllegalArgumentException("Invalid castle respawn spec");
+        }
+    }
+
     record Settings(Map<String, RegularSpec> regular, AgraSpec agra, SataratSpec satarat,
-                    GuapalSpec guapal, DemonSpec abyssalDemon, RewardSpec rewards) {
+                    GuapalSpec guapal, DemonSpec abyssalDemon, RewardSpec rewards, RespawnSpec respawn) {
         Settings {
             if (regular == null || regular.isEmpty() || agra == null || satarat == null
-                    || guapal == null || abyssalDemon == null || rewards == null)
+                    || guapal == null || abyssalDemon == null || rewards == null || respawn == null)
                 throw new IllegalArgumentException("Invalid castle mob settings");
             regular = Map.copyOf(regular);
         }

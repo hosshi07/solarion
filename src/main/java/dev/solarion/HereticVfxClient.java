@@ -109,10 +109,11 @@ final class HereticVfxClient {
             net.minecraft.world.entity.Entity fxOwner = isCaster ? mc.player : entity;
             var slashPos = entity.position().add(0, 1.35, 0).add(forward.scale(1.75));
             PixelFx.play(fxOwner, "hellfire_slam", slashPos, slashPos.add(right));
-            var w1 = entity.position().add(forward.scale(2.6)).add(0, 0.04, 0);
-            var w2 = entity.position().add(forward.scale(4.4)).add(0, 0.04, 0);
-            PixelFx.play(entity, "hellfire_line_wave", w1, w1.add(0, 1, 0));
-            PixelFx.play(entity, "hellfire_line_wave", w2, w2.add(0, 1, 0));
+            double len = Math.max(3.0, entity.radius());
+            for (double d = 2.4; d <= len - 0.3; d += 2.4) {
+                var wp = entity.position().add(forward.scale(d)).add(0, 0.04, 0);
+                PixelFx.play(entity, "hellfire_line_wave", wp, wp.add(0, 1, 0));
+            }
         } else if (t == HereticVfxEntity.TYPE_HELLFIRE_RADIAL) {
             boolean isCaster = mc.player != null
                     && entity.distanceToSqr(mc.player) < 1.44
@@ -122,6 +123,13 @@ final class HereticVfxClient {
                     entity.position().add(0, 0.05, 0),
                     entity.position().add(0, 1.05, 0));
         }
+    }
+
+    static void playDarkKnightSlash(net.minecraft.world.entity.player.Player player) {
+        var forward = player.getLookAngle().normalize();
+        var from = player.getEyePosition().add(0, -0.22, 0).add(forward.scale(1.05));
+        var to = from.add(forward.scale(0.32)).add(0, 0.94, 0);
+        PixelFx.play(player, "dark_knight_slash", from, to);
     }
 
     static final class ProjectileRenderer extends EntityRenderer<HereticProjectile> {

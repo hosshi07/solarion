@@ -33,6 +33,7 @@ final class CastleProjectile extends ThrowableProjectile {
     static final int KIND_ARCANE_ORB = 1;
     static final int KIND_REAPER_SCYTHE = 2;
     static final int KIND_DEMON_ORB = 3;
+    static final int KIND_DARK_SLASH = 4;
 
     private static final EntityDataAccessor<Integer> KIND =
             SynchedEntityData.defineId(CastleProjectile.class, EntityDataSerializers.INT);
@@ -108,6 +109,46 @@ final class CastleProjectile extends ThrowableProjectile {
     @Override protected float getGravity() { return 0.0f; }
 
     @Override public void tick() {
+        if (kind() == KIND_DARK_SLASH) {
+            baseTick();
+            Vec3 oldPos = position();
+            Vec3 vel = getDeltaMovement();
+            Vec3 newPos = oldPos.add(vel);
+            if (level().isClientSide) {
+                setPos(newPos);
+                Vec3 dir = vel.lengthSqr() > 1e-6 ? vel.normalize() : new Vec3(0, 0, 1);
+                Vec3 right = new Vec3(-dir.z, 0, dir.x);
+                if (right.lengthSqr() < 1e-4) right = new Vec3(1, 0, 0);
+                else right = right.normalize();
+                for (int i = -1; i <= 1; i++) {
+                    Vec3 p = newPos.add(right.scale(i * 0.65));
+                    level().addParticle(SCYTHE_TRAIL, p.x, p.y, p.z, 0, 0.015, 0);
+                }
+                if (tickCount % 2 == 0) level().addParticle(ParticleTypes.WITCH, getX(), getY(), getZ(), 0, 0.02, 0);
+                return;
+            }
+            var hitBlock = level().clip(new net.minecraft.world.level.ClipContext(
+                    oldPos, newPos, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                    net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+            Vec3 endPos = hitBlock.getType() != net.minecraft.world.phys.HitResult.Type.MISS
+                    ? hitBlock.getLocation() : newPos;
+            if (level() instanceof ServerLevel server) {
+                var box = new net.minecraft.world.phys.AABB(oldPos, endPos).inflate(1.15, 0.55, 1.15);
+                for (LivingEntity target : server.getEntitiesOfClass(LivingEntity.class, box, this::canHitEntity)) {
+                    if (pierced.add(target.getUUID())) hitDarkSlashTarget(server, target);
+                }
+                if (hitBlock.getType() != net.minecraft.world.phys.HitResult.Type.MISS) {
+                    server.sendParticles(SCYTHE_TRAIL, endPos.x, endPos.y, endPos.z, 10, 0.3, 0.25, 0.3, 0.05);
+                    discard();
+                    return;
+                }
+            }
+            setPos(endPos);
+            traveled += vel.length();
+            double limit = maxRange > 0 ? maxRange : 16.0;
+            if (traveled >= limit || tickCount >= maxTicks) discard();
+            return;
+        }
         if (wallPiercing()) {
             // Completely bypass block & entity stopping: straight horizontal spinning 3D scythe piercing walls & foes!
             baseTick();
@@ -161,6 +202,21 @@ final class CastleProjectile extends ThrowableProjectile {
             return;
         }
         if (tickCount >= maxTicks) discard();
+    }
+
+    private void hitDarkSlashTarget(ServerLevel server, LivingEntity target) {
+        var owner = getOwner();
+        float dmg = entityData.get(DAMAGE);
+        if (owner instanceof net.minecraft.server.level.ServerPlayer sp) {
+            dmg *= (float) (Encounters.factor(target, PlayerData.Affinity.CHAOS) * Passives.power(sp));
+        }
+        DamageSource src = owner instanceof LivingEntity lo
+                ? damageSources().indirectMagic(this, lo)
+                : damageSources().magic();
+        if (target.hurt(src, dmg)) {
+            server.sendParticles(SCYTHE_TRAIL, target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
+                    14, 0.35, 0.35, 0.35, 0.06);
+        }
     }
 
     private void hitReaperTarget(ServerLevel server, LivingEntity target) {

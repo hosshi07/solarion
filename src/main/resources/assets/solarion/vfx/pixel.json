@@ -6,7 +6,7 @@
   "shakeScale": 0.5,
   "materials": {
     "nature": {"main": "3CC458", "shadow": "194F32", "light": "E9FFBA", "accent": "99E856", "sprite": "leaf"},
-    "nature_flame": {"main": "E73020", "shadow": "581627", "light": "FFF1AD", "accent": "FF8D38", "sprite": "ember"},
+    "nature_flame": {"main": "EE1E26", "shadow": "6B0A1A", "light": "FFF3B8", "accent": "FF7B24", "sprite": "ember"},
     "space": {"main": "5AE8FF", "shadow": "2C1F5E", "light": "FAFFFF", "accent": "AE84FF", "sprite": "shard"},
     "order": {"main": "FFD97A", "shadow": "795343", "light": "FFFFFF", "accent": "FFF4BE", "sprite": "cross"},
     "chaos": {"main": "592884", "shadow": "1D102E", "light": "FFB891", "accent": "FF274A", "sprite": "ash"},
@@ -249,8 +249,8 @@
       {"channel": "HIT", "shape": "HIT", "material": "space", "grade": "skill", "tint": true, "size": 0.43, "life": 5, "shards": 7, "particleSize": 0.15, "spread": 0.62, "speed": 0.55, "gravity": 0.38}
     ],
     "ember": [
-      {"channel": "LASER", "shape": "BEAM", "material": "nature_flame", "grade": "ultimate", "size": 0.17, "life": 1, "width": 3.5, "steps": 20, "count": 10, "particleSize": 0.11, "speed": 0.64, "spread": 0.52, "trail": 5},
-      {"channel": "HIT", "shape": "HIT", "material": "nature_flame", "grade": "ultimate", "size": 0.70, "life": 5, "shards": 12, "particleSize": 0.16, "speed": 1.2, "spread": 1.1, "gravity": 0.65}
+      {"channel": "LASER", "shape": "BEAM", "material": "nature_flame", "grade": "ultimate", "size": 0.115, "life": 1, "width": 2.4, "steps": 14, "count": 12, "particleSize": 0.085, "speed": 0.45, "spread": 0.36, "trail": 5},
+      {"channel": "HIT", "shape": "HIT", "material": "nature_flame", "grade": "ultimate", "size": 0.58, "life": 5, "shards": 14, "particleSize": 0.13, "speed": 1.15, "spread": 0.95, "gravity": 0.55}
     ],
     "scythe_demo": [
       {"shape": "SLASH", "material": "reaper", "grade": "skill", "life": 7, "size": 2.3, "steps": 64, "curve": 0.29, "width": 0.13, "rotation": 0.24, "echo": 3, "speed": 0.4}
@@ -259,6 +259,10 @@
       {"shape": "SLASH", "material": "reaper", "grade": "skill", "life": 8, "size": 2.9, "steps": 64, "curve": 0.34, "width": 0.14, "rotation": 0.08, "echo": 3, "speed": 0.42},
       {"shape": "DUST", "material": "reaper", "grade": "skill", "sprite": "smoke", "life": 11, "size": 1.0, "particleSize": 0.22, "count": 14, "speed": 0.65, "spread": 2.6},
       {"shape": "DUST", "material": "reaper", "grade": "skill", "sprite": "shard", "life": 9, "size": 1.0, "particleSize": 0.18, "count": 10, "speed": 0.9, "spread": 2.8, "gravity": 0.6}
+    ],
+    "dark_knight_slash": [
+      {"shape": "SLASH", "material": "reaper", "grade": "skill", "life": 6, "size": 2.1, "steps": 48, "curve": 0.28, "width": 0.18, "rotation": -0.24, "echo": 2, "speed": 0.38},
+      {"shape": "DUST", "material": "reaper", "grade": "normal", "sprite": "shard", "life": 8, "size": 0.9, "particleSize": 0.16, "count": 8, "speed": 0.85, "spread": 1.9, "gravity": 0.45}
     ],
     "sword_demo": [
       {"shape": "SLASH", "material": "steel", "grade": "normal", "life": 4, "size": 1.45, "steps": 42, "curve": 0.08, "width": 0.075, "rotation": -0.45}
