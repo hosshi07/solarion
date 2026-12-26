@@ -21,7 +21,8 @@ final class GrowthPanel {
     private final GuideButton allocate, tree;
     private final int x, y, w, step;
     private boolean passive;
-    private int group;
+    private int group, branch;
+    private final GuideButton[] branches=new GuideButton[4];
     private final GuideButton[] groups = new GuideButton[7];
     private final int height;
 
@@ -47,6 +48,15 @@ final class GrowthPanel {
             groups[i] = new GuideButton(text("group"+i),icons[i],x+i*w/7,y+24,w/7-3,21,b->group=index).small();
             add.accept(groups[i]);
         }
+        for(int i=0;i<branches.length;i++){
+            int index=i;
+            var stat=Stat.values()[Stat.NATURE.ordinal()+i];
+            var b=new GuideButton(text(stat.name().toLowerCase(Locale.ROOT)),8+i,
+                    x+i*w/4,y+48,w/4-2,19,button->branch=index);
+            if(w<260) b.small();
+            branches[i]=b;
+            add.accept(b);
+        }
         this.height=height;
         int[] slots=new int[groups.length];
         for (var node : Node.values()) {
@@ -59,7 +69,11 @@ final class GrowthPanel {
             };
             int cx=x+(2*slot+1)*w/(2*columns);
             int cy=node.group==0 && !node.needsScan() ? rootY() : leafY();
-            var button=new SkillButton(node,label(node),cx,cy,height<195);
+            if(node.affinity!=null){
+                cx=x+(2*node.tier-1)*w/12;
+                cy=y+height/2+9;
+            }
+            var button=new SkillButton(node,label(node),cx,cy,height<195 || node.affinity!=null && w<246,w/6-3);
             nodes.put(node,button);
             add.accept(button);
         }
@@ -68,7 +82,7 @@ final class GrowthPanel {
 
     private int row(Stat stat) { return y + 28 + step * stat.ordinal(); }
     private Component label(Node node) {
-        return text(node.affinity == null ? "node."+node.name() : node.name().toLowerCase(Locale.ROOT));
+        return text("node."+node.name());
     }
 
     private void show(boolean visible) {
@@ -82,7 +96,12 @@ final class GrowthPanel {
             groups[i].visible = visible && passive;
             groups[i].selected = i==group;
         }
-        nodes.forEach((node,b)->b.visible = visible && passive && node.group==group);
+        for(int i=0;i<branches.length;i++){
+            branches[i].visible=visible && passive && group==6;
+            branches[i].selected=i==branch;
+        }
+        nodes.forEach((node,b)->b.visible = visible && passive && node.group==group
+                && (node.affinity==null || node.branchIndex()==branch));
     }
 
     void render(GuiGraphics g, boolean visible, PlayerData data) {
@@ -148,29 +167,50 @@ final class GrowthPanel {
         int joint=leafY()-radius-Math.max(4,(leafY()-rootY()-2*radius-13)/2);
         int cols=group==1 || group==6 ? 4 : 3;
         g.fill(x,y+46,x+w,y+height-16,0x40110e27);
-        int gap=font.width(text("group"+group))/2+9;
-        for (int side:new int[]{-1,1}) {
-            int a=cx+side*gap,b=cx+side*(w/2-10);
-            g.fill(Math.min(a,b),y+52,Math.max(a,b),y+53,color("rim"));
-            GuideButton.diamond(g,a,y+52,color("gold"));
+        if(group==6){
+            int line=y+height/2+9;
+            for(var entry:nodes.entrySet()){
+                var node=entry.getKey();
+                var button=(SkillButton)entry.getValue();
+                if(!button.visible) continue;
+                button.update(data,rules);
+                int mid=button.getX()+button.getWidth()/2;
+                if(node.previous()!=null){
+                    int tint=color(node.previous().active(data)?"gold":"rim");
+                    int prev=x+(2*node.tier-3)*w/12;
+                    g.fill(prev,line,mid,line+1,tint);
+                    GuideButton.diamond(g,(prev+mid)/2,line,tint);
+                }
+                g.drawCenteredString(font,text("cost",rules.cost(node,0)),mid,line+button.getHeight()/2+14,
+                        color(node.owned(data)?"gold":"paper"));
+                g.drawCenteredString(font,text("branch_req",rules.requirement(node)),mid,line-button.getHeight()/2-11,
+                        color(node.affinity.rank(data)>=rules.requirement(node)?"mana":"rose"));
+            }
+        }else{
+            int gap=font.width(text("group"+group))/2+9;
+            for (int side:new int[]{-1,1}) {
+                int a=cx+side*gap,b=cx+side*(w/2-10);
+                g.fill(Math.min(a,b),y+52,Math.max(a,b),y+53,color("rim"));
+                GuideButton.diamond(g,a,y+52,color("gold"));
+            }
+            g.drawCenteredString(font,text("group"+group),cx,y+48,color("current"));
+            if (group!=0) {
+                int size=height<195?22:32;
+                g.blit(GuideButton.SEAL,cx-size/2,rootY()-size/2,size,size,0,0,72,72,72,72);
+                GuideButton.anna(g,cx-size/2,rootY()-size/3,size);
+            }
+            int from=rootY()+radius+(group==0?12:0);
+            g.fill(cx,from,cx+1,joint+1,accent);
+            int first=x+w/(2*cols),last=x+(2*cols-1)*w/(2*cols);
+            g.fill(first,joint,last+1,joint+1,accent);
+            for (int i=0;i<cols;i++) {
+                int bx=x+(2*i+1)*w/(2*cols);
+                g.fill(bx,joint,bx+1,leafY()-radius+1,accent);
+                GuideButton.diamond(g,bx,joint,accent);
+            }
+            for (var entry:nodes.entrySet()) if (entry.getKey().group==group)
+                ((SkillButton)entry.getValue()).update(data,rules);
         }
-        g.drawCenteredString(font,text("group"+group),cx,y+48,color("current"));
-        if (group!=0) {
-            int size=height<195?22:32;
-            g.blit(GuideButton.SEAL,cx-size/2,rootY()-size/2,size,size,0,0,72,72,72,72);
-            GuideButton.anna(g,cx-size/2,rootY()-size/3,size);
-        }
-        int from=rootY()+radius+(group==0?12:0);
-        g.fill(cx,from,cx+1,joint+1,accent);
-        int first=x+w/(2*cols),last=x+(2*cols-1)*w/(2*cols);
-        g.fill(first,joint,last+1,joint+1,accent);
-        for (int i=0;i<cols;i++) {
-            int bx=x+(2*i+1)*w/(2*cols);
-            g.fill(bx,joint,bx+1,leafY()-radius+1,accent);
-            GuideButton.diamond(g,bx,joint,accent);
-        }
-        for (var entry:nodes.entrySet()) if (entry.getKey().group==group)
-            ((SkillButton)entry.getValue()).update(data,rules);
         var hint=text("controls");
         int half=font.width(hint)/2+5;
         g.fill(cx-half,y+height-14,cx+half,y+height,color("well"));

@@ -8,7 +8,7 @@ import static dev.solarion.Growth.*;
 import static org.junit.Assert.*;
 
 public class GrowthTest {
-    private static final Rules RULES = new Rules(50, 80, 100, 1, 2, 3, 1, 2, 2);
+    private static final Rules RULES = new Rules(50, 80, 100, 1, 2, 3, 1, 2);
 
     private static PlayerData player(int points, int hp) {
         return new PlayerData(1, 0, points, hp, 0, 0, 0, 0, 0,
@@ -93,7 +93,7 @@ public class GrowthTest {
             assertEquals(rank + 1, after.hp());
             assertEquals(rank < 50 ? 19 : rank < 80 ? 18 : 17, after.points());
         }
-        var custom = new Rules(1, 2, 3, 2, 4, 6, 2, 3, 5);
+        var custom = new Rules(1, 2, 3, 2, 4, 6, 2, 3);
         assertEquals(6, custom.allocate(player(10, 1), Stat.HP, 1).points());
     }
 
@@ -109,24 +109,108 @@ public class GrowthTest {
         assertEquals(1, after.points());
     }
 
-    @Test public void eachBranchRequiresTrunkAndItsOwnAffinity() {
-        for (var node : Node.values()) {
-            if (node.affinity == null) continue;
-            var d = player(5, 0);
-            var withoutTrunk = RULES.allocate(RULES.allocate(d, node.affinity, 0), node.affinity, 1);
-            assertSame(withoutTrunk, RULES.learn(withoutTrunk, node, 0));
-            var trunk = RULES.learn(d, Node.SCAN, 0);
-            var one = RULES.allocate(trunk, node.affinity, 0);
-            assertSame(one, RULES.learn(one, node, 0));
-            var two = RULES.allocate(one, node.affinity, 1);
-            var learned = RULES.learn(two, node, 0);
-            assertTrue(node.owned(learned));
-            assertSame(learned, RULES.learn(learned, node, 0));
-            assertEquals(0, learned.points());
-            assertEquals(Integer.valueOf(2), learned.passives().get("other:existing"));
-            assertEquals(d.evolutions(), learned.evolutions());
-            assertEquals(learned, PlayerData.load(learned.save()));
-            assertFalse(node.owned(d));
+    private static PlayerData branchPlayer(int affinity,int points,Map<String,Integer> flags){
+        return new PlayerData(1,0,points,0,0,affinity,affinity,affinity,affinity,flags,List.of());
+    }
+
+    @Test public void branchStepsRequireAffinityPriorLearningAndPoints(){
+        for(var stat:List.of(Stat.NATURE,Stat.SPACE,Stat.ORDER,Stat.CHAOS)){
+            var empty=branchPlayer(100,14,Map.of());
+            var d=empty;
+            int tier=0;
+            for(var node:Node.values()){
+                if(node.affinity!=stat) continue;
+                assertEquals(++tier,node.tier);
+                int cost=List.of(1,1,2,2,3,5).get(tier-1);
+                int need=List.of(10,10,30,30,60,90).get(tier-1);
+                assertEquals(need,RULES.requirement(node));
+                if(tier>1) assertSame(empty,RULES.learn(empty,node,0));
+                var low=branchPlayer(need-1,20,d.passives());
+                assertSame(low,RULES.learn(low,node,0));
+                var poor=branchPlayer(need,cost-1,d.passives());
+                assertSame(poor,RULES.learn(poor,node,0));
+                int points=d.points();
+                d=RULES.learn(d,node,0);
+                assertTrue(node.active(d));
+                assertEquals(points-cost,d.points());
+                assertSame(d,RULES.learn(d,node,0));
+                assertSame(d,RULES.learn(d,node,1));
+                assertFalse(node.owned(empty));
+            }
+            assertEquals(6,tier);
+            assertEquals(0,d.points());
+            assertEquals(d,PlayerData.load(d.save()));
+        }
+    }
+
+    @Test public void oldBranchesRefundOnceAndRememberIndependentSwitches(){
+        var legacy=branchPlayer(2,10,Map.of("solarion:space",1,"solarion:space/off",1,
+                "solarion:chaos",1,"other:existing",2));
+        var migrated=RULES.migrate(legacy);
+        assertSame(migrated,RULES.migrate(migrated));
+        assertEquals(12,migrated.points());
+        assertTrue(Node.SPACE.owned(migrated));
+        assertFalse(Node.SPACE.enabled(migrated));
+        assertTrue(Node.CHAOS.active(migrated));
+        assertEquals(Integer.valueOf(2),migrated.passives().get("other:existing"));
+        var d=branchPlayer(100,14,Map.of());
+        for(var n:Node.values()) if(n.affinity==Stat.SPACE) d=RULES.learn(d,n,0);
+        d=Node.SPACE4.setEnabled(Node.SPACE.setEnabled(d,false),false);
+        d=PlayerData.load(d.save());
+        assertTrue(Node.SPACE6.owned(d));
+        assertFalse(Node.SPACE6.active(d));
+        d=Node.SPACE.setEnabled(d,true);
+        assertTrue(Node.SPACE3.active(d));
+        assertFalse(Node.SPACE6.active(d));
+        assertTrue(Node.SPACE6.active(Node.SPACE4.setEnabled(d,true)));
+    }
+
+    @Test public void firstTwoBonusesRespectTheirOwnBranchAndSwitch(){
+        var d=branchPlayer(100,8,Map.of());
+        for(var node:Node.values()) if(node.tier==1 || node.tier==2) d=RULES.learn(d,node,0);
+        assertEquals(1.15,BranchEffects.reach(d,PlayerData.Affinity.SPACE),.001);
+        assertEquals(1.15,BranchEffects.reach(d,PlayerData.Affinity.NATURE),.001);
+        assertEquals(1,BranchEffects.reach(d,PlayerData.Affinity.CHAOS),.001);
+        assertEquals(120,BranchEffects.duration(d,PlayerData.Affinity.NATURE,100));
+        assertEquals(120,BranchEffects.duration(d,PlayerData.Affinity.CHAOS,100));
+        assertEquals(120,BranchEffects.buff(d,100));
+        assertEquals(1.15,BranchEffects.healing(d),.001);
+        assertEquals(11.5,BranchEffects.support(d,10),.001);
+        assertEquals(1.15,BranchEffects.curse(d),.001);
+        assertEquals(100,BranchEffects.buff(Node.ORDER.setEnabled(d,false),100));
+        assertEquals(100,BranchEffects.duration(Node.NATURE.setEnabled(d,false),PlayerData.Affinity.NATURE,100));
+    }
+
+    @Test public void everyBranchSwitchPausesOnlyItsOwnTail(){
+        var all=branchPlayer(100,56,Map.of());
+        for(var node:Node.values()) if(node.tier>0) all=RULES.learn(all,node,0);
+        assertEquals(0,all.points());
+        assertEquals(24,all.passives().size());
+        for(var gate:Node.values()){
+            if(gate.tier==0) continue;
+            var paused=PlayerData.load(gate.setEnabled(all,false).save());
+            for(var node:Node.values()){
+                if(node.tier==0)continue;
+                assertTrue(node.owned(paused));
+                assertEquals(node.affinity!=gate.affinity || node.tier<gate.tier,node.active(paused));
+            }
+            assertEquals(all,gate.setEnabled(paused,true));
+        }
+    }
+
+    @Test public void branchRatesAndSharedArtAreValid() throws Exception {
+        var cfg=BranchRules.DATA;
+        assertEquals(.1,cfg.space().chance(),1e-8);
+        assertEquals(.15,cfg.nature().heartRatio(),1e-6);
+        assertTrue(cfg.chaos().bossCap()>0);
+        try(var a=new java.io.InputStreamReader(getClass().getResourceAsStream("/assets/solarion/vfx/pixel.json"));
+            var b=new java.io.InputStreamReader(getClass().getResourceAsStream("/assets/solarion/vfx/sigils.json"))){
+            var art=SigilArt.read(b);
+            var pixels=PixelLibrary.read(a);
+            for(var id:List.of("garden","rift","guard","judgment","hex")){
+                assertFalse(pixels.effects().get("branch_"+id).isEmpty());
+                assertFalse(art.compile("branch_"+id).near().isEmpty());
+            }
         }
     }
 

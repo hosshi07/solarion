@@ -85,6 +85,12 @@ final class SigilRenderer {
             catch (IOException ex) { throw new UncheckedIOException(ex); }
         }
         var pattern = patterns.get(packet.definition());
+        if(level!=null && packet.definition().startsWith("branch_")){
+            var owner=level.getEntity(packet.anchor());
+            if(owner!=null) PixelFx.play(owner,packet.definition(),packet.position(),
+                    packet.definition().equals("branch_judgment")?packet.position().add(0,6,0)
+                            :packet.position().add(Vec3.directionFromRotation(packet.pitch(),packet.yaw())));
+        }
         if (level == null || pattern == null) return;
         for (var book : SpellBook.BOOKS.values()) for (var spell : book.skills()) {
             if (packet.definition().equals(spell.circle())) {

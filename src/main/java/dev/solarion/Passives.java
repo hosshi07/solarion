@@ -26,14 +26,25 @@ public final class Passives {
     private static final UUID RESIST = UUID.fromString("fd06ffab-468e-405d-b236-191b6db48b3f");
     private static final WeakHashMap<ServerPlayer,State> states = new WeakHashMap<>();
     private static final class State {
+        long quickUntil;
         boolean jumped;
         float exhaustion = -1;
         int recovery;
         PlayerData data;
     }
 
+    static void spaceCast(ServerPlayer p){
+        var state=states.get(p);
+        BranchRuntime.cast(p);
+        if(state!=null && SPACE2.active(state.data))
+            state.quickUntil=p.level().getGameTime()+BranchRules.DATA.speedTicks();
+    }
+
     static void refresh(ServerPlayer player, PlayerData data) {
-        states.computeIfAbsent(player,p->new State()).data = data;
+        var state=states.computeIfAbsent(player,p->new State());
+        state.data=data;
+        BranchRuntime.refresh(player,data);
+        if(!SPACE2.active(data)) state.quickUntil=0;
     }
 
     static int increased(CompoundTag tag, String key, int amount, int percent) {
@@ -58,7 +69,8 @@ public final class Passives {
         if (state==null) return;
         var data = state.data;
         if (p.onGround()) state.jumped=false;
-        modifier(p,Attributes.MOVEMENT_SPEED,RUN,p.isSprinting()?SPRINT.fraction(data):0,AttributeModifier.Operation.MULTIPLY_TOTAL);
+        double quick=state.quickUntil>p.level().getGameTime()?BranchRules.DATA.speed():0;
+        modifier(p,Attributes.MOVEMENT_SPEED,RUN,quick+(p.isSprinting()?SPRINT.fraction(data):0),AttributeModifier.Operation.MULTIPLY_TOTAL);
         modifier(p,Attributes.KNOCKBACK_RESISTANCE,RESIST,STEADY.fraction(data),AttributeModifier.Operation.ADDITION);
         if (!p.isAlive() || p.isSpectator()) return;
         if (Form.active(p)) return;

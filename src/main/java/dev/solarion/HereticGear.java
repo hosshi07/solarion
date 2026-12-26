@@ -357,7 +357,7 @@ public final class HereticGear {
                         e -> FormBehaviors.validTarget(caster, e) && caster.distanceToSqr(e) <= radius * radius)) {
                     double baseDmg = cfg.censerDamage() * (isUndead(target) ? cfg.censerUndeadMultiplier() : 1.0);
                     float dmg = AffinityScaling.damage(caster, target, PlayerData.Affinity.NATURE, baseDmg);
-                    if (dmg > 0f) target.hurt(caster.damageSources().indirectMagic(caster, caster), dmg);
+                    if (dmg > 0f) BranchEffects.hurt(caster,PlayerData.Affinity.NATURE,target,caster.damageSources().indirectMagic(caster, caster),dmg);
                     Vec3 push = target.position().subtract(caster.position()).multiply(1, 0, 1);
                     if (push.lengthSqr() > 1e-4) {
                         push = push.normalize();
@@ -365,7 +365,7 @@ public final class HereticGear {
                     }
                     if (cfg.censerSlowTicks() > 0) {
                         target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
-                                cfg.censerSlowTicks(), cfg.censerSlowAmplifier()));
+                                BranchEffects.natureDuration(caster,data,cfg.censerSlowTicks()), cfg.censerSlowAmplifier()));
                     }
                 }
                 for (int i = 0; i < 32; i++) {

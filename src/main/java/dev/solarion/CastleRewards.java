@@ -100,7 +100,7 @@ public final class CastleRewards {
         long now = target.level().getGameTime();
         int step = Math.max(5, intervalTicks);
         BLEEDING_TARGETS.put(target.getUUID(), new BleedEntry((ServerLevel) target.level(), caster.getUUID(),
-                tickDamage, step, now + step, now + durationTicks));
+                (float)(tickDamage*BranchEffects.curse(Solarion.get(caster))), step, now + step, now + BranchEffects.duration(Solarion.get(caster),PlayerData.Affinity.CHAOS,durationTicks)));
     }
 
     static boolean isCustomSwing(ItemStack stack) {
@@ -164,7 +164,7 @@ public final class CastleRewards {
                 float dmg = caster != null
                         ? AffinityScaling.damage(caster, target, PlayerData.Affinity.CHAOS, b.tickDamage)
                         : b.tickDamage;
-                if (dmg > 0f) target.hurt(src, dmg);
+                if (dmg > 0f) BranchEffects.chaos(caster,target,src,dmg);
                 b.level.sendParticles(HereticForest.CRIMSON_GLYPH.get(),
                         target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
                         5, 0.22, 0.3, 0.22, 0.03);
@@ -389,7 +389,7 @@ public final class CastleRewards {
                 e -> FormBehaviors.validTarget(caster, e) && e.position().distanceToSqr(dom.center) <= rSq)) {
             float dmg = (float) (dom.damage * Encounters.factor(target, PlayerData.Affinity.CHAOS) * Passives.power(caster));
             if (dmg <= 0f) continue;
-            target.hurt(trueDmg, dmg);
+            BranchEffects.chaos(caster,target,trueDmg,dmg);
             if (!target.isAlive()) continue;
             applyArmorShred(target, dom.armorCut);
             FROZEN_TARGETS.put(target.getUUID(),
@@ -765,7 +765,7 @@ public final class CastleRewards {
                 e -> FormBehaviors.validTarget(caster, e)
                         && e.position().subtract(pillar.groundPos).horizontalDistance() <= r)) {
             float dmg = (float) (pillar.damage * Encounters.factor(target, PlayerData.Affinity.CHAOS) * Passives.power(caster));
-            if (dmg > 0f) target.hurt(src, dmg);
+            if (dmg > 0f) BranchEffects.chaos(caster,target,src,dmg);
         }
     }
 
@@ -873,8 +873,8 @@ public final class CastleRewards {
                     * (mob.getMobType() == MobType.UNDEAD ? cfg.guapalScytheUndeadMultiplier() : 1.0);
             float dmg = AffinityScaling.damage(p, mob, PlayerData.Affinity.CHAOS, base);
             if (dmg > 0f && mob.hurt(p.damageSources().playerAttack(p), dmg) && cfg.guapalScytheDebuffTicks() > 0) {
-                mob.addEffect(new MobEffectInstance(MobEffects.WITHER, cfg.guapalScytheDebuffTicks(), 0));
-                mob.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, cfg.guapalScytheDebuffTicks(), 0));
+                mob.addEffect(BranchEffects.debuff(p,MobEffects.WITHER, cfg.guapalScytheDebuffTicks(), 0));
+                mob.addEffect(BranchEffects.debuff(p,MobEffects.WEAKNESS, cfg.guapalScytheDebuffTicks(), 0));
             }
         }
         HereticVfxEntity.reaperSweep(server, eye.add(0, -0.35, 0), p.getYRot(),
@@ -969,17 +969,18 @@ public final class CastleRewards {
                     return InteractionResultHolder.fail(stack);
                 }
                 price.apply(caster);
+                Passives.spaceCast(caster);
                 magic.spendForm(price.cost()).commit(caster);
                 if(!DebugItems.unlimited(player)) player.getCooldowns().addCooldown(this,
                         AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.SPACE, cfg.sataratBellCooldownTicks()));
-                caster.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, cfg.sataratBellInvisTicks(), 0));
-                caster.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, cfg.sataratBellSpeedTicks(), 1));
+                BranchRuntime.bless(caster,caster,new MobEffectInstance(MobEffects.INVISIBILITY, BranchEffects.buff(data,cfg.sataratBellInvisTicks()), 0));
+                BranchRuntime.bless(caster,caster,new MobEffectInstance(MobEffects.MOVEMENT_SPEED, BranchEffects.buff(data,cfg.sataratBellSpeedTicks()), 1));
                 server.sendParticles(ParticleTypes.LARGE_SMOKE, caster.getX(), caster.getY() + 0.8, caster.getZ(), 18, 0.4, 0.5, 0.4, 0.04);
                 double r = cfg.sataratBellSlashRadius() * AffinityScaling.range(data, PlayerData.Affinity.SPACE);
                 for (LivingEntity target : server.getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(r),
                         e -> FormBehaviors.validTarget(caster, e) && caster.distanceToSqr(e) <= r * r)) {
                     float dmg = AffinityScaling.damage(caster, target, PlayerData.Affinity.SPACE, cfg.sataratBellSlashDamage());
-                    if (dmg > 0f) target.hurt(caster.damageSources().playerAttack(caster), dmg);
+                    if (dmg > 0f) BranchEffects.hurt(caster,PlayerData.Affinity.SPACE,target,caster.damageSources().playerAttack(caster),dmg);
                 }
                 HereticVfxEntity.spawnSlashArc(server, caster.getEyePosition().add(0, -0.3, 0), caster.getYRot(), 0f,
                         (float) (3.0 * AffinityScaling.range(data, PlayerData.Affinity.SPACE)));
@@ -1115,7 +1116,7 @@ public final class CastleRewards {
                 for (LivingEntity target : server.getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(r),
                         e -> FormBehaviors.validTarget(caster, e) && caster.distanceToSqr(e) <= r * r)) {
                     float dmg = AffinityScaling.damage(caster, target, PlayerData.Affinity.NATURE, cfg.demonGreatswordWaveDamage());
-                    if (dmg > 0f) target.hurt(caster.damageSources().playerAttack(caster), dmg);
+                    if (dmg > 0f) BranchEffects.hurt(caster,PlayerData.Affinity.NATURE,target,caster.damageSources().playerAttack(caster),dmg);
                     Vec3 push = target.position().subtract(caster.position()).multiply(1, 0, 1);
                     if (push.lengthSqr() > 1e-4) {
                         push = push.normalize();
@@ -1348,8 +1349,9 @@ public final class CastleRewards {
                         caster.position(), caster.getYRot(), 0f, caster.getUUID().getLeastSignificantBits() ^ now));
                 PENDING_DOMAINS.add(new PendingDomain(server, caster.getUUID(), caster.position(),
                         radius, damage,
-                        cfg.redCrystalFreezeTicks(), cfg.redCrystalArmorReduction(),
-                        cfg.redCrystalDamageTakenMultiplier(), now + cfg.redCrystalDelayTicks()));
+                        BranchEffects.duration(data,PlayerData.Affinity.CHAOS,cfg.redCrystalFreezeTicks()),
+                        cfg.redCrystalArmorReduction()*BranchEffects.curse(data),
+                        1+(cfg.redCrystalDamageTakenMultiplier()-1)*BranchEffects.curse(data), now + cfg.redCrystalDelayTicks()));
                 HereticForest.playSound(caster, "elder_vampire_sigil");
             }
             player.swing(hand, true);
@@ -1461,6 +1463,7 @@ public final class CastleRewards {
                     return InteractionResultHolder.fail(stack);
                 }
                 price.apply(caster);
+                Passives.spaceCast(caster);
                 magic.spendForm(price.cost()).commit(caster);
 
                 Vec3 fwd = Vec3.directionFromRotation(0, caster.getYRot()).normalize();
@@ -1753,16 +1756,16 @@ public final class CastleRewards {
                     HereticVfxEntity.violetLightningArc(server, prevPos, currPos, step == 0);
                     double base = step == 0 ? cfg.violetLightningDamage() : cfg.violetLightningChainDamage();
                     float dmg = AffinityScaling.damage(caster, curr, PlayerData.Affinity.NATURE, base);
-                    if (dmg > 0f) curr.hurt(src, dmg);
+                    if (dmg > 0f) BranchEffects.hurt(caster,PlayerData.Affinity.NATURE,curr,src,dmg);
                     if (curr.isAlive()) {
                         if (cfg.violetLightningSlowTicks() > 0) {
                             curr.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
-                                    cfg.violetLightningSlowTicks(), cfg.violetLightningSlowAmplifier()));
+                                    BranchEffects.natureDuration(caster,data,cfg.violetLightningSlowTicks()), cfg.violetLightningSlowAmplifier()));
                         }
                         if (cfg.violetLightningShockTicks() > 0 && shockTickDmg > 0f) {
                             SHOCKED_TARGETS.put(curr.getUUID(), new ShockEntry(server, caster.getUUID(),
                                     shockTickDmg, cfg.violetLightningShockIntervalTicks(),
-                                    now + cfg.violetLightningShockIntervalTicks(), now + cfg.violetLightningShockTicks()));
+                                    now + cfg.violetLightningShockIntervalTicks(), now + BranchEffects.natureDuration(caster,data,cfg.violetLightningShockTicks())));
                         }
                     }
                     server.sendParticles(ParticleTypes.ELECTRIC_SPARK, currPos.x, currPos.y, currPos.z, 10, 0.35, 0.4, 0.35, 0.14);
@@ -1968,6 +1971,7 @@ public final class CastleRewards {
                     return InteractionResultHolder.fail(stack);
                 }
                 price.apply(caster);
+                Passives.spaceCast(caster);
                 magic.spendForm(price.cost()).commit(caster);
 
                 Vec3 look = caster.getLookAngle().normalize();
@@ -1983,7 +1987,7 @@ public final class CastleRewards {
                 for (LivingEntity target : server.getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(radius),
                         e -> FormBehaviors.validTarget(caster, e) && e.distanceToSqr(center) <= rSq)) {
                     float dmg = AffinityScaling.damage(caster, target, PlayerData.Affinity.SPACE, cfg.nightwingMantleDamage());
-                    if (dmg > 0f) target.hurt(src, dmg);
+                    if (dmg > 0f) BranchEffects.hurt(caster,PlayerData.Affinity.SPACE,target,src,dmg);
                     Vec3 push = target.position().subtract(center).multiply(1, 0, 1);
                     if (push.lengthSqr() > 1e-4) {
                         push = push.normalize();
@@ -2104,7 +2108,7 @@ public final class CastleRewards {
                 Vec3 delta = target.position().subtract(caster.position()).multiply(1, 0, 1);
                 if (delta.lengthSqr() > 1e-4 && delta.normalize().dot(horizLook) < minDot) continue;
                 float dmg = AffinityScaling.damage(caster, target, PlayerData.Affinity.CHAOS, cfg.crimsonFanGustDamage());
-                if (dmg > 0f && target.hurt(src, dmg)) {
+                if (dmg > 0f && BranchEffects.chaos(caster,target,src,dmg)) {
                     applyCrimsonBleed(target, caster, (float) cfg.crimsonFanBleedDamage(),
                             cfg.crimsonFanBleedTicks(), cfg.crimsonFanBleedIntervalTicks());
                 }

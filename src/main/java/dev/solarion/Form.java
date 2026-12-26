@@ -102,7 +102,7 @@ public final class Form {
             striking=target; damage=0;
             boolean hurt;
             try {
-                hurt=target.hurt(source,hit);
+                hurt=!source.is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK)?BranchEffects.hurt(player,skill.affinity(),target,source,hit):target.hurt(source,hit);
             } finally { striking=null; }
             if(hurt && damage>0) {
                 fire(Event.HIT,target,damage,skill);
@@ -347,7 +347,11 @@ public final class Form {
         boolean normal=slot==NORMAL;
         var skill=normal?s.definition.normal():s.definition.skills().get(slot);
         if(skill==null || now<(normal?s.normalReady:s.ready[slot])) return;
-        var stats=skill.stats().apply(Solarion.get(player));
+        var data=Solarion.get(player);
+        var stats=skill.stats().apply(data);
+        double reach=BranchEffects.reach(data,skill.affinity());
+        if(!normal && reach>1)
+            stats=new FormConfig.Skill(stats.damage(),Math.min(128,stats.range()*reach),stats.mana(),stats.delay());
         var magic=MagicState.get(player);
         var price=MagicState.price(player,stats.mana());
         if(magic.mana()<price.cost()) {
@@ -365,6 +369,7 @@ public final class Form {
         long ready=DebugItems.unlimited(player)?0:now+stats.delay();
         if(normal) s.normalReady=ready; else s.ready[slot]=ready;
         if(!normal) PlayerSync.castTitle(player,s.session,slot);
+        if(skill.affinity()==PlayerData.Affinity.SPACE) Passives.spaceCast(player);
         s.fire(normal?Event.ATTACK:Event.CAST,null,0,skill);
         if(!skill.sound().isEmpty()) {
             var soundId=skill.sound().contains(":")?ResourceLocation.tryParse(skill.sound()):Meadow.id(skill.sound());

@@ -241,6 +241,11 @@
     ]
   },
   "effects": {
+    "branch_garden": [{"shape": "AURA", "material": "nature", "grade": "normal", "life": 12, "size": 3, "steps": 36, "width": 0.08, "curve": 0.55, "rotation": 0.4, "count": 12, "sprite": "leaf", "particleSize": 0.13, "spread": 2.55, "speed": 1.1, "firstPerson": "fade"}],
+    "branch_rift": [{"shape": "SLASH", "material": "space", "grade": "normal", "life": 12, "size": 0.72, "steps": 36, "width": 0.08, "curve": 0.55, "rotation": 0.4, "count": 12, "sprite": "glass", "particleSize": 0.13, "spread": 0.612, "speed": 1.1, "firstPerson": "fade"}],
+    "branch_guard": [{"shape": "BARRIER", "material": "order", "grade": "normal", "life": 12, "size": 0.68, "steps": 36, "width": 0.08, "curve": 0.55, "rotation": 0.4, "count": 12, "sprite": "spark", "particleSize": 0.13, "spread": 0.5780000000000001, "speed": 1.1, "firstPerson": "fade"}],
+    "branch_judgment": [{"shape": "BEAM", "material": "order", "grade": "normal", "life": 12, "size": 0.11, "steps": 36, "width": 0.08, "curve": 0.55, "rotation": 0.4, "count": 12, "sprite": "spark", "particleSize": 0.13, "spread": 2.55, "speed": 1.1, "firstPerson": "fade"}],
+    "branch_hex": [{"shape": "RING", "material": "chaos", "grade": "normal", "life": 12, "size": 1.4, "steps": 36, "width": 0.08, "curve": 0.55, "rotation": 0.4, "count": 12, "sprite": "fang", "particleSize": 0.13, "spread": 1.19, "speed": 1.1, "firstPerson": "fade"}],
     "dark_spark": [
       {"channel": "BOLT", "shape": "BOLT", "material": "chaos", "grade": "normal", "sprite": "orb", "size": 0.40, "life": 2, "count": 3, "trail": 5, "trailSprite": "ash", "particleSize": 0.085, "spread": 0.27, "speed": 0.15},
       {"channel": "HIT", "shape": "HIT", "material": "chaos", "grade": "normal", "size": 0.52, "steps": 14, "life": 5, "shards": 9, "particleSize": 0.12, "speed": 0.6, "gravity": 0.4, "spread": 0.7}

@@ -27,7 +27,6 @@ final class GrowthConfig {
     static final ForgeConfigSpec.IntValue MP = positive("stats.mpPerRank");
     private static final ForgeConfigSpec.IntValue TRUNK = positive("passive.trunkCost");
     private static final ForgeConfigSpec.IntValue BRANCH = positive("passive.branchCost");
-    private static final ForgeConfigSpec.IntValue REQUIRED = positive("passive.requiredAffinity");
     static final ForgeConfigSpec.IntValue XP = positive("level.experiencePerLevel");
     private static final ForgeConfigSpec.IntValue BASE = positive("level.basePoints");
     private static final ForgeConfigSpec.IntValue INTERVAL = positive("level.bonusInterval");
@@ -57,7 +56,7 @@ final class GrowthConfig {
 
     static Growth.Rules rules() {
         return new Growth.Rules(FIRST.get(), SECOND.get(), LIMIT.get(), LOW.get(), MID.get(), HIGH.get(),
-                TRUNK.get(), BRANCH.get(), REQUIRED.get());
+                TRUNK.get(), BRANCH.get());
     }
 
     static PlayerData advance(PlayerData data, int cap) {

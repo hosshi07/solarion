@@ -349,7 +349,7 @@ public final class StoneCave {
                     var delta = target.position().subtract(center);
                     if (delta.horizontalDistanceSqr() > radius * radius) continue;
                     float dmg = AffinityScaling.damage(caster, target, PlayerData.Affinity.SPACE, cfg.slamDamage());
-                    if (dmg > 0f && target.hurt(caster.damageSources().playerAttack(caster), dmg)) {
+                    if (dmg > 0f && BranchEffects.hurt(caster,PlayerData.Affinity.SPACE,target,caster.damageSources().playerAttack(caster),dmg)) {
                         var push = delta.multiply(1, 0, 1);
                         var dir = push.lengthSqr() > 1e-4 ? push.normalize() : forward;
                         target.knockback(cfg.slamKnockback(), -dir.x, -dir.z);
@@ -368,6 +368,7 @@ public final class StoneCave {
                 server.playSound(null, center.x, center.y, center.z, net.minecraft.sounds.SoundEvents.AMETHYST_CLUSTER_BREAK,
                         net.minecraft.sounds.SoundSource.PLAYERS, 1.8f, 0.8f);
                 price.apply(caster);
+                Passives.spaceCast(caster);
                 magic.spendForm(price.cost()).commit(caster);
                 if (!DebugItems.unlimited(player)) {
                     player.getCooldowns().addCooldown(this,

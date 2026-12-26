@@ -35,7 +35,8 @@ final class ButterflyWand extends Item {
         var affinity = ability.affinity();
         var price = AffinityScaling.price(server, affinity, ability.cost());
         if (state.mana() < price.cost()) return reject(server, stack, "mana");
-        if (ability == Ability.POLLEN_HEAL && player.getHealth() >= player.getMaxHealth())
+        var allies=ability==Ability.POLLEN_HEAL ? pollenAllies(server,data) : java.util.List.<LivingEntity>of();
+        if (ability == Ability.POLLEN_HEAL && !player.isHurt() && allies.isEmpty() && !Growth.Node.ORDER3.active(data))
             return reject(server, stack, "healthy");
 
         price.apply(server);
@@ -45,11 +46,21 @@ final class ButterflyWand extends Item {
         switch (ability) {
             case LIGHT_ARROW -> shoot(server, hand);
             case POLLEN_HEAL -> {
-                player.heal((float) (HEAL.get() * AffinityScaling.power(data, affinity)));
+                float amount=(float)(HEAL.get()*AffinityScaling.power(data, affinity)*BranchEffects.healing(data));
+                BranchRuntime.heal(server,server,amount);
+                for(var ally:allies) BranchRuntime.heal(server,ally,amount);
                 HereticVfxEntity.pollen(server.serverLevel(),player);
             }
         }
         return InteractionResultHolder.consume(stack);
+    }
+
+    private static java.util.List<LivingEntity> pollenAllies(ServerPlayer p,PlayerData data){
+        if(!Growth.Node.ORDER2.active(data)) return java.util.List.of();
+        double radius=BranchEffects.support(data,BranchRules.DATA.pollenRadius())*BranchEffects.reach(data,PlayerData.Affinity.NATURE);
+        return p.serverLevel().getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(radius),
+                e->e!=p && e.isAlive() && !e.isSpectator() && (e.getHealth()<e.getMaxHealth() || Growth.Node.ORDER3.active(data)) && p.distanceToSqr(e)<=radius*radius
+                        && BranchRuntime.ally(p,e) && p.hasLineOfSight(e));
     }
 
     private static InteractionResultHolder<ItemStack> reject(ServerPlayer player, ItemStack stack, String key) {

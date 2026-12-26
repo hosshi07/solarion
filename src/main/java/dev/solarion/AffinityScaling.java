@@ -60,7 +60,7 @@ final class AffinityScaling {
     }
 
     static double range(PlayerData data, PlayerData.Affinity affinity) {
-        return range(data, affinity, DATA);
+        return range(data, affinity, DATA)*BranchEffects.reach(data,affinity);
     }
 
     static double range(PlayerData data, PlayerData.Affinity affinity, Rules rules) {

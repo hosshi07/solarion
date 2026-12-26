@@ -118,13 +118,13 @@ public final class FlowerBlade extends Item implements DebugItems.AbilityItem {
         magic.spendForm(price.cost()).commit(p);
         if(!DebugItems.unlimited(p)) p.getCooldowns().addCooldown(this,AffinityScaling.cooldownWithPassives(data,PlayerData.Affinity.NATURE,DATA.cooldownTicks()));
         boolean boss=Survey.boss(mob);
-        int ticks=DATA.duration(data.nature(),boss);
+        int ticks=BranchEffects.natureDuration(p,data,DATA.duration(data.nature(),boss));
         Content.play(p,"blade_briar");
         HereticVfxEntity.briarCast(p.serverLevel(),p.getEyePosition().add(0,-.35,0),mob.getBoundingBox().getCenter());
         HereticVfxEntity.briar(p.serverLevel(),mob,mob.getBbWidth()*.7f+.15f,
                 mob.getBbHeight(),ticks);
         double damage=DATA.damage(data.nature())*Encounters.factor(mob,PlayerData.Affinity.NATURE)*Passives.power(p);
-        if (damage>0 && mob.hurt(p.damageSources().indirectMagic(p,p),(float)damage)) Content.play(mob,"blade_hit");
+        if (damage>0 && BranchEffects.hurt(p,PlayerData.Affinity.NATURE,mob,p.damageSources().indirectMagic(p,p),(float)damage)) Content.play(mob,"blade_hit");
         if (mob.isAlive() && ticks>0) {
             if (boss) mob.addEffect(new net.minecraft.world.effect.MobEffectInstance(
                     net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN,ticks,DATA.bossSlowness()-1));

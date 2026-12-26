@@ -200,7 +200,7 @@ public final class NobleBloodForm {
                     e -> FormBehaviors.validTarget(player, e)
                             && e.position().subtract(pos).horizontalDistance() <= r)) {
                 sigil.session.hit(hit, sigil.skill, sigil.stats, true);
-                if (hit.isAlive()) hit.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 40, 0));
+                if (hit.isAlive()) hit.addEffect(BranchEffects.debuff(player,MobEffects.WEAKNESS,40,0));
             }
             for (int i = 0; i < 24; i++) {
                 double a = (Math.PI * 2 * i) / 24.0;

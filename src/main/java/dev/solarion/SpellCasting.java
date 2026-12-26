@@ -58,10 +58,13 @@ final class SpellCasting {
             state.ward=s;
             state.capacity=cap;
             state.hp=cap;
-            state.expires=now+s.duration();
+            int ticks=BranchEffects.buff(data,BranchEffects.duration(data,s.affinity(),s.duration()));
+            state.expires=now+ticks;
+            BranchRuntime.support(p,p,ticks*BranchRules.DATA.order().buffScale());
         } else {
-            state.casts.add(new Cast(s,AffinityScaling.power(data,s.affinity()),AffinityScaling.range(data,s.affinity())));
+            state.casts.add(new Cast(s,AffinityScaling.power(data,s.affinity()),AffinityScaling.range(data,s.affinity()),data,p));
         }
+        if(s.affinity()==PlayerData.Affinity.SPACE) Passives.spaceCast(p);
         return true;
     }
 
@@ -148,12 +151,16 @@ final class SpellCasting {
         final List<Bolt> bolts=new ArrayList<>();
         Vec3[] fixedAnchors;
         int age;
-        Cast(Spell s,double powerScale,double rangeScale){
+        final int duration;
+        final double boltWidth;
+        Cast(Spell s,double powerScale,double rangeScale,PlayerData data,ServerPlayer p){
+            duration=s.affinity()==PlayerData.Affinity.NATURE?BranchEffects.natureDuration(p,data,s.duration()):s.duration();
+            boltWidth=s.width()*BranchEffects.reach(data,s.affinity());
             this.s=s;
             this.powerScale=powerScale;
             this.rangeScale=rangeScale;
             this.range=s.range()*rangeScale;
-            this.laserWidth=s.width()*Math.sqrt(rangeScale);
+            this.laserWidth=s.width()*Math.sqrt(rangeScale*BranchEffects.reach(data,s.affinity()));
         }
 
         void damage(ServerPlayer p,LivingEntity target) {
@@ -167,7 +174,7 @@ final class SpellCasting {
                 }
             }:base;
             float amount=(float)(s.damage()*powerScale*Encounters.factor(target,s.affinity())*Passives.power(p));
-            if(amount>0 && target.hurt(source,amount)) damaged.add(target.getUUID());
+            if(amount>0 && BranchEffects.hurt(p,s.affinity(),target,source,amount)) damaged.add(target.getUUID());
         }
 
         boolean tick(ServerPlayer p,List<Shape> shapes) {
@@ -186,7 +193,7 @@ final class SpellCasting {
                     }
                 }
                 shapes.add(new Shape(Kind.LASER,eye,end,(float)laserWidth/2,s.color(0),s.visual(),impact && age%s.interval()==0));
-                pending=age+1<s.duration();
+                pending=age+1<duration;
             } else if(s.kind()==Kind.BOLT && age==0) {
                 bolts.add(new Bolt(p,eye,look,s.color(0)));
             } else if(s.kind()==Kind.CIRCLES && age<=((long)s.circles()*s.shots()-1)*s.interval()) {
@@ -236,13 +243,13 @@ final class SpellCasting {
                 double distance=Math.min(left,s.speed());
                 var block=clip(p,position,position.add(direction.scale(distance)));
                 var end=block.getLocation();
-                var hits=contacts(p,position,end,s.width()/2);
+                var hits=contacts(p,position,end,boltWidth/2);
                 if(!hits.isEmpty()) {
                     var hit=hits.get(0);
                     end=hit.point;
                     damage(p,hit.target);
                 }
-                shapes.add(new Shape(Kind.BOLT,position,end,(float)s.width()/2,color,s.visual(),!hits.isEmpty() || block.getType()!=HitResult.Type.MISS));
+                shapes.add(new Shape(Kind.BOLT,position,end,(float)boltWidth/2,color,s.visual(),!hits.isEmpty() || block.getType()!=HitResult.Type.MISS));
                 left-=distance;
                 position=end;
                 return left>0 && hits.isEmpty() && block.getType()==HitResult.Type.MISS;

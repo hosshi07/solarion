@@ -713,7 +713,7 @@ public final class QueensRoseForm {
                         * Passives.power(p));
                 if (dmg <= 0f) continue;
                 float before = victim.getHealth() + victim.getAbsorptionAmount();
-                if (victim.hurt(src, dmg)) {
+                if (BranchEffects.chaos(p,victim,src,dmg)) {
                     float dealt = Math.max(0f, before - (victim.getHealth() + victim.getAbsorptionAmount()));
                     onQueenHit(p, victim, dealt);
                     sl.sendParticles(HereticForest.CRIMSON_GLYPH.get(),
@@ -865,7 +865,7 @@ public final class QueensRoseForm {
                                 * Passives.power(owner));
                         if (dmg <= 0f) continue;
                         float before = target.getHealth() + target.getAbsorptionAmount();
-                        if (target.hurt(src, dmg)) {
+                        if (BranchEffects.chaos(owner,target,src,dmg)) {
                             float dealt = Math.max(0f, before - (target.getHealth() + target.getAbsorptionAmount()));
                             pulseDealt += dealt;
                             z.caught.add(target.getUUID());
@@ -1083,7 +1083,7 @@ public final class QueensRoseForm {
                                 * Passives.power(owner));
                         if (dmg <= 0f) continue;
                         float before = target.getHealth() + target.getAbsorptionAmount();
-                        if (target.hurt(src, dmg)) {
+                        if (BranchEffects.chaos(owner,target,src,dmg)) {
                             float dealt = Math.max(0f, before - (target.getHealth() + target.getAbsorptionAmount()));
                             onQueenHit(owner, target, dealt);
                         }

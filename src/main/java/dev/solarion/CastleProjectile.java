@@ -266,7 +266,7 @@ final class CastleProjectile extends ThrowableProjectile {
                     float dmg = spOwner != null
                             ? AffinityScaling.damage(spOwner, target, PlayerData.Affinity.CHAOS, entityData.get(DAMAGE))
                             : entityData.get(DAMAGE);
-                    if (dmg > 0f && target.hurt(src, dmg)) {
+                    if (dmg > 0f && BranchEffects.chaos(getOwner(),target,src,dmg)) {
                         if (spOwner != null) {
                             var rw = CastleMobs.CFG.rewards();
                             CastleRewards.applyCrimsonBleed(target, spOwner, (float) rw.crimsonFanBleedDamage(),
@@ -321,7 +321,7 @@ final class CastleProjectile extends ThrowableProjectile {
                     }
                     if (dmg > 0f) {
                         float before = target.getHealth() + target.getAbsorptionAmount();
-                        if (target.hurt(src, dmg) && playerOwned && getOwner() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        if (BranchEffects.chaos(getOwner(),target,src,dmg) && playerOwned && getOwner() instanceof net.minecraft.server.level.ServerPlayer sp) {
                             float dealt = Math.max(0f, before - (target.getHealth() + target.getAbsorptionAmount()));
                             QueensRoseForm.onQueenHit(sp, target, dealt);
                         }
@@ -383,7 +383,7 @@ final class CastleProjectile extends ThrowableProjectile {
                     }
                     if (dmg > 0f) {
                         float before = target.getHealth() + target.getAbsorptionAmount();
-                        if (target.hurt(src, dmg) && playerOwned && getOwner() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        if (BranchEffects.chaos(getOwner(),target,src,dmg) && playerOwned && getOwner() instanceof net.minecraft.server.level.ServerPlayer sp) {
                             float dealt = Math.max(0f, before - (target.getHealth() + target.getAbsorptionAmount()));
                             QueensRoseForm.onQueenHit(sp, target, dealt);
                         }
@@ -627,7 +627,7 @@ final class CastleProjectile extends ThrowableProjectile {
                 if (dmg > 0f) {
                     float before = target.getHealth() + target.getAbsorptionAmount();
                     var src = bypassCooldownMagic(owner);
-                    if (target.hurt(src, dmg)) {
+                    if (BranchEffects.chaos(getOwner(),target,src,dmg)) {
                         float after = target.getHealth() + target.getAbsorptionAmount();
                         dealt = Math.max(0f, before - after);
                     }
@@ -648,9 +648,12 @@ final class CastleProjectile extends ThrowableProjectile {
                             CastleMobs.sound("demon_lord_spear_burst"),
                             net.minecraft.sounds.SoundSource.PLAYERS, vol, 0.98f);
                     if (target.isAlive()) {
-                        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, debuffTicks, 1));
-                        target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, debuffTicks, 1));
-                        CastleRewards.applySpearArmorShred(target, server, spearArmorReduction, spearDmgMult, debuffTicks);
+                        target.addEffect(BranchEffects.debuff(getOwner(),MobEffects.MOVEMENT_SLOWDOWN, debuffTicks, 1));
+                        target.addEffect(BranchEffects.debuff(getOwner(),MobEffects.WEAKNESS, debuffTicks, 1));
+                        var data=BranchEffects.caster(owner);
+                        CastleRewards.applySpearArmorShred(target,server,spearArmorReduction*BranchEffects.curse(data),
+                                1+(spearDmgMult-1)*BranchEffects.curse(data),
+                                BranchEffects.duration(data,PlayerData.Affinity.CHAOS,debuffTicks));
                     }
                     discard();
                 } else {
@@ -750,7 +753,7 @@ final class CastleProjectile extends ThrowableProjectile {
             dmg = AffinityScaling.damage(sp, target, PlayerData.Affinity.CHAOS, dmg);
         }
         if (dmg > 0f) {
-            target.hurt(bypassCooldownMagic(owner), dmg);
+            BranchEffects.chaos(owner,target,bypassCooldownMagic(owner),dmg);
         }
         HereticVfxEntity.spawnCrimsonNova(server, target.position().add(0, 0.35, 0), 3.0f, 12);
         server.sendParticles(RED_DEVIL_TRAIL, center.x, center.y, center.z, 22, 0.55, 0.55, 0.55, 0.12);
@@ -784,7 +787,7 @@ final class CastleProjectile extends ThrowableProjectile {
                     : baseDmg;
             if (dmg <= 0f) continue;
             float before = target.getHealth() + target.getAbsorptionAmount();
-            if (target.hurt(src, dmg)) {
+            if (BranchEffects.chaos(getOwner(),target,src,dmg)) {
                 if (spOwner != null) {
                     float dealt = Math.max(0f, before - (target.getHealth() + target.getAbsorptionAmount()));
                     QueensRoseForm.onQueenHit(spOwner, target, dealt);
@@ -824,7 +827,7 @@ final class CastleProjectile extends ThrowableProjectile {
             if (owner instanceof net.minecraft.server.level.ServerPlayer sp) {
                 dmg *= (float) (Encounters.factor(target, PlayerData.Affinity.CHAOS) * Passives.power(sp));
             }
-            if (dmg > 0f && target.hurt(src, dmg)) {
+            if (dmg > 0f && BranchEffects.chaos(getOwner(),target,src,dmg)) {
                 Vec3 push = target.position().subtract(center).multiply(1, 0, 1);
                 if (push.lengthSqr() > 1e-4) {
                     push = push.normalize();
@@ -847,7 +850,7 @@ final class CastleProjectile extends ThrowableProjectile {
         DamageSource src = owner instanceof LivingEntity lo
                 ? damageSources().indirectMagic(this, lo)
                 : damageSources().magic();
-        if (target.hurt(src, dmg)) {
+        if (BranchEffects.chaos(getOwner(),target,src,dmg)) {
             server.sendParticles(DARK_SLASH_TRAIL, target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
                     14, 0.35, 0.35, 0.35, 0.06);
         }
@@ -865,10 +868,10 @@ final class CastleProjectile extends ThrowableProjectile {
         DamageSource src = owner instanceof LivingEntity lo
                 ? damageSources().indirectMagic(this, lo)
                 : damageSources().magic();
-        if (target.hurt(src, dmg)) {
+        if (BranchEffects.chaos(getOwner(),target,src,dmg)) {
             if (debuffTicks > 0) {
-                target.addEffect(new MobEffectInstance(MobEffects.WITHER, debuffTicks, 0));
-                target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, debuffTicks, 0));
+                target.addEffect(BranchEffects.debuff(getOwner(),MobEffects.WITHER, debuffTicks, 0));
+                target.addEffect(BranchEffects.debuff(getOwner(),MobEffects.WEAKNESS, debuffTicks, 0));
             }
             server.sendParticles(SCYTHE_TRAIL, target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
                     16, 0.4, 0.4, 0.4, 0.07);
@@ -899,16 +902,16 @@ final class CastleProjectile extends ThrowableProjectile {
         DamageSource src = owner instanceof LivingEntity lo
                 ? damageSources().indirectMagic(this, lo)
                 : damageSources().magic();
-        boolean hurt = target.hurt(src, dmg);
         int k = kind();
+        boolean hurt = k==KIND_REAPER_SCYTHE?BranchEffects.chaos(owner,target,src,dmg):target.hurt(src,dmg);
         if (hurt && level() instanceof ServerLevel server) {
             if (k == KIND_EIMA_DAGGER && owner instanceof LivingEntity lo) {
                 lo.heal(2.5f);
             } else if (k == KIND_REAPER_SCYTHE) {
                 if (debuffTicks > 0) {
-                    target.addEffect(new MobEffectInstance(MobEffects.WITHER, debuffTicks, 0));
-                    target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, debuffTicks, 0));
-                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, Math.max(40, debuffTicks / 2), 1));
+                    target.addEffect(BranchEffects.debuff(getOwner(),MobEffects.WITHER, debuffTicks, 0));
+                    target.addEffect(BranchEffects.debuff(getOwner(),MobEffects.WEAKNESS, debuffTicks, 0));
+                    target.addEffect(BranchEffects.debuff(owner,MobEffects.MOVEMENT_SLOWDOWN, Math.max(40, debuffTicks / 2), 1));
                     if (!playerOwned) target.addEffect(new MobEffectInstance(MobEffects.DARKNESS, Math.max(40, debuffTicks / 2), 0));
                 }
                 server.sendParticles(SCYTHE_TRAIL, target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),

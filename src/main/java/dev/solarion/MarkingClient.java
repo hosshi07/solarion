@@ -60,8 +60,9 @@ public final class MarkingClient {
         boolean companion = mob instanceof FormSummon || mob instanceof CastleMobEntities.SataratAlly;
         boolean boss = !companion && isBoss(mob);
         // A persistent area scan never substitutes for this viewer's live Anna mark.
-        if (boss && target()!=mob) return;
-        if (!boss && !companion && !Exploration.scanned(mob)) return;
+        boolean erosion=mob.hasEffect(BranchRuntime.EROSION.get());
+        if (boss && target()!=mob && !erosion) return;
+        if (!erosion && !boss && !companion && !Exploration.scanned(mob)) return;
         var pose=new PoseStack();
         pose.last().pose().set(e.getPoseStack().last().pose());
         pose.last().normal().set(e.getPoseStack().last().normal());
@@ -81,7 +82,18 @@ public final class MarkingClient {
         pose.scale(-scale,scale,scale); // camera-local X points left in the entity renderer.
         var m = pose.last().pose();
         int detail = Growth.Node.VITALS.value(data);
-        boolean showBar=boss || companion || (Exploration.level(mob)>=0 && detail>0);
+        boolean showBar=boss || companion || (Exploration.scanned(mob) && Exploration.level(mob)>=0 && detail>0);
+        boolean erosion=mob.hasEffect(BranchRuntime.EROSION.get());
+        if(erosion){
+            var tag=Component.translatable("effect.solarion.erosion");
+            pose.pushPose();
+            pose.translate(0,boss?18:showBar?30:12,0);
+            pose.scale(.84f,-.84f,1);
+            mc.font.drawInBatch(tag,-mc.font.width(tag)/2f,-9,0xffff72bc,true,pose.last().pose(),
+                    labels,net.minecraft.client.gui.Font.DisplayMode.NORMAL,0,LightTexture.FULL_BRIGHT);
+            pose.popPose();
+            if(boss && target()!=mob || !boss && !Exploration.scanned(mob)){pose.popPose();return;}
+        }
         if (!companion && !boss) {
             int level=Exploration.level(mob);
             var name=Component.literal(mob.getName().getString()).withStyle(net.minecraft.ChatFormatting.WHITE);
@@ -139,7 +151,7 @@ public final class MarkingClient {
         for (int i=0;i<items.size();i++) {
             int row=i/cols;
             int x=(2*(i%cols)+1-Math.min(cols,items.size()-row*cols))*9;
-            int y=(showBar?38:21)+row*18;
+            int y=(showBar?38:21)+(erosion?11:0)+row*18;
             var item=items.get(i);
             boolean rare=item.rare() && Growth.Node.FORECAST.value(data)>=3;
             var buffer=labels.getBuffer(RenderType.entityTranslucentEmissive(AnnaRenderer.SOLID));
