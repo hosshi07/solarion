@@ -107,9 +107,9 @@
     "knockbackResistance": 1.0,
     "speed": 0.30,
     "follow": 40.0,
-    "width": 0.72,
-    "height": 2.05,
-    "eyeHeight": 1.85
+    "width": 0.78,
+    "height": 2.68,
+    "eyeHeight": 2.38
   },
   "rewards": {
     "agraStaffMana": 16,

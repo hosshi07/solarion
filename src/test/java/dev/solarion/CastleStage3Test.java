@@ -17,6 +17,7 @@ public class CastleStage3Test {
         var el = CastleMobsRules.load().elisabeth();
         assertNotNull(el);
         assertTrue(el.hp() >= 500.0);
+        assertTrue(el.height() >= 2.60 && el.height() <= 2.80);
         assertTrue(el.eyeHeight() > 0 && el.eyeHeight() < el.height());
 
         for (String tex : List.of(

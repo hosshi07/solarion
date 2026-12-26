@@ -310,324 +310,403 @@ def generate_great_door():
 
 
 # ===========================================================================
-# 2. QUEEN ELISABETH (512x512 + emissive _glow.png)
-#    Slim-player proportions, NO tiara, straight silver-white long hair,
-#    fixed crimson rose hair ornament, floor-length crimson Gothic dress,
-#    and compact anatomical scalloped bat wings.
+# 2. QUEEN ELISABETH (512x512 + selective emissive _glow.png)
+#    2.71-block tall regal Gothic boss:
+#    - 4-tone icy silver-white straight hair (highlight / base / pale violet-grey
+#      shadow / dark inner underside), tapered multi-strand curtains.
+#    - Asymmetric head ornaments: layered 3D deep crimson rose (right) +
+#      dangling gold chain & glowing ruby drop (left). No tiara.
+#    - Crimson primary Gothic gown, obsidian-black shadow/contour panels lifted
+#      for Throne Room visibility, antique gold strictly on hems/edges/gems.
+#    - Dual-sided scalloped bat wings per bone bay: obsidian exterior (+Z back),
+#      deep crimson velvet interior (-Z front), black-gold bones & claws.
 # ===========================================================================
 def generate_elisabeth():
-    rng = random.Random(3003)
+    rng = random.Random(3005)
     boxes = {
-        "leg_upper":      (0, 0, 4, 10, 4),
-        "boot_foot":      (20, 0, 4, 2, 5),
-        "torso":          (0, 20, 8, 12, 4),
-        "bodice_front":   (28, 20, 6, 4, 1),
-        "brooch":         (46, 20, 2, 2, 1),
-        "collar_back":    (56, 20, 7, 3, 1),
-        "bow_knot":       (78, 20, 4, 3, 2),
-        "bow_ribbon":     (94, 20, 2, 7, 1),
-        "skirt_upper":    (0, 44, 9, 4, 5),
-        "skirt_mid":      (34, 44, 10, 5, 6),
-        "skirt_lower":    (72, 44, 11, 5, 7),
-        "puff_cap":       (0, 64, 4, 3, 5),
-        "u_arm":          (24, 64, 3, 6, 4),
-        "forearm":        (44, 64, 3, 6, 4),
-        "cuff":           (64, 64, 4, 1, 5),
-        "head":           (0, 84, 8, 8, 8),
-        "hair_crown":     (36, 84, 9, 2, 9),
-        "bangs":          (76, 84, 8, 3, 1),
-        "side_lock":      (98, 84, 1, 10, 2),
-        "rose_outer":     (110, 84, 3, 3, 2),
-        "rose_inner":     (124, 84, 2, 2, 1),
-        "rose_leaf":      (134, 84, 2, 1, 1),
-        "hair_back_up":   (0, 108, 9, 11, 1),
-        "hair_back_lo":   (26, 108, 9, 9, 1),
-        "wing_bone_in":   (0, 132, 9, 1, 1),
-        "thumb_claw":     (24, 132, 1, 3, 1),
-        "wing_bone_out":  (32, 132, 13, 1, 1),
-        "wing_mem_in_l":  (0, 144, 9, 11, 1),
-        "wing_mem_in_r":  (26, 144, 9, 11, 1),
-        "wing_mem_out_l": (52, 144, 14, 14, 1),
-        "wing_mem_out_r": (88, 144, 14, 14, 1),
+        "leg_shaft":    (0, 0, 3, 15, 3),
+        "boot":         (16, 0, 3, 4, 4),
+        "heel":         (34, 0, 2, 2, 1),
+        "waist":        (44, 0, 6, 8, 4),
+        "bodice":       (68, 0, 8, 7, 4),
+        "corset_ov":    (96, 0, 6, 5, 1),
+        "brooch":       (114, 0, 3, 3, 1),
+        "neck":         (126, 0, 3, 3, 3),
+        "mantle":       (142, 0, 11, 2, 5),
+        "epaulette":    (178, 0, 3, 2, 5),
+        "belt":         (198, 0, 7, 2, 5),
+        "belt_gem":     (226, 0, 2, 2, 1),
+        "hip_frill":    (236, 0, 3, 5, 5),
+        "collar_c":     (256, 0, 8, 6, 1),
+        "collar_s":     (278, 0, 5, 5, 1),
+        "bow_knot":     (294, 0, 4, 3, 2),
+        "ribbon":       (310, 0, 2, 12, 1),
+        "underskirt":   (0, 28, 7, 16, 5),
+        "skirt_f":      (28, 28, 5, 17, 1),
+        "skirt_f_hem":  (44, 28, 5, 2, 2),
+        "skirt_s":      (62, 28, 1, 18, 8),
+        "skirt_s_hem":  (84, 28, 2, 3, 9),
+        "skirt_bu":     (110, 28, 9, 11, 1),
+        "skirt_tr":     (134, 28, 11, 12, 1),
+        "skirt_tr_hem": (162, 28, 12, 2, 2),
+        "puff":         (0, 60, 4, 4, 4),
+        "gold_band":    (20, 60, 3, 1, 3),
+        "u_arm":        (36, 60, 3, 5, 3),
+        "bell_cuff":    (52, 60, 4, 4, 4),
+        "cuff_flare":   (72, 60, 5, 1, 5),
+        "glove":        (96, 60, 3, 5, 3),
+        "hand":         (112, 60, 3, 3, 3),
+        "thumb":        (128, 60, 1, 2, 1),
+        "head":         (0, 84, 8, 8, 8),
+        "crown":        (36, 84, 9, 2, 9),
+        "crest":        (76, 84, 7, 1, 7),
+        "bang_c":       (108, 84, 3, 3, 1),
+        "bang_r":       (120, 84, 3, 3, 1),
+        "bang_l":       (132, 84, 3, 4, 1),
+        "rose_out":     (144, 84, 3, 3, 2),
+        "rose_in":      (158, 84, 2, 2, 2),
+        "rose_core":    (170, 84, 1, 1, 1),
+        "rose_leaf1":   (178, 84, 2, 1, 2),
+        "rose_leaf2":   (190, 84, 1, 2, 1),
+        "chain_clasp":  (198, 84, 2, 2, 1),
+        "chain_line":   (208, 84, 1, 5, 1),
+        "chain_gem":    (216, 84, 2, 2, 1),
+        "side_r1":      (0, 108, 2, 7, 2),
+        "side_r2":      (12, 108, 1, 6, 2),
+        "side_l1":      (22, 108, 2, 9, 2),
+        "side_l2":      (34, 108, 1, 8, 2),
+        "hb_c1":        (44, 108, 4, 10, 2),
+        "hb_c2":        (60, 108, 3, 10, 2),
+        "hb_c3":        (74, 108, 2, 9, 1),
+        "hb_i1":        (84, 108, 3, 11, 2),
+        "hb_i2":        (98, 108, 2, 11, 1),
+        "hb_o1":        (108, 108, 3, 10, 2),
+        "hb_o2":        (122, 108, 2, 9, 1),
+        "w_mount":      (0, 136, 3, 3, 2),
+        "w_bone_up":    (14, 136, 10, 2, 2),
+        "w_bone_fa":    (42, 136, 12, 2, 2),
+        "w_claw":       (74, 136, 2, 4, 1),
+        "w_fin_out":    (84, 136, 14, 1, 1),
+        "w_fin_mid":    (118, 136, 13, 1, 1),
+        "w_fin_in":     (150, 136, 11, 1, 1),
+        "w_mem_in_l":   (0, 152, 10, 14, 1),
+        "w_mem_in_r":   (26, 152, 10, 14, 1),
+        "w_mem_b1_l":   (52, 152, 12, 15, 1),
+        "w_mem_b1_r":   (82, 152, 12, 15, 1),
+        "w_mem_out_l":  (112, 152, 14, 14, 1),
+        "w_mem_out_r":  (146, 152, 14, 14, 1),
+        "w_mem_mid_l":  (180, 152, 12, 13, 1),
+        "w_mem_mid_r":  (210, 152, 12, 13, 1),
     }
     check_no_overlap("elisabeth", boxes, 512)
 
     img = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
     glow = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
     dimg = ImageDraw.Draw(img)
-    dglow = ImageDraw.Draw(glow)
     px = img.load()
     gpx = glow.load()
 
+    # Refined Gothic palette (dark tones gently lifted so black contours stay legible in Throne Room!)
     skin_l = (255, 240, 236, 255)
     skin_m = (246, 218, 214, 255)
-    skin_d = (218, 174, 170, 255)
-    hair_l = (246, 249, 253, 255)
-    hair_m = (218, 226, 235, 255)
-    hair_d = (168, 182, 196, 255)
-    hair_deep = (132, 148, 164, 255)
-    crim_l = (186, 22, 44, 255)
-    crim_m = (132, 10, 28, 255)
-    crim_d = (72, 4, 14, 255)
-    wine_d = (40, 4, 10, 255)
-    gold_l = (252, 220, 110, 255)
-    gold_m = (206, 148, 40, 255)
-    gold_d = (122, 74, 16, 255)
-    blk_l = (56, 44, 60, 255)
-    blk_m = (26, 18, 30, 255)
-    blk_d = (12, 8, 16, 255)
+    skin_d = (212, 166, 166, 255)
 
-    def paint_straight_hair(rect, fade_tips=False):
-        """Smooth vertical silky silver-white hair strands (straight, zero wavy noise)."""
+    # 4-tone icy silver-white hair with pale violet-grey shadow & dark inner underside
+    hair_hi = (248, 250, 254, 255)
+    hair_mid = (222, 228, 240, 255)
+    hair_lav = (176, 182, 206, 255)
+    hair_in = (108, 110, 136, 255)
+
+    # Deep velvety crimson primary
+    crim_hi = (196, 30, 54, 255)
+    crim_mid = (146, 14, 34, 255)
+    crim_dk = (84, 6, 18, 255)
+
+    # Obsidian-charcoal shadow & contour tones (never pitch 0,0,0 void!)
+    blk_hi = (66, 54, 78, 255)
+    blk_mid = (36, 28, 46, 255)
+    blk_dk = (20, 14, 26, 255)
+
+    # Antique gold strictly on hems, edges & gem frames
+    gold_hi = (252, 222, 118, 255)
+    gold_mid = (206, 150, 44, 255)
+    gold_dk = (120, 74, 18, 255)
+
+    def paint_silver_hair(rect, inner_face=False, taper_tip=False):
         x0, y0, w, h = rect
         for dy in range(h):
             v = dy / max(1, h - 1)
             for dx in range(w):
-                # Subtle vertical silky sheen band across middle-upper hair
-                strand = 0.5 + 0.24 * math.sin(dx * 1.45) + 0.22 * math.sin(v * math.pi)
-                c = lerp_c(hair_d, hair_l, strand)
-                c = lerp_c(c, hair_m, 0.28)
-                if fade_tips and dy >= h - 2:
-                    c = lerp_c(c, hair_deep, 0.45)
-                px[x0 + dx, y0 + dy] = c
-
-    def paint_crimson_dress(rect, lace_front=False, gold_hem=False, gold_waist=False):
-        """Rich aristocratic crimson velvet dress folds with delicate gold brocade trim."""
-        x0, y0, w, h = rect
-        for dy in range(h):
-            for dx in range(w):
-                fold = 0.5 + 0.35 * math.sin(dx * 1.15)
-                c = lerp_c(crim_d, crim_l, fold * 0.88)
-                c = lerp_c(c, crim_m, 0.32)
-                if gold_waist and dy == 0:
-                    c = gold_l if (dx % 2 == 0) else gold_m
-                if gold_hem and dy == h - 1:
-                    c = gold_l if (dx % 2 == 0) else gold_m
-                # Delicate dark lace front underskirt inset
-                if lace_front and w >= 7:
-                    cx = (w - 1) / 2.0
-                    dist = abs(dx - cx)
-                    if dist <= 1.5:
-                        c = wine_d if ((dx + dy) % 2 == 0) else blk_m
-                    elif 1.5 < dist <= 2.3 and dy < h - 1:
-                        c = gold_m if (dy % 2 == 0) else gold_d
-                px[x0 + dx, y0 + dy] = c
-
-    def paint_inner_bat_membrane(rect, wrist_is_right: bool, flip_for_back: bool):
-        """Inner wing bay connecting shoulder bone to wrist — single deep concave bat arch."""
-        x0, y0, w, h = rect
-        for dy in range(h):
-            v = dy / max(1, h - 1)
-            for dx in range(w):
-                # u = 0 at body shoulder side, u = 1 at wrist
                 u = dx / max(1, w - 1)
-                if not wrist_is_right:
-                    u = 1.0 - u
-                if flip_for_back:
-                    u = 1.0 - u
-                # Deep concave bat arch ending smoothly before waist/skirt
-                # Higher cut near body (u=0) dropping down gracefully to wrist rib (u=1)
-                arch = 0.38 + 0.56 * (u ** 0.8) - 0.32 * math.sin(u * math.pi)
-                if v > arch:
-                    px[x0 + dx, y0 + dy] = (0, 0, 0, 0)
-                    gpx[x0 + dx, y0 + dy] = (0, 0, 0, 0)
-                    continue
-                t = v / max(0.05, arch)
-                c = lerp_c((58, 16, 28, 255), (20, 12, 22, 255), t ** 0.85)
-                if arch - v < 0.12:
-                    c = lerp_c(c, (8, 5, 12, 255), 0.78)
-                px[x0 + dx, y0 + dy] = c
-
-    def paint_outer_bat_membrane(rect, wrist_is_left: bool, flip_for_back: bool):
-        """Anatomical bat wing outer fan: 3 slender radiating finger ribs & 3 deep concave scallops!"""
-        x0, y0, w, h = rect
-        for dy in range(h):
-            v = dy / max(1, h - 1)
-            for dx in range(w):
-                # u = 0 at wrist corner (top-inner), u = 1 at wingtip (outer)
-                u = dx / max(1, w - 1)
-                if not wrist_is_left:
-                    u = 1.0 - u
-                if flip_for_back:
-                    u = 1.0 - u
-                # Finger ray polar coords from wrist pivot (-0.05, -0.05)
-                rx = u + 0.04
-                ry = v + 0.04
-                r = math.hypot(rx, ry)
-                ang = math.atan2(ry, rx)  # 0 = top leading edge, pi/2 = straight down
-
-                # Three finger angles radiating cleanly inside quadrant (0.34, 0.78, 1.24 rad)
-                # Leading wingtip extends furthest (along top bone, ang ~ 0)
-                if ang > 1.38:
-                    px[x0 + dx, y0 + dy] = (0, 0, 0, 0)
-                    continue
-                # Scalloped concave outer rim between each finger tip
-                t_ang = ang / 1.38
-                finger_pos = [0.0, 0.31, 0.65, 1.0]
-                finger_len = [1.06, 0.94, 0.82, 0.68]
-                # Find enclosing segment and carve deep concave scoop!
-                max_r = 0.0
-                on_rib = False
-                for i in range(3):
-                    a0, a1 = finger_pos[i], finger_pos[i + 1]
-                    if a0 <= t_ang <= a1:
-                        seg_t = (t_ang - a0) / max(1e-5, a1 - a0)
-                        base_r = finger_len[i] + (finger_len[i + 1] - finger_len[i]) * seg_t
-                        scoop = 0.25 * math.sin(seg_t * math.pi)
-                        max_r = base_r - scoop
-                        break
-                if r > max_r:
-                    px[x0 + dx, y0 + dy] = (0, 0, 0, 0)
-                    gpx[x0 + dx, y0 + dy] = (0, 0, 0, 0)
-                    continue
-
-                for fa in (0.43, 0.90, 1.36):
-                    if abs(ang - fa) < 0.052:
-                        on_rib = True
-                if on_rib:
-                    px[x0 + dx, y0 + dy] = (64, 46, 70, 255)
+                if inner_face:
+                    c = lerp_c(hair_in, hair_lav, 0.35 + 0.25 * math.sin(dx * 1.3 + v * 2.0))
                 else:
-                    # Smooth charcoal-obsidian leather with warm dark-crimson interior gradient
-                    warm = max(0.0, 1.0 - r * 1.05)
-                    c = lerp_c((30, 18, 32, 255), (92, 20, 38, 255), warm * 0.85)
-                    if max_r - r < 0.075:
-                        c = lerp_c(c, (10, 6, 14, 255), 0.78)
-                    px[x0 + dx, y0 + dy] = c
+                    # Silky vertical highlights + pale violet-grey shadow bands
+                    strand = 0.5 + 0.28 * math.sin(dx * 1.55 + dy * 0.14) + 0.22 * math.sin(v * math.pi)
+                    c = lerp_c(hair_lav, hair_hi, strand)
+                    c = lerp_c(c, hair_mid, 0.26)
+                    if dy >= h - 2:
+                        c = lerp_c(c, hair_in, 0.42)
+                    if w >= 3 and (dx == 0 or dx == w - 1):
+                        c = lerp_c(c, hair_lav, 0.35)
+                if taper_tip and dy == h - 1 and w >= 2 and (dx == 0 or dx == w - 1) and (u < 0.1 or u > 0.9):
+                    c = (0, 0, 0, 0)
+                px[x0 + dx, y0 + dy] = c
 
-    # 1. Legs & dainty heeled slippers beneath dress
-    paint_box(img, boxes["leg_upper"], lambda f, r: fill_stone(img, r, blk_m, blk_d, blk_l, rng, bevel=False))
-    paint_box(img, boxes["boot_foot"], lambda f, r: fill_stone(img, r, crim_d, blk_d, crim_m, rng))
+    def paint_velvet_panel(rect, edge_gold=False, bottom_gold=False, top_gold=False, lace_dark=False):
+        x0, y0, w, h = rect
+        for dy in range(h):
+            v = dy / max(1, h - 1)
+            for dx in range(w):
+                fold = 0.5 + 0.34 * math.sin(dx * 1.1 + dy * 0.12) + 0.12 * math.cos(v * math.pi)
+                if lace_dark:
+                    c = lerp_c(blk_dk, (54, 12, 26, 255), fold * 0.85)
+                    if (dx + dy) % 2 == 0 and dy >= h - 4:
+                        c = lerp_c(c, crim_dk, 0.45)
+                else:
+                    c = lerp_c(crim_dk, crim_hi, fold * 0.88)
+                    c = lerp_c(c, crim_mid, 0.28)
+                    if dx == 0 or dx == w - 1:
+                        c = lerp_c(c, blk_dk, 0.28)
+                if top_gold and dy == 0:
+                    c = gold_hi if (dx % 2 == 0) else gold_mid
+                if bottom_gold and dy == h - 1:
+                    c = gold_hi if (dx % 2 == 0) else gold_mid
+                elif bottom_gold and dy == h - 2 and not lace_dark:
+                    c = lerp_c(c, gold_dk, 0.45)
+                if edge_gold and (dx == 0 or dx == w - 1) and dy % 2 == 0:
+                    c = gold_mid
+                px[x0 + dx, y0 + dy] = c
 
-    # 2. Slim-player torso: porcelain upper neckline transitioning into crimson Gothic velvet bodice
-    paint_box(img, boxes["torso"], lambda f, r: paint_crimson_dress(r, lace_front=False, gold_hem=False, gold_waist=False))
-    tfx, tfy, tfw, tfh = uv_faces(*boxes["torso"])["front"]
-    tbx, tby, tbw, tbh = uv_faces(*boxes["torso"])["back"]
-    # Upper porcelain chest & gold sweetheart trim on front
-    for dy in range(3):
-        for dx in range(1, tfw - 1):
-            px[tfx + dx, tfy + dy] = skin_m if dy < 2 else gold_l
-    # Black velvet corset panel down center front with gold crisscross lacing
-    for dy in range(3, tfh):
-        for dx in range(2, tfw - 2):
-            c = blk_m if (dx in (3, 4)) else blk_d
-            if dy in (3, tfh - 1):
-                c = gold_l
-            elif (dx in (3, 4)) and (dy % 2 == 1):
-                c = gold_l
-            px[tfx + dx, tfy + dy] = c
-    # Small gold waist belt across back & sides
-    for sf in ("back", "left", "right"):
-        sx, sy, sw, sh = uv_faces(*boxes["torso"])[sf]
-        for dx in range(sw):
-            px[sx + dx, sy + sh - 1] = gold_l if (dx % 2 == 0) else gold_m
-    # Upper bare back neckline trim
-    for dx in range(1, tbw - 1):
-        px[tbx + dx, tby] = gold_l
+    def paint_bone(rect):
+        x0, y0, w, h = rect
+        for dy in range(h):
+            for dx in range(w):
+                edge = (dy == 0 or dy == h - 1)
+                band = (w >= 6 and dx in (0, 1, w - 2, w - 1))
+                if band:
+                    px[x0 + dx, y0 + dy] = gold_hi if dy == 0 else gold_mid
+                else:
+                    px[x0 + dx, y0 + dy] = blk_hi if edge and dy == 0 else (blk_mid if not edge else blk_dk)
 
-    paint_box(img, boxes["bodice_front"], lambda f, r: fill_stone(img, r, blk_m, blk_d, blk_l, rng))
-    bfx, bfy, bfw, bfh = uv_faces(*boxes["bodice_front"])["front"]
-    dimg.line([(bfx, bfy), (bfx + bfw - 1, bfy)], fill=gold_l)
-    for dy in range(1, bfh):
-        px[bfx + 2, bfy + dy] = gold_l if (dy % 2 == 1) else gold_d
-        px[bfx + 3, bfy + dy] = gold_l if (dy % 2 == 0) else gold_d
+    def paint_wing_bay(rect, is_outer_side_wrist: bool, is_front_interior: bool, flip_u: bool, arches: int = 1, depth_cut: float = 0.28):
+        """Paint dual-sided scalloped bay membrane:
+        - Interior (-Z front): rich deep velvet blood-crimson
+        - Exterior (+Z back): deep obsidian-charcoal (lifted slightly for Throne Room silhouette!)
+        """
+        x0, y0, w, h = rect
+        for dy in range(h):
+            v = dy / max(1, h - 1)
+            for dx in range(w):
+                u = dx / max(1, w - 1)
+                if flip_u:
+                    u = 1.0 - u
+                if not is_outer_side_wrist:
+                    u = 1.0 - u
+                # Deep concave bat-wing scalloped lower arch
+                arch_base = 0.86 if arches == 1 else 0.90
+                scallop = depth_cut * math.sin(u * math.pi * arches)
+                if is_outer_side_wrist:
+                    # Slight taper outward toward wingtip bone
+                    arch_limit = arch_base - scallop - 0.14 * (1.0 - u)
+                else:
+                    arch_limit = arch_base - scallop - 0.18 * (1.0 - u)
+                if v > arch_limit:
+                    px[x0 + dx, y0 + dy] = (0, 0, 0, 0)
+                    continue
+                t = v / max(0.05, arch_limit)
+                fold = 0.5 + 0.5 * math.sin(u * math.pi * 2.0)
+                if is_front_interior:
+                    c = lerp_c((138, 18, 38, 255), (62, 6, 18, 255), t ** 0.85)
+                    c = lerp_c(c, (96, 12, 26, 255), fold * 0.20)
+                else:
+                    c = lerp_c((48, 36, 58, 255), (22, 16, 30, 255), t ** 0.82)
+                    c = lerp_c(c, (34, 24, 42, 255), fold * 0.25)
+                if arch_limit - v < 0.08:
+                    c = lerp_c(c, blk_dk, 0.72)
+                px[x0 + dx, y0 + dy] = c
+
+    # 1. Long Slender Legs & Pointed Black-Crimson Heeled Boots
+    paint_box(img, boxes["leg_shaft"], lambda f, r: fill_stone(img, r, blk_mid, blk_dk, blk_hi, rng, bevel=False))
+    paint_box(img, boxes["boot"], lambda f, r: fill_stone(img, r, blk_mid, blk_dk, blk_hi, rng))
+    paint_box(img, boxes["heel"], lambda f, r: fill_stone(img, r, crim_dk, blk_dk, crim_mid, rng))
+
+    # 2. Elongated Slender Torso, Corset, Neck, Brooch, Mantle, Collar & Waist Bow
+    paint_box(img, boxes["waist"], lambda f, r: fill_stone(img, r, blk_mid, blk_dk, blk_hi, rng))
+    wfx, wfy, wfw, wfh = uv_faces(*boxes["waist"])["front"]
+    for dy in range(wfh):
+        px[wfx + 2, wfy + dy] = gold_hi if (dy % 2 == 0) else crim_dk
+        px[wfx + 3, wfy + dy] = gold_hi if (dy % 2 == 1) else crim_dk
+    paint_box(img, boxes["bodice"], lambda f, r: paint_velvet_panel(r, top_gold=True))
+    bfx, bfy, bfw, bfh = uv_faces(*boxes["bodice"])["front"]
+    for dy in range(2):
+        for dx in range(2, bfw - 2):
+            px[bfx + dx, bfy + dy] = skin_m
+    paint_box(img, boxes["corset_ov"], lambda f, r: fill_stone(img, r, blk_mid, blk_dk, blk_hi, rng))
+    cfx, cfy, cfw, cfh = uv_faces(*boxes["corset_ov"])["front"]
+    dimg.line([(cfx, cfy), (cfx + cfw - 1, cfy)], fill=gold_mid)
+    for dy in range(1, cfh):
+        px[cfx + 2, cfy + dy] = gold_hi if (dy % 2 == 0) else gold_dk
+        px[cfx + 3, cfy + dy] = gold_hi if (dy % 2 == 1) else gold_dk
 
     paint_box(img, boxes["brooch"], lambda f, r: fill_gold(img, r, rng))
     brx, bry, _, _ = uv_faces(*boxes["brooch"])["front"]
-    px[brx, bry] = (182, 16, 40, 255)
-    px[brx + 1, bry] = (224, 34, 60, 255)
-    px[brx, bry + 1] = gold_d
-    px[brx + 1, bry + 1] = gold_l
-    gpx[brx, bry] = (130, 10, 26, 255)
-    gpx[brx + 1, bry] = (195, 22, 46, 255)
+    px[brx + 1, bry + 1] = (242, 32, 66, 255)
+    gpx[brx + 1, bry + 1] = (255, 58, 92, 255)
 
-    paint_box(img, boxes["collar_back"], lambda f, r: paint_crimson_dress(r, gold_hem=False))
-    cbx, cby, cbw, cbh = uv_faces(*boxes["collar_back"])["front"]
-    dimg.line([(cbx, cby), (cbx + cbw - 1, cby)], fill=gold_l)
-    cbx2, cby2, cbw2, cbh2 = uv_faces(*boxes["collar_back"])["back"]
-    dimg.line([(cbx2, cby2), (cbx2 + cbw2 - 1, cby2)], fill=gold_l)
-
-    paint_box(img, boxes["bow_knot"], lambda f, r: paint_crimson_dress(r, gold_hem=False))
-    paint_box(img, boxes["bow_ribbon"], lambda f, r: paint_crimson_dress(r, gold_hem=True))
-
-    # 3. 3-Tier Floor-Length Crimson Gothic Ball Gown Skirt
-    paint_box(img, boxes["skirt_upper"], lambda f, r: paint_crimson_dress(r, lace_front=(f == "front"), gold_hem=False, gold_waist=True))
-    paint_box(img, boxes["skirt_mid"], lambda f, r: paint_crimson_dress(r, lace_front=(f == "front"), gold_hem=True, gold_waist=False))
-    paint_box(img, boxes["skirt_lower"], lambda f, r: paint_crimson_dress(r, lace_front=(f == "front"), gold_hem=True, gold_waist=False))
-
-    # 4. Slim Arms: puffed crimson shoulders + pale upper arms + sleek black-crimson gloves + gold cuffs
-    paint_box(img, boxes["puff_cap"], lambda f, r: paint_crimson_dress(r, gold_hem=False))
+    paint_box(img, boxes["neck"], lambda f, r: fill_stone(img, r, skin_m, skin_d, skin_l, rng, bevel=False))
+    paint_box(img, boxes["mantle"], lambda f, r: paint_velvet_panel(r, top_gold=True, bottom_gold=True))
+    paint_box(img, boxes["epaulette"], lambda f, r: fill_gold(img, r, rng, ornate=True))
+    paint_box(img, boxes["belt"], lambda f, r: fill_stone(img, r, blk_mid, blk_dk, blk_hi, rng))
     for sf in ("front", "back", "left", "right"):
-        px0, py0, pw0, ph0 = uv_faces(*boxes["puff_cap"])[sf]
-        for dx in range(pw0):
-            px[px0 + dx, py0 + ph0 - 1] = gold_m if (dx % 2 == 0) else gold_l
-    paint_box(img, boxes["u_arm"], lambda f, r: fill_stone(img, r, skin_m, skin_d, skin_l, rng, bevel=False))
-    paint_box(img, boxes["forearm"], lambda f, r: fill_stone(img, r, blk_m, blk_d, crim_d, rng))
-    paint_box(img, boxes["cuff"], lambda f, r: fill_gold(img, r, rng))
+        ex, ey, ew, eh = uv_faces(*boxes["belt"])[sf]
+        dimg.line([(ex, ey), (ex + ew - 1, ey)], fill=gold_mid)
+    paint_box(img, boxes["belt_gem"], lambda f, r: fill_gold(img, r, rng))
+    bgx, bgy, _, _ = uv_faces(*boxes["belt_gem"])["front"]
+    px[bgx, bgy] = (232, 28, 60, 255)
+    gpx[bgx, bgy] = (255, 54, 84, 255)
 
-    # 5. Head: balanced porcelain face, vivid glowing ruby-crimson eyes, straight silver bangs
+    paint_box(img, boxes["hip_frill"], lambda f, r: paint_velvet_panel(r, edge_gold=True, bottom_gold=True))
+    paint_box(img, boxes["collar_c"], lambda f, r: paint_velvet_panel(r, top_gold=True, edge_gold=True))
+    paint_box(img, boxes["collar_s"], lambda f, r: paint_velvet_panel(r, top_gold=True, edge_gold=True))
+    paint_box(img, boxes["bow_knot"], lambda f, r: paint_velvet_panel(r, top_gold=False, bottom_gold=True))
+    paint_box(img, boxes["ribbon"], lambda f, r: paint_velvet_panel(r, edge_gold=False, bottom_gold=True))
+
+    # 3. Multi-Panel Split Floor-Length Crimson Skirt & Sweeping Train
+    paint_box(img, boxes["underskirt"], lambda f, r: paint_velvet_panel(r, lace_dark=True, bottom_gold=True))
+    paint_box(img, boxes["skirt_f"], lambda f, r: paint_velvet_panel(r, edge_gold=True, bottom_gold=True))
+    paint_box(img, boxes["skirt_f_hem"], lambda f, r: fill_gold(img, r, rng, ornate=True))
+    paint_box(img, boxes["skirt_s"], lambda f, r: paint_velvet_panel(r, bottom_gold=True))
+    paint_box(img, boxes["skirt_s_hem"], lambda f, r: fill_gold(img, r, rng, ornate=True))
+    paint_box(img, boxes["skirt_bu"], lambda f, r: paint_velvet_panel(r, edge_gold=True))
+    paint_box(img, boxes["skirt_tr"], lambda f, r: paint_velvet_panel(r, edge_gold=True, bottom_gold=True))
+    paint_box(img, boxes["skirt_tr_hem"], lambda f, r: fill_gold(img, r, rng, ornate=True))
+
+    # 4. 4-Stage Sleeves, Satin Opera Gloves & Refined Porcelain Hands
+    paint_box(img, boxes["puff"], lambda f, r: paint_velvet_panel(r, top_gold=False, bottom_gold=True))
+    paint_box(img, boxes["gold_band"], lambda f, r: fill_gold(img, r, rng))
+    paint_box(img, boxes["u_arm"], lambda f, r: fill_stone(img, r, skin_m, skin_d, skin_l, rng, bevel=False))
+    paint_box(img, boxes["bell_cuff"], lambda f, r: paint_velvet_panel(r, bottom_gold=True))
+    paint_box(img, boxes["cuff_flare"], lambda f, r: fill_gold(img, r, rng, ornate=True))
+
+    def paint_satin_glove(rect):
+        x0, y0, w, h = rect
+        for dy in range(h):
+            for dx in range(w):
+                # Subtle vertical silk sheen so glove never looks like a flat black stick
+                sheen = 0.75 if (dx == 1) else 0.25
+                c = lerp_c(blk_dk, blk_hi, sheen)
+                c = lerp_c(c, blk_mid, 0.25)
+                if dy == h - 1:
+                    c = gold_hi if (dx == 1) else gold_mid
+                px[x0 + dx, y0 + dy] = c
+
+    paint_box(img, boxes["glove"], lambda f, r: paint_satin_glove(r))
+    paint_box(img, boxes["hand"], lambda f, r: fill_stone(img, r, skin_m, skin_d, skin_l, rng, bevel=False))
+    # Delicate fingerless dark-velvet glove strap, finger shading & tiny ruby-gold ring accent
+    for sf in ("front", "back", "left", "right"):
+        hx0, hy0, hw, hh = uv_faces(*boxes["hand"])[sf]
+        # Top edge delicate dark glove band linking smoothly to wrist trim
+        px[hx0 + 1, hy0] = blk_mid
+        # Subtle finger separation shadows along bottom edge
+        if sf in ("left", "right"):
+            px[hx0 + 1, hy0 + hh - 1] = skin_d
+        # Tiny ruby-gold aristocratic ring on outer/front knuckle
+        if sf in ("left", "right", "front"):
+            px[hx0 + 1, hy0 + 1] = gold_hi if sf != "front" else (218, 28, 56, 255)
+    # Pale porcelain thumb with gentle shading
+    paint_box(img, boxes["thumb"], lambda f, r: fill_stone(img, r, skin_m, skin_d, skin_l, rng, bevel=False))
+
+    # 5. Refined Aristocratic Face (tall 2x2 eyes w/ black-to-red vertical gradient, matching brows, NO mouth!)
     paint_box(img, boxes["head"], lambda f, r: fill_stone(img, r, skin_m, skin_d, skin_l, rng, bevel=False))
     fx0, fy0, fw, fh = uv_faces(*boxes["head"])["front"]
-    dimg.rectangle([fx0, fy0, fx0 + fw - 1, fy0 + 1], fill=hair_m)
-    px[fx0 + 1, fy0 + 5] = (242, 182, 182, 255)
-    px[fx0 + 6, fy0 + 5] = (242, 182, 182, 255)
-    for ex in (1, 5):
-        dimg.line([(fx0 + ex, fy0 + 3), (fx0 + ex + 1, fy0 + 3)], fill=(18, 10, 18, 255))
-        px[fx0 + ex, fy0 + 4] = (224, 24, 48, 255)
-        px[fx0 + ex + 1, fy0 + 4] = (255, 58, 78, 255)
-        px[fx0 + ex + (1 if ex == 1 else 0), fy0 + 4] = (255, 226, 232, 255)
-        gpx[fx0 + ex, fy0 + 4] = (255, 42, 68, 255)
-        gpx[fx0 + ex + 1, fy0 + 4] = (255, 76, 98, 255)
-    px[fx0 + 3, fy0 + 6] = (226, 152, 156, 255)
-    px[fx0 + 4, fy0 + 6] = (232, 166, 170, 255)
+    for dy in range(fh):
+        for dx in range(fw):
+            if dy <= 1:
+                px[fx0 + dx, fy0 + dy] = hair_mid
+            elif dy == 7:
+                px[fx0 + dx, fy0 + dy] = lerp_c(skin_m, skin_d, 0.25)
+            else:
+                px[fx0 + dx, fy0 + dy] = skin_m
+    px[fx0 + 1, fy0 + 6] = (238, 198, 200, 255)
+    px[fx0 + 6, fy0 + 6] = (238, 198, 200, 255)
+    # Matching dark eyebrows & upper lash framing at dy=3
+    px[fx0 + 1, fy0 + 3] = (72, 66, 86, 255)
+    px[fx0 + 2, fy0 + 3] = (28, 18, 30, 255)
+    px[fx0 + 5, fy0 + 3] = (28, 18, 30, 255)
+    px[fx0 + 6, fy0 + 3] = (72, 66, 86, 255)
+    # Tall 2x2 anime eyes (dy=4..5): shadowed/crisp sclera + high-contrast black-to-red vertical iris gradient
+    px[fx0 + 1, fy0 + 4] = (176, 162, 170, 255)
+    px[fx0 + 2, fy0 + 4] = (28, 4, 12, 255)
+    px[fx0 + 1, fy0 + 5] = (248, 244, 246, 255)
+    px[fx0 + 2, fy0 + 5] = (232, 16, 40, 255)
+    px[fx0 + 6, fy0 + 4] = (176, 162, 170, 255)
+    px[fx0 + 5, fy0 + 4] = (28, 4, 12, 255)
+    px[fx0 + 6, fy0 + 5] = (248, 244, 246, 255)
+    px[fx0 + 5, fy0 + 5] = (232, 16, 40, 255)
+    # Selective emissive glow preserving black-to-red iris contrast (NO sclera glow!)
+    gpx[fx0 + 2, fy0 + 4] = (42, 4, 10, 255)
+    gpx[fx0 + 5, fy0 + 4] = (42, 4, 10, 255)
+    gpx[fx0 + 2, fy0 + 5] = (255, 24, 48, 255)
+    gpx[fx0 + 5, fy0 + 5] = (255, 24, 48, 255)
     for sf in ("back", "top"):
-        paint_straight_hair(uv_faces(*boxes["head"])[sf])
-    # Cover back half of head side faces cleanly with straight silver hair (prevents bare ear/nape gap!)
+        paint_silver_hair(uv_faces(*boxes["head"])[sf])
     for sf in ("left", "right"):
         sx, sy, sw, sh = uv_faces(*boxes["head"])[sf]
         for dy in range(sh):
             for dx in range(sw):
-                is_hair = (dy <= 1) or (sf == "left" and dx >= 3) or (sf == "right" and dx <= sw - 4)
-                if is_hair:
-                    strand = 0.5 + 0.22 * math.sin(dx * 1.45) + 0.18 * math.sin((dy / max(1, sh - 1)) * math.pi)
-                    px[sx + dx, sy + dy] = lerp_c(hair_d, hair_l, strand)
+                if dy <= 1 or (sf == "left" and dx >= 3) or (sf == "right" and dx <= sw - 4):
+                    px[sx + dx, sy + dy] = lerp_c(hair_lav, hair_hi, 0.45 + 0.25 * math.sin(dx * 1.4))
 
-    # 6. Straight Silver-White Long Hair (clean vertical sheen, NO tiara!)
-    for hk in ("hair_crown", "bangs", "side_lock", "hair_back_up", "hair_back_lo"):
-        paint_box(img, boxes[hk], lambda f, r: paint_straight_hair(r, fade_tips=(hk == "hair_back_lo")))
-    # Feathered straight bang cutout tips so both glowing ruby eyes shine cleanly
-    bx0, by0, bw, bh = uv_faces(*boxes["bangs"])["front"]
-    for dx in (0, 2, 3, 5, 6):
-        px[bx0 + dx, by0 + bh - 1] = (0, 0, 0, 0)
-    # Soft straight feathered tips along bottom of back hair curtain
-    hlx, hly, hlw, hlh = uv_faces(*boxes["hair_back_lo"])["back"]
-    for dx in (0, 2, 4, 6, 8):
-        px[hlx + dx, hly + hlh - 1] = (0, 0, 0, 0)
-    hlxf, hlyf, hlwf, hlhf = uv_faces(*boxes["hair_back_lo"])["front"]
-    for dx in (0, 2, 4, 6, 8):
-        px[hlxf + dx, hlyf + hlhf - 1] = (0, 0, 0, 0)
+    # 6. Multi-Strand Tapered Straight Silver-White Hair
+    for hk in ("crown", "crest", "bang_c", "bang_r", "bang_l", "side_r1", "side_r2", "side_l1", "side_l2",
+               "hb_c1", "hb_c2", "hb_c3", "hb_i1", "hb_i2", "hb_o1", "hb_o2"):
+        is_tip = hk in ("side_r2", "side_l2", "hb_c3", "hb_i2", "hb_o2")
+        paint_box(img, boxes[hk], lambda f, r, tip=is_tip: paint_silver_hair(r, inner_face=(f == "front" and hk.startswith("hb_")), taper_tip=tip))
+    # Feathered bang tips exposing brows & ruby eyes cleanly
+    for bk, cuts in (("bang_c", (0, 2)), ("bang_r", (2,)), ("bang_l", (0,))):
+        bx0, by0, bw, bh = uv_faces(*boxes[bk])["front"]
+        for cx in cuts:
+            if cx < bw:
+                px[bx0 + cx, by0 + bh - 1] = (0, 0, 0, 0)
 
-    # 7. Fixed 3D Crimson Rose Hair Ornament (velvety deep ruby petals + dark green leaf)
+    # 7. Asymmetric Ornaments: Layered Crimson Rose (Right) + Gold Chain & Ruby Drop (Left)
     def paint_rose(rect):
         x0, y0, w, h = rect
         for dy in range(h):
             for dx in range(w):
                 d = math.hypot(dx - (w - 1) / 2.0, dy - (h - 1) / 2.0)
-                c = lerp_c((226, 26, 52, 255), (78, 4, 16, 255), d / max(1.0, max(w, h) * 0.65))
-                px[x0 + dx, y0 + dy] = c
+                px[x0 + dx, y0 + dy] = lerp_c((226, 26, 54, 255), (78, 4, 16, 255), d / max(1.0, max(w, h) * 0.65))
 
-    paint_box(img, boxes["rose_outer"], lambda f, r: paint_rose(r))
-    paint_box(img, boxes["rose_inner"], lambda f, r: paint_rose(r))
-    paint_box(img, boxes["rose_leaf"], lambda f, r: fill_stone(img, r, (30, 56, 36, 255), (16, 32, 20, 255), (48, 86, 56, 255), rng))
+    paint_box(img, boxes["rose_out"], lambda f, r: paint_rose(r))
+    paint_box(img, boxes["rose_in"], lambda f, r: paint_rose(r))
+    paint_box(img, boxes["rose_core"], lambda f, r: fill_stone(img, r, (240, 42, 74, 255), (140, 12, 30, 255), (255, 160, 178, 255), rng, bevel=False))
+    paint_box(img, boxes["rose_leaf1"], lambda f, r: fill_stone(img, r, (30, 60, 38, 255), (16, 36, 22, 255), (52, 92, 60, 255), rng, bevel=False))
+    paint_box(img, boxes["rose_leaf2"], lambda f, r: fill_stone(img, r, (30, 60, 38, 255), (16, 36, 22, 255), (52, 92, 60, 255), rng, bevel=False))
 
-    # 8. Compact Anatomical Bat Wings (mirror front/back cutouts perfectly!)
-    paint_box(img, boxes["wing_bone_in"], lambda f, r: fill_stone(img, r, blk_m, blk_d, blk_l, rng))
-    paint_box(img, boxes["wing_bone_out"], lambda f, r: fill_stone(img, r, blk_m, blk_d, blk_l, rng))
-    paint_box(img, boxes["thumb_claw"], lambda f, r: fill_stone(img, r, (88, 72, 92, 255), (30, 22, 34, 255), (162, 146, 168, 255), rng))
+    paint_box(img, boxes["chain_clasp"], lambda f, r: fill_gold(img, r, rng))
+    paint_box(img, boxes["chain_line"], lambda f, r: fill_gold(img, r, rng))
+    paint_box(img, boxes["chain_gem"], lambda f, r: fill_gold(img, r, rng))
+    for f in ("front", "back", "left", "right"):
+        gx0, gy0, gw, gh = uv_faces(*boxes["chain_gem"])[f]
+        px[gx0, gy0] = (238, 28, 62, 255)
+        px[gx0 + gw - 1, gy0] = (255, 110, 134, 255)
+        gpx[gx0, gy0] = (255, 42, 74, 255)
+        gpx[gx0 + gw - 1, gy0] = (255, 82, 108, 255)
 
-    paint_box(img, boxes["wing_mem_in_l"], lambda f, r: paint_inner_bat_membrane(r, wrist_is_right=True, flip_for_back=(f == "back")) if f in ("front", "back") else None)
-    paint_box(img, boxes["wing_mem_in_r"], lambda f, r: paint_inner_bat_membrane(r, wrist_is_right=False, flip_for_back=(f == "back")) if f in ("front", "back") else None)
-    paint_box(img, boxes["wing_mem_out_l"], lambda f, r: paint_outer_bat_membrane(r, wrist_is_left=True, flip_for_back=(f == "back")) if f in ("front", "back") else None)
-    paint_box(img, boxes["wing_mem_out_r"], lambda f, r: paint_outer_bat_membrane(r, wrist_is_left=False, flip_for_back=(f == "back")) if f in ("front", "back") else None)
+    # 8. Multi-Jointed Dual-Sided Bat Wings (obsidian exterior + crimson velvet interior!)
+    for bk in ("w_mount", "w_bone_up", "w_bone_fa", "w_fin_out", "w_fin_mid", "w_fin_in"):
+        paint_box(img, boxes[bk], lambda f, r: paint_bone(r))
+    paint_box(img, boxes["w_claw"], lambda f, r: fill_gold(img, r, rng))
+
+    paint_box(img, boxes["w_mem_in_l"], lambda f, r: paint_wing_bay(r, True, f == "front", f == "back", arches=1, depth_cut=0.30) if f in ("front", "back") else None)
+    paint_box(img, boxes["w_mem_in_r"], lambda f, r: paint_wing_bay(r, False, f == "front", f == "back", arches=1, depth_cut=0.30) if f in ("front", "back") else None)
+    paint_box(img, boxes["w_mem_b1_l"], lambda f, r: paint_wing_bay(r, True, f == "front", f == "back", arches=1, depth_cut=0.28) if f in ("front", "back") else None)
+    paint_box(img, boxes["w_mem_b1_r"], lambda f, r: paint_wing_bay(r, False, f == "front", f == "back", arches=1, depth_cut=0.28) if f in ("front", "back") else None)
+    paint_box(img, boxes["w_mem_out_l"], lambda f, r: paint_wing_bay(r, True, f == "front", f == "back", arches=1, depth_cut=0.26) if f in ("front", "back") else None)
+    paint_box(img, boxes["w_mem_out_r"], lambda f, r: paint_wing_bay(r, False, f == "front", f == "back", arches=1, depth_cut=0.26) if f in ("front", "back") else None)
+    paint_box(img, boxes["w_mem_mid_l"], lambda f, r: paint_wing_bay(r, True, f == "front", f == "back", arches=1, depth_cut=0.26) if f in ("front", "back") else None)
+    paint_box(img, boxes["w_mem_mid_r"], lambda f, r: paint_wing_bay(r, False, f == "front", f == "back", arches=1, depth_cut=0.26) if f in ("front", "back") else None)
 
     img.save(TEX_DIR / "elisabeth.png")
     glow.save(TEX_DIR / "elisabeth_glow.png")

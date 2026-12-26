@@ -39,12 +39,12 @@ final class CastleStage3Client {
         event.registerEntityRenderer(CastleMobs.GREAT_DOOR.get(), CastleGreatDoorRenderer::new);
         event.registerEntityRenderer(CastleMobs.ELISABETH.get(), ctx -> {
             var model = new ElisabethModel();
-            var renderer = new MobRenderer<CastleStage3.Elisabeth, ElisabethModel>(ctx, model, 0.72f) {
+            var renderer = new MobRenderer<CastleStage3.Elisabeth, ElisabethModel>(ctx, model, 0.85f) {
                 @Override public ResourceLocation getTextureLocation(CastleStage3.Elisabeth entity) {
                     return ELISABETH_TEX;
                 }
                 @Override protected void scale(CastleStage3.Elisabeth entity, PoseStack stack, float partial) {
-                    stack.scale(1.02f, 1.02f, 1.02f);
+                    stack.scale(0.98f, 0.98f, 0.98f);
                 }
             };
             renderer.addLayer(new EyesLayer<>(renderer) {
@@ -211,22 +211,35 @@ final class CastleStage3Client {
     }
 
     // -----------------------------------------------------------------------
-    // 2. QUEEN ELISABETH (512x512 UV)
-    //    Standard Minecraft Slim-Player (Alex) proportions (scale 1.02f):
-    //    - NO tiara; fixed crimson rose hair ornament on upper-right temple.
-    //    - Sleek, natural straight silver-white long hair & feathered bangs.
-    //    - Floor-length crimson Gothic velvet dress (laced black corset panel,
-    //      ruby brooch, low standing collar, puffed sleeves, black-crimson gloves,
-    //      gold brocade 3-tier skirt, back waist bow & ribbons).
-    //    - Compact anatomical Gothic bat wings swept cleanly backward behind
-    //      the shoulders with radiating finger bones & deep scalloped cutouts.
+    // 2. QUEEN ELISABETH (512x512 UV, ~2.71 blocks tall regal Gothic boss)
+    //    Inspired by modular layered character craft (no external deps/assets):
+    //    - Tall slender proportions (44.2 model units x 0.98 / 16 = 2.707 blocks)
+    //    - Multi-strand tapered straight silver-white hair (3 bangs, 2 asymmetric
+    //      side locks, 5 staggered back hair strands reaching waist to mid-thigh)
+    //    - Asymmetric ornaments: layered 3D crimson rose (right) + dangling gold
+    //      chain & glowing ruby drop (left). No tiara.
+    //    - Layered crimson-and-black Gothic gown: 3-panel collar, shoulder mantle
+    //      & epaulettes, corset bodice, ruby brooch, hip frills, back bustle bow
+    //      & ribbons, split front/side/back-train skirt panels, stepped gold lace
+    //      hems, 4-stage sleeves (puff -> slim arm -> bell cuff -> long glove).
+    //    - Multi-jointed dual-sided bat wings (shoulder -> upper -> forearm ->
+    //      3 articulated finger bones, separate scalloped cutout bay membranes:
+    //      obsidian exterior, deep velvet crimson interior, black-gold bones).
+    //    - Desynchronized secondary motion & clamped head tracking.
     // -----------------------------------------------------------------------
     static final class ElisabethModel extends HierarchicalModel<CastleStage3.Elisabeth> {
         private final ModelPart root, body, head;
-        private final ModelPart hairBackUpper, hairBackLower;
-        private final ModelPart wingLeftInner, wingRightInner;
-        private final ModelPart wingLeftOuter, wingRightOuter;
-        private final ModelPart ribbonLeft, ribbonRight;
+        private final ModelPart sideHairRight, sideHairRightTip, sideHairLeft, sideHairLeftTip;
+        private final ModelPart hairBackCenter, hairBackCenterMid, hairBackCenterTip;
+        private final ModelPart hairBackInnerR, hairBackInnerRTip, hairBackInnerL, hairBackInnerLTip;
+        private final ModelPart hairBackOuterR, hairBackOuterRTip, hairBackOuterL, hairBackOuterLTip;
+        private final ModelPart ornamentChain;
+        private final ModelPart skirtFrontR, skirtFrontL, skirtSideR, skirtSideL;
+        private final ModelPart skirtBackUpper, skirtTrain;
+        private final ModelPart ribbonR, ribbonL;
+        private final ModelPart wingUpperR, wingUpperL, wingForearmR, wingForearmL;
+        private final ModelPart wingFingerOutR, wingFingerMidR, wingFingerInR;
+        private final ModelPart wingFingerOutL, wingFingerMidL, wingFingerInL;
         private final ModelPart rightArm, leftArm, rightForearm, leftForearm;
         private final ModelPart rightLeg, leftLeg;
 
@@ -234,119 +247,245 @@ final class CastleStage3Client {
             var mesh = new MeshDefinition();
             var base = mesh.getRoot();
 
-            // Row 0 (y=0): Slim-player legs under floor-length dress
-            //              leg_upper(4,10,4)@(0,0), boot_foot(4,2,5)@(20,0)
             for (int s : new int[]{-1, 1}) {
                 base.addOrReplaceChild(s < 0 ? "right_leg" : "left_leg",
                         CubeListBuilder.create()
-                                .texOffs(0, 0).addBox(-2.0f, 0.0f, -2.0f, 4, 10, 4)
-                                .texOffs(20, 0).addBox(-2.0f, 10.0f, -2.5f, 4, 2, 5),
-                        PartPose.offset(s * 2.0f, 12.0f, 0.0f));
+                                .texOffs(0, 0).addBox(-1.5f, 0.0f, -1.5f, 3, 15, 3)
+                                .texOffs(16, 0).addBox(-1.5f, 15.0f, -2.0f, 3, 4, 4)
+                                .texOffs(34, 0).addBox(-1.0f, 17.0f, 1.1f, 2, 2, 1),
+                        PartPose.offset(s * 1.8f, 5.0f, 0.0f));
             }
 
-            // Row 1 (y=20): Standard MC torso (8x12x4) — crimson Gothic bodice + laced black corset
-            //               torso(8,12,4)@(0,20), bodice_front(6,4,1)@(28,20), brooch(2,2,1)@(46,20),
-            //               collar_back(8,3,1)@(56,20), bow_knot(4,3,2)@(78,20), bow_ribbon(2,7,1)@(94,20)
-            // Row 2 (y=44): 3-tier floor-length crimson velvet gown skirt
-            //               skirt_upper(9,4,5)@(0,44), skirt_mid(10,5,6)@(34,44), skirt_lower(11,5,7)@(72,44)
             var bodyDef = base.addOrReplaceChild("body",
                     CubeListBuilder.create()
-                            .texOffs(0, 20).addBox(-4.0f, 0.0f, -2.0f, 8, 12, 4)
-                            .texOffs(28, 20).addBox(-3.0f, 2.0f, -2.35f, 6, 4, 1)
-                            .texOffs(46, 20).addBox(-1.0f, 0.6f, -2.45f, 2, 2, 1)
-                            // 3-tier crimson velvet skirt (compact depth so wings never clip!)
-                            .texOffs(0, 44).addBox(-4.5f, 10.5f, -2.5f, 9, 4, 5)
-                            .texOffs(34, 44).addBox(-5.0f, 14.2f, -3.0f, 10, 5, 6)
-                            .texOffs(72, 44).addBox(-5.5f, 18.4f, -3.5f, 11, 5, 7)
-                            // Small aristocratic crimson back waist bow
-                            .texOffs(78, 20).addBox(-2.0f, 10.8f, 2.1f, 4, 3, 2),
-                    PartPose.offset(0.0f, 0.0f, 0.0f));
+                            .texOffs(44, 0).addBox(-3.0f, -6.5f, -2.0f, 6, 8, 4)
+                            .texOffs(68, 0).addBox(-4.0f, -12.2f, -2.0f, 8, 7, 4)
+                            .texOffs(96, 0).addBox(-3.0f, -10.8f, -2.45f, 6, 5, 1)
+                            .texOffs(114, 0).addBox(-1.5f, -11.4f, -2.75f, 3, 3, 1)
+                            .texOffs(126, 0).addBox(-1.5f, -14.8f, -1.5f, 3, 3, 3)
+                            .texOffs(142, 0).addBox(-5.5f, -12.6f, -2.5f, 11, 2, 5)
+                            .texOffs(178, 0).addBox(-6.0f, -13.2f, -2.5f, 3, 2, 5)
+                            .texOffs(178, 0).addBox(3.0f, -13.2f, -2.5f, 3, 2, 5)
+                            .texOffs(198, 0).addBox(-3.5f, -1.2f, -2.5f, 7, 2, 5)
+                            .texOffs(226, 0).addBox(-1.0f, -1.2f, -2.85f, 2, 2, 1)
+                            .texOffs(294, 0).addBox(-2.0f, -1.8f, 2.2f, 4, 3, 2)
+                            .texOffs(0, 28).addBox(-3.5f, 0.5f, -2.5f, 7, 16, 5),
+                    PartPose.offset(0.0f, 5.0f, 0.0f));
 
-            // Delicate low royal standing lace collar (clears head bottom, hair & wings with zero Z-fighting!)
-            bodyDef.addOrReplaceChild("collar_back",
-                    CubeListBuilder.create().texOffs(56, 20).addBox(-3.5f, -1.6f, -0.5f, 7, 3, 1),
-                    PartPose.offsetAndRotation(0.0f, 1.6f, 2.2f, -0.22f, 0.0f, 0.0f));
+            bodyDef.addOrReplaceChild("hip_frill_right",
+                    CubeListBuilder.create().texOffs(236, 0).addBox(-3.0f, 0.0f, -2.5f, 3, 5, 5),
+                    PartPose.offsetAndRotation(-3.4f, -0.4f, 0.0f, 0.0f, 0.0f, 0.28f));
+            bodyDef.addOrReplaceChild("hip_frill_left",
+                    CubeListBuilder.create().texOffs(236, 0).addBox(0.0f, 0.0f, -2.5f, 3, 5, 5),
+                    PartPose.offsetAndRotation(3.4f, -0.4f, 0.0f, 0.0f, 0.0f, -0.28f));
 
-            // Trailing back bow ribbons tucked cleanly against the lower skirt
+            bodyDef.addOrReplaceChild("collar_center",
+                    CubeListBuilder.create().texOffs(256, 0).addBox(-4.0f, -5.8f, -0.5f, 8, 6, 1),
+                    PartPose.offsetAndRotation(0.0f, -11.6f, 2.2f, -0.26f, 0.0f, 0.0f));
+            bodyDef.addOrReplaceChild("collar_right",
+                    CubeListBuilder.create().texOffs(278, 0).addBox(-5.0f, -5.0f, -0.5f, 5, 5, 1),
+                    PartPose.offsetAndRotation(-3.2f, -11.6f, 1.9f, -0.20f, 0.34f, 0.48f));
+            bodyDef.addOrReplaceChild("collar_left",
+                    CubeListBuilder.create().texOffs(278, 0).addBox(0.0f, -5.0f, -0.5f, 5, 5, 1),
+                    PartPose.offsetAndRotation(3.2f, -11.6f, 1.9f, -0.20f, -0.34f, -0.48f));
+
             bodyDef.addOrReplaceChild("ribbon_right",
-                    CubeListBuilder.create().texOffs(94, 20).addBox(-1.0f, 0.0f, -0.5f, 2, 7, 1),
-                    PartPose.offsetAndRotation(-1.4f, 12.6f, 3.05f, 0.14f, 0.0f, 0.16f));
+                    CubeListBuilder.create().texOffs(310, 0).addBox(-1.0f, 0.0f, -0.5f, 2, 12, 1),
+                    PartPose.offsetAndRotation(-1.5f, -0.2f, 3.25f, 0.24f, 0.0f, 0.18f));
             bodyDef.addOrReplaceChild("ribbon_left",
-                    CubeListBuilder.create().texOffs(94, 20).addBox(-1.0f, 0.0f, -0.5f, 2, 7, 1),
-                    PartPose.offsetAndRotation(1.4f, 12.6f, 3.05f, 0.14f, 0.0f, -0.16f));
+                    CubeListBuilder.create().texOffs(310, 0).addBox(-1.0f, 0.0f, -0.5f, 2, 12, 1),
+                    PartPose.offsetAndRotation(1.5f, -0.2f, 3.25f, 0.24f, 0.0f, -0.18f));
 
-            // Row 3 (y=64): Slim MC Alex Arms (3x12x4) — puffed crimson shoulders + black-crimson gloves
-            //               puff_cap(4,3,5)@(0,64), u_arm(3,6,4)@(24,64), forearm(3,6,4)@(44,64), cuff(4,1,5)@(64,64)
+            bodyDef.addOrReplaceChild("skirt_front_right",
+                    CubeListBuilder.create()
+                            .texOffs(28, 28).addBox(-3.6f, 0.0f, -0.5f, 5, 17, 1)
+                            .texOffs(44, 28).addBox(-3.6f, 15.8f, -1.0f, 5, 2, 2),
+                    PartPose.offsetAndRotation(-1.6f, -0.2f, -2.35f, -0.11f, -0.06f, 0.07f));
+            bodyDef.addOrReplaceChild("skirt_front_left",
+                    CubeListBuilder.create()
+                            .texOffs(28, 28).addBox(-1.4f, 0.0f, -0.5f, 5, 17, 1)
+                            .texOffs(44, 28).addBox(-1.4f, 15.8f, -1.0f, 5, 2, 2),
+                    PartPose.offsetAndRotation(1.6f, -0.2f, -2.35f, -0.11f, 0.06f, -0.07f));
+
+            bodyDef.addOrReplaceChild("skirt_side_right",
+                    CubeListBuilder.create()
+                            .texOffs(62, 28).addBox(-0.5f, 0.0f, -4.0f, 1, 18, 8)
+                            .texOffs(84, 28).addBox(-1.2f, 15.4f, -4.5f, 2, 3, 9),
+                    PartPose.offsetAndRotation(-3.6f, -0.2f, 0.4f, 0.08f, 0.0f, 0.20f));
+            bodyDef.addOrReplaceChild("skirt_side_left",
+                    CubeListBuilder.create()
+                            .texOffs(62, 28).addBox(-0.5f, 0.0f, -4.0f, 1, 18, 8)
+                            .texOffs(84, 28).addBox(-0.8f, 15.4f, -4.5f, 2, 3, 9),
+                    PartPose.offsetAndRotation(3.6f, -0.2f, 0.4f, 0.08f, 0.0f, -0.20f));
+
+            var backSkirt = bodyDef.addOrReplaceChild("skirt_back_upper",
+                    CubeListBuilder.create().texOffs(110, 28).addBox(-4.5f, 0.0f, -0.5f, 9, 11, 1),
+                    PartPose.offsetAndRotation(0.0f, -0.2f, 2.35f, 0.18f, 0.0f, 0.0f));
+            backSkirt.addOrReplaceChild("skirt_train",
+                    CubeListBuilder.create()
+                            .texOffs(134, 28).addBox(-5.5f, 0.0f, -0.5f, 11, 12, 1)
+                            .texOffs(162, 28).addBox(-6.0f, 10.6f, -1.0f, 12, 2, 2),
+                    PartPose.offsetAndRotation(0.0f, 10.0f, 0.0f, 0.16f, 0.0f, 0.0f));
+
             for (int s : new int[]{-1, 1}) {
                 String side = s < 0 ? "right" : "left";
                 var arm = bodyDef.addOrReplaceChild(side + "_arm",
                         CubeListBuilder.create()
-                                .texOffs(0, 64).addBox(-2.0f, -1.2f, -2.5f, 4, 3, 5)
-                                .texOffs(24, 64).addBox(-1.5f, -1.0f, -2.0f, 3, 6, 4),
-                        PartPose.offset(s * 5.5f, 1.5f, 0.0f));
+                                .texOffs(0, 60).addBox(-2.0f, -1.6f, -2.0f, 4, 4, 4)
+                                .texOffs(20, 60).addBox(-1.5f, 2.2f, -1.5f, 3, 1, 3)
+                                .texOffs(36, 60).addBox(-1.5f, 2.0f, -1.5f, 3, 5, 3),
+                        PartPose.offset(s * 5.8f, -11.4f, 0.0f));
                 arm.addOrReplaceChild(side + "_forearm",
                         CubeListBuilder.create()
-                                .texOffs(44, 64).addBox(-1.5f, 0.0f, -2.0f, 3, 6, 4)
-                                .texOffs(64, 64).addBox(-2.0f, 0.0f, -2.5f, 4, 1, 5),
-                        PartPose.offset(0.0f, 5.0f, 0.0f));
+                                .texOffs(52, 60).addBox(-2.0f, -0.2f, -2.0f, 4, 4, 4)
+                                .texOffs(72, 60).addBox(-2.5f, 3.0f, -2.5f, 5, 1, 5)
+                                .texOffs(96, 60).addBox(-1.5f, 3.2f, -1.5f, 3, 5, 3)
+                                .texOffs(112, 60).addBox(-1.5f, 7.6f, -1.5f, 3, 3, 3)
+                                .texOffs(128, 60).addBox(s < 0 ? 1.1f : -2.1f, 7.8f, -1.6f, 1, 2, 1),
+                        PartPose.offset(0.0f, 6.2f, 0.0f));
             }
 
-            // Row 4 (y=84): Standard MC Head (8x8x8) — NO tiara, straight hair, fixed crimson rose!
-            //               head(8,8,8)@(0,84), hair_crown(9,2,9)@(36,84), bangs(8,3,1)@(76,84),
-            //               side_lock(1,10,2)@(98,84), rose_outer(3,3,2)@(110,84),
-            //               rose_inner(2,2,1)@(124,84), rose_leaf(2,1,1)@(134,84)
             var headDef = bodyDef.addOrReplaceChild("head",
                     CubeListBuilder.create()
                             .texOffs(0, 84).addBox(-4.0f, -8.0f, -4.0f, 8, 8, 8)
-                            .texOffs(36, 84).addBox(-4.5f, -8.7f, -4.5f, 9, 2, 9)
-                            .texOffs(76, 84).addBox(-4.0f, -7.8f, -4.45f, 8, 3, 1)
-                            .texOffs(98, 84).addBox(-4.45f, -7.4f, -3.1f, 1, 10, 2)
-                            .texOffs(98, 84).addBox(3.45f, -7.4f, -3.1f, 1, 10, 2)
-                            .texOffs(110, 84).addBox(-4.9f, -8.8f, -3.6f, 3, 3, 2)
-                            .texOffs(124, 84).addBox(-4.7f, -8.3f, -4.1f, 2, 2, 1)
-                            .texOffs(134, 84).addBox(-4.5f, -5.8f, -3.4f, 2, 1, 1),
-                    PartPose.offset(0.0f, 0.0f, 0.0f));
+                            .texOffs(36, 84).addBox(-4.5f, -9.2f, -4.5f, 9, 2, 9)
+                            .texOffs(76, 84).addBox(-3.5f, -10.0f, -3.5f, 7, 1, 7)
+                            .texOffs(108, 84).addBox(-1.5f, -8.0f, -4.55f, 3, 3, 1)
+                            .texOffs(120, 84).addBox(-4.2f, -8.0f, -4.45f, 3, 3, 1)
+                            .texOffs(132, 84).addBox(1.2f, -8.0f, -4.45f, 3, 4, 1)
+                            .texOffs(144, 84).addBox(-5.2f, -9.2f, -3.7f, 3, 3, 2)
+                            .texOffs(158, 84).addBox(-5.0f, -8.9f, -4.35f, 2, 2, 2)
+                            .texOffs(170, 84).addBox(-4.5f, -8.4f, -4.75f, 1, 1, 1)
+                            .texOffs(178, 84).addBox(-4.8f, -6.2f, -3.4f, 2, 1, 2)
+                            .texOffs(190, 84).addBox(-5.5f, -7.8f, -2.1f, 1, 2, 1),
+                    PartPose.offset(0.0f, -15.2f, 0.0f));
 
-            // Row 5 (y=108): Straight, natural silver-white cascading long back hair
-            //                hair_back_up(9,11,1)@(0,108), hair_back_lo(9,9,1)@(26,108)
-            var hUp = headDef.addOrReplaceChild("hair_back_upper",
-                    CubeListBuilder.create().texOffs(0, 108).addBox(-4.5f, 0.0f, -0.5f, 9, 11, 1),
-                    PartPose.offsetAndRotation(0.0f, -7.6f, 3.85f, 0.06f, 0.0f, 0.0f));
-            hUp.addOrReplaceChild("hair_back_lower",
-                    CubeListBuilder.create().texOffs(26, 108).addBox(-4.5f, 0.0f, -0.5f, 9, 9, 1),
-                    PartPose.offsetAndRotation(0.0f, 10.6f, 0.0f, 0.04f, 0.0f, 0.0f));
+            headDef.addOrReplaceChild("ornament_chain",
+                    CubeListBuilder.create()
+                            .texOffs(198, 84).addBox(-1.0f, 0.0f, -0.5f, 2, 2, 1)
+                            .texOffs(208, 84).addBox(-0.5f, 1.8f, -0.5f, 1, 5, 1)
+                            .texOffs(216, 84).addBox(-1.0f, 6.2f, -0.5f, 2, 2, 1),
+                    PartPose.offsetAndRotation(4.5f, -6.2f, -3.5f, -0.02f, 0.0f, -0.10f));
 
-            // Row 6 (y=132 & 144): Compact anatomical Gothic bat wings swept cleanly backward
-            //                      wing_bone_in(9,1,1)@(0,132), thumb_claw(1,3,1)@(24,132),
-            //                      wing_bone_out(13,1,1)@(32,132),
-            //                      wing_mem_in_l(9,11,1)@(0,144), wing_mem_in_r(9,11,1)@(26,144),
-            //                      wing_mem_out_l(14,14,1)@(52,144), wing_mem_out_r(14,14,1)@(88,144)
+            var sr1 = headDef.addOrReplaceChild("side_hair_right",
+                    CubeListBuilder.create().texOffs(0, 108).addBox(-1.0f, 0.0f, -1.0f, 2, 7, 2),
+                    PartPose.offsetAndRotation(-4.2f, -7.2f, -2.4f, -0.04f, 0.08f, 0.08f));
+            sr1.addOrReplaceChild("side_hair_right_tip",
+                    CubeListBuilder.create().texOffs(12, 108).addBox(-0.5f, 0.0f, -1.0f, 1, 6, 2),
+                    PartPose.offsetAndRotation(-0.1f, 6.4f, 0.0f, 0.06f, 0.0f, -0.04f));
+
+            var sl1 = headDef.addOrReplaceChild("side_hair_left",
+                    CubeListBuilder.create().texOffs(22, 108).addBox(-1.0f, 0.0f, -1.0f, 2, 9, 2),
+                    PartPose.offsetAndRotation(4.2f, -7.2f, -2.3f, -0.04f, -0.08f, -0.08f));
+            sl1.addOrReplaceChild("side_hair_left_tip",
+                    CubeListBuilder.create().texOffs(34, 108).addBox(-0.5f, 0.0f, -1.0f, 1, 8, 2),
+                    PartPose.offsetAndRotation(0.1f, 8.4f, 0.0f, 0.06f, 0.0f, 0.04f));
+
+            var hc1 = headDef.addOrReplaceChild("hair_back_center",
+                    CubeListBuilder.create().texOffs(44, 108).addBox(-2.0f, 0.0f, -1.0f, 4, 10, 2),
+                    PartPose.offsetAndRotation(0.0f, -8.0f, 3.6f, 0.14f, 0.0f, 0.0f));
+            var hc2 = hc1.addOrReplaceChild("hair_back_center_mid",
+                    CubeListBuilder.create().texOffs(60, 108).addBox(-1.5f, 0.0f, -1.0f, 3, 10, 2),
+                    PartPose.offsetAndRotation(0.0f, 9.2f, 0.1f, 0.08f, 0.0f, 0.0f));
+            hc2.addOrReplaceChild("hair_back_center_tip",
+                    CubeListBuilder.create().texOffs(74, 108).addBox(-1.0f, 0.0f, -0.5f, 2, 9, 1),
+                    PartPose.offsetAndRotation(0.0f, 9.2f, 0.0f, 0.08f, 0.0f, 0.0f));
+
+            var hir = headDef.addOrReplaceChild("hair_back_inner_r",
+                    CubeListBuilder.create().texOffs(84, 108).addBox(-1.5f, 0.0f, -1.0f, 3, 11, 2),
+                    PartPose.offsetAndRotation(-2.9f, -7.8f, 3.3f, 0.12f, 0.10f, 0.08f));
+            hir.addOrReplaceChild("hair_back_inner_r_tip",
+                    CubeListBuilder.create().texOffs(98, 108).addBox(-1.0f, 0.0f, -0.5f, 2, 11, 1),
+                    PartPose.offsetAndRotation(0.0f, 10.2f, 0.0f, 0.08f, 0.0f, 0.04f));
+
+            var hil = headDef.addOrReplaceChild("hair_back_inner_l",
+                    CubeListBuilder.create().texOffs(84, 108).addBox(-1.5f, 0.0f, -1.0f, 3, 11, 2),
+                    PartPose.offsetAndRotation(2.9f, -7.8f, 3.3f, 0.12f, -0.10f, -0.08f));
+            hil.addOrReplaceChild("hair_back_inner_l_tip",
+                    CubeListBuilder.create().texOffs(98, 108).addBox(-1.0f, 0.0f, -0.5f, 2, 11, 1),
+                    PartPose.offsetAndRotation(0.0f, 10.2f, 0.0f, 0.08f, 0.0f, -0.04f));
+
+            var hor = headDef.addOrReplaceChild("hair_back_outer_r",
+                    CubeListBuilder.create().texOffs(108, 108).addBox(-1.5f, 0.0f, -1.0f, 3, 10, 2),
+                    PartPose.offsetAndRotation(-4.6f, -7.6f, 2.2f, 0.10f, 0.22f, 0.16f));
+            hor.addOrReplaceChild("hair_back_outer_r_tip",
+                    CubeListBuilder.create().texOffs(122, 108).addBox(-1.0f, 0.0f, -0.5f, 2, 9, 1),
+                    PartPose.offsetAndRotation(0.0f, 9.2f, 0.0f, 0.08f, 0.0f, 0.06f));
+
+            var hol = headDef.addOrReplaceChild("hair_back_outer_l",
+                    CubeListBuilder.create().texOffs(108, 108).addBox(-1.5f, 0.0f, -1.0f, 3, 10, 2),
+                    PartPose.offsetAndRotation(4.6f, -7.6f, 2.2f, 0.10f, -0.22f, -0.16f));
+            hol.addOrReplaceChild("hair_back_outer_l_tip",
+                    CubeListBuilder.create().texOffs(122, 108).addBox(-1.0f, 0.0f, -0.5f, 2, 9, 1),
+                    PartPose.offsetAndRotation(0.0f, 9.2f, 0.0f, 0.08f, 0.0f, -0.06f));
+
             for (int s : new int[]{-1, 1}) {
                 String side = s < 0 ? "right" : "left";
-                var wIn = bodyDef.addOrReplaceChild("wing_" + side + "_inner",
+                var wUp = bodyDef.addOrReplaceChild("wing_upper_" + side,
                         CubeListBuilder.create()
-                                .texOffs(0, 132).addBox(s < 0 ? -9.0f : 0.0f, -0.5f, -0.5f, 9, 1, 1)
-                                .texOffs(24, 132).addBox(s < 0 ? -9.0f : 8.0f, -2.8f, -0.5f, 1, 3, 1)
-                                .texOffs(s < 0 ? 26 : 0, 144).addBox(s < 0 ? -9.0f : 0.0f, 0.2f, -0.5f, 9, 11, 1),
-                        PartPose.offsetAndRotation(s * 1.8f, 2.8f, 3.3f, 0.06f, -s * 0.42f, -s * 0.48f));
-                wIn.addOrReplaceChild("wing_" + side + "_outer",
+                                .texOffs(0, 136).addBox(s < 0 ? -2.0f : -1.0f, -1.5f, -1.0f, 3, 3, 2)
+                                .texOffs(14, 136).addBox(s < 0 ? -10.0f : 0.0f, -1.0f, -1.0f, 10, 2, 2)
+                                .texOffs(s < 0 ? 26 : 0, 152).addBox(s < 0 ? -10.0f : 0.0f, 0.4f, -0.5f, 10, 14, 1),
+                        PartPose.offsetAndRotation(s * 1.6f, -10.4f, 2.5f, 0.08f, -s * 0.42f, -s * 0.48f));
+                var wFa = wUp.addOrReplaceChild("wing_forearm_" + side,
                         CubeListBuilder.create()
-                                .texOffs(32, 132).addBox(s < 0 ? -13.0f : 0.0f, -0.5f, -0.5f, 13, 1, 1)
-                                .texOffs(s < 0 ? 88 : 52, 144).addBox(s < 0 ? -14.0f : 0.0f, 0.2f, -0.5f, 14, 14, 1),
-                        PartPose.offsetAndRotation(s * 8.6f, 0.0f, 0.0f, 0.0f, -s * 0.16f, s * 0.72f));
+                                .texOffs(42, 136).addBox(s < 0 ? -12.0f : 0.0f, -1.0f, -1.0f, 12, 2, 2)
+                                .texOffs(74, 136).addBox(s < 0 ? -12.2f : 10.2f, -4.0f, -0.5f, 2, 4, 1)
+                                .texOffs(s < 0 ? 82 : 52, 152).addBox(s < 0 ? -12.0f : 0.0f, 0.4f, -0.5f, 12, 15, 1),
+                        PartPose.offsetAndRotation(s * 9.5f, 0.0f, 0.0f, 0.0f, -s * 0.16f, s * 0.56f));
+                wFa.addOrReplaceChild("wing_finger_out_" + side,
+                        CubeListBuilder.create()
+                                .texOffs(84, 136).addBox(s < 0 ? -14.0f : 0.0f, -0.5f, -0.5f, 14, 1, 1)
+                                .texOffs(s < 0 ? 146 : 112, 152).addBox(s < 0 ? -14.0f : 0.0f, 0.2f, -0.5f, 14, 14, 1),
+                        PartPose.offsetAndRotation(s * 11.4f, 0.0f, 0.0f, 0.0f, -s * 0.10f, s * 0.22f));
+                wFa.addOrReplaceChild("wing_finger_mid_" + side,
+                        CubeListBuilder.create()
+                                .texOffs(118, 136).addBox(s < 0 ? -13.0f : 0.0f, -0.5f, -0.5f, 13, 1, 1)
+                                .texOffs(s < 0 ? 210 : 180, 152).addBox(s < 0 ? -12.0f : 0.0f, 0.2f, -0.5f, 12, 13, 1),
+                        PartPose.offsetAndRotation(s * 11.4f, 0.2f, 0.0f, 0.0f, -s * 0.06f, s * 0.72f));
+                wFa.addOrReplaceChild("wing_finger_in_" + side,
+                        CubeListBuilder.create()
+                                .texOffs(150, 136).addBox(s < 0 ? -11.0f : 0.0f, -0.5f, -0.5f, 11, 1, 1),
+                        PartPose.offsetAndRotation(s * 11.4f, 0.4f, 0.0f, 0.0f, -s * 0.04f, s * 1.18f));
             }
 
             root = LayerDefinition.create(mesh, 512, 512).bakeRoot();
             body = root.getChild("body");
             head = body.getChild("head");
-            hairBackUpper = head.getChild("hair_back_upper");
-            hairBackLower = hairBackUpper.getChild("hair_back_lower");
-            ribbonLeft = body.getChild("ribbon_left");
-            ribbonRight = body.getChild("ribbon_right");
-            wingLeftInner = body.getChild("wing_left_inner");
-            wingRightInner = body.getChild("wing_right_inner");
-            wingLeftOuter = wingLeftInner.getChild("wing_left_outer");
-            wingRightOuter = wingRightInner.getChild("wing_right_outer");
+            sideHairRight = head.getChild("side_hair_right");
+            sideHairRightTip = sideHairRight.getChild("side_hair_right_tip");
+            sideHairLeft = head.getChild("side_hair_left");
+            sideHairLeftTip = sideHairLeft.getChild("side_hair_left_tip");
+            hairBackCenter = head.getChild("hair_back_center");
+            hairBackCenterMid = hairBackCenter.getChild("hair_back_center_mid");
+            hairBackCenterTip = hairBackCenterMid.getChild("hair_back_center_tip");
+            hairBackInnerR = head.getChild("hair_back_inner_r");
+            hairBackInnerRTip = hairBackInnerR.getChild("hair_back_inner_r_tip");
+            hairBackInnerL = head.getChild("hair_back_inner_l");
+            hairBackInnerLTip = hairBackInnerL.getChild("hair_back_inner_l_tip");
+            hairBackOuterR = head.getChild("hair_back_outer_r");
+            hairBackOuterRTip = hairBackOuterR.getChild("hair_back_outer_r_tip");
+            hairBackOuterL = head.getChild("hair_back_outer_l");
+            hairBackOuterLTip = hairBackOuterL.getChild("hair_back_outer_l_tip");
+            ornamentChain = head.getChild("ornament_chain");
+            skirtFrontR = body.getChild("skirt_front_right");
+            skirtFrontL = body.getChild("skirt_front_left");
+            skirtSideR = body.getChild("skirt_side_right");
+            skirtSideL = body.getChild("skirt_side_left");
+            skirtBackUpper = body.getChild("skirt_back_upper");
+            skirtTrain = skirtBackUpper.getChild("skirt_train");
+            ribbonR = body.getChild("ribbon_right");
+            ribbonL = body.getChild("ribbon_left");
+            wingUpperR = body.getChild("wing_upper_right");
+            wingUpperL = body.getChild("wing_upper_left");
+            wingForearmR = wingUpperR.getChild("wing_forearm_right");
+            wingForearmL = wingUpperL.getChild("wing_forearm_left");
+            wingFingerOutR = wingForearmR.getChild("wing_finger_out_right");
+            wingFingerMidR = wingForearmR.getChild("wing_finger_mid_right");
+            wingFingerInR = wingForearmR.getChild("wing_finger_in_right");
+            wingFingerOutL = wingForearmL.getChild("wing_finger_out_left");
+            wingFingerMidL = wingForearmL.getChild("wing_finger_mid_left");
+            wingFingerInL = wingForearmL.getChild("wing_finger_in_left");
             rightArm = body.getChild("right_arm");
             leftArm = body.getChild("left_arm");
             rightForearm = rightArm.getChild("right_forearm");
@@ -355,44 +494,100 @@ final class CastleStage3Client {
             leftLeg = root.getChild("left_leg");
         }
 
+        /** Ready-made wing pose blending idle framing (0.0) and wide-open commanding boss spread (1.0). */
+        void applyWingPose(float spread, float flap, float forearmLag, float fingerLag) {
+            float upY = Mth.lerp(spread, 0.42f, 0.14f);
+            float upZ = Mth.lerp(spread, 0.48f, 0.68f);
+            float faY = Mth.lerp(spread, 0.16f, 0.04f);
+            float faZ = Mth.lerp(spread, 0.56f, 0.24f);
+            float fOutZ = Mth.lerp(spread, 0.22f, 0.06f);
+            float fMidZ = Mth.lerp(spread, 0.72f, 0.56f);
+            float fInZ = Mth.lerp(spread, 1.18f, 1.04f);
+
+            wingUpperL.yRot = -upY + flap * 0.11f;
+            wingUpperR.yRot = upY - flap * 0.11f;
+            wingUpperL.zRot = -upZ - flap * 0.05f;
+            wingUpperR.zRot = upZ + flap * 0.05f;
+
+            wingForearmL.yRot = -faY + forearmLag * 0.12f;
+            wingForearmR.yRot = faY - forearmLag * 0.12f;
+            wingForearmL.zRot = faZ - forearmLag * 0.04f;
+            wingForearmR.zRot = -faZ + forearmLag * 0.04f;
+
+            wingFingerOutL.zRot = fOutZ - fingerLag * 0.05f;
+            wingFingerMidL.zRot = fMidZ - fingerLag * 0.04f;
+            wingFingerInL.zRot = fInZ - fingerLag * 0.03f;
+            wingFingerOutR.zRot = -fOutZ + fingerLag * 0.05f;
+            wingFingerMidR.zRot = -fMidZ + fingerLag * 0.04f;
+            wingFingerInR.zRot = -fInZ + fingerLag * 0.03f;
+        }
+
         @Override public ModelPart root() { return root; }
 
         @Override public void setupAnim(CastleStage3.Elisabeth entity, float s, float a, float age, float yaw, float pitch) {
-            float w = Mth.cos(s * 0.65f) * a;
-            float breath = Mth.sin(age * 0.06f);
-            float flap = Mth.sin(age * 0.085f);
+            float clampedYaw = Mth.clamp(yaw, -48.0f, 48.0f) * Mth.DEG_TO_RAD;
+            float clampedPitch = Mth.clamp(pitch, -28.0f, 32.0f) * Mth.DEG_TO_RAD;
+            float w = Mth.cos(s * 0.58f) * a;
+            float breath = Mth.sin(age * 0.055f);
+            float flap = Mth.sin(age * 0.072f);
+            float forearmLag = Mth.sin(age * 0.072f - 0.75f);
+            float fingerLag = Mth.sin(age * 0.072f - 1.35f);
+            float walkTrail = a * 0.22f;
 
-            body.y = breath * 0.25f;
-            body.xRot = a * 0.04f;
-            head.yRot = yaw * Mth.DEG_TO_RAD;
-            head.xRot = pitch * Mth.DEG_TO_RAD - breath * 0.02f;
+            // Queenly gliding walk: minimal vertical bob, subtle upper-body turn share
+            body.y = 5.0f + breath * 0.22f + Math.abs(w) * 0.18f;
+            body.yRot = clampedYaw * 0.14f;
+            body.xRot = a * 0.05f + breath * 0.015f;
+            head.yRot = clampedYaw * 0.86f;
+            head.xRot = clampedPitch - breath * 0.018f;
 
-            // Gentle natural straight hair sway
-            hairBackUpper.xRot = 0.06f + a * 0.18f + breath * 0.025f;
-            hairBackLower.xRot = 0.04f + Mth.sin(age * 0.07f - 0.5f) * 0.035f;
+            // Desynchronized multi-strand straight silver hair with trailing lag
+            sideHairRight.xRot = -0.04f + walkTrail * 0.45f + Mth.sin(age * 0.088f + 0.4f) * 0.025f;
+            sideHairRightTip.xRot = 0.06f + Mth.sin(age * 0.088f - 0.5f) * 0.035f;
+            sideHairLeft.xRot = -0.04f + walkTrail * 0.48f + Mth.sin(age * 0.082f + 1.4f) * 0.025f;
+            sideHairLeftTip.xRot = 0.06f + Mth.sin(age * 0.082f + 0.5f) * 0.04f;
+            ornamentChain.zRot = -0.10f + Mth.sin(age * 0.105f + 0.8f) * 0.07f;
+            ornamentChain.xRot = -0.04f + walkTrail * 0.55f + Mth.cos(age * 0.095f) * 0.035f;
 
-            // Delicate trailing bow ribbons
-            ribbonLeft.xRot = 0.14f + a * 0.22f + breath * 0.03f;
-            ribbonRight.xRot = 0.14f + a * 0.22f - breath * 0.03f;
+            hairBackCenter.xRot = 0.14f + walkTrail * 0.85f + Mth.sin(age * 0.078f) * 0.03f;
+            hairBackCenterMid.xRot = 0.08f + walkTrail * 0.45f + Mth.sin(age * 0.078f - 0.7f) * 0.045f;
+            hairBackCenterTip.xRot = 0.08f + Mth.sin(age * 0.078f - 1.4f) * 0.06f;
 
-            // Compact Gothic bat wings breathing slowly behind the dress (zero overlap!)
-            wingLeftInner.yRot = -0.42f + flap * 0.12f;
-            wingRightInner.yRot = 0.42f - flap * 0.12f;
-            wingLeftInner.zRot = -0.48f - flap * 0.05f;
-            wingRightInner.zRot = 0.48f + flap * 0.05f;
-            wingLeftOuter.yRot = -0.16f + Mth.sin(age * 0.085f - 0.6f) * 0.14f;
-            wingRightOuter.yRot = 0.16f - Mth.sin(age * 0.085f - 0.6f) * 0.14f;
+            hairBackInnerR.xRot = 0.12f + walkTrail * 0.75f + Mth.sin(age * 0.084f + 0.9f) * 0.03f;
+            hairBackInnerRTip.xRot = 0.08f + Mth.sin(age * 0.084f + 0.1f) * 0.05f;
+            hairBackInnerL.xRot = 0.12f + walkTrail * 0.75f + Mth.sin(age * 0.084f + 1.8f) * 0.03f;
+            hairBackInnerLTip.xRot = 0.08f + Mth.sin(age * 0.084f + 1.0f) * 0.05f;
 
-            // Graceful aristocratic stance
-            rightArm.xRot = -0.08f - w * 0.28f;
-            rightArm.zRot = 0.10f + breath * 0.025f;
-            rightForearm.xRot = -0.22f;
-            leftArm.xRot = -0.08f + w * 0.28f;
-            leftArm.zRot = -0.10f - breath * 0.025f;
-            leftForearm.xRot = -0.22f;
+            hairBackOuterR.xRot = 0.10f + walkTrail * 0.65f + Mth.sin(age * 0.091f + 2.3f) * 0.03f;
+            hairBackOuterRTip.xRot = 0.08f + Mth.sin(age * 0.091f + 1.5f) * 0.045f;
+            hairBackOuterL.xRot = 0.10f + walkTrail * 0.65f + Mth.sin(age * 0.091f + 3.1f) * 0.03f;
+            hairBackOuterLTip.xRot = 0.08f + Mth.sin(age * 0.091f + 2.3f) * 0.045f;
 
-            rightLeg.xRot = w * 0.42f;
-            leftLeg.xRot = -w * 0.42f;
+            // Independent skirt panels & sweeping rear train
+            skirtFrontR.xRot = -0.11f - Math.max(0.0f, -w) * 0.36f + Mth.sin(age * 0.064f) * 0.02f;
+            skirtFrontL.xRot = -0.11f - Math.max(0.0f, w) * 0.36f + Mth.sin(age * 0.064f + 0.7f) * 0.02f;
+            skirtSideR.zRot = 0.20f + a * 0.06f + Mth.sin(age * 0.060f + 1.1f) * 0.025f;
+            skirtSideL.zRot = -0.20f - a * 0.06f + Mth.sin(age * 0.060f + 2.2f) * 0.025f;
+            skirtBackUpper.xRot = 0.18f + walkTrail * 0.72f + Mth.sin(age * 0.062f) * 0.025f;
+            skirtTrain.xRot = 0.16f + walkTrail * 0.45f + Mth.sin(age * 0.062f - 0.85f) * 0.04f;
+
+            ribbonR.xRot = 0.24f + walkTrail * 0.90f + Mth.sin(age * 0.095f + 0.3f) * 0.04f;
+            ribbonL.xRot = 0.24f + walkTrail * 0.90f + Mth.sin(age * 0.095f + 1.7f) * 0.04f;
+
+            // Articulated bat wings framing shoulders in idle, trailing softly when walking
+            float idleSpread = Mth.clamp(a * 0.14f, 0.0f, 0.2f);
+            applyWingPose(idleSpread, flap, forearmLag, fingerLag);
+
+            // Regal slender arms & long legs
+            rightArm.xRot = -0.06f - w * 0.22f;
+            rightArm.zRot = 0.14f + breath * 0.025f;
+            rightForearm.xRot = -0.28f - a * 0.06f;
+            leftArm.xRot = -0.06f + w * 0.22f;
+            leftArm.zRot = -0.14f - breath * 0.025f;
+            leftForearm.xRot = -0.28f - a * 0.06f;
+
+            rightLeg.xRot = w * 0.38f;
+            leftLeg.xRot = -w * 0.38f;
         }
     }
 }
