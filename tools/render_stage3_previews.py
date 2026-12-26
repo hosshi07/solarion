@@ -262,6 +262,9 @@ def apply_wing_spread(root, spread: float):
 
 def make_elisabeth_root(spread=0.0, walking=False, head_yaw_deg=0.0):
     r = parse_stage3_model("ElisabethModel")
+    rf = base_r.find_part(r, "right_forearm")
+    if rf is not None and "red_devil_spear" in rf.children:
+        del rf.children["red_devil_spear"]
 
     def rot(name, rx=None, ry=None, rz=None):
         p = base_r.find_part(r, name)
@@ -524,6 +527,53 @@ def render_elisabeth_sheet():
         cd.text((gx + 8, 56 + ch + 4), lbl, font=label_f, fill=(238, 198, 210))
 
     save_sheet(comp, "elisabeth_comparison_lighting.png")
+
+    # ------------------------------------------------------------------
+    # Third Sheet: Red Devil Charge Pose + Giant 3D Red Devil Spear Close-up
+    # ------------------------------------------------------------------
+    def make_red_devil_root():
+        r = parse_stage3_model("ElisabethModel")
+        def rot(name, rx=None, ry=None, rz=None):
+            p = base_r.find_part(r, name)
+            if p is None:
+                return
+            if rx is not None: p.rot[0] = rx
+            if ry is not None: p.rot[1] = ry
+            if rz is not None: p.rot[2] = rz
+        rot("body", ry=0.22)
+        rot("head", ry=-0.18)
+        rot("right_arm", rx=-1.92, rz=0.46)
+        rot("right_forearm", rx=0.20)
+        rot("left_arm", rx=-1.26, rz=-0.22)
+        rot("left_forearm", rx=-0.18)
+        apply_wing_spread(r, 1.0)
+        return r
+
+    rd_root = make_red_devil_root()
+    q_rd = []
+    collect_quads_512(rd_root, np.eye(4), q_rd, uv_issues, 512)
+    spear_only = base_r.find_part(make_red_devil_root(), "red_devil_spear")
+    q_spear = []
+    collect_quads_512(spear_only, np.eye(4), q_spear, uv_issues, 512)
+
+    rw, rh = 420, 440
+    rd_sheet = Image.new("RGB", (rw * 4 + 50, rh + 112), (12, 9, 18))
+    rd = ImageDraw.Draw(rd_sheet)
+    rd.text((20, 14), "Queen Elisabeth — Red Devil Ultimate Charge Pose & 3D Spear Close-up",
+            font=title_f, fill=(255, 200, 212))
+    rd_panels = [
+        ("RED DEVIL CHARGE — FRONT", q_rd,    0.0,   4.0, [0.0, -2.0, -4.0],  3.65),
+        ("RED DEVIL CHARGE — 3/4",   q_rd,  -34.0,   8.0, [0.0, -2.0, -4.0],  3.75),
+        ("RED DEVIL CHARGE — SIDE",  q_rd,  -90.0,   4.0, [0.0, -2.0, -6.0],  3.85),
+        ("RED DEVIL SPEAR (3D)",     q_spear, -55.0, 18.0, [0.0, 8.0, -10.0], 7.40),
+    ]
+    for i, (lbl, qs, yaw, pitch, tgt, sc) in enumerate(rd_panels):
+        p_img = rasterize_panel(qs, tex, glow, rw, rh, yaw_deg=yaw, pitch_deg=pitch,
+                                target=tgt, scale_override=sc, bg=(22, 12, 22), glow_boost=1.25)
+        gx = 10 + i * (rw + 10)
+        rd_sheet.paste(p_img, (gx, 56))
+        rd.text((gx + 8, 56 + rh + 4), lbl, font=label_f, fill=(255, 190, 204))
+    save_sheet(rd_sheet, "elisabeth_red_devil_preview.png")
 
 
 if __name__ == "__main__":

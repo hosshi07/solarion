@@ -1071,7 +1071,66 @@ final class CastleMobsClient {
             stack.pushPose();
             stack.translate(0, 0.28, 0);
             int k = e.kind();
-            if (k == CastleProjectile.KIND_REAPER_SCYTHE) {
+            if (k == CastleProjectile.KIND_BLOOD_ORB) {
+                var vc = buffer.getBuffer(RenderType.entityTranslucentEmissive(VFX_TEX));
+                float pulse = 0.92f + 0.14f * Mth.sin(age * 0.55f);
+                // Multi-layer glowing crimson blood orb + orbiting droplets
+                stack.pushPose();
+                stack.mulPose(Axis.YP.rotationDegrees(age * 8f));
+                stack.mulPose(Axis.XP.rotationDegrees(age * 5f));
+                drawProjCube(vc, stack.last().pose(), stack.last().normal(), 0.24f * pulse, 255, 196, 206, 255);
+                drawProjCube(vc, stack.last().pose(), stack.last().normal(), 0.40f * pulse, 224, 16, 44, 210);
+                drawProjCube(vc, stack.last().pose(), stack.last().normal(), 0.54f * pulse, 118, 6, 22, 130);
+                stack.popPose();
+                for (int i = 0; i < 4; i++) {
+                    double ang = age * 0.28 + i * (Math.PI * 0.5);
+                    stack.pushPose();
+                    stack.translate(Math.cos(ang) * 0.62, Math.sin(ang * 1.4) * 0.22, Math.sin(ang) * 0.62);
+                    drawProjCube(vc, stack.last().pose(), stack.last().normal(), 0.09f, 255, 42, 72, 235);
+                    stack.popPose();
+                }
+            } else if (k == CastleProjectile.KIND_RED_DEVIL_SPEAR) {
+                // Colossal blazing 3D Red Devil spear flying straight along velocity + shock cone!
+                var vel = e.getDeltaMovement();
+                float hLen = (float) vel.horizontalDistance();
+                float rotY = (float) Math.toDegrees(Math.atan2(vel.x, vel.z));
+                float rotX = (float) Math.toDegrees(Math.atan2(vel.y, hLen));
+                stack.mulPose(Axis.YP.rotationDegrees(rotY));
+                stack.mulPose(Axis.XP.rotationDegrees(-rotX));
+                var vc = buffer.getBuffer(RenderType.entityTranslucentEmissive(VFX_TEX));
+                var m = stack.last().pose();
+                var n = stack.last().normal();
+                // Long dark-crimson shaft (-1.9 .. +1.25)
+                triQuad(vc, m, n, -0.075f, 0f, -1.9f, 0.075f, 0f, -1.9f, 0.075f, 0f, 1.25f, -0.075f, 0f, 1.25f,
+                        112, 8, 24, 245, 255, 54, 82, 255);
+                triQuad(vc, m, n, 0f, -0.075f, -1.9f, 0f, 0.075f, -1.9f, 0f, 0.075f, 1.25f, 0f, -0.075f, 1.25f,
+                        148, 12, 32, 245, 255, 76, 102, 255);
+                // Twin curved devil-horn crossguard
+                for (float side : new float[]{-1f, 1f}) {
+                    triQuad(vc, m, n, 0f, 0f, 0.85f, side * 0.56f, 0f, 0.92f, side * 0.72f, 0f, 1.38f, side * 0.14f, 0f, 1.15f,
+                            232, 26, 52, 248, 255, 204, 124, 255);
+                }
+                // Blazing ruby core gem
+                stack.pushPose();
+                stack.translate(0f, 0f, 1.10f);
+                drawProjCube(vc, stack.last().pose(), stack.last().normal(), 0.22f, 255, 212, 224, 255);
+                stack.popPose();
+                // Barbed colossal crimson crystal spearhead (+1.10 .. +2.75)
+                triQuad(vc, m, n, -0.32f, 0f, 1.15f, 0.32f, 0f, 1.15f, 0f, 0f, 2.75f, 0f, 0f, 2.75f,
+                        236, 18, 48, 250, 255, 228, 234, 255);
+                triQuad(vc, m, n, 0f, -0.26f, 1.15f, 0f, 0.26f, 1.15f, 0f, 0f, 2.75f, 0f, 0f, 2.75f,
+                        255, 36, 68, 245, 255, 228, 234, 255);
+                // Supersonic crimson shock-ring cone trailing behind head
+                for (int arm = 0; arm < 8; arm++) {
+                    stack.pushPose();
+                    stack.mulPose(Axis.ZP.rotationDegrees(arm * 45f + age * 26f));
+                    var rm = stack.last().pose();
+                    var rn = stack.last().normal();
+                    triQuad(vc, rm, rn, 0.20f, 0f, 1.35f, 0.72f, 0f, -0.25f, 0.42f, 0f, -0.45f, 0.14f, 0f, 1.10f,
+                            255, 42, 72, 165, 255, 196, 208, 225);
+                    stack.popPose();
+                }
+            } else if (k == CastleProjectile.KIND_REAPER_SCYTHE) {
                 // Horizontal spinning 3D Reaper's Scythe model + glowing purple crescent energy ring!
                 stack.mulPose(Axis.YP.rotationDegrees(age * (e.wallPiercing() ? 44f : 36f)));
                 float modelScale = e.wallPiercing() ? 1.55f : 1.05f;
@@ -1220,6 +1279,34 @@ final class CastleMobsClient {
             stack.popPose();
         }
 
+        private static void drawProjCube(VertexConsumer vc, Matrix4f m, Matrix3f n, float s,
+                                         int r, int g, int b, int a) {
+            vc.vertex(m, -s, -s, s).color(r, g, b, a).uv(0, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 0, 1).endVertex();
+            vc.vertex(m, s, -s, s).color(r, g, b, a).uv(1, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 0, 1).endVertex();
+            vc.vertex(m, s, s, s).color(r, g, b, a).uv(1, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 0, 1).endVertex();
+            vc.vertex(m, -s, s, s).color(r, g, b, a).uv(0, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 0, 1).endVertex();
+            vc.vertex(m, s, -s, -s).color(r, g, b, a).uv(0, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 0, -1).endVertex();
+            vc.vertex(m, -s, -s, -s).color(r, g, b, a).uv(1, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 0, -1).endVertex();
+            vc.vertex(m, -s, s, -s).color(r, g, b, a).uv(1, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 0, -1).endVertex();
+            vc.vertex(m, s, s, -s).color(r, g, b, a).uv(0, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 0, -1).endVertex();
+            vc.vertex(m, -s, -s, -s).color(r, g, b, a).uv(0, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, -1, 0, 0).endVertex();
+            vc.vertex(m, -s, -s, s).color(r, g, b, a).uv(1, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, -1, 0, 0).endVertex();
+            vc.vertex(m, -s, s, s).color(r, g, b, a).uv(1, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, -1, 0, 0).endVertex();
+            vc.vertex(m, -s, s, -s).color(r, g, b, a).uv(0, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, -1, 0, 0).endVertex();
+            vc.vertex(m, s, -s, s).color(r, g, b, a).uv(0, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 1, 0, 0).endVertex();
+            vc.vertex(m, s, -s, -s).color(r, g, b, a).uv(1, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 1, 0, 0).endVertex();
+            vc.vertex(m, s, s, -s).color(r, g, b, a).uv(1, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 1, 0, 0).endVertex();
+            vc.vertex(m, s, s, s).color(r, g, b, a).uv(0, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 1, 0, 0).endVertex();
+            vc.vertex(m, -s, s, s).color(r, g, b, a).uv(0, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+            vc.vertex(m, s, s, s).color(r, g, b, a).uv(1, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+            vc.vertex(m, s, s, -s).color(r, g, b, a).uv(1, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+            vc.vertex(m, -s, s, -s).color(r, g, b, a).uv(0, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+            vc.vertex(m, -s, -s, -s).color(r, g, b, a).uv(0, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, -1, 0).endVertex();
+            vc.vertex(m, s, -s, -s).color(r, g, b, a).uv(1, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, -1, 0).endVertex();
+            vc.vertex(m, s, -s, s).color(r, g, b, a).uv(1, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, -1, 0).endVertex();
+            vc.vertex(m, -s, -s, s).color(r, g, b, a).uv(0, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, -1, 0).endVertex();
+        }
+
         private static void quad(VertexConsumer vc, Matrix4f m, Matrix3f n,
                                  float x0, float y, float z0, float x1, float y1, float z1,
                                  int r, int g, int b, int a) {
@@ -1245,6 +1332,8 @@ final class CastleMobsClient {
     // -----------------------------------------------------------------------
     private static final net.minecraft.client.resources.model.ModelResourceLocation KURENAI_OFFHAND_MODEL =
             new net.minecraft.client.resources.model.ModelResourceLocation(HereticForest.id("kurenai_offhand"), "inventory");
+    private static final net.minecraft.client.resources.model.ModelResourceLocation MAIN_BLADE =
+            new net.minecraft.client.resources.model.ModelResourceLocation(HereticForest.id("kurenai_hand"), "inventory");
     private static long kurenaiOffhandSwingStart = -1000;
 
     static void triggerKurenaiOffhandSwing() {
@@ -1264,6 +1353,7 @@ final class CastleMobsClient {
 
     static void registerAdditionalModels(net.minecraftforge.client.event.ModelEvent.RegisterAdditional event) {
         event.register(KURENAI_OFFHAND_MODEL);
+        event.register(MAIN_BLADE);
     }
 
     static void addKurenaiOffhandLayer(EntityRenderersEvent.AddLayers event) {
@@ -1286,6 +1376,12 @@ final class CastleMobsClient {
                     stack.mulPose(Axis.XP.rotationDegrees(-90f));
                     stack.mulPose(Axis.YP.rotationDegrees(180f));
                     stack.translate((offArm == net.minecraft.world.entity.HumanoidArm.LEFT ? -1 : 1) / 16.0f, 0.125f, -0.625f);
+                    float swing=player.getAttackAnim(partialTick);
+                    float cut=Mth.sin(Mth.PI*Mth.clamp((swing-.30f)/.70f,0,1));
+                    int direction=offArm==net.minecraft.world.entity.HumanoidArm.RIGHT?1:-1;
+                    stack.translate(-direction*.29f*cut,.1f*cut,-.23f*cut);
+                    stack.mulPose(Axis.ZP.rotationDegrees(direction*76*cut));
+                    stack.mulPose(Axis.XP.rotationDegrees(-64*cut));
                     mc.getItemRenderer().render(player.getMainHandItem(),
                             offArm == net.minecraft.world.entity.HumanoidArm.LEFT
                                     ? net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_LEFT_HAND
@@ -1302,33 +1398,78 @@ final class CastleMobsClient {
     static final class HandHooks {
         @net.minecraftforge.eventbus.api.SubscribeEvent
         public static void renderOffhand(net.minecraftforge.client.event.RenderHandEvent event) {
-            if (event.getHand() != net.minecraft.world.InteractionHand.OFF_HAND || !event.getItemStack().isEmpty()) return;
-            var mc = net.minecraft.client.Minecraft.getInstance();
-            var player = mc.player;
-            if (player == null || FormClient.active() || player.isUsingItem()
-                    || !player.getMainHandItem().is(CastleMobs.KURENAI.get())) return;
-            var stack = event.getPoseStack();
-            var offArm = player.getMainArm().getOpposite();
-            int side = offArm == net.minecraft.world.entity.HumanoidArm.RIGHT ? 1 : -1;
-            stack.pushPose();
-            stack.translate(side * 0.56f, -0.52f, -0.72f);
-            float elapsed = (player.level().getGameTime() - kurenaiOffhandSwingStart) + event.getPartialTick();
-            if (elapsed >= 0f && elapsed < 9f) {
-                float u = Mth.clamp(elapsed / 9f, 0f, 1f);
-                float arc = Mth.sin(u * Mth.PI);
-                stack.translate(-side * 0.34f * arc, 0.12f * arc, -0.22f * arc);
-                stack.mulPose(Axis.YP.rotationDegrees(side * -52f * arc));
-                stack.mulPose(Axis.XP.rotationDegrees(-46f * arc));
-                stack.mulPose(Axis.ZP.rotationDegrees(side * -24f * arc));
+            var mc=net.minecraft.client.Minecraft.getInstance();
+            var p=mc.player;
+            if (p==null || FormClient.active() || event.getHand()!=net.minecraft.world.InteractionHand.MAIN_HAND
+                    || !event.getItemStack().is(CastleMobs.KURENAI.get())
+                    || !p.getMainHandItem().is(CastleMobs.KURENAI.get())
+                    || (p.isUsingItem() && p.getUsedItemHand()!=event.getHand())) return;
+            event.setCanceled(true);
+            int side=p.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT?1:-1;
+            float partial=event.getPartialTick();
+            float pull=p.isUsingItem()?Math.max(0,p.getTicksUsingItem()+partial):0;
+            float flow=Math.min(1,pull/6f);
+            flow=flow*flow*(3-2*flow);
+            var poses=event.getPoseStack();
+            var renderer=mc.getItemRenderer();
+            var item=p.getMainHandItem();
+            var model=renderer.getModel(item,p.level(),p,p.getId());
+            if (flow<1) {
+                float swing=p.getAttackAnim(partial);
+                float elapsed=p.level().getGameTime()-kurenaiOffhandSwingStart+partial;
+                if (elapsed>=0 && elapsed<6 && swing==0) swing=elapsed/6f;
+                var blade=mc.getModelManager().getModel(MAIN_BLADE);
+                blade(event,side,blade,swing,flow,false);
+                if (p.getOffhandItem().isEmpty())
+                    blade(event,-side,mc.getModelManager().getModel(KURENAI_OFFHAND_MODEL),swing,flow,true);
             }
-            var model = mc.getModelManager().getModel(KURENAI_OFFHAND_MODEL);
-            mc.getItemRenderer().render(player.getMainHandItem(),
-                    offArm == net.minecraft.world.entity.HumanoidArm.LEFT
-                            ? net.minecraft.world.item.ItemDisplayContext.FIRST_PERSON_LEFT_HAND
-                            : net.minecraft.world.item.ItemDisplayContext.FIRST_PERSON_RIGHT_HAND,
-                    offArm == net.minecraft.world.entity.HumanoidArm.LEFT,
-                    stack, event.getMultiBufferSource(), event.getPackedLight(),
-                    OverlayTexture.NO_OVERLAY, model);
+            if (flow>0 && flow<1) {
+                // Draw the two liquid streams into the riser before the string straightens.
+                var v=event.getMultiBufferSource().getBuffer(RenderType.entityTranslucentEmissive(
+                        Meadow.id("textures/entity/spell_ribbon.png")));
+                for (int arm : new int[]{-1,1}) {
+                    if (arm<0 && !p.getOffhandItem().isEmpty()) continue;
+                    for (int k=0;k<16;k++) {
+                        float a=k/16f,b=(k+1)/16f;
+                        float start=arm*.4f*(1-flow);
+                        float x=side*Mth.lerp(a,start,.25f),z=side*Mth.lerp(b,start,.25f);
+                        float y=-.28f+.17f*flow+arm*.21f*Mth.sin(a*Mth.PI);
+                        float h=-.28f+.17f*flow+arm*.21f*Mth.sin(b*Mth.PI);
+                        float w=.027f*Mth.sin(flow*Mth.PI);
+                        HereticVfxClient.quad(v,poses.last(),x,y-w,-.82f,z,h-w,-.82f,z,h+w,-.82f,x,y+w,-.82f,
+                                255,12,47,220);
+                    }
+                }
+            }
+            if (flow>0) {
+                poses.pushPose();
+                poses.translate(side*(.39-.055*flow),-.075-.23*(1-flow),-.96+.09*Math.min(1,pull/16));
+                poses.mulPose(Axis.ZP.rotationDegrees(-side*12));
+                poses.mulPose(Axis.YP.rotationDegrees(-side*13));
+                poses.scale(-side*.71f*flow,.86f*flow,.33f);
+                renderer.render(item,net.minecraft.world.item.ItemDisplayContext.NONE,false,poses,
+                        event.getMultiBufferSource(),event.getPackedLight(),OverlayTexture.NO_OVERLAY,model);
+                poses.popPose();
+            }
+        }
+
+        private static void blade(net.minecraftforge.client.event.RenderHandEvent e,int side,
+                net.minecraft.client.resources.model.BakedModel model,float swing,float flow,boolean shortBlade) {
+            float phase=Mth.clamp((swing-(shortBlade?.32f:0))/(shortBlade?.68f:.76f),0,1);
+            float cut=Mth.sin(Mth.PI*phase);
+            float lift=Mth.sin(2*Mth.PI*phase);
+            var stack=e.getPoseStack();
+            stack.pushPose();
+            stack.translate(side*(.40-.44*cut-.40*flow),-.28+.10*lift+.21*flow-.34*e.getEquipProgress(),
+                    -.82-.23*cut);
+            stack.mulPose(Axis.ZP.rotationDegrees(side*(38+80*cut-20*lift+35*flow)));
+            stack.mulPose(Axis.YP.rotationDegrees(side*(8-28*cut)));
+            float size=(shortBlade?.69f:.75f)*(1-flow);
+            stack.scale(side*size,size,.36f*(1-flow));
+            stack.translate(.22,-.21,0);
+            net.minecraft.client.Minecraft.getInstance().getItemRenderer().render(e.getItemStack(),
+                    net.minecraft.world.item.ItemDisplayContext.NONE,false,stack,e.getMultiBufferSource(),
+                    e.getPackedLight(),OverlayTexture.NO_OVERLAY,model);
             stack.popPose();
         }
     }

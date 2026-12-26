@@ -256,6 +256,48 @@
         }
       ]
     },
+    "red_devil_gate": {
+      "scale": 2.35,
+      "viewOffset": 0.0,
+      "depth": 0.42,
+      "assemble": 10.0,
+      "fade": 18.0,
+      "pulse": 4.0,
+      "recoil": 0.04,
+      "outline": 2.6,
+      "shadow": "000000",
+      "palette": ["FF1436", "FF4864", "FF98AC"],
+      "planes": [
+        {
+          "z": 0.30,
+          "parts": [
+            {"type": "ring", "at": 0.0, "span": 0.40, "radius": 1.00, "width": 0.020, "tilt": 0, "spin": 28, "idleSpin": 1.25, "axis": [0, 0, 1], "alpha": 1.0},
+            {"type": "ring", "at": 0.06, "span": 0.38, "radius": 0.90, "width": 0.011, "tilt": 0, "spin": -24, "idleSpin": -0.95, "axis": [0, 0, 1], "alpha": 0.92},
+            {"type": "ticks", "at": 0.14, "span": 0.40, "radius": 1.00, "count": 24, "width": 0.012, "tilt": 0, "spin": 28, "idleSpin": 1.25, "axis": [0, 0, 1], "alpha": 0.96}
+          ]
+        },
+        {
+          "z": 0.10,
+          "parts": [
+            {"type": "runes", "at": 0.16, "span": 0.44, "radius": 0.80, "count": 12, "width": 0.014, "size": 0.135, "tilt": 0, "spin": -32, "idleSpin": -1.35, "axis": [0, 0, 1], "alpha": 1.0}
+          ]
+        },
+        {
+          "z": -0.06,
+          "parts": [
+            {"type": "polygon", "at": 0.22, "span": 0.44, "radius": 0.68, "count": 6, "width": 0.014, "tilt": 0, "spin": 26, "idleSpin": 0.85, "axis": [0, 0, 1], "alpha": 0.98},
+            {"type": "star", "at": 0.32, "span": 0.42, "radius": 0.56, "count": 8, "skip": 3, "width": 0.012, "tilt": 0, "spin": -38, "idleSpin": -1.15, "axis": [0, 0, 1], "alpha": 0.98}
+          ]
+        },
+        {
+          "z": -0.22,
+          "parts": [
+            {"type": "bloom", "at": 0.42, "span": 0.40, "radius": 0.36, "count": 6, "width": 0.016, "tilt": 0, "spin": 36, "idleSpin": 1.4, "axis": [0, 0, 1], "alpha": 1.0},
+            {"type": "point", "at": 0.0, "span": 0.18, "radius": 0.11, "width": 0.022, "idleSpin": 0.9, "axis": [0, 0, 1], "alpha": 1.0}
+          ]
+        }
+      ]
+    },
     "satarat_summon_circle": {
       "scale": 2.8,
       "viewOffset": 0.0,

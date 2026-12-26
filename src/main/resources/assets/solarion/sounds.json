@@ -321,5 +321,29 @@
   "castle_lieutenant_death": {
     "subtitle": "subtitle.solarion.castle_lieutenant_death",
     "sounds": ["solarion:castle_lieutenant_death"]
+  },
+  "elisabeth_blood_orb": {
+    "subtitle": "subtitle.solarion.elisabeth_blood_orb",
+    "sounds": ["solarion:elisabeth_blood_orb"]
+  },
+  "elisabeth_mist_vanish": {
+    "subtitle": "subtitle.solarion.elisabeth_mist_vanish",
+    "sounds": ["solarion:elisabeth_mist_vanish"]
+  },
+  "elisabeth_mist_appear": {
+    "subtitle": "subtitle.solarion.elisabeth_mist_appear",
+    "sounds": ["solarion:elisabeth_mist_appear"]
+  },
+  "elisabeth_red_devil_charge": {
+    "subtitle": "subtitle.solarion.elisabeth_red_devil_charge",
+    "sounds": ["solarion:elisabeth_red_devil_charge"]
+  },
+  "elisabeth_red_devil_throw": {
+    "subtitle": "subtitle.solarion.elisabeth_red_devil_throw",
+    "sounds": ["solarion:elisabeth_red_devil_throw"]
+  },
+  "elisabeth_red_devil_impact": {
+    "subtitle": "subtitle.solarion.elisabeth_red_devil_impact",
+    "sounds": ["solarion:elisabeth_red_devil_impact"]
   }
 }

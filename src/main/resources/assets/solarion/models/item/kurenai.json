@@ -7,5 +7,28 @@
     "gui": {
       "parent": "solarion:item/kurenai_gui"
     }
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "solarion:pulling": 1,
+        "solarion:pull": 0
+      },
+      "model": "solarion:item/kurenai_bow_0"
+    },
+    {
+      "predicate": {
+        "solarion:pulling": 1,
+        "solarion:pull": 0.45
+      },
+      "model": "solarion:item/kurenai_bow_1"
+    },
+    {
+      "predicate": {
+        "solarion:pulling": 1,
+        "solarion:pull": 0.85
+      },
+      "model": "solarion:item/kurenai_bow_2"
+    }
+  ]
 }

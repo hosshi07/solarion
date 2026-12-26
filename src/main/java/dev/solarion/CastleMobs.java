@@ -42,7 +42,9 @@ final class CastleMobs {
     private static final String[] CASTLE_SOUNDS = {
             "dark_knight_slash", "eima_dagger", "arcane_tome_cast",
             "agra_cast", "satarat_slash", "satarat_mirage",
-            "guapal_scythe", "guapal_curse", "demon_slam", "castle_lieutenant_death"
+            "guapal_scythe", "guapal_curse", "demon_slam", "castle_lieutenant_death",
+            "elisabeth_blood_orb", "elisabeth_mist_vanish", "elisabeth_mist_appear",
+            "elisabeth_red_devil_charge", "elisabeth_red_devil_throw", "elisabeth_red_devil_impact"
     };
 
     // Regular Castle Mobs

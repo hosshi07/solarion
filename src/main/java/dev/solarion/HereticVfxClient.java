@@ -24,7 +24,7 @@ final class HereticVfxClient {
     private static final ResourceLocation SPELL_RIBBON=Meadow.id("textures/entity/spell_ribbon.png");
     private static final ResourceLocation SPELL_FLARE=Meadow.id("textures/entity/spell_flare.png");
 
-    private static void quad(VertexConsumer vc, PoseStack.Pose pose,
+    static void quad(VertexConsumer vc, PoseStack.Pose pose,
                              float x1, float y1, float z1,
                              float x2, float y2, float z2,
                              float x3, float y3, float z3,
@@ -122,10 +122,6 @@ final class HereticVfxClient {
             PixelFx.play(fxOwner, "hellfire_plunge",
                     entity.position().add(0, 0.05, 0),
                     entity.position().add(0, 1.05, 0));
-        } else if (t == HereticVfxEntity.TYPE_KURENAI_SHOCKWAVE) {
-            PixelFx.play(entity, "kurenai_shockwave",
-                    entity.position().add(0, 0.08, 0),
-                    entity.position().add(0, 1.08, 0));
         }
     }
 
@@ -200,6 +196,33 @@ final class HereticVfxClient {
         }
     }
 
+    // A pressure wave peels into tapered sheets, then breaks up into falling drops.
+    private static void bloodCrown(PoseStack stack,VertexConsumer v,float t,float radius) {
+        float front=radius*(1-(1-t)*(1-t)*(1-t));
+        float rise=4*t*(1-t);
+        int alpha=(int)(245*(1-t*t));
+        ribbonRing(v,stack.last(),front*.88f,front,.09f,64,222,3,31,alpha);
+        ribbonRing(v,stack.last(),front*.94f,front*.97f,.10f,64,255,177,157,alpha);
+        for (int i=0;i<19;i++) {
+            stack.pushPose();
+            stack.mulPose(Axis.YP.rotationDegrees(i*360f/19+t*13));
+            float height=radius*(.24f+.42f*((i*13)%19)/19f)*rise;
+            float x=front*(.35f+.42f*((i*7)%19)/19f);
+            float w=radius*.09f*(1-t);
+            for (int k=0;k<5;k++) {
+                float a=k*.2f,b=a+.2f;
+                float l=x*(.64f+.36f*a*a),r=x*(.64f+.36f*b*b);
+                float y=.08f+height*a,h=.08f+height*b;
+                float u=w*(1-a),z=w*(1-b);
+                quad(v,stack.last(),l,y,-u,r,h,-z,r,h,z,l,y,u,211,4,39,alpha);
+                quad(v,stack.last(),l-u,y,0,r-z,h,0,r+z,h,0,l+u,y,0,255,41,62,alpha);
+            }
+            float y=.1f+height*1.28f, dx=x*(1+.37f*t), d=.03f*radius*(1-t);
+            quad(v,stack.last(),dx,y-d,0,dx,y,d,dx,y+3*d,0,dx,y,-d,255,99,120,alpha);
+            stack.popPose();
+        }
+    }
+
     static final class VfxRenderer extends EntityRenderer<HereticVfxEntity> {
         VfxRenderer(EntityRendererProvider.Context ctx) {
             super(ctx);
@@ -214,8 +237,7 @@ final class HereticVfxClient {
             int t = entity.vfxType();
             if (t == HereticVfxEntity.TYPE_REAPER_SWEEP
                     || t == HereticVfxEntity.TYPE_HELLFIRE_LINE
-                    || t == HereticVfxEntity.TYPE_HELLFIRE_RADIAL
-                    || t == HereticVfxEntity.TYPE_KURENAI_SHOCKWAVE) {
+                    || t == HereticVfxEntity.TYPE_HELLFIRE_RADIAL) {
                 return;
             }
             float dur = Math.max(1f, entity.duration());
@@ -231,6 +253,7 @@ final class HereticVfxClient {
 
             stack.pushPose();
             switch (entity.vfxType()) {
+                case HereticVfxEntity.TYPE_KURENAI_SHOCKWAVE -> bloodCrown(stack,vc,progress,radius);
                 case HereticVfxEntity.TYPE_SLASH_ARC -> renderSlashArc(stack, vc, progress, radius, entity.angleYaw(), entity.angleRoll());
                 case HereticVfxEntity.TYPE_BLOOD_SIGIL -> renderBloodSigil(stack, vc, progress, radius, entity.tickCount + partial);
                 case HereticVfxEntity.TYPE_CRIMSON_NOVA -> renderCrimsonNova(stack, vc, progress, radius);
@@ -243,6 +266,8 @@ final class HereticVfxClient {
                 case HereticVfxEntity.TYPE_RED_CRYSTAL_PRISON -> renderRedCrystalPrison(stack, vc, progress, radius, entity.angleRoll(), entity.tickCount + partial);
                 case HereticVfxEntity.TYPE_DEMON_PILLAR -> renderDemonPillar(stack, vc, progress, radius, entity.angleRoll(), entity.tickCount + partial);
                 case HereticVfxEntity.TYPE_VIOLET_LIGHTNING -> renderVioletLightning(stack, vc, progress, radius, entity.angleYaw(), entity.angleRoll(), entity.getId(), entity.tickCount);
+                case HereticVfxEntity.TYPE_CRIMSON_MIST -> renderCrimsonMist(stack, vc, progress, radius, entity.tickCount + partial);
+                case HereticVfxEntity.TYPE_RED_DEVIL_EXPLOSION -> renderRedDevilExplosion(stack, vc, progress, radius, entity.angleRoll(), entity.tickCount + partial);
                 default -> renderPillar(stack, vc, progress, radius, entity.tickCount + partial);
             }
             stack.popPose();
@@ -621,6 +646,109 @@ final class HereticVfxClient {
                                      float w, int r, int g, int b, int a) {
             quad(vc, p, x0 - w, y0, z0, x0 + w, y0, z0, x1 + w, y1, z1, x1 - w, y1, z1, r, g, b, a);
             quad(vc, p, x0, y0 - w, z0, x0, y0 + w, z0, x1, y1 + w, z1, x1, y1 - w, z1, r, g, b, a);
+        }
+
+        private void renderCrimsonMist(PoseStack stack, VertexConsumer vc, float progress, float radius, float age) {
+            float env = progress < 0.14f ? progress / 0.14f : (progress > 0.80f ? (1f - progress) / 0.20f : 1f);
+            PoseStack.Pose p = stack.last();
+            int aOuter = (int) (135 * env);
+            int aInner = (int) (165 * env);
+            stack.pushPose();
+            stack.mulPose(Axis.YP.rotationDegrees(age * 2.4f));
+            ribbonRing(vc, p, 0.25f, radius, 0.10f, 32, 140, 12, 28, aOuter);
+            ribbonRing(vc, p, radius * 0.72f, radius * 1.04f, 0.22f, 32, 220, 22, 48, aInner);
+            wallRing(vc, p, radius * 0.96f, 0.0f, 1.85f + Mth.sin(age * 0.12f) * 0.25f, 24, 148, 12, 28, aOuter, 0);
+            stack.popPose();
+            stack.pushPose();
+            stack.mulPose(Axis.YP.rotationDegrees(-age * 3.8f));
+            wallRing(vc, p, radius * 0.56f, 0.05f, 2.35f + Mth.cos(age * 0.16f) * 0.25f, 20, 196, 18, 42, (int) (115 * env), 0);
+            stack.popPose();
+        }
+
+        private void renderRedDevilExplosion(PoseStack stack, VertexConsumer vc, float progress,
+                                             float blastRadius, float waveRadius, float age) {
+            // 1) 3-shell smooth tessellated 3D crimson sphere explosion expanding to blastRadius
+            float sCurve = 1f - (float) Math.pow(1f - Mth.clamp(progress * 1.55f, 0f, 1f), 3);
+            float sphereAlpha = progress < 0.12f ? 1f : Math.max(0f, 1f - (progress - 0.12f) / 0.62f);
+            if (sphereAlpha > 0.01f) {
+                PoseStack.Pose p = stack.last();
+                // Blinding pink-white inner flash core
+                drawSphereShell(vc, p, blastRadius * 0.36f * sCurve, 14, 9,
+                        255, 228, 232, (int) (245 * sphereAlpha * sphereAlpha));
+                // Vibrant molten crimson energy sphere
+                drawSphereShell(vc, p, blastRadius * 0.72f * sCurve, 20, 12,
+                        255, 34, 62, (int) (215 * sphereAlpha));
+                // Outer deep ruby-obsidian shock shell
+                drawSphereShell(vc, p, blastRadius * 1.02f * sCurve, 22, 13,
+                        152, 8, 26, (int) (170 * sphereAlpha));
+
+                // 16 erupting 3D radial crimson lance streaks
+                for (int i = 0; i < 16; i++) {
+                    stack.pushPose();
+                    stack.mulPose(Axis.YP.rotationDegrees(i * 22.5f + age * 4.5f));
+                    stack.mulPose(Axis.XP.rotationDegrees(((i % 3) - 1) * 32f));
+                    float len = blastRadius * (0.65f + 0.85f * sCurve);
+                    float w = 0.22f * sphereAlpha;
+                    PoseStack.Pose lp = stack.last();
+                    quad(vc, lp, -w, 0f, blastRadius * 0.25f * sCurve, w, 0f, blastRadius * 0.25f * sCurve,
+                            0f, 0f, len, 0f, 0f, len, 255, 92, 118, (int) (220 * sphereAlpha));
+                    quad(vc, lp, 0f, -w, blastRadius * 0.25f * sCurve, 0f, w, blastRadius * 0.25f * sCurve,
+                            0f, 0f, len, 0f, 0f, len, 255, 210, 222, (int) (200 * sphereAlpha));
+                    stack.popPose();
+                }
+            }
+
+            // 2) Visual-only wider circular horizontal shockwave radiating from the EXACT sphere center!
+            float wCurve = 1f - (float) Math.pow(1f - Mth.clamp(progress, 0f, 1f), 2.6);
+            float waveAlpha = progress < 0.08f ? progress / 0.08f : Math.max(0f, 1f - (progress - 0.08f) / 0.92f);
+            if (waveAlpha > 0.01f) {
+                float outerR = Math.max(blastRadius + 0.5f, waveRadius * (0.14f + 0.86f * wCurve));
+                float thick = Math.max(0.55f, 1.85f * waveAlpha);
+                PoseStack.Pose p = stack.last();
+                // Bright razor-sharp crimson-white leading shock ring
+                ribbonRing(vc, p, Math.max(0.1f, outerR - thick * 0.35f), outerR, 0.0f, 48,
+                        255, 214, 222, (int) (245 * waveAlpha));
+                // Wide glowing ruby trailing band
+                ribbonRing(vc, p, Math.max(0.1f, outerR - thick * 1.45f), outerR - thick * 0.30f, 0.0f, 48,
+                        240, 26, 56, (int) (195 * waveAlpha));
+                // Vertical billowing crown rim on leading edge for strong 3D volume
+                wallRing(vc, p, outerR, -0.35f * waveAlpha, 1.15f * waveAlpha, 44,
+                        255, 42, 72, (int) (185 * waveAlpha), 0);
+
+                // Secondary delayed counter-rotating inner shockwave ring
+                float r2 = Math.max(0.5f, waveRadius * 0.72f * wCurve);
+                ribbonRing(vc, p, Math.max(0.1f, r2 - 0.55f), r2, 0.05f, 40,
+                        255, 118, 140, (int) (185 * waveAlpha));
+            }
+        }
+
+        private void drawSphereShell(VertexConsumer vc, PoseStack.Pose p, float radius,
+                                     int slices, int stacks, int r, int g, int b, int a) {
+            if (radius < 0.08f || a <= 2) return;
+            Matrix4f m = p.pose();
+            Matrix3f n = p.normal();
+            for (int j = 0; j < stacks; j++) {
+                float p0 = (float) (-Math.PI * 0.5 + Math.PI * j / stacks);
+                float p1 = (float) (-Math.PI * 0.5 + Math.PI * (j + 1) / stacks);
+                float y0 = Mth.sin(p0) * radius, c0 = Mth.cos(p0) * radius;
+                float y1 = Mth.sin(p1) * radius, c1 = Mth.cos(p1) * radius;
+                for (int i = 0; i < slices; i++) {
+                    float t0 = (float) (Math.PI * 2 * i / slices);
+                    float t1 = (float) (Math.PI * 2 * (i + 1) / slices);
+                    float x00 = Mth.cos(t0) * c0, z00 = Mth.sin(t0) * c0;
+                    float x10 = Mth.cos(t1) * c0, z10 = Mth.sin(t1) * c0;
+                    float x11 = Mth.cos(t1) * c1, z11 = Mth.sin(t1) * c1;
+                    float x01 = Mth.cos(t0) * c1, z01 = Mth.sin(t0) * c1;
+                    vc.vertex(m, x00, y0, z00).color(r, g, b, a).uv(0f, 0f).overlayCoords(OverlayTexture.NO_OVERLAY)
+                            .uv2(LightTexture.FULL_BRIGHT).normal(n, 0f, 1f, 0f).endVertex();
+                    vc.vertex(m, x10, y0, z10).color(r, g, b, a).uv(1f, 0f).overlayCoords(OverlayTexture.NO_OVERLAY)
+                            .uv2(LightTexture.FULL_BRIGHT).normal(n, 0f, 1f, 0f).endVertex();
+                    vc.vertex(m, x11, y1, z11).color(r, g, b, a).uv(1f, 1f).overlayCoords(OverlayTexture.NO_OVERLAY)
+                            .uv2(LightTexture.FULL_BRIGHT).normal(n, 0f, 1f, 0f).endVertex();
+                    vc.vertex(m, x01, y1, z01).color(r, g, b, a).uv(0f, 1f).overlayCoords(OverlayTexture.NO_OVERLAY)
+                            .uv2(LightTexture.FULL_BRIGHT).normal(n, 0f, 1f, 0f).endVertex();
+                }
+            }
         }
 
         private void renderPillar(PoseStack stack, VertexConsumer vc, float progress, float radius, float age) {

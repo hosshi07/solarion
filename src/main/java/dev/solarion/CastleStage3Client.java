@@ -18,7 +18,13 @@ import net.minecraft.client.renderer.entity.layers.EyesLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.ViewportEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
 /**
  * Bespoke 3D models & renderers for Elisabeth's Castle Stage 3 (Part 1):
@@ -29,11 +35,41 @@ import net.minecraftforge.client.event.EntityRenderersEvent;
  *   with glowing red gem, high flared crimson-gold collar, sweeping cloak, long black gloves,
  *   garter stockings & heeled boots, and large articulated obsidian-crimson bat wings.
  */
+@Mod.EventBusSubscriber(modid = Solarion.ID, value = Dist.CLIENT)
 final class CastleStage3Client {
     private static final ResourceLocation DOOR_TEX = HereticForest.id("textures/entity/castle_great_door.png");
     private static final ResourceLocation DOOR_GLOW = HereticForest.id("textures/entity/castle_great_door_glow.png");
     private static final ResourceLocation ELISABETH_TEX = HereticForest.id("textures/entity/elisabeth.png");
     private static final ResourceLocation ELISABETH_GLOW = HereticForest.id("textures/entity/elisabeth_glow.png");
+
+    private static float shakeTrauma;
+    private static float shakeAge;
+
+    static void triggerCameraShake(Vec3 impactPos, float intensity) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.player == null) return;
+        double dist = mc.player.position().distanceTo(impactPos);
+        if (dist > 52.0) return;
+        float falloff = (float) Math.pow(Math.max(0.0, 1.0 - dist / 52.0), 1.5);
+        shakeTrauma = Math.min(3.5f, Math.max(shakeTrauma, intensity * falloff));
+    }
+
+    @SubscribeEvent public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        shakeAge += 1.0f;
+        if (shakeTrauma > 0.0f) {
+            shakeTrauma = Math.max(0.0f, shakeTrauma - 0.14f);
+        }
+    }
+
+    @SubscribeEvent public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
+        if (shakeTrauma <= 0.01f) return;
+        float t = shakeAge + (float) event.getPartialTick();
+        float amt = shakeTrauma * (shakeTrauma * 0.45f + 0.55f);
+        event.setPitch(event.getPitch() + Mth.sin(t * 2.9f) * 1.35f * amt);
+        event.setYaw(event.getYaw() + Mth.cos(t * 3.4f) * 1.15f * amt);
+        event.setRoll(event.getRoll() + Mth.sin(t * 4.1f + 0.8f) * 0.85f * amt);
+    }
 
     static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(CastleMobs.GREAT_DOOR.get(), CastleGreatDoorRenderer::new);
@@ -42,6 +78,15 @@ final class CastleStage3Client {
             var renderer = new MobRenderer<CastleStage3.Elisabeth, ElisabethModel>(ctx, model, 0.85f) {
                 @Override public ResourceLocation getTextureLocation(CastleStage3.Elisabeth entity) {
                     return ELISABETH_TEX;
+                }
+                @Override public void render(CastleStage3.Elisabeth entity, float yaw, float partial,
+                                             PoseStack stack, MultiBufferSource buffers, int light) {
+                    if (entity.isVanishedInMist()) {
+                        this.shadowRadius = 0f;
+                        return;
+                    }
+                    this.shadowRadius = 0.85f;
+                    super.render(entity, yaw, partial, stack, buffers, light);
                 }
                 @Override protected void scale(CastleStage3.Elisabeth entity, PoseStack stack, float partial) {
                     stack.scale(0.98f, 0.98f, 0.98f);
@@ -241,6 +286,7 @@ final class CastleStage3Client {
         private final ModelPart wingFingerOutR, wingFingerMidR, wingFingerInR;
         private final ModelPart wingFingerOutL, wingFingerMidL, wingFingerInL;
         private final ModelPart rightArm, leftArm, rightForearm, leftForearm;
+        private final ModelPart redDevilSpear;
         private final ModelPart rightLeg, leftLeg;
 
         ElisabethModel() {
@@ -335,7 +381,7 @@ final class CastleStage3Client {
                                 .texOffs(20, 60).addBox(-1.5f, 2.2f, -1.5f, 3, 1, 3)
                                 .texOffs(36, 60).addBox(-1.5f, 2.0f, -1.5f, 3, 5, 3),
                         PartPose.offset(s * 5.8f, -11.4f, 0.0f));
-                arm.addOrReplaceChild(side + "_forearm",
+                var fa = arm.addOrReplaceChild(side + "_forearm",
                         CubeListBuilder.create()
                                 .texOffs(52, 60).addBox(-2.0f, -0.2f, -2.0f, 4, 4, 4)
                                 .texOffs(72, 60).addBox(-2.5f, 3.0f, -2.5f, 5, 1, 5)
@@ -343,6 +389,20 @@ final class CastleStage3Client {
                                 .texOffs(112, 60).addBox(-1.5f, 7.6f, -1.5f, 3, 3, 3)
                                 .texOffs(128, 60).addBox(s < 0 ? 1.1f : -2.1f, 7.8f, -1.6f, 1, 2, 1),
                         PartPose.offset(0.0f, 6.2f, 0.0f));
+                if (s < 0) {
+                    fa.addOrReplaceChild("red_devil_spear",
+                            CubeListBuilder.create()
+                                    .texOffs(0, 200).addBox(-1.0f, 7.8f, -22.0f, 2, 2, 42)
+                                    .texOffs(96, 200).addBox(-1.5f, 7.3f, -2.5f, 3, 3, 5)
+                                    .texOffs(96, 200).addBox(-1.5f, 7.3f, 18.0f, 3, 3, 4)
+                                    .texOffs(120, 200).addBox(-4.5f, 7.8f, -24.0f, 9, 2, 2)
+                                    .texOffs(148, 200).addBox(-5.5f, 7.3f, -27.0f, 2, 3, 4)
+                                    .texOffs(148, 200).addBox(3.5f, 7.3f, -27.0f, 2, 3, 4)
+                                    .texOffs(168, 200).addBox(-1.5f, 6.8f, -25.0f, 3, 4, 3)
+                                    .texOffs(188, 200).addBox(-2.0f, 8.3f, -33.0f, 4, 1, 10)
+                                    .texOffs(224, 200).addBox(-1.0f, 8.3f, -38.0f, 2, 1, 6),
+                            PartPose.offset(0.0f, 0.0f, 0.0f));
+                }
             }
 
             var headDef = bodyDef.addOrReplaceChild("head",
@@ -490,6 +550,8 @@ final class CastleStage3Client {
             leftArm = body.getChild("left_arm");
             rightForearm = rightArm.getChild("right_forearm");
             leftForearm = leftArm.getChild("left_forearm");
+            redDevilSpear = rightForearm.getChild("red_devil_spear");
+            redDevilSpear.visible = false;
             rightLeg = root.getChild("right_leg");
             leftLeg = root.getChild("left_leg");
         }
@@ -574,17 +636,66 @@ final class CastleStage3Client {
             ribbonR.xRot = 0.24f + walkTrail * 0.90f + Mth.sin(age * 0.095f + 0.3f) * 0.04f;
             ribbonL.xRot = 0.24f + walkTrail * 0.90f + Mth.sin(age * 0.095f + 1.7f) * 0.04f;
 
-            // Articulated bat wings framing shoulders in idle, trailing softly when walking
-            float idleSpread = Mth.clamp(a * 0.14f, 0.0f, 0.2f);
-            applyWingPose(idleSpread, flap, forearmLag, fingerLag);
+            int act = entity.action();
+            float actProg = entity.actionProgress();
 
-            // Regal slender arms & long legs
-            rightArm.xRot = -0.06f - w * 0.22f;
-            rightArm.zRot = 0.14f + breath * 0.025f;
-            rightForearm.xRot = -0.28f - a * 0.06f;
-            leftArm.xRot = -0.06f + w * 0.22f;
-            leftArm.zRot = -0.14f - breath * 0.025f;
-            leftForearm.xRot = -0.28f - a * 0.06f;
+            float targetSpread = Mth.clamp(a * 0.14f, 0.0f, 0.2f);
+            float hoverLift = 0.0f;
+            if (act == CastleStage3.Elisabeth.ACTION_RED_DEVIL_CHARGE) {
+                targetSpread = Mth.lerp(Mth.clamp(actProg * 2.2f, 0f, 1f), 0.1f, 1.0f);
+                hoverLift = -2.2f * Mth.sin(Mth.clamp(actProg * 1.4f, 0f, 1f) * Mth.HALF_PI);
+            } else if (act == CastleStage3.Elisabeth.ACTION_RED_DEVIL_THROW) {
+                targetSpread = 1.0f - actProg * 0.65f;
+                hoverLift = -2.2f * (1f - actProg);
+            }
+
+            body.y = 5.0f + hoverLift + breath * 0.22f + Math.abs(w) * 0.18f;
+            applyWingPose(targetSpread, flap, forearmLag, fingerLag);
+
+            redDevilSpear.visible = (act == CastleStage3.Elisabeth.ACTION_RED_DEVIL_CHARGE);
+            if (redDevilSpear.visible) {
+                float pulse = 0.94f + 0.08f * Mth.sin(age * 0.55f);
+                redDevilSpear.xScale = pulse;
+                redDevilSpear.yScale = pulse;
+                redDevilSpear.zScale = Mth.lerp(Mth.clamp(actProg * 2.5f, 0f, 1f), 0.55f, 1.06f);
+            }
+
+            if (act == CastleStage3.Elisabeth.ACTION_BLOOD_ORB) {
+                float cast = Mth.sin(actProg * Mth.PI);
+                rightArm.xRot = -1.25f * cast;
+                rightArm.zRot = 0.16f + cast * 0.14f;
+                rightForearm.xRot = -0.35f + cast * 0.25f;
+                leftArm.xRot = -0.18f;
+                leftArm.zRot = -0.22f;
+                leftForearm.xRot = -0.32f;
+            } else if (act == CastleStage3.Elisabeth.ACTION_RED_DEVIL_CHARGE) {
+                float pull = Mth.clamp(actProg * 1.35f, 0f, 1f);
+                body.yRot = clampedYaw * 0.14f + pull * 0.24f;
+                head.yRot = clampedYaw * 0.86f - pull * 0.20f;
+                rightArm.xRot = -1.85f * pull - 0.18f;
+                rightArm.zRot = 0.34f + pull * 0.16f;
+                rightForearm.xRot = 0.24f * pull;
+                leftArm.xRot = -1.32f * pull;
+                leftArm.zRot = -0.22f;
+                leftForearm.xRot = -0.18f;
+            } else if (act == CastleStage3.Elisabeth.ACTION_RED_DEVIL_THROW) {
+                float thrust = 1f - (1f - actProg) * (1f - actProg);
+                body.yRot = clampedYaw * 0.14f + Mth.lerp(thrust, 0.24f, -0.32f);
+                rightArm.xRot = Mth.lerp(thrust, -2.03f, -0.95f);
+                rightArm.zRot = Mth.lerp(thrust, 0.50f, 0.08f);
+                rightForearm.xRot = Mth.lerp(thrust, 0.24f, -0.15f);
+                leftArm.xRot = Mth.lerp(thrust, -1.32f, -0.25f);
+                leftArm.zRot = -0.28f;
+                leftForearm.xRot = -0.28f;
+            } else {
+                // Regal slender arms
+                rightArm.xRot = -0.06f - w * 0.22f;
+                rightArm.zRot = 0.14f + breath * 0.025f;
+                rightForearm.xRot = -0.28f - a * 0.06f;
+                leftArm.xRot = -0.06f + w * 0.22f;
+                leftArm.zRot = -0.14f - breath * 0.025f;
+                leftForearm.xRot = -0.28f - a * 0.06f;
+            }
 
             rightLeg.xRot = w * 0.38f;
             leftLeg.xRot = -w * 0.38f;

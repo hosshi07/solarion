@@ -169,14 +169,24 @@ final class SigilRenderer {
                 if ("red_crystal_domain".equals(p.definition()) && owner == mc.player) {
                     scale *= AffinityScaling.range(ClientPlayerData.current().orElse(null), PlayerData.Affinity.CHAOS);
                 }
+                boolean isUprightGate = "red_devil_gate".equals(p.definition());
                 boolean isOverhead = "demon_grimoire_sigil".equals(p.definition());
-                double lift = isOverhead ? 0.0 : Math.max(0.0, -minDepth) * style.depth() * 0.72 * scale + 0.08;
+                double lift = (isOverhead || isUprightGate) ? 0.0 : Math.max(0.0, -minDepth) * style.depth() * 0.72 * scale + 0.08;
                 Vec3 anchor = p.position().add(0, lift, 0);
                 double cullDist = Math.max(96.0, style.scale() * 4.0);
                 if (anchor.distanceToSqr(eye) > cullDist * cullDist) continue;
-                var axis = new Vec3(0, 1, 0);
-                var right = new Vec3(1, 0, 0);
-                var up = new Vec3(0, 0, 1);
+                Vec3 axis;
+                Vec3 right;
+                Vec3 up;
+                if (isUprightGate) {
+                    axis = Vec3.directionFromRotation(p.pitch(), p.yaw()).normalize();
+                    right = basisRight(axis);
+                    up = axis.cross(right).normalize();
+                } else {
+                    axis = new Vec3(0, 1, 0);
+                    right = new Vec3(1, 0, 0);
+                    up = new Vec3(0, 0, 1);
+                }
                 var center = anchor.subtract(eye);
                 double distance = center.length();
                 var parts = distance > art.simplifyAt() ? show.pattern.far() : show.pattern.near();

@@ -197,11 +197,25 @@ final class CastleMobsRules {
     }
 
     record ElisabethSpec(double hp, double damage, double armor, double knockbackResistance,
-                         double speed, double follow, float width, float height, float eyeHeight) {
+                         double speed, double follow, float width, float height, float eyeHeight,
+                         int bloodOrbCooldownTicks, double bloodOrbDamage, double bloodOrbSpeed, double bloodOrbRange,
+                         int mistCooldownTicks, int mistVanishTicks, int mistHazardDurationTicks,
+                         double mistHazardRadius, double mistHazardDamage, int mistHazardIntervalTicks,
+                         double mistTeleportMinDist, double mistTeleportMaxDist,
+                         int redDevilCooldownTicks, int redDevilChargeTicks, int redDevilGateCount,
+                         double redDevilSpearSpeed, double redDevilRange, double redDevilDamage,
+                         double redDevilBlastRadius, double redDevilWaveRadius, double redDevilCameraShake) {
         ElisabethSpec {
             if (hp <= 0 || damage < 0 || armor < 0 || knockbackResistance < 0 || knockbackResistance > 1
                     || speed <= 0 || follow <= 0 || width <= 0 || height <= 0
-                    || eyeHeight <= 0 || eyeHeight >= height)
+                    || eyeHeight <= 0 || eyeHeight >= height
+                    || bloodOrbCooldownTicks < 10 || bloodOrbDamage < 0 || bloodOrbSpeed <= 0.1 || bloodOrbRange <= 1.0
+                    || mistCooldownTicks < 20 || mistVanishTicks < 6 || mistHazardDurationTicks < 10
+                    || mistHazardRadius <= 0.5 || mistHazardDamage < 0 || mistHazardIntervalTicks < 2
+                    || mistTeleportMinDist < 1.0 || mistTeleportMaxDist <= mistTeleportMinDist
+                    || redDevilCooldownTicks < 40 || redDevilChargeTicks < 15 || redDevilGateCount < 1 || redDevilGateCount > 10
+                    || redDevilSpearSpeed <= 0.3 || redDevilRange <= 4.0 || redDevilDamage < 0
+                    || redDevilBlastRadius <= 1.0 || redDevilWaveRadius <= redDevilBlastRadius || redDevilCameraShake < 0)
                 throw new IllegalArgumentException("Invalid Elisabeth spec");
         }
     }

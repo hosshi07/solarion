@@ -1,4 +1,16 @@
 {
+  "block.solarion.magic_workbench": "Magic Workbench",
+  "bench.solarion.amount": "%1$s / %2$s",
+  "bench.solarion.fuel": "Fuel",
+  "bench.solarion.material": "Input",
+  "bench.solarion.option_slot": "Aid",
+  "bench.solarion.output": "Result",
+  "bench.solarion.input": "Need material",
+  "bench.solarion.option": "Need catalyst",
+  "bench.solarion.unknown": "No recipe",
+  "bench.solarion.full": "Output full",
+  "bench.solarion.energy": "Low energy",
+  "bench.solarion.running": "Processing",
   "subtitle.solarion.rift_loop": "Rift hums",
   "subtitle.solarion.rift_close": "Rift seals shut",
   "subtitle.solarion.rift_open": "Space tears open",
@@ -656,5 +668,11 @@
   "block.solarion.great_door_barrier": "Great Door Barrier",
   "entity.solarion.castle_great_door": "Throne Room Great Door",
   "entity.solarion.elisabeth": "Queen Elisabeth",
-  "item.solarion.elisabeth_spawn_egg": "Elisabeth Spawn Egg"
+  "item.solarion.elisabeth_spawn_egg": "Elisabeth Spawn Egg",
+  "subtitle.solarion.elisabeth_blood_orb": "Elisabeth hurls a Blood Orb",
+  "subtitle.solarion.elisabeth_mist_vanish": "Elisabeth dissolves into crimson mist",
+  "subtitle.solarion.elisabeth_mist_appear": "Elisabeth emerges from crimson mist",
+  "subtitle.solarion.elisabeth_red_devil_charge": "Red Devil gathers dark energy",
+  "subtitle.solarion.elisabeth_red_devil_throw": "Red Devil pierces the air",
+  "subtitle.solarion.elisabeth_red_devil_impact": "Red Devil detonates"
 }

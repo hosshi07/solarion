@@ -35,6 +35,8 @@ final class CastleProjectile extends ThrowableProjectile {
     static final int KIND_DEMON_ORB = 3;
     static final int KIND_DARK_SLASH = 4;
     static final int KIND_BLOOD_ARROW = 5;
+    static final int KIND_BLOOD_ORB = 6;
+    static final int KIND_RED_DEVIL_SPEAR = 7;
 
     private static final EntityDataAccessor<Integer> KIND =
             SynchedEntityData.defineId(CastleProjectile.class, EntityDataSerializers.INT);
@@ -57,6 +59,10 @@ final class CastleProjectile extends ThrowableProjectile {
             new DustParticleOptions(new Vector3f(0.92f, 0.28f, 0.72f), 1.2f);
     private static final DustParticleOptions BLOOD_ARROW_TRAIL =
             new DustParticleOptions(new Vector3f(0.86f, 0.06f, 0.16f), 1.15f);
+    private static final DustParticleOptions BLOOD_ORB_TRAIL =
+            new DustParticleOptions(new Vector3f(0.92f, 0.06f, 0.18f), 1.45f);
+    private static final DustParticleOptions RED_DEVIL_TRAIL =
+            new DustParticleOptions(new Vector3f(1.00f, 0.16f, 0.30f), 1.9f);
     private static final DustParticleOptions DEMON_TRAIL =
             new DustParticleOptions(new Vector3f(1.0f, 0.22f, 0.08f), 1.3f);
 
@@ -65,6 +71,7 @@ final class CastleProjectile extends ThrowableProjectile {
     private boolean playerOwned;
     private double maxRange;
     private double aoeRadius;
+    private double waveRadius;
     private double traveled;
     private final Set<UUID> pierced = new HashSet<>();
 
@@ -111,6 +118,29 @@ final class CastleProjectile extends ThrowableProjectile {
         level.addFreshEntity(proj);
     }
 
+    static void fireRedDevilSpear(ServerLevel level, LivingEntity shooter, Vec3 start, Vec3 dir,
+                                  float damage, double speed, int maxTicks, double maxRange,
+                                  double blastRadius, double visualWaveRadius) {
+        var proj = CastleMobs.PROJECTILE.get().create(level);
+        if (proj == null) return;
+        proj.setOwner(shooter);
+        proj.entityData.set(KIND, KIND_RED_DEVIL_SPEAR);
+        proj.entityData.set(ELEMENT, 0);
+        proj.entityData.set(DAMAGE, damage);
+        proj.entityData.set(WALL_PIERCE, false);
+        proj.noPhysics = true;
+        proj.maxTicks = maxTicks;
+        proj.debuffTicks = 0;
+        proj.playerOwned = false;
+        proj.maxRange = maxRange;
+        proj.aoeRadius = blastRadius;
+        proj.waveRadius = visualWaveRadius;
+        proj.setPos(start);
+        Vec3 norm = dir.lengthSqr() > 1e-6 ? dir.normalize() : new Vec3(0, 0, 1);
+        proj.shoot(norm.x, norm.y, norm.z, (float) speed, 0.0f);
+        level.addFreshEntity(proj);
+    }
+
     @Override protected void defineSynchedData() {
         entityData.define(KIND, KIND_ARCANE_ORB);
         entityData.define(ELEMENT, 0);
@@ -122,6 +152,94 @@ final class CastleProjectile extends ThrowableProjectile {
     @Override protected float getGravity() { return 0.0f; }
 
     @Override public void tick() {
+        if (kind() == KIND_BLOOD_ORB) {
+            baseTick();
+            Vec3 oldPos = position();
+            Vec3 vel = getDeltaMovement();
+            Vec3 newPos = oldPos.add(vel);
+            if (level().isClientSide) {
+                setPos(newPos);
+                level().addParticle(BLOOD_ORB_TRAIL, getX(), getY(), getZ(), 0, 0.01, 0);
+                if (tickCount % 2 == 0) level().addParticle(HereticForest.CRIMSON_GLYPH.get(), getX(), getY(), getZ(), 0, 0.02, 0);
+                return;
+            }
+            var hitBlock = level().clip(new net.minecraft.world.level.ClipContext(
+                    oldPos, newPos, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                    net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+            Vec3 endPos = hitBlock.getType() != net.minecraft.world.phys.HitResult.Type.MISS
+                    ? hitBlock.getLocation() : newPos;
+            if (level() instanceof ServerLevel server) {
+                var box = new net.minecraft.world.phys.AABB(oldPos, endPos).inflate(0.55);
+                var hits = server.getEntitiesOfClass(LivingEntity.class, box, this::canHitEntity);
+                if (!hits.isEmpty()) {
+                    var target = hits.get(0);
+                    DamageSource src = getOwner() instanceof LivingEntity lo
+                            ? damageSources().indirectMagic(this, lo)
+                            : damageSources().magic();
+                    target.hurt(src, entityData.get(DAMAGE));
+                    server.sendParticles(BLOOD_ORB_TRAIL, target.getX(), target.getY() + target.getBbHeight() * 0.5,
+                            target.getZ(), 16, 0.35, 0.35, 0.35, 0.08);
+                    server.sendParticles(HereticForest.CRIMSON_GLYPH.get(), target.getX(), target.getY() + target.getBbHeight() * 0.5,
+                            target.getZ(), 10, 0.3, 0.3, 0.3, 0.05);
+                    discard();
+                    return;
+                }
+                if (hitBlock.getType() != net.minecraft.world.phys.HitResult.Type.MISS) {
+                    server.sendParticles(BLOOD_ORB_TRAIL, endPos.x, endPos.y, endPos.z, 12, 0.25, 0.25, 0.25, 0.06);
+                    discard();
+                    return;
+                }
+            }
+            setPos(endPos);
+            traveled += vel.length();
+            double limit = maxRange > 0 ? maxRange : 34.0;
+            if (traveled >= limit || tickCount >= maxTicks) discard();
+            return;
+        }
+        if (kind() == KIND_RED_DEVIL_SPEAR) {
+            baseTick();
+            Vec3 oldPos = position();
+            Vec3 vel = getDeltaMovement();
+            Vec3 newPos = oldPos.add(vel);
+            if (level().isClientSide) {
+                setPos(newPos);
+                for (int i = 0; i < 3; i++) {
+                    double frac = i / 3.0;
+                    Vec3 p = oldPos.lerp(newPos, frac);
+                    level().addParticle(RED_DEVIL_TRAIL, p.x, p.y, p.z, 0, 0.015, 0);
+                    if (i == 0) level().addParticle(HereticForest.CRIMSON_GLYPH.get(), p.x, p.y, p.z, 0, 0.03, 0);
+                }
+                return;
+            }
+            var hitBlock = level().clip(new net.minecraft.world.level.ClipContext(
+                    oldPos, newPos, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                    net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+            Vec3 endPos = hitBlock.getType() != net.minecraft.world.phys.HitResult.Type.MISS
+                    ? hitBlock.getLocation() : newPos;
+            if (level() instanceof ServerLevel server) {
+                var box = new net.minecraft.world.phys.AABB(oldPos, endPos).inflate(0.85);
+                var hits = server.getEntitiesOfClass(LivingEntity.class, box, this::canHitEntity);
+                if (!hits.isEmpty()) {
+                    detonateRedDevil(server, hits.get(0).getBoundingBox().getCenter());
+                    discard();
+                    return;
+                }
+                if (hitBlock.getType() != net.minecraft.world.phys.HitResult.Type.MISS) {
+                    detonateRedDevil(server, endPos);
+                    discard();
+                    return;
+                }
+                traveled += vel.length();
+                double limit = maxRange > 0 ? maxRange : 44.0;
+                if (traveled >= limit || tickCount >= maxTicks) {
+                    detonateRedDevil(server, endPos);
+                    discard();
+                    return;
+                }
+            }
+            setPos(endPos);
+            return;
+        }
         if (kind() == KIND_BLOOD_ARROW) {
             baseTick();
             Vec3 oldPos = position();
@@ -258,6 +376,39 @@ final class CastleProjectile extends ThrowableProjectile {
         if (tickCount >= maxTicks) discard();
     }
 
+    private void detonateRedDevil(ServerLevel server, Vec3 center) {
+        var cfg = CastleMobs.CFG.elisabeth();
+        double r = aoeRadius > 0 ? aoeRadius : cfg.redDevilBlastRadius();
+        double wr = waveRadius > 0 ? waveRadius : cfg.redDevilWaveRadius();
+        double rSq = r * r;
+        float dmg = entityData.get(DAMAGE);
+        var owner = getOwner();
+        DamageSource src = owner instanceof LivingEntity lo
+                ? damageSources().indirectMagic(this, lo)
+                : damageSources().magic();
+        var box = new net.minecraft.world.phys.AABB(
+                center.x - r, center.y - r, center.z - r,
+                center.x + r, center.y + r, center.z + r);
+        for (LivingEntity target : server.getEntitiesOfClass(LivingEntity.class, box,
+                e -> canHitEntity(e) && e.getBoundingBox().getCenter().distanceToSqr(center) <= rSq)) {
+            if (target.hurt(src, dmg)) {
+                Vec3 push = target.position().subtract(center).multiply(1, 0, 1);
+                if (push.lengthSqr() > 1e-4) {
+                    push = push.normalize();
+                    target.knockback(1.15, -push.x, -push.z);
+                }
+            }
+        }
+        HereticVfxEntity.spawnRedDevilExplosion(server, center, (float) r, (float) wr);
+        server.sendParticles(RED_DEVIL_TRAIL, center.x, center.y, center.z, 48, r * 0.45, r * 0.40, r * 0.45, 0.14);
+        server.sendParticles(HereticForest.CRIMSON_GLYPH.get(), center.x, center.y, center.z, 54, r * 0.50, r * 0.45, r * 0.50, 0.18);
+        server.sendParticles(ParticleTypes.FLAME, center.x, center.y, center.z, 36, r * 0.40, r * 0.35, r * 0.40, 0.12);
+        server.sendParticles(ParticleTypes.LAVA, center.x, center.y, center.z, 22, r * 0.30, r * 0.25, r * 0.30, 0.10);
+        float vol = Math.max(1.8f, MagicConfig.EFFECT_VOLUME.get().floatValue() * 2.0f);
+        server.playSound(null, center.x, center.y, center.z, CastleMobs.sound("elisabeth_red_devil_impact"),
+                net.minecraft.sounds.SoundSource.HOSTILE, vol, 0.96f);
+    }
+
     private void detonateBloodArrow(ServerLevel server, Vec3 center) {
         var owner = getOwner();
         double r = aoeRadius > 0 ? aoeRadius : CastleMobs.CFG.rewards().kurenaiBowRadius();
@@ -332,7 +483,8 @@ final class CastleProjectile extends ThrowableProjectile {
             return FormBehaviors.validTarget(sp, living);
         }
         if (getOwner() instanceof Enemy) {
-            return living instanceof Player && !living.isSpectator();
+            if (living instanceof Player p) return !p.isSpectator() && !p.isCreative();
+            return living instanceof CastleMobEntities.SataratAlly;
         }
         return super.canHitEntity(target);
     }

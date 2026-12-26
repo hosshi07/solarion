@@ -1,0 +1,9 @@
+{
+  "capacity": 400,
+  "fuels": {"minecraft:blaze_powder": 100},
+  "recipes": [
+    {"type":"refine", "input":"minecraft:raw_iron", "output":"minecraft:iron_ingot", "energy":20, "ticks":60},
+    {"type":"crystallize", "input":"minecraft:raw_iron", "option":"minecraft:quartz", "output":"minecraft:amethyst_shard", "energy":40, "ticks":100},
+    {"type":"infuse", "input":"minecraft:amethyst_shard", "option":"minecraft:redstone", "output":"minecraft:echo_shard", "energy":60, "ticks":120}
+  ]
+}

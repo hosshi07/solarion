@@ -397,6 +397,13 @@ def generate_elisabeth():
         "w_mem_out_r":  (146, 152, 14, 14, 1),
         "w_mem_mid_l":  (180, 152, 12, 13, 1),
         "w_mem_mid_r":  (210, 152, 12, 13, 1),
+        "spear_shaft":  (0, 200, 2, 2, 42),
+        "spear_grip":   (96, 200, 3, 3, 5),
+        "spear_guard":  (120, 200, 9, 2, 2),
+        "spear_horn":   (148, 200, 2, 3, 4),
+        "spear_core":   (168, 200, 3, 4, 3),
+        "spear_blade":  (188, 200, 4, 1, 10),
+        "spear_tip":    (224, 200, 2, 1, 6),
     }
     check_no_overlap("elisabeth", boxes, 512)
 
@@ -707,6 +714,38 @@ def generate_elisabeth():
     paint_box(img, boxes["w_mem_out_r"], lambda f, r: paint_wing_bay(r, False, f == "front", f == "back", arches=1, depth_cut=0.26) if f in ("front", "back") else None)
     paint_box(img, boxes["w_mem_mid_l"], lambda f, r: paint_wing_bay(r, True, f == "front", f == "back", arches=1, depth_cut=0.26) if f in ("front", "back") else None)
     paint_box(img, boxes["w_mem_mid_r"], lambda f, r: paint_wing_bay(r, False, f == "front", f == "back", arches=1, depth_cut=0.26) if f in ("front", "back") else None)
+
+    # 9. Red Devil Spear (held in right hand during charge — glowing crimson crystal blade & devil-horn guard!)
+    def paint_spear_shaft(rect):
+        x0, y0, w, h = rect
+        for dy in range(h):
+            for dx in range(w):
+                c = lerp_c((42, 8, 18, 255), (168, 18, 42, 255), 0.5 + 0.4 * math.sin((dx + dy) * 0.45))
+                if (dx + dy) % 7 == 0:
+                    c = (255, 52, 82, 255)
+                    gpx[x0 + dx, y0 + dy] = (235, 36, 64, 255)
+                px[x0 + dx, y0 + dy] = c
+
+    def paint_spear_blade(rect, hot_tip=False):
+        x0, y0, w, h = rect
+        for dy in range(h):
+            for dx in range(w):
+                t = (dy / max(1, h - 1)) if h >= w else (dx / max(1, w - 1))
+                c = lerp_c((210, 18, 48, 255), (255, 198, 208, 255), t if hot_tip else t * 0.65)
+                px[x0 + dx, y0 + dy] = c
+                gpx[x0 + dx, y0 + dy] = lerp_c((220, 20, 48, 255), (255, 210, 220, 255), t if hot_tip else t * 0.72)
+
+    paint_box(img, boxes["spear_shaft"], lambda f, r: paint_spear_shaft(r))
+    paint_box(img, boxes["spear_grip"], lambda f, r: fill_gold(img, r, rng, ornate=True))
+    paint_box(img, boxes["spear_guard"], lambda f, r: fill_gold(img, r, rng))
+    paint_box(img, boxes["spear_horn"], lambda f, r: paint_spear_blade(r, hot_tip=False))
+    paint_box(img, boxes["spear_core"], lambda f, r: fill_stone(img, r, (255, 42, 76, 255), (168, 12, 34, 255), (255, 228, 236, 255), rng))
+    for f, (cx, cy, cw, ch) in uv_faces(*boxes["spear_core"]).items():
+        for yy in range(cy, cy + ch):
+            for xx in range(cx, cx + cw):
+                gpx[xx, yy] = (255, 118, 138, 255)
+    paint_box(img, boxes["spear_blade"], lambda f, r: paint_spear_blade(r, hot_tip=False))
+    paint_box(img, boxes["spear_tip"], lambda f, r: paint_spear_blade(r, hot_tip=True))
 
     img.save(TEX_DIR / "elisabeth.png")
     glow.save(TEX_DIR / "elisabeth_glow.png")

@@ -1,0 +1,38 @@
+[
+  {
+    "prompt": "One dark crimson blood magic orb launching forward through gothic cathedral air with viscous liquid splash and sharp arcane whistle. Immediate onset, isolated short dark fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.3,
+    "seed": 96301,
+    "out": "build/elisabeth_audio/elisabeth_blood_orb.wav"
+  },
+  {
+    "prompt": "One eerie gothic vampire queen dissolving into swirling crimson blood mist with chilling vapor hiss and ghostly wind vanish. Immediate onset, isolated short dark fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.6,
+    "seed": 96302,
+    "out": "build/elisabeth_audio/elisabeth_mist_vanish.wav"
+  },
+  {
+    "prompt": "One swirling dark crimson mist condensing suddenly with a sharp noble vampire bell chime and soft velvet whoosh. Immediate onset, isolated short dark fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.5,
+    "seed": 96303,
+    "out": "build/elisabeth_audio/elisabeth_mist_appear.wav"
+  },
+  {
+    "prompt": "One escalating ominous dark crimson magic spear charging energy with deep resonant bass hum and crisp crystalline magic circle lock chimes. Immediate onset, isolated dark fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 2.4,
+    "seed": 96304,
+    "out": "build/elisabeth_audio/elisabeth_red_devil_charge.wav"
+  },
+  {
+    "prompt": "One supersonic cursed crimson lance hurled furiously through glowing magic rings with thunderous sonic boom whip crack and piercing metallic shriek. Immediate onset, isolated short dark fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.6,
+    "seed": 96305,
+    "out": "build/elisabeth_audio/elisabeth_red_devil_throw.wav"
+  },
+  {
+    "prompt": "One catastrophic deep seismic crimson magical explosion with shattering ruby crystal resonance, roaring shockwave sweep, and thunderous sub bass impact tail. Immediate onset, isolated dark fantasy boss ultimate sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 2.8,
+    "seed": 96306,
+    "out": "build/elisabeth_audio/elisabeth_red_devil_impact.wav"
+  }
+]

@@ -31,6 +31,8 @@ final class HereticVfxEntity extends Entity {
     static final int TYPE_RED_CRYSTAL_PRISON = 14;
     static final int TYPE_DEMON_PILLAR = 15;
     static final int TYPE_VIOLET_LIGHTNING = 16;
+    static final int TYPE_CRIMSON_MIST = 17;
+    static final int TYPE_RED_DEVIL_EXPLOSION = 18;
 
     private static final EntityDataAccessor<Integer> VFX_TYPE =
             SynchedEntityData.defineId(HereticVfxEntity.class, EntityDataSerializers.INT);
@@ -151,6 +153,14 @@ final class HereticVfxEntity extends Entity {
         spawn(level, from, TYPE_VIOLET_LIGHTNING, skyBolt ? 10 : 8, len, yaw, pitch);
     }
 
+    static void spawnCrimsonMist(ServerLevel level, Vec3 pos, float radius, int durationTicks) {
+        spawn(level, pos, TYPE_CRIMSON_MIST, Math.max(12, durationTicks), radius, 0f, 0f);
+    }
+
+    static void spawnRedDevilExplosion(ServerLevel level, Vec3 pos, float blastRadius, float waveRadius) {
+        spawn(level, pos, TYPE_RED_DEVIL_EXPLOSION, 36, blastRadius, 0f, waveRadius);
+    }
+
     @Override protected void defineSynchedData() {
         entityData.define(VFX_TYPE, TYPE_SLASH_ARC);
         entityData.define(DURATION, 12);
@@ -186,6 +196,34 @@ final class HereticVfxEntity extends Entity {
                             getX() + Math.cos(a) * dist, getY() + 0.15 + random.nextDouble() * h,
                             getZ() + Math.sin(a) * dist, 0, 0.05, 0);
                 }
+            } else if (t == TYPE_RED_DEVIL_EXPLOSION) {
+                if (tickCount == 1) {
+                    DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> CastleStage3Client.triggerCameraShake(
+                            position(), (float) CastleMobs.CFG.elisabeth().redDevilCameraShake()));
+                }
+                if (tickCount <= 12) {
+                    float r = radius() * (0.25f + 0.75f * tickCount / 12f);
+                    for (int i = 0; i < 6; i++) {
+                        double a = random.nextDouble() * Math.PI * 2;
+                        double e = (random.nextDouble() - 0.35) * Math.PI;
+                        double dist = r * (0.35 + random.nextDouble() * 0.65);
+                        double ox = Math.cos(a) * Math.cos(e) * dist;
+                        double oy = Math.sin(e) * dist;
+                        double oz = Math.sin(a) * Math.cos(e) * dist;
+                        level().addParticle(HereticForest.CRIMSON_GLYPH.get(),
+                                getX() + ox, getY() + oy, getZ() + oz,
+                                ox * 0.08, oy * 0.08 + 0.04, oz * 0.08);
+                    }
+                }
+            } else if (t == TYPE_CRIMSON_MIST) {
+                float r = radius();
+                for (int i = 0; i < 3; i++) {
+                    double a = random.nextDouble() * Math.PI * 2;
+                    double dist = r * Math.sqrt(random.nextDouble());
+                    level().addParticle(HereticForest.CRIMSON_GLYPH.get(),
+                            getX() + Math.cos(a) * dist, getY() + 0.25 + random.nextDouble() * 1.9,
+                            getZ() + Math.sin(a) * dist, 0, 0.03, 0);
+                }
             } else if (t == TYPE_DEMON_PILLAR) {
                 if (tickCount == 1) {
                     DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> HereticVfxClient.playDemonPillarImpact(this));
@@ -219,11 +257,20 @@ final class HereticVfxEntity extends Entity {
     @Override public boolean isPickable() { return false; }
     @Override public boolean shouldRenderAtSqrDistance(double distance) {return distance<128*128;}
     @Override public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
-        if (vfxType() == TYPE_VIOLET_LIGHTNING) {
+        int t = vfxType();
+        if (t == TYPE_VIOLET_LIGHTNING) {
             float r = Math.max(4f, radius());
             return getBoundingBox().inflate(r, r, r);
         }
-        float h = (vfxType() == TYPE_BRIAR || vfxType() == TYPE_DEMON_PILLAR) ? angleRoll() : radius();
+        if (t == TYPE_RED_DEVIL_EXPLOSION) {
+            float r = Math.max(radius(), angleRoll()) + 2.5f;
+            return getBoundingBox().inflate(r, Math.max(6f, radius() + 2f), r);
+        }
+        if (t == TYPE_CRIMSON_MIST) {
+            float r = radius() + 2.0f;
+            return getBoundingBox().inflate(r, 4.0, r);
+        }
+        float h = (t == TYPE_BRIAR || t == TYPE_DEMON_PILLAR) ? angleRoll() : radius();
         return getBoundingBox().inflate(Math.max(2,radius()),Math.max(3,h),Math.max(2,radius()));
     }
 }

@@ -62,5 +62,33 @@ public class CastleStage3Test {
         assertEquals(9, CastleStage3.archTop(4));
         assertEquals(10, CastleStage3.archTop(3));
         assertEquals(11, CastleStage3.archTop(0));
+
+        // Combat parameters (Blood Orb, Crimson Mist Teleport, Red Devil Ultimate)
+        assertTrue(el.bloodOrbDamage() > 0 && el.bloodOrbRange() >= 20.0);
+        assertTrue(el.mistHazardDamage() > 0 && el.mistHazardRadius() >= 2.0 && el.mistVanishTicks() >= 10);
+        assertTrue(el.redDevilDamage() >= 30.0 && el.redDevilGateCount() >= 3);
+        assertTrue(el.redDevilWaveRadius() > el.redDevilBlastRadius());
+
+        var sounds = FormDefinitions.read("/assets/solarion/sounds.json", JsonObject.class);
+        for (String s : List.of(
+                "elisabeth_blood_orb", "elisabeth_mist_vanish", "elisabeth_mist_appear",
+                "elisabeth_red_devil_charge", "elisabeth_red_devil_throw", "elisabeth_red_devil_impact")) {
+            var ev = sounds.getAsJsonObject(s);
+            assertNotNull("Missing sound entry: " + s, ev);
+            String subKey = ev.get("subtitle").getAsString();
+            assertTrue("Missing subtitle key: " + subKey, jp.has(subKey) && en.has(subKey));
+            try (var in = getClass().getResourceAsStream("/assets/solarion/sounds/" + s + ".ogg")) {
+                assertNotNull("Missing ogg: " + s, in);
+                assertArrayEquals(new byte[]{'O', 'g', 'g', 'S'}, in.readNBytes(4));
+            }
+        }
+
+        try (var reader = new InputStreamReader(
+                Objects.requireNonNull(getClass().getResourceAsStream("/assets/solarion/vfx/sigils.json")),
+                StandardCharsets.UTF_8)) {
+            var gate = SigilArt.read(reader).compile("red_devil_gate");
+            assertEquals(4, gate.style().planes().size());
+            assertTrue(gate.style().scale() >= 2.0);
+        }
     }
 }

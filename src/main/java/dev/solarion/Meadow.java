@@ -44,6 +44,7 @@ final class Meadow {
             DeferredRegister.create(ForgeRegistries.PARTICLE_TYPES, Solarion.ID);
     static final RegistryObject<SimpleParticleType> BUTTERFLY =
             PARTICLES.register("meadow_butterfly", () -> new SimpleParticleType(false));
+    static final RegistryObject<Block> BENCH = BLOCKS.register(MagicBench.ID,MagicBench::new);
     static final RegistryObject<Block> TRAVEL = BLOCKS.register("travel_crystal",TravelCrystal::new);
     static final RegistryObject<Block> WARP = BLOCKS.register("warp_crystal", Waystone::new);
     static final RegistryObject<Block> BLOOM = BLOCKS.register("light_bloom", () -> new BushBlock(
@@ -83,6 +84,8 @@ final class Meadow {
 
     static void register(IEventBus bus) {
         FlowerMenu.register(bus);
+        MagicBench.register(bus);
+        ITEMS.register(MagicBench.ID,()->new BlockItem(BENCH.get(),new Item.Properties()));
         TravelCrystal.register(bus);
         ITEMS.register("travel_crystal",()->new BlockItem(TRAVEL.get(),new Item.Properties()));
         ITEMS.register("light_bloom", () -> new BlockItem(BLOOM.get(), new Item.Properties()));

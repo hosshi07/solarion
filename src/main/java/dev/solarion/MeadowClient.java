@@ -32,6 +32,7 @@ public final class MeadowClient {
 
     @SubscribeEvent public static void setup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent e) {
         e.enqueueWork(()->net.minecraft.client.gui.screens.MenuScreens.register(FlowerMenu.TYPE.get(),FlowerScreen::new));
+        e.enqueueWork(()->net.minecraft.client.gui.screens.MenuScreens.register(MagicBench.MENU.get(),BenchScreen::new));
         e.enqueueWork(FormClient::setup);
     }
 

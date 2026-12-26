@@ -1,4 +1,16 @@
 {
+  "block.solarion.magic_workbench": "魔法作業台",
+  "bench.solarion.amount": "%1$s / %2$s",
+  "bench.solarion.fuel": "燃料",
+  "bench.solarion.material": "加工",
+  "bench.solarion.option_slot": "補助",
+  "bench.solarion.output": "完成",
+  "bench.solarion.input": "素材不足",
+  "bench.solarion.option": "補助素材不足",
+  "bench.solarion.unknown": "定義なし",
+  "bench.solarion.full": "完成欄がいっぱい",
+  "bench.solarion.energy": "エネルギー不足",
+  "bench.solarion.running": "加工中",
   "subtitle.solarion.rift_loop": "亀裂の奥で空間がうなる",
   "subtitle.solarion.rift_close": "空間の裂け目が閉じる",
   "subtitle.solarion.rift_open": "空間が裂ける",
@@ -663,5 +675,11 @@
   "block.solarion.great_door_barrier": "大扉の結界",
   "entity.solarion.castle_great_door": "王座の間・大扉",
   "entity.solarion.elisabeth": "吸血鬼の女王 エリザベート",
-  "item.solarion.elisabeth_spawn_egg": "エリザベートのスポーンエッグ"
+  "item.solarion.elisabeth_spawn_egg": "エリザベートのスポーンエッグ",
+  "subtitle.solarion.elisabeth_blood_orb": "エリザベートが血の球を放つ",
+  "subtitle.solarion.elisabeth_mist_vanish": "エリザベートが赤い霧に溶ける",
+  "subtitle.solarion.elisabeth_mist_appear": "エリザベートが赤い霧から現れる",
+  "subtitle.solarion.elisabeth_red_devil_charge": "レッドデビルが魔力を帯びる",
+  "subtitle.solarion.elisabeth_red_devil_throw": "レッドデビルが放たれる",
+  "subtitle.solarion.elisabeth_red_devil_impact": "レッドデビルが炸裂する"
 }
