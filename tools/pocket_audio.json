@@ -1,0 +1,20 @@
+[
+  {
+    "prompt": "Spatial magic teleport inwards. A bright glassy glint opens into a swift pitch bending swirling suction whoosh, contracting into a soft bass pop. Clean isolated fantasy game sound effect, dry, no voices or music.",
+    "seconds": 1.45,
+    "seed": 96241,
+    "out": "run/pocket_audio/pocket_fold.wav"
+  },
+  {
+    "prompt": "Teleport release outwards, a soft low thump blooms outward into a silky fluttering rush of air and sparkling glass fragments, short ethereal tail. Clean isolated fantasy game sound effect, no music, no voices.",
+    "seconds": 1.6,
+    "seed": 96242,
+    "out": "run/pocket_audio/pocket_unfold.wav"
+  },
+  {
+    "prompt": "Very quiet continuous otherworldly spatial ambience. Slowly undulating warm soft airy pressure and far away glassy resonance rippling like light through still water. Seamless sustained soundscape with subtle gentle pitch bends. No melody or rhythm, no voices, no impacts, no music.",
+    "seconds": 9,
+    "seed": 96243,
+    "out": "run/pocket_audio/pocket_drift.wav"
+  }
+]

@@ -241,7 +241,7 @@ public final class Navigation {
             out.putBoolean("arrived",a.getBoolean("arrived"));
             if (site.entrance()!=null) out.putLong("cave",site.entrance().asLong());
         }
-        if (a.getBoolean("warp") && site.entrance()!=null)
+        if (p.level().dimension()!=PocketSpace.KEY && a.getBoolean("warp") && site.entrance()!=null)
             out.putLong("warp",CaveSite.crystal(site.entrance()).asLong());
         var peers=new CompoundTag();
         for (var other:p.serverLevel().players()) {
@@ -249,7 +249,7 @@ public final class Navigation {
                     && p.distanceTo(other)<=DATA.peerRange()) peers.putLong(other.getScoreboardName(),other.blockPosition().asLong());
         }
         out.put("peers",peers);
-        out.put("crystals",TravelCrystal.Directory.of(p.serverLevel()).list(p.getUUID()));
+        if(p.level().dimension()!=PocketSpace.KEY) out.put("crystals",TravelCrystal.Directory.of(p.serverLevel()).list(p.getUUID()));
         PlayerSync.chart(p,out);
     }
 
@@ -308,6 +308,7 @@ public final class Navigation {
     }
 
     static void warpTo(ServerPlayer p,BlockPos crystal,boolean custom) {
+        if(p.level().dimension()==PocketSpace.KEY) return;
         var a=state(p);
         var w=p.serverLevel();
         long now=w.getGameTime();

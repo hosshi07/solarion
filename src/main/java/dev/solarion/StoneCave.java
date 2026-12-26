@@ -106,9 +106,37 @@ public final class StoneCave {
                     .clientTrackingRange(10).build(Meadow.id("crystal_golem").toString()));
     static final RegistryObject<Item> RADIANT_VIOLET_CORE=ITEMS.register("radiant_violet_core",RadiantVioletCoreItem::new);
     static final RegistryObject<Item> CRYSTAL_GOLEM_GAUNTLET=ITEMS.register("crystal_golem_gauntlet",CrystalGolemGauntletItem::new);
+    static final ConsumableRules CONSUMABLES=FormDefinitions.read("/solarion-cavern-consumables.json",ConsumableRules.class);
+    static final RegistryObject<Item> MANA_POTION=ITEMS.register("mana_potion",ManaPotionItem::new);
+    static final RegistryObject<Item> ABUNDANT_BLESSING=ITEMS.register("abundant_blessing",AbundantBlessingItem::new);
+    static final MagicSwordRules MAGIC_SWORDS=FormDefinitions.read("/solarion-magic-swords.json",MagicSwordRules.class);
+    static final RegistryObject<Item> NATURE_MAGIC_SWORD=ITEMS.register("nature_magic_sword",()->new MagicSwordItem(PlayerData.Affinity.NATURE));
+    static final RegistryObject<Item> SPACE_MAGIC_SWORD=ITEMS.register("space_magic_sword",()->new MagicSwordItem(PlayerData.Affinity.SPACE));
+    static final RegistryObject<Item> ORDER_MAGIC_SWORD=ITEMS.register("order_magic_sword",()->new MagicSwordItem(PlayerData.Affinity.ORDER));
+    static final RegistryObject<Item> CHAOS_MAGIC_SWORD=ITEMS.register("chaos_magic_sword",()->new MagicSwordItem(PlayerData.Affinity.CHAOS));
     static final Map<String,RegistryObject<EntityType<Resident>>> MOBS=new LinkedHashMap<>();
+
+    record MagicSwordRules(double attackDamage,double attackSpeed,int durability,int enchantability){
+        MagicSwordRules{
+            if(attackDamage<=0 || attackSpeed<=0 || durability<1 || enchantability<0)
+                throw new IllegalArgumentException("Invalid solarion-magic-swords.json");
+        }
+    }
+
+    record ConsumableRules(int manaPotionMaxStack,int manaPotionUseTicks,double manaPotionPercent,int manaPotionCooldownTicks,
+                           int blessingMaxStack,double blessingHeal,int blessingHunger,double blessingSaturation){
+        ConsumableRules{
+            if(manaPotionMaxStack<1 || manaPotionMaxStack>64 || manaPotionUseTicks<1
+                    || !(manaPotionPercent>0 && manaPotionPercent<=1) || manaPotionCooldownTicks<0
+                    || blessingMaxStack<1 || blessingMaxStack>64 || blessingHeal<0
+                    || blessingHunger<0 || blessingHunger>20 || blessingSaturation<0 || blessingSaturation>20)
+                throw new IllegalArgumentException("Invalid solarion-cavern-consumables.json");
+        }
+    }
     static void register(IEventBus bus){
         PARTICLES.register(bus);
+        WhiteBox.register(bus);
+        PurpleBox.register(bus);
         FEATURES.register("magic_stone_cave",Cavern::new);
         for(String id:List.of("mana_core","crystal_shell","pure_crystal","luminous_matrix","mana_concentrate"))
             ITEMS.register(id,()->new Item(new Item.Properties()));
@@ -362,6 +390,153 @@ public final class StoneCave {
                     cfg.mana(),
                     cfg.cooldownTicks() / 20));
             lines.add(net.minecraft.network.chat.Component.translatable("tooltip.solarion.heretic_unbreakable"));
+        }
+    }
+
+    static final class ManaPotionItem extends Item {
+        private static final net.minecraft.core.particles.DustParticleOptions MANA_DUST =
+                new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.28f, 0.86f, 1.0f), 1.0f);
+
+        ManaPotionItem() {
+            super(new Properties().stacksTo(CONSUMABLES.manaPotionMaxStack()).rarity(Rarity.UNCOMMON));
+        }
+
+        @Override public int getUseDuration(ItemStack stack) {
+            return CONSUMABLES.manaPotionUseTicks();
+        }
+
+        @Override public UseAnim getUseAnimation(ItemStack stack) {
+            return UseAnim.DRINK;
+        }
+
+        @Override public net.minecraft.world.InteractionResultHolder<ItemStack> use(Level level, Player player, net.minecraft.world.InteractionHand hand) {
+            var stack = player.getItemInHand(hand);
+            if (player.getCooldowns().isOnCooldown(this)) return net.minecraft.world.InteractionResultHolder.fail(stack);
+            player.startUsingItem(hand);
+            return net.minecraft.world.InteractionResultHolder.consume(stack);
+        }
+
+        @Override public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
+            if (!level.isClientSide && entity instanceof net.minecraft.server.level.ServerPlayer player) {
+                int cap = MagicState.capacity(player);
+                int restore = Math.max(1, (int) Math.round(cap * CONSUMABLES.manaPotionPercent()));
+                MagicState.get(player).recharge(restore, cap).commit(player);
+                if (!DebugItems.unlimited(player) && CONSUMABLES.manaPotionCooldownTicks() > 0) {
+                    player.getCooldowns().addCooldown(this, CONSUMABLES.manaPotionCooldownTicks());
+                }
+                if (level instanceof net.minecraft.server.level.ServerLevel server) {
+                    server.playSound(null, player.getX(), player.getY() + 1.0, player.getZ(),
+                            net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME,
+                            net.minecraft.sounds.SoundSource.PLAYERS, 1.1f, 1.28f);
+                    server.sendParticles(MANA_DUST, player.getX(), player.getY() + 1.05, player.getZ(), 18, 0.4, 0.5, 0.4, 0.04);
+                    server.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD,
+                            player.getX(), player.getY() + 1.1, player.getZ(), 6, 0.3, 0.4, 0.3, 0.02);
+                }
+                if (!player.getAbilities().instabuild) {
+                    stack.shrink(1);
+                }
+            }
+            return stack;
+        }
+
+        @Override public void appendHoverText(ItemStack stack, Level level, List<net.minecraft.network.chat.Component> lines, TooltipFlag flag) {
+            lines.add(net.minecraft.network.chat.Component.translatable("tooltip.solarion.mana_potion",
+                    (int) Math.round(CONSUMABLES.manaPotionPercent() * 100)));
+        }
+    }
+
+    static final class AbundantBlessingItem extends Item {
+        private static final net.minecraft.core.particles.DustParticleOptions BLESSING_DUST =
+                new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.32f, 0.94f, 0.48f), 1.0f);
+
+        AbundantBlessingItem() {
+            super(new Properties().stacksTo(CONSUMABLES.blessingMaxStack()).rarity(Rarity.RARE)
+                    .food(new net.minecraft.world.food.FoodProperties.Builder()
+                            .nutrition(CONSUMABLES.blessingHunger())
+                            .saturationMod(1.0f)
+                            .alwaysEat()
+                            .build()));
+        }
+
+        @Override public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
+            ItemStack result = super.finishUsingItem(stack, level, entity);
+            if (!level.isClientSide && entity instanceof net.minecraft.server.level.ServerPlayer player) {
+                player.getFoodData().setFoodLevel(CONSUMABLES.blessingHunger());
+                player.getFoodData().setSaturation((float) CONSUMABLES.blessingSaturation());
+                player.heal((float) CONSUMABLES.blessingHeal());
+                if (level instanceof net.minecraft.server.level.ServerLevel server) {
+                    server.playSound(null, player.getX(), player.getY() + 1.0, player.getZ(),
+                            net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME,
+                            net.minecraft.sounds.SoundSource.PLAYERS, 1.1f, 1.15f);
+                    server.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,
+                            player.getX(), player.getY() + 1.15, player.getZ(), 12, 0.45, 0.45, 0.45, 0.04);
+                    server.sendParticles(BLESSING_DUST, player.getX(), player.getY() + 1.05, player.getZ(), 16, 0.4, 0.5, 0.4, 0.04);
+                }
+            }
+            return result;
+        }
+
+        @Override public void appendHoverText(ItemStack stack, Level level, List<net.minecraft.network.chat.Component> lines, TooltipFlag flag) {
+            lines.add(net.minecraft.network.chat.Component.translatable("tooltip.solarion.abundant_blessing",
+                    (int) Math.round(CONSUMABLES.blessingHeal())));
+        }
+    }
+
+    static final class MagicSwordItem extends SwordItem {
+        private static final Tier TIER = new Tier() {
+            @Override public int getUses() { return MAGIC_SWORDS.durability(); }
+            @Override public float getSpeed() { return 7.0f; }
+            @Override public float getAttackDamageBonus() { return 0.0f; }
+            @Override public int getLevel() { return 3; }
+            @Override public int getEnchantmentValue() { return MAGIC_SWORDS.enchantability(); }
+            @Override public net.minecraft.world.item.crafting.Ingredient getRepairIngredient() {
+                var pure = ForgeRegistries.ITEMS.getValue(Meadow.id("pure_crystal"));
+                return pure != null && pure != Items.AIR
+                        ? net.minecraft.world.item.crafting.Ingredient.of(Items.IRON_INGOT, pure)
+                        : net.minecraft.world.item.crafting.Ingredient.of(Items.IRON_INGOT);
+            }
+        };
+
+        final PlayerData.Affinity affinity;
+        private final String tooltipKey;
+
+        MagicSwordItem(PlayerData.Affinity affinity) {
+            super(TIER,
+                    (int) Math.round(MAGIC_SWORDS.attackDamage()) - 1,
+                    (float) (MAGIC_SWORDS.attackSpeed() - 4.0),
+                    new Item.Properties().rarity(Rarity.UNCOMMON));
+            this.affinity = affinity;
+            this.tooltipKey = "tooltip.solarion." + affinity.name().toLowerCase(Locale.ROOT) + "_magic_sword";
+        }
+
+        @Override public void appendHoverText(ItemStack stack, Level level, List<net.minecraft.network.chat.Component> lines, TooltipFlag flag) {
+            lines.add(net.minecraft.network.chat.Component.translatable(tooltipKey));
+        }
+    }
+
+    @SubscribeEvent public static void onMagicSwordHurt(net.minecraftforge.event.entity.living.LivingHurtEvent event) {
+        if (event.getEntity().level().isClientSide || event.getAmount() <= 0f) return;
+        if (!(event.getSource().getEntity() instanceof net.minecraft.server.level.ServerPlayer attacker)) return;
+        if (event.getSource().getDirectEntity() != attacker) return;
+        if (!(attacker.getMainHandItem().getItem() instanceof MagicSwordItem sword)) return;
+        var victim = event.getEntity();
+        double factor = Encounters.factor(victim, sword.affinity)
+                * AffinityScaling.power(Solarion.get(attacker), sword.affinity)
+                * Passives.power(attacker);
+        if (sword.affinity == PlayerData.Affinity.CHAOS) {
+            factor *= CastleRewards.chaosSetDamageMultiplier(attacker);
+        }
+        event.setAmount((float) (event.getAmount() * factor));
+        if (victim.level() instanceof net.minecraft.server.level.ServerLevel server) {
+            int idx = switch (sword.affinity) {
+                case CHAOS -> 0;
+                case SPACE -> 1;
+                case NATURE -> 2;
+                case ORDER -> 3;
+            };
+            server.sendParticles(Resident.MOTIF_DUST[idx],
+                    victim.getX(), victim.getY() + victim.getBbHeight() * 0.55, victim.getZ(),
+                    10, 0.35, 0.35, 0.35, 0.04);
         }
     }
 }

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " G ",
+    "GPG",
+    "III"
+  ],
+  "key": {
+    "G": { "item": "solarion:luminous_matrix" },
+    "P": { "item": "solarion:space_prism" },
+    "I": { "item": "minecraft:gold_ingot" }
+  },
+  "result": {
+    "item": "solarion:travel_crystal",
+    "count": 1
+  }
+}

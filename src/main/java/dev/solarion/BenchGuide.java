@@ -51,20 +51,25 @@ final class BenchGuide {
         if(r.option()!=null) g.blit(BenchScreen.LIGHT,228,80,228,80,13,36,388,380);
         g.pose().scale(2,2,1);
         var tooltip=new java.util.ArrayList<Component>();
-        for(int i=0;i<ids.length;i++) if(ids[i]!=null)
-            g.renderItem(stack(ids[i]),BenchMenu.X[i],BenchMenu.Y[i]);
+        for(int i=0;i<ids.length;i++) if(ids[i]!=null) {
+            var s=i==3 ? stack(ids[i]).copyWithCount(r.outputCount()) : stack(ids[i]);
+            g.renderItem(s,BenchMenu.X[i],BenchMenu.Y[i]);
+            if(i==3 && r.outputCount()>1) g.renderItemDecorations(mc.font,s,BenchMenu.X[i],BenchMenu.Y[i]);
+        }
         g.pose().popPose();
         if(panel==null) return;
         for(int i=0;i<ids.length;i++) {
             if(ids[i]==null) continue;
             int sx=BenchMenu.X[i], sy=BenchMenu.Y[i];
-            var item=stack(ids[i]);
+            var item=i==3 ? stack(ids[i]).copyWithCount(r.outputCount()) : stack(ids[i]);
             int left=Math.round(x+sx*scale), top=Math.round(y+sy*scale), size=Math.round(16*scale);
             boolean linked=i!=3 && panel.link(g,item,left,top,size);
             if(mx<left || my<top || mx>=left+size || my>=top+size) continue;
             tooltip.add(Component.translatable("bench.solarion."+BenchScreen.LABELS[i]));
             if(i==0) {
                 for(String id:FUELS) tooltip.add(text("bench_fuel",stack(id).getHoverName(),BenchRules.DATA.fuels().get(id)));
+            } else if(i==3 && r.outputCount()>1) {
+                tooltip.add(item.getHoverName().copy().append(" ×"+r.outputCount()));
             } else tooltip.add(item.getHoverName());
             if(linked) tooltip.add(text("open_recipe").copy().withStyle(net.minecraft.ChatFormatting.AQUA));
         }

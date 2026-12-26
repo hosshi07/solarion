@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GOG",
+    "G G",
+    "GSG"
+  ],
+  "key": {
+    "G": { "item": "solarion:luminous_matrix" },
+    "O": { "item": "solarion:order_prism" },
+    "S": { "item": "solarion:space_prism" }
+  },
+  "result": {
+    "item": "solarion:white_box",
+    "count": 1
+  }
+}

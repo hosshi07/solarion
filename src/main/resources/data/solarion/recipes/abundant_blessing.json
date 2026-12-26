@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " M ",
+    " N ",
+    " G "
+  ],
+  "key": {
+    "M": { "item": "solarion:mana_concentrate" },
+    "N": { "item": "solarion:nature_prism" },
+    "G": { "item": "solarion:luminous_matrix" }
+  },
+  "result": {
+    "item": "solarion:abundant_blessing",
+    "count": 1
+  }
+}

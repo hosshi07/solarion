@@ -61,6 +61,7 @@ final class Atlas {
         return data.contains(key)?BlockPos.of(data.getLong(key)):null;
     }
     static Component place() {
+        if(MC.level.dimension()==PocketSpace.KEY) return Component.translatable("dimension.solarion.pocket_space");
         if(MC.level.dimension()==Castle.KEY) return Component.translatable("dimension.solarion.elisabeth_castle");
         var p=MC.player;
         for (var key:List.of("vault","cave","warp")) {
@@ -277,7 +278,7 @@ final class Atlas {
     }
 
     static int miniBottom(int width,int height) {
-        if(MC.options.renderDebug || data.isEmpty()) return 0;
+        if(MC.options.renderDebug || data.isEmpty() || (MC.level!=null && MC.level.dimension()==PocketSpace.KEY)) return 0;
         return 9+miniSide(width,height)+(showRoute()?30:16);
     }
 
@@ -287,6 +288,7 @@ final class Atlas {
 
     static void mini(ForgeGui gui,GuiGraphics g,float partial,int width,int height) {
         if (MC.options.hideGui || MC.options.renderDebug || MC.player==null || MC.level==null || MC.screen!=null || data.isEmpty()) return;
+        if(MC.level.dimension()==PocketSpace.KEY) return;
         gui.setupOverlayRenderState(true,false);
         int side=miniSide(width,height),x=width-side-8,y=9;
         var p=MC.player;

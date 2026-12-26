@@ -296,7 +296,7 @@ public final class Form {
             click.setUseItem(net.minecraftforge.eventbus.api.Event.Result.DENY);
             return;
         }
-        if(e instanceof PlayerInteractEvent.EntityInteract click && click.getTarget() instanceof StorageBloom) return;
+        if(e instanceof PlayerInteractEvent.EntityInteract click && (click.getTarget() instanceof StorageBloom || click.getTarget() instanceof WhiteBoxEntity || click.getTarget() instanceof PurpleBoxEntity)) return;
         e.setCanceled(true);
     }
     @SubscribeEvent public static void mine(BlockEvent.BreakEvent e) {if(active(e.getPlayer())) e.setCanceled(true);}

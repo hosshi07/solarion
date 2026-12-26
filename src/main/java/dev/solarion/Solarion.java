@@ -28,6 +28,7 @@ public final class Solarion {
         StoneCave.register(context.getModEventBus());
         Meadow.register(context.getModEventBus());
         Castle.register(context.getModEventBus());
+        PocketSpace.register(context.getModEventBus());
         HereticForest.register(context.getModEventBus());
         Magic.register(context.getModEventBus());
         FormDefinitions.registerBuiltins();

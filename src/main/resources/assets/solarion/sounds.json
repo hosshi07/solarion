@@ -1,4 +1,10 @@
 {
+  "bench_start": {"subtitle": "subtitle.solarion.bench_start", "sounds": ["solarion:bench_start"]},
+  "bench_flow": {"subtitle": "subtitle.solarion.bench_flow", "sounds": ["solarion:bench_flow"]},
+  "bench_finish": {"subtitle": "subtitle.solarion.bench_finish", "sounds": ["solarion:bench_finish"]},
+  "pocket_fold": {"subtitle": "subtitle.solarion.pocket_fold", "sounds": ["solarion:pocket_fold"]},
+  "pocket_unfold": {"subtitle": "subtitle.solarion.pocket_unfold", "sounds": ["solarion:pocket_unfold"]},
+  "pocket_drift": {"subtitle": "subtitle.solarion.pocket_drift", "sounds": ["solarion:pocket_drift"]},
   "rift_loop": {"subtitle": "subtitle.solarion.rift_loop", "sounds": ["solarion:rift_loop"]},
   "rift_close": {"subtitle": "subtitle.solarion.rift_close", "sounds": ["solarion:rift_close"]},
   "rift_open": {"subtitle": "subtitle.solarion.rift_open", "sounds": ["solarion:rift_open"]},

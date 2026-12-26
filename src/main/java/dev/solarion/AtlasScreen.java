@@ -92,7 +92,7 @@ final class AtlasScreen extends Screen {
         var v=view();
         int index=hovered(x,y);
         var stop=index>=0?stops.get(index):v.inside((int)x,(int)y)?CrystalMarkers.at(icons,(int)x,(int)y):null;
-        if(button==0 && stop!=null){
+        if(button==0 && stop!=null && minecraft.level.dimension()!=PocketSpace.KEY){
             PlayerSync.visit(new TravelCrystal.Visit(stop.pos(),stop.id()));
             onClose();
             return true;
@@ -131,6 +131,8 @@ final class AtlasScreen extends Screen {
         icons=v.draw(g,true);
         g.drawString(font,text("north"),20,40,color("gold"));
         if (width>490) fit(g,text("controls"),239,height-31,width-370,color("neighbor"));
+        warp.active=minecraft.level.dimension()!=PocketSpace.KEY;
+        if(!warp.active) travelOpen=false;
         warp.selected=travelOpen;
         cave.visible=travelOpen && data.contains("warp");
         cave.active=home();

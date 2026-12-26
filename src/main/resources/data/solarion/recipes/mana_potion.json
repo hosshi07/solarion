@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "   ",
+    "GMG",
+    " G "
+  ],
+  "key": {
+    "G": { "item": "solarion:luminous_matrix" },
+    "M": { "item": "solarion:mana_concentrate" }
+  },
+  "result": {
+    "item": "solarion:mana_potion",
+    "count": 1
+  }
+}

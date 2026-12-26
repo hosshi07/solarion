@@ -8,8 +8,12 @@ import java.util.*;
 record BenchRules(int capacity,Map<String,Integer> fuels,List<Recipe> recipes) {
     static final BenchRules DATA=load();
 
-    record Recipe(String type,String input,String option,String output,int energy,int ticks) {
-        String key() { return input+"|"+option+"|"+output+"|"+energy+"|"+ticks+"|"+type; }
+    record Recipe(String type,String input,String option,String output,int energy,int ticks,int count) {
+        Recipe(String type,String input,String option,String output,int energy,int ticks) {
+            this(type,input,option,output,energy,ticks,1);
+        }
+        int outputCount() { return count==0 ? 1 : count; }
+        String key() { return input+"|"+option+"|"+output+"|"+outputCount()+"|"+energy+"|"+ticks+"|"+type; }
     }
 
     BenchRules {
@@ -22,6 +26,7 @@ record BenchRules(int capacity,Map<String,Integer> fuels,List<Recipe> recipes) {
         for(var r:recipes) {
             // Never require a partial fuel item to reach a recipe's threshold.
             if(r.energy<1 || r.energy>capacity-max+1 || r.ticks<1 || r.ticks>32767
+                    || r.outputCount()<1 || r.outputCount()>64
                     || r.input==null || r.output==null || r.type==null
                     || !seen.add(r.input+"|"+r.option)) throw new IllegalArgumentException(r.key());
         }
@@ -36,13 +41,25 @@ record BenchRules(int capacity,Map<String,Integer> fuels,List<Recipe> recipes) {
         for(var r:recipes) if(r.input.equals(input) && Objects.equals(option,r.option)) return r;
         return null;
     }
+    boolean accepts(int slot,String id,String input,String option) {
+        if(id==null) return false;
+        return switch(slot) {
+            case 0 -> fuels.containsKey(id);
+            case 1 -> recipes.stream().anyMatch(r -> id.equals(r.input)
+                    && (option==null || option.equals(r.option)));
+            case 2 -> recipes.stream().anyMatch(r -> id.equals(r.option)
+                    && (input==null || input.equals(r.input)));
+            default -> false;
+        };
+    }
+
     int destination(String id) {
+        return destination(id,null,null);
+    }
+
+    int destination(String id,String input,String option) {
         if(fuels.containsKey(id)) return 0;
-        boolean input=false,option=false;
-        for(var r:recipes) {
-            input|=r.input.equals(id);
-            option|=id.equals(r.option);
-        }
-        return input==option ? -1 : input ? 1 : 2;
+        boolean primary=accepts(1,id,input,option), secondary=accepts(2,id,input,option);
+        return primary==secondary ? -1 : primary ? 1 : 2;
     }
 }

@@ -35,7 +35,8 @@ final class BenchMenu extends AbstractContainerMenu {
             final int index=i;
             addSlot(new Slot(items,i,X[i],Y[i]){
                 @Override public boolean mayPlace(ItemStack stack){
-                    return index!=3 && (index!=0 || (!stack.isEmpty() && MagicBench.RULES.fuels().containsKey(MagicBench.id(stack))));
+                    return MagicBench.RULES.accepts(index,MagicBench.id(stack),
+                            MagicBench.id(items.getItem(1)),MagicBench.id(items.getItem(2)));
                 }
             });
         }
@@ -59,8 +60,9 @@ final class BenchMenu extends AbstractContainerMenu {
         if(index<4){
             if(!moveItemStackTo(stack,4,40,true)) return ItemStack.EMPTY;
         }else{
-            int dst=MagicBench.RULES.destination(MagicBench.id(stack));
-            if(dst<0 || !moveItemStackTo(stack,dst,dst+1,false)) return ItemStack.EMPTY;
+            int dst=MagicBench.RULES.destination(MagicBench.id(stack),
+                    MagicBench.id(getSlot(1).getItem()),MagicBench.id(getSlot(2).getItem()));
+            if(dst<0 || !getSlot(dst).mayPlace(stack) || !moveItemStackTo(stack,dst,dst+1,false)) return ItemStack.EMPTY;
         }
         if(stack.isEmpty()) slot.set(ItemStack.EMPTY);
         else slot.setChanged();

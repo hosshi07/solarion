@@ -1,0 +1,20 @@
+[
+  {
+    "prompt": "Gentle magical energy gathering, a sustained airy shimmering hum of two streams of fine crystalline dust swirling into a glowing orb, smooth soft glass resonance with subtle fluttering sparkles. Continuous quiet isolated fantasy game ambience, no music, no voices or impacts.",
+    "seconds": 5,
+    "seed": 95157,
+    "out": "run/bench_audio/bench_flow.wav"
+  },
+  {
+    "prompt": "Single instant magical transmutation, a bright tiny glass clink and a soft rounded pop together, followed by a brief sprinkle of crystal sparkles fading away. Clean isolated fantasy crafting sound effect, no speech, no music.",
+    "seconds": 1.7,
+    "seed": 95158,
+    "out": "run/bench_audio/bench_finish.wav"
+  },
+  {
+    "prompt": "Short gentle magical suction whoosh drawing crystal dust inward, quick airy upward sweep with a delicate sparkling glass texture. Single isolated game sound effect, no music, no voices.",
+    "seconds": 1.2,
+    "seed": 95159,
+    "out": "run/bench_audio/bench_start.wav"
+  }
+]

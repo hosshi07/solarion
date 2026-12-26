@@ -111,6 +111,64 @@
       "energy": 60,
       "ticks": 120,
       "option": "solarion:chaos_essence"
+    },
+    {
+      "type": "crystallize",
+      "input": "solarion:radiant_violet_core",
+      "option": "solarion:chaos_essence",
+      "output": "solarion:mana_concentrate",
+      "count": 16,
+      "energy": 100,
+      "ticks": 160
+    },
+    {
+      "type": "crystallize",
+      "input": "solarion:radiant_violet_core",
+      "option": "solarion:order_essence",
+      "output": "solarion:pure_crystal",
+      "count": 4,
+      "energy": 100,
+      "ticks": 160
+    },
+    {
+      "type": "infuse",
+      "input": "minecraft:iron_sword",
+      "option": "solarion:nature_prism",
+      "output": "solarion:nature_magic_sword",
+      "energy": 70,
+      "ticks": 140
+    },
+    {
+      "type": "infuse",
+      "input": "minecraft:iron_sword",
+      "option": "solarion:space_prism",
+      "output": "solarion:space_magic_sword",
+      "energy": 70,
+      "ticks": 140
+    },
+    {
+      "type": "infuse",
+      "input": "minecraft:iron_sword",
+      "option": "solarion:order_prism",
+      "output": "solarion:order_magic_sword",
+      "energy": 70,
+      "ticks": 140
+    },
+    {
+      "type": "infuse",
+      "input": "minecraft:iron_sword",
+      "option": "solarion:chaos_prism",
+      "output": "solarion:chaos_magic_sword",
+      "energy": 70,
+      "ticks": 140
+    },
+    {
+      "type": "infuse",
+      "input": "solarion:white_box",
+      "option": "solarion:radiant_violet_core",
+      "output": "solarion:purple_box",
+      "energy": 120,
+      "ticks": 180
     }
   ]
 }

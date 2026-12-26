@@ -100,10 +100,12 @@ public final class Castle {
             return tag;
         }
         static Point home(ServerPlayer p) {
-            var tag=Solarion.persisted(p).getCompound(RETURN);
+            return read(p,Solarion.persisted(p).getCompound(RETURN),KEY);
+        }
+        static Point read(ServerPlayer p,CompoundTag tag,ResourceKey<Level> excluded) {
             var id=ResourceLocation.tryParse(tag.getString("level"));
             var level=id==null?null:p.server.getLevel(ResourceKey.create(Registries.DIMENSION,id));
-            if(level==null || level.dimension()==KEY || !tag.contains("x")) {
+            if(level==null || level.dimension()==excluded || !tag.contains("x")) {
                 level=p.server.overworld();
                 return new Point(level,Vec3.atBottomCenterOf(level.getSharedSpawnPos()),0,0);
             }
@@ -184,6 +186,7 @@ public final class Castle {
     }
 
     static boolean begin(ServerPlayer p,boolean mirror) {
+        if(p.level().dimension()==PocketSpace.KEY) return false;
         if(!p.isAlive() || p.isSpectator() || p.isPassenger() || p.isSleeping() || (!mirror && p.getCooldowns().isOnCooldown(INVITATION.get()))) return false;
         var current=open.get(p.getUUID());
         if(current!=null && current.enter>=0) return false;
@@ -273,7 +276,7 @@ public final class Castle {
     @SubscribeEvent public static void changed(PlayerEvent.PlayerChangedDimensionEvent e) {
         if(e.getEntity() instanceof ServerPlayer p) {
             close(p);
-            if(e.getFrom()==KEY) Solarion.persisted(p).remove(RETURN);
+            if(e.getFrom()==KEY && e.getTo()!=PocketSpace.KEY) Solarion.persisted(p).remove(RETURN);
         }
     }
     @SubscribeEvent public static void respawn(PlayerEvent.PlayerRespawnEvent e) {

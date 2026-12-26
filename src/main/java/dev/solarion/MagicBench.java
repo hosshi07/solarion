@@ -2,7 +2,8 @@ package dev.solarion;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.*;
@@ -34,7 +35,13 @@ final class MagicBench extends Block implements EntityBlock {
             .pushReaction(PushReaction.BLOCK).lightLevel(s->6));}
     @Override public BlockEntity newBlockEntity(BlockPos pos,BlockState state){return new Station(pos,state);}
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level,BlockState state,BlockEntityType<T> type){
-        return level.isClientSide || type!=TYPE.get()?null:(world,pos,s,be)->((Station)be).advance();
+        if(type!=TYPE.get()) return null;
+        if(level.isClientSide) return (world,pos,s,be)->BenchHum.update((Station)be);
+        return (world,pos,s,be)->{
+            var station=(Station)be;
+            station.advance();
+            station.syncDisplay();
+        };
     }
     @Override public InteractionResult use(BlockState state,Level level,BlockPos pos,Player p,InteractionHand hand,BlockHitResult hit){
         if(p instanceof ServerPlayer sp && level.getBlockEntity(pos) instanceof Station bench)
@@ -53,16 +60,92 @@ final class MagicBench extends Block implements EntityBlock {
     enum Status { INPUT, OPTION, UNKNOWN, FULL, ENERGY, RUNNING }
     static final class Station extends BlockEntity {
         final SimpleContainer items=new SimpleContainer(4);
+        // Display stacks and processing timing are transient. Never save client effects.
+        private final ItemStack[] display={ItemStack.EMPTY,ItemStack.EMPTY,ItemStack.EMPTY};
+        private boolean displayDirty;
+        private long started;
+        private int cycle;
+        long finishedAt=Long.MIN_VALUE;
+        float fraction(float partial){
+            if(cycle==0 || level==null) return -1;
+            float elapsed=level.getGameTime()-started+partial;
+            return elapsed>=cycle ? -1 : Math.max(0,elapsed/cycle);
+        }
         int fuel,progress,duration;
         Status status=Status.INPUT;
         private String active="",batchInput="";
         Station(BlockPos pos,BlockState state){
             super(TYPE.get(),pos,state);
             items.addListener(c->{
+                displayDirty=true;
                 if(!batchInput.equals(id(items.getItem(1)))) batchInput="";
                 setChanged();
             });
         }
+        ItemStack displayed(int slot){return display[slot-1];}
+
+        private void syncDisplay(){
+            long now=level.getGameTime();
+            boolean complete=status==Status.RUNNING && progress==0;
+            int length=status==Status.RUNNING && !complete ? duration : 0;
+            long start=length==0 ? 0 : now-progress;
+            boolean changed=complete || cycle!=length || started!=start;
+            if(!displayDirty && !changed) return;
+            if(complete){
+                finishedAt=now;
+                sound("bench_finish",MagicConfig.BENCH_FINISH.get());
+            }else if(length>0 && progress==1 && finishedAt!=now-1){
+                sound("bench_start",MagicConfig.BENCH_START.get());
+            }
+            cycle=length;
+            started=start;
+            displayDirty=false;
+            for(int i=1;i<=3;i++){
+                var stack=items.getItem(i);
+                if(ItemStack.isSameItemSameTags(stack,displayed(i))) continue;
+                display[i-1]=stack.copyWithCount(1);
+                changed=true;
+            }
+            if(changed) level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),Block.UPDATE_CLIENTS);
+        }
+
+        private void sound(String id,double gain){
+            float volume=(float)(gain*MagicConfig.EFFECT_VOLUME.get());
+            if(volume>0) level.playSound(null,worldPosition.above(),Content.sound(id),
+                    net.minecraft.sounds.SoundSource.BLOCKS,volume,1);
+        }
+
+        @Override public CompoundTag getUpdateTag(){
+            var tag=new CompoundTag();
+            tag.putInt("Cycle",cycle);
+            tag.putLong("Started",started);
+            tag.putLong("LastCraft",finishedAt);
+            for(int i=1;i<=3;i++){
+                var stack=items.getItem(i);
+                if(!stack.isEmpty()) tag.put("Display"+i,stack.copyWithCount(1).save(new CompoundTag()));
+            }
+            return tag;
+        }
+        @Override public ClientboundBlockEntityDataPacket getUpdatePacket(){
+            return ClientboundBlockEntityDataPacket.create(this);
+        }
+        private long lastCraft=Long.MIN_VALUE;
+        @Override public void handleUpdateTag(CompoundTag tag){
+            cycle=tag==null?0:tag.getInt("Cycle");
+            started=tag==null?0:tag.getLong("Started");
+            lastCraft=tag==null?Long.MIN_VALUE:tag.getLong("LastCraft");
+            for(int i=1;i<=3;i++) display[i-1]=tag!=null && tag.contains("Display"+i)
+                    ? ItemStack.of(tag.getCompound("Display"+i)) : ItemStack.EMPTY;
+        }
+        @Override public void onDataPacket(Connection connection,ClientboundBlockEntityDataPacket packet){
+            long previous=lastCraft;
+            handleUpdateTag(packet.getTag());
+            if(level!=null && previous!=lastCraft && lastCraft!=Long.MIN_VALUE) finishedAt=level.getGameTime();
+        }
+        @Override public net.minecraft.world.phys.AABB getRenderBoundingBox(){
+            return new net.minecraft.world.phys.AABB(worldPosition).expandTowards(0,1,0);
+        }
+
         @Override protected void saveAdditional(CompoundTag tag){
             super.saveAdditional(tag);
             for(int i=0;i<4;i++) tag.put("Slot"+i,items.getItem(i).save(new CompoundTag()));
@@ -108,7 +191,8 @@ final class MagicBench extends Block implements EntityBlock {
             duration=recipe.ticks();
             if(option!=null) batchInput=input;
             var out=items.getItem(3);
-            if(!out.isEmpty() && (!out.is(product) || out.hasTag() || out.getCount()>=out.getMaxStackSize())){
+            int amount=recipe.outputCount();
+            if(!out.isEmpty() && (!out.is(product) || out.hasTag() || out.getCount()+amount>out.getMaxStackSize())){
                 status=Status.FULL;
                 return;
             }
@@ -121,8 +205,8 @@ final class MagicBench extends Block implements EntityBlock {
             progress=0;
             items.removeItem(1,1);
             if(option!=null) items.removeItem(2,1);
-            if(out.isEmpty()) items.setItem(3,new ItemStack(product));
-            else out.grow(1);
+            if(out.isEmpty()) items.setItem(3,new ItemStack(product,amount));
+            else out.grow(amount);
         }
         private void reset(Status reason){
             status=reason;

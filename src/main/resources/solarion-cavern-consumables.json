@@ -1,0 +1,10 @@
+{
+  "manaPotionMaxStack": 16,
+  "manaPotionUseTicks": 24,
+  "manaPotionPercent": 0.10,
+  "manaPotionCooldownTicks": 15,
+  "blessingMaxStack": 16,
+  "blessingHeal": 10.0,
+  "blessingHunger": 20,
+  "blessingSaturation": 20.0
+}

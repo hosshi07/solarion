@@ -79,6 +79,7 @@ final class SigilRenderer {
 
     static void start(SigilStart packet) {
         var level = Minecraft.getInstance().level;
+        if(PocketFx.matches(packet)) PocketFx.begin(packet);
         if (art == null) {
             try { reload(Minecraft.getInstance().getResourceManager()); }
             catch (IOException ex) { throw new UncheckedIOException(ex); }
@@ -161,9 +162,12 @@ final class SigilRenderer {
                 if (count >= art.maxCircles()) continue;
                 double minDepth = 0.0;
                 for (var piece : show.pattern.near()) minDepth = Math.min(minDepth, piece.depth());
-                double lock = Math.max(1.0, style.assemble());
+                boolean pocket=PocketFx.matches(p);
+                boolean arriving=p.definition().equals(PocketSpace.UNFOLD);
+                double lock = pocket ? lifetime(show)*style.assemble()/(style.assemble()+style.fade())
+                                     : Math.max(1.0, style.assemble());
                 double t = limit(age / lock);
-                double fade = limit((lifetime(show) - age) / style.fade());
+                double fade = limit((lifetime(show) - age) / (pocket ? lifetime(show)-lock : style.fade()));
                 double pulse = age >= lock ? limit(1 - (age - lock) / style.pulse()) : 0.0;
                 double scale = style.scale() * (1 - style.recoil() * pulse);
                 if ("red_crystal_domain".equals(p.definition()) && owner == mc.player) {
@@ -175,6 +179,13 @@ final class SigilRenderer {
                         || "apocalypse_sky_sigil".equals(p.definition());
                 double lift = (isOverhead || isUprightGate) ? 0.0 : Math.max(0.0, -minDepth) * style.depth() * 0.72 * scale + 0.08;
                 Vec3 anchor = p.position().add(0, lift, 0);
+                if(pocket){
+                    double phase=limit(age/lifetime(show));
+                    double rise=arriving ? 1-ease(phase) : ease(phase);
+                    if(owner!=null) anchor=owner.getPosition(partial).add(0,lift,0);
+                    anchor=anchor.add(0,rise*1.28,0);
+                    scale*=arriving ? 1-.3*phase : 1-.42*phase*phase;
+                }
                 double cullDist = Math.max(96.0, style.scale() * 6.0);
                 if (anchor.distanceToSqr(eye) > cullDist * cullDist) continue;
                 Vec3 axis;
@@ -193,7 +204,7 @@ final class SigilRenderer {
                 double distance = center.length();
                 var parts = distance > art.simplifyAt() ? show.pattern.far() : show.pattern.near();
                 var palette = show.pattern.palette();
-                boolean multiTone = "satarat_summon_circle".equals(p.definition())
+                boolean multiTone = pocket || "satarat_summon_circle".equals(p.definition())
                         || "apocalypse_sky_sigil".equals(p.definition())
                         || "demon_grimoire_sigil".equals(p.definition())
                         || "red_devil_gate".equals(p.definition());
@@ -310,9 +321,26 @@ final class SigilRenderer {
         RenderSystem.disableBlend();
     }
 
+    // A persistent, wall-facing emblem uses the same precompiled strokes as cast sigils.
+    static void emblem(SpellVisuals.Mesh mesh, Vec3 center, String id, double ticks) {
+        var pattern = patterns.get(id);
+        if (pattern == null) return;
+        var style = pattern.style();
+        int remaining = art.maxSymbols();
+        int index = 0;
+        for (var piece : pattern.near()) {
+            int color = pattern.palette()[index++ % pattern.palette().length];
+            var brush = new Brush(mesh, center, new Vec3(1,0,0), new Vec3(0,1,0),
+                    new Vec3(0,0,1), style.scale(), 0, color);
+            double angle = Math.toRadians((ticks * piece.part().idleSpin()) % 360);
+            remaining -= brush.draw(piece, 1, angle, 0, style, 1, 0, remaining);
+        }
+    }
+
     private static double lifetime(Show show) {
         var s = show.spell;
         if (s == null) {
+            if(PocketFx.matches(show.packet)) return PocketFx.duration(show.packet.definition());
             if ("apocalypse_sky_sigil".equals(show.packet.definition())) {
                 return show.pattern.style().assemble()
                         + CastleMobs.CFG.elisabeth().apocalypseDurationTicks()

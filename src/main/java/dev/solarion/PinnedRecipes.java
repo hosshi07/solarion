@@ -50,7 +50,7 @@ public final class PinnedRecipes {
             var entry=CraftJournal.BY_ID.get(id);
             if(entry==null) continue;
             if(entry.process()!=null){
-                recipes.add(new Entry(CraftPanel.stack(entry.item()),null,entry.process()));
+                recipes.add(new Entry(CraftPanel.stack(entry.item()).copyWithCount(entry.process().outputCount()),null,entry.process()));
                 continue;
             }
             var recipe=mc.level.getRecipeManager().byKey(ResourceLocation.tryParse(id)).orElse(null);
@@ -80,7 +80,9 @@ public final class PinnedRecipes {
         for(int i=0;i<strip.rows;i++) {
             int y=strip.y+i*23;
             frame(g,x,y,22,22,color(i+offset==selected?"mana":"gold"),color("button"),color("ink"));
-            g.renderItem(strip.recipes.get(i+offset).result(),x+3,y+3);
+            var res=strip.recipes.get(i+offset).result();
+            g.renderItem(res,x+3,y+3);
+            if(res.getCount()>1) g.renderItemDecorations(mc.font,res,x+3,y+3);
         }
         if(offset>0) diamond(g,x+11,strip.y-3,color("gold"));
         if(offset+strip.rows<strip.recipes.size()) diamond(g,x+11,strip.y+strip.rows*23+2,color("gold"));

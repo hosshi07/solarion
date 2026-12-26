@@ -136,7 +136,7 @@ public final class FormClient {
                     && hit.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK
                     && Form.canOpen(mc.player,hit.getBlockPos())) return;
             if(mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit
-                    && hit.getEntity() instanceof StorageBloom) return;
+                    && (hit.getEntity() instanceof StorageBloom || hit.getEntity() instanceof WhiteBoxEntity || hit.getEntity() instanceof PurpleBoxEntity)) return;
         }
         e.setCanceled(true);e.setSwingHand(false);
         if(!e.isPickBlock() && e.getHand()==InteractionHand.MAIN_HAND)
