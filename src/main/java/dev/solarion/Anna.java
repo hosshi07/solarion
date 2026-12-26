@@ -73,10 +73,11 @@ final class Anna extends Entity {
     }
 
     private Vec3 chooseAnchor(ServerPlayer player) {
-        // Keep the player's work surface clear inside the three-block room.
+        // Keep the player's work surface clear inside the personal room.
         if(player.level().dimension()==PocketSpace.KEY) {
-            var center=PocketSpace.Rooms.of(player.serverLevel()).center(player.getUUID());
-            return Vec3.atBottomCenterOf(center).add(1,2.55,1);
+            var rooms=PocketSpace.Rooms.of(player.serverLevel());
+            var room=new PocketSpace.Room(rooms.center(player.getUUID()),rooms.side(player.getUUID()));
+            return Vec3.atBottomCenterOf(room.anchor()).add(room.high(),2.55,room.high());
         }
         var forward = Vec3.directionFromRotation(0, player.getYRot());
         var origin = player.position().add(0, Math.min(player.getEyeHeight(), HEIGHT.get()), 0);

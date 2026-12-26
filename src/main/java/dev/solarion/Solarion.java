@@ -99,6 +99,7 @@ public final class Solarion {
         if (next == old) return;
         if (next.experience() > old.experience()) next = GrowthConfig.advance(next, Encounters.cap(player));
         persisted(player).put(ID, next.save());
+        if(next.space()>old.space()) PocketSpace.growInside(player);
         boolean evolved = !next.evolutions().equals(old.evolutions());
         if (evolved) Evolution.sync(player);
         if (evolved || next.hp() != old.hp()) Growth.applyHealth(player, next);

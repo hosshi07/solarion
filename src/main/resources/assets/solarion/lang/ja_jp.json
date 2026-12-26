@@ -24,7 +24,7 @@
   "block.solarion.pocket_wall": "星界の隔壁",
   "block.solarion.pocket_seal": "帰還の紋章",
   "tooltip.solarion.pocket_key": "右クリックで自分の異空間に出入りする",
-  "guide.solarion.about.pocket_key": "自分だけの小部屋に出入りできるよ。置いたものはそのまま残るよ。",
+  "guide.solarion.about.pocket_key": "空間の親和を高めると、お部屋が広がるよ！ 置いたものはそのまま残るよ。",
   "message.solarion.pocket_exit": "鍵を使うか、空の手で壁を右クリックして帰還",
   "message.solarion.pocket_missing": "異空間に接続できません",
   "message.solarion.pocket_full": "異空間に立てる場所がありません",

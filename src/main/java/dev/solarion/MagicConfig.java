@@ -47,6 +47,7 @@ final class MagicConfig {
     static final ForgeConfigSpec.DoubleValue BENCH_FINISH = decimal("effects.benchFinishVolume");
     static final ForgeConfigSpec.IntValue BENCH_BURST = positive("effects.benchBurstTicks");
     static final ForgeConfigSpec.IntValue BENCH_RANGE = positive("effects.benchRange");
+    static final ForgeConfigSpec.IntValue POCKET_STEP = positive("pocket.affinityPerBlock");
     static final ForgeConfigSpec.IntValue POCKET_TICKS = positive("effects.pocketCastTicks");
     static final ForgeConfigSpec.IntValue POCKET_ARRIVAL = positive("effects.pocketArrivalTicks");
     static final ForgeConfigSpec.DoubleValue POCKET_WARP = decimal("effects.pocketWarp");

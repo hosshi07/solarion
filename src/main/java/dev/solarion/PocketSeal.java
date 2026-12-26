@@ -5,7 +5,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
@@ -22,8 +21,7 @@ public final class PocketSeal {
         var level=Minecraft.getInstance().level;
         if(level==null || level.dimension()!=PocketSpace.KEY) return;
         var eye=event.getCamera().getPosition();
-        var chunk=event.getCamera().getBlockPosition();
-        var pos=new BlockPos((chunk.getX()&~15)+8,65,(chunk.getZ()&~15)+6);
+        var pos=PocketSky.room(level,event.getCamera()).seal();
         if(!level.getBlockState(pos).is(PocketSpace.SEAL.get())
                 || level.getBlockState(pos.south()).canOcclude()) return;
         var center=pos.getCenter().add(0,0,.52).subtract(eye);

@@ -64,6 +64,58 @@ public class PocketSpaceTest {
         assertTrue((rim.getRGB(mid,0)>>>24)>opacity);
     }
 
+    @Test public void keyRequiresChaosOnTheLeftAndSpaceOnTheRight() throws Exception {
+        var recipe=resource("/data/solarion/recipes/pocket_key.json");
+        assertEquals("solarion:pocket_key",recipe.get("type").getAsString());
+        var pattern=recipe.getAsJsonArray("pattern");
+        assertEquals(3,pattern.size());
+        assertEquals("G G",pattern.get(0).getAsString());
+        assertEquals("CDS",pattern.get(1).getAsString());
+        assertEquals("G G",pattern.get(2).getAsString());
+        var key=recipe.getAsJsonObject("key");
+        Map.of("G","minecraft:gold_ingot","D","minecraft:diamond",
+                "C","solarion:chaos_prism","S","solarion:space_prism").forEach((letter,item)->
+                assertEquals(item,key.getAsJsonObject(letter).get("item").getAsString()));
+    }
+
+    @Test public void growthPreservesEveryInteriorCellAndClosesAllFaces(){
+        var anchor=new net.minecraft.core.BlockPos(1032,64,2056);
+        assertEquals(3,PocketSpace.Room.requested(9,10,191));
+        for(int size=3;size<=13;size++){
+            assertEquals(size,PocketSpace.Room.requested((size-3)*10,10,191));
+            var room=new PocketSpace.Room(anchor,size);
+            var next=new PocketSpace.Room(anchor,size+1);
+            var shell=new HashSet<net.minecraft.core.BlockPos>();
+            room.boundary(p->assertTrue(shell.add(p)));
+            assertEquals((size+2)*(size+2)*(size+2)-size*size*size,shell.size());
+            assertTrue(shell.contains(room.seal()));
+            for(var p:net.minecraft.core.BlockPos.betweenClosed(anchor.offset(room.low(),0,room.low()),
+                    anchor.offset(room.high(),size-1,room.high()))){
+                assertTrue(room.contains(p));
+                assertTrue(next.contains(p));
+                assertFalse(shell.contains(p));
+                assertEquals(anchor,PocketSpace.Room.nearestAnchor(p));
+            }
+        }
+    }
+
+    @Test public void oldRoomsStartAtThreeAndKeepTheirLargestSizePerOwner(){
+        var first=UUID.randomUUID();
+        var second=UUID.randomUUID();
+        var original=new PocketSpace.Rooms();
+        var anchor=original.center(first);
+        var legacy=original.save(new CompoundTag());
+        legacy.remove("Sides");
+        var rooms=new PocketSpace.Rooms(legacy);
+        assertEquals(3,rooms.side(first));
+        rooms.remember(first,13);
+        rooms.remember(first,4);
+        var loaded=new PocketSpace.Rooms(rooms.save(new CompoundTag()));
+        assertEquals(anchor,loaded.center(first));
+        assertEquals(13,loaded.side(first));
+        assertEquals(3,loaded.side(second));
+    }
+
     @Test public void personalRoomsRetainAddressesAcrossReload(){
         var rooms=new PocketSpace.Rooms();
         Map<UUID,Long> assigned=new HashMap<>();

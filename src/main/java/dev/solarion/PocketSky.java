@@ -56,18 +56,29 @@ public final class PocketSky extends DimensionSpecialEffects {
     @Override public Vec3 getBrightnessDependentFogColor(Vec3 rgb,float daylight){return new Vec3(.03,.02,.10);}
     @Override public boolean isFoggyAt(int x,int z){return false;}
 
+    // The synchronized ceiling is authoritative even after a stat reset or a reconnect.
+    static PocketSpace.Room room(ClientLevel level,Camera camera){
+        var anchor=PocketSpace.Room.nearestAnchor(camera.getBlockPosition());
+        var probe=anchor.mutable();
+        for(int y=anchor.getY()+PocketSpace.BASE;y<level.getMaxBuildHeight();y++){
+            probe.setY(y);
+            if(level.getBlockState(probe).is(PocketSpace.WALL.get()))
+                return new PocketSpace.Room(anchor,y-anchor.getY());
+        }
+        return new PocketSpace.Room(anchor,PocketSpace.BASE);
+    }
+
     @Override public boolean renderSky(ClientLevel level,int ticks,float partial,PoseStack pose,Camera camera,
                                         Matrix4f projection,boolean thick,Runnable setup){
         setup.run();
         int period=MagicConfig.POCKET_SKY_PERIOD.get();
         float time=TAU*((level.getGameTime()%period)+partial)/period;
         float amount=(float)Math.min(2,MagicConfig.POCKET_SHIMMER.get());
-        // Every room occupies the same local coordinates in its chunk. Stay in double precision
-        // until the camera has been rebased so distant rooms have identical parallax.
-        var eye=camera.getPosition();
-        float dx=(float)(eye.x-(Math.floor(eye.x/16)*16+8.5));
-        float dz=(float)(eye.z-(Math.floor(eye.z/16)*16+8.5));
-        float dy=(float)(eye.y-65.5);
+        var room=room(level,camera);
+        var eye=camera.getPosition().subtract(net.minecraft.world.phys.Vec3.atBottomCenterOf(room.anchor()));
+        float dx=(float)eye.x, dz=(float)eye.z, dy=(float)eye.y-1.5f;
+        float scale=Math.max(1,room.side()/(float)PocketSpace.BASE);
+        float radius=20*scale;
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
         RenderSystem.setShaderColor(1,1,1,1);
@@ -84,8 +95,8 @@ public final class PocketSky extends DimensionSpecialEffects {
                 var p=field[(row+k)*(SIDES+1)+col];
                 float a=.017f*amount*Mth.sin(time*5+p.y*5+p.z*3);
                 float h=.012f*amount*Mth.sin(time*7+p.x*6-p.y*2);
-                b.vertex(m,(p.x+a*p.z)*20-dx*.28f,(p.y+h)*20-dy*.28f,
-                        (p.z-a*p.x)*20-dz*.28f).uv((float)col/SIDES,(float)(row+k)/ROWS).endVertex();
+                b.vertex(m,(p.x+a*p.z)*radius-dx*.28f,(p.y+h)*radius-dy*.28f,
+                        (p.z-a*p.x)*radius-dz*.28f).uv((float)col/SIDES,(float)(row+k)/ROWS).endVertex();
             }
         }
         tess.end();
@@ -98,7 +109,7 @@ public final class PocketSky extends DimensionSpecialEffects {
         var v=new Vector3f();
         for(var star:stars){
             float drift=.009f*amount*Mth.sin(time*4+star.y*5+star.z*3);
-            float d=star.radius;
+            float d=star.radius*scale;
             m.transformPosition((star.x+drift*star.z)*d-dx,star.y*d-dy,(star.z-drift*star.x)*d-dz,v);
             if(v.z>=0) continue;
             float shine=.68f+.3f*Mth.sin(star.phase+time*(star.flare?19:12));
@@ -116,14 +127,21 @@ public final class PocketSky extends DimensionSpecialEffects {
         // Lay the frame over the stars, behind the translucent floor and all placed blocks.
         float y=-1.5f-dy;
         if(y<0){
-            float west=-1.5f-dx,east=1.5f-dx,north=-1.5f-dz,south=1.5f-dz;
+            float lo=room.low()-.5f;
+            float west=lo-dx,north=lo-dz;
             RenderSystem.setShader(GameRenderer::getPositionTexShader);
             RenderSystem.setShaderTexture(0,RIM);
             b.begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_TEX);
-            b.vertex(m,west,y,north).uv(0,0).endVertex();
-            b.vertex(m,west,y,south).uv(0,1).endVertex();
-            b.vertex(m,east,y,south).uv(1,1).endVertex();
-            b.vertex(m,east,y,north).uv(1,0).endVertex();
+            // Repeat the middle edge tile so the luminous markers stay one block apart.
+            for(int x=0;x<room.side();x++) for(int z=0;z<room.side();z++){
+                int u=x==0?0:x==room.side()-1?2:1, tileV=z==0?0:z==room.side()-1?2:1;
+                if(u==1 && tileV==1) continue;
+                float left=west+x,back=north+z;
+                b.vertex(m,left,y,back).uv(u/3f,tileV/3f).endVertex();
+                b.vertex(m,left,y,back+1).uv(u/3f,(tileV+1)/3f).endVertex();
+                b.vertex(m,left+1,y,back+1).uv((u+1)/3f,(tileV+1)/3f).endVertex();
+                b.vertex(m,left+1,y,back).uv((u+1)/3f,tileV/3f).endVertex();
+            }
             tess.end();
         }
         RenderSystem.disableBlend();

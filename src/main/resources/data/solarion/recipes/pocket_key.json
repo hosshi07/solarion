@@ -1,16 +1,24 @@
 {
-  "type": "minecraft:crafting_shapeless",
-  "ingredients": [
-    {
-      "item": "solarion:space_prism"
-    },
-    {
-      "item": "solarion:mana_core"
-    },
-    {
-      "item": "solarion:chaos_prism"
-    }
+  "type": "solarion:pocket_key",
+  "pattern": [
+    "G G",
+    "CDS",
+    "G G"
   ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "C": {
+      "item": "solarion:chaos_prism"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "S": {
+      "item": "solarion:space_prism"
+    }
+  },
   "result": {
     "item": "solarion:pocket_key"
   }

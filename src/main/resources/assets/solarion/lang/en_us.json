@@ -24,7 +24,7 @@
   "block.solarion.pocket_wall": "Astral Wall",
   "block.solarion.pocket_seal": "Return Seal",
   "tooltip.solarion.pocket_key": "Use to enter or leave your personal pocket.",
-  "guide.solarion.about.pocket_key": "Visit a personal room that keeps your blocks.",
+  "guide.solarion.about.pocket_key": "Raise your Space affinity to expand your room! Your blocks stay in place.",
   "message.solarion.pocket_exit": "Use the key or right-click a wall empty-handed to return.",
   "message.solarion.pocket_missing": "Pocket dimension unavailable.",
   "message.solarion.pocket_full": "There is no safe place to stand in your pocket.",
