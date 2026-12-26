@@ -1,0 +1,98 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "solarion:item/kurenai_blade_right"
+  },
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        24
+      ],
+      "translation": [
+        1.2,
+        3.4,
+        0.8
+      ],
+      "scale": [
+        0.92,
+        0.92,
+        0.92
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -24
+      ],
+      "translation": [
+        1.2,
+        3.4,
+        0.8
+      ],
+      "scale": [
+        0.92,
+        0.92,
+        0.92
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        52
+      ],
+      "translation": [
+        0,
+        4.0,
+        0.6
+      ],
+      "scale": [
+        0.94,
+        0.94,
+        0.94
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -52
+      ],
+      "translation": [
+        0,
+        4.0,
+        0.6
+      ],
+      "scale": [
+        0.94,
+        0.94,
+        0.94
+      ]
+    }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "solarion:pulling": 1
+      },
+      "model": "solarion:item/kurenai_bow_0_hand"
+    },
+    {
+      "predicate": {
+        "solarion:pulling": 1,
+        "solarion:pull": 0.45
+      },
+      "model": "solarion:item/kurenai_bow_1_hand"
+    },
+    {
+      "predicate": {
+        "solarion:pulling": 1,
+        "solarion:pull": 0.85
+      },
+      "model": "solarion:item/kurenai_bow_2_hand"
+    }
+  ]
+}

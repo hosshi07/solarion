@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SGS",
+    "F F",
+    "S S"
+  ],
+  "key": {
+    "F": { "item": "solarion:vampire_fang" },
+    "G": { "item": "solarion:crimson_gem" },
+    "S": { "item": "solarion:silver_ingot" }
+  },
+  "result": { "item": "solarion:tokoyami_greaves", "count": 1 }
+}

@@ -87,7 +87,9 @@ final class Magic {
         if (check && state.guided()) anna.warn(player);
         if (regen) {
             int capacity = MagicState.capacity(player);
-            if (state.mana() < capacity) state.recharge(Passives.increased(Solarion.persisted(player),"solarion_regen",REGEN_AMOUNT.get(),Growth.Node.REGEN.value(Solarion.get(player))), capacity).commit(player);
+            int gain = Passives.increased(Solarion.persisted(player),"solarion_regen",REGEN_AMOUNT.get(),Growth.Node.REGEN.value(Solarion.get(player)));
+            gain = CastleRewards.scaleManaRegen(player, gain);
+            if (state.mana() < capacity) state.recharge(gain, capacity).commit(player);
         }
     }
 

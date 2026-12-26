@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "FOF",
+    "GGG",
+    " G "
+  ],
+  "key": {
+    "F": { "item": "solarion:vampire_fang" },
+    "O": { "item": "solarion:nosferatu_orb" },
+    "G": { "item": "minecraft:gold_ingot" }
+  },
+  "result": { "item": "solarion:fang_chalice", "count": 1 }
+}

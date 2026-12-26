@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "LOL",
+    " B "
+  ],
+  "key": {
+    "L": {
+      "item": "minecraft:leather"
+    },
+    "O": {
+      "item": "solarion:nosferatu_orb"
+    },
+    "B": {
+      "item": "solarion:satarat_bell"
+    }
+  },
+  "result": {
+    "item": "solarion:bell_of_memories",
+    "count": 1
+  }
+}

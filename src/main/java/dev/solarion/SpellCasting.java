@@ -24,6 +24,7 @@ final class SpellCasting {
     private final List<Cast> casts=new ArrayList<>();
     private Spell ward;
     private float hp;
+    private float capacity;
     private long expires;
 
     record Shape(Kind kind,Vec3 start,Vec3 end,float radius,int color,String visual,boolean impact) {
@@ -49,13 +50,18 @@ final class SpellCasting {
 
     static boolean begin(ServerPlayer p,Spell s) {
         var state=ACTIVE.computeIfAbsent(p,k->new SpellCasting());
+        var data=Solarion.get(p);
         if(s.kind()==Kind.BARRIER) {
             long now=p.level().getGameTime();
             if(state.hp>0 && state.expires>now && !s.replace()) return false;
+            float cap=(float)(s.hp()*AffinityScaling.power(data,s.affinity()));
             state.ward=s;
-            state.hp=s.hp();
+            state.capacity=cap;
+            state.hp=cap;
             state.expires=now+s.duration();
-        } else state.casts.add(new Cast(s));
+        } else {
+            state.casts.add(new Cast(s,AffinityScaling.power(data,s.affinity()),AffinityScaling.range(data,s.affinity())));
+        }
         return true;
     }
 
@@ -83,7 +89,7 @@ final class SpellCasting {
         var shapes=new ArrayList<Shape>();
         state.casts.removeIf(c->!c.tick(p,shapes));
         var w=state.ward;
-        PlayerSync.effects(p,new Frame(p.getId(),state.hp,w==null?0:w.hp(),w==null?0:w.color(0),shapes));
+        PlayerSync.effects(p,new Frame(p.getId(),state.hp,w==null?0:state.capacity,w==null?0:w.color(0),shapes));
         if(state.hp<=0 && state.casts.isEmpty() && shapes.isEmpty()) ACTIVE.remove(p);
     }
 
@@ -104,13 +110,13 @@ final class SpellCasting {
     private static HitResult clip(ServerPlayer p,Vec3 from,Vec3 to) {
         return p.level().clip(new ClipContext(from,to,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p));
     }
-    private static LivingEntity lock(ServerPlayer p,Spell s) {
+    private static LivingEntity lock(ServerPlayer p,Spell s,double range) {
         if(!s.homing()) return null;
         double best=Math.cos(Math.toRadians(s.cone()));
         LivingEntity selected=null;
-        for(var mob:p.level().getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(s.range()),
+        for(var mob:p.level().getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(range),
                 e->e instanceof Enemy && FormBehaviors.validTarget(p,e) && !e.isInvisibleTo(p)
-                        && p.distanceToSqr(e)<=s.range()*s.range() && p.hasLineOfSight(e))) {
+                        && p.distanceToSqr(e)<=range*range && p.hasLineOfSight(e))) {
             double dot=mob.getBoundingBox().getCenter().subtract(p.getEyePosition()).normalize().dot(p.getLookAngle());
             if(dot>best){selected=mob;best=dot;}
         }
@@ -134,11 +140,21 @@ final class SpellCasting {
 
     private static final class Cast {
         final Spell s;
+        final double powerScale;
+        final double rangeScale;
+        final double range;
+        final double laserWidth;
         final Set<UUID> damaged=new HashSet<>();
         final List<Bolt> bolts=new ArrayList<>();
         Vec3[] fixedAnchors;
         int age;
-        Cast(Spell s){this.s=s;}
+        Cast(Spell s,double powerScale,double rangeScale){
+            this.s=s;
+            this.powerScale=powerScale;
+            this.rangeScale=rangeScale;
+            this.range=s.range()*rangeScale;
+            this.laserWidth=s.width()*Math.sqrt(rangeScale);
+        }
 
         void damage(ServerPlayer p,LivingEntity target) {
             boolean again=damaged.contains(target.getUUID());
@@ -150,7 +166,7 @@ final class SpellCasting {
                     return tag==DamageTypeTags.BYPASSES_COOLDOWN || super.is(tag);
                 }
             }:base;
-            float amount=(float)(s.damage()*Encounters.factor(target,s.affinity())*Passives.power(p));
+            float amount=(float)(s.damage()*powerScale*Encounters.factor(target,s.affinity())*Passives.power(p));
             if(amount>0 && target.hurt(source,amount)) damaged.add(target.getUUID());
         }
 
@@ -160,16 +176,16 @@ final class SpellCasting {
             boolean pending=false;
             if(s.kind()==Kind.LASER) {
                 if(age==0 && s.circle()!=null) PlayerSync.startCircle(p,SigilStart.of(p,s));
-                var block=clip(p,eye,eye.add(look.scale(s.range())));
+                var block=clip(p,eye,eye.add(look.scale(range)));
                 var end=block.getLocation();
                 boolean impact=block.getType()!=HitResult.Type.MISS;
                 if(!s.pierce() || age%s.interval()==0) {
-                    for(var hit:contacts(p,eye,end,s.width()/2)) {
+                    for(var hit:contacts(p,eye,end,laserWidth/2)) {
                         if(age%s.interval()==0) damage(p,hit.target);
                         if(!s.pierce()){end=hit.point;impact=true;break;}
                     }
                 }
-                shapes.add(new Shape(Kind.LASER,eye,end,(float)s.width()/2,s.color(0),s.visual(),impact && age%s.interval()==0));
+                shapes.add(new Shape(Kind.LASER,eye,end,(float)laserWidth/2,s.color(0),s.visual(),impact && age%s.interval()==0));
                 pending=age+1<s.duration();
             } else if(s.kind()==Kind.BOLT && age==0) {
                 bolts.add(new Bolt(p,eye,look,s.color(0)));
@@ -186,7 +202,7 @@ final class SpellCasting {
                     }
                     if(s.circle()!=null) PlayerSync.startCircle(p,SigilStart.of(p,s));
                 }
-                var aim=clip(p,eye,eye.add(look.scale(s.range()))).getLocation();
+                var aim=clip(p,eye,eye.add(look.scale(range))).getLocation();
                 for(int i=0;i<s.circles();i++) {
                     var origin=fixedAnchors==null?null:fixedAnchors[i];
                     if(origin==null) continue;
@@ -208,9 +224,9 @@ final class SpellCasting {
             final LivingEntity target;
             final int color;
             Vec3 position,direction;
-            double left=s.range();
+            double left=range;
             Bolt(ServerPlayer p,Vec3 origin,Vec3 direction,int color){
-                this.position=origin;this.direction=direction;this.color=color;target=lock(p,s);
+                this.position=origin;this.direction=direction;this.color=color;target=lock(p,s,range);
             }
             boolean tick(ServerPlayer p,List<Shape> shapes) {
                 if(target!=null && target.level()==p.level() && FormBehaviors.validTarget(p,target)){

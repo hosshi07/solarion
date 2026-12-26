@@ -755,21 +755,14 @@ chandelier(0, F3 + 15, 55, drop=4, light_block=SL)
 for x in range(-16, 17):
     for y in range(F3 + 1, F3 + 23):
         put(x, y, 61, wall_block(x, y, 61, BS))
-# Ornate pointed portal frame (X=-5..5, Y=93..103)
+# Ornate pointed portal frame (X=-5..5, Y=93..103) — full 9x10 pointed arch kept clear in static NBT
+# for the indestructible animated CastleGreatDoor entity placed at runtime.
 for x in range(-5, 6):
     for y in range(F3 + 1, F3 + 12):
         ax = abs(x)
         arch_top = 11 - max(0, ax - 2)
         if ax <= 4 and (y - F3) < arch_top:
-            # Parted double-door wings at X=-4..-2 and X=2..4 (clear 3x6 central walk for Step 1!)
-            if ax >= 2:
-                put(x, y, 61, OBS if (x + y) % 2 else DR)
-                if ax == 2 or y in (F3 + 3, F3 + 6):
-                    put(x, y, 61, GB)
-            elif (y - F3) >= 7:
-                put(x, y, 61, GB if (y - F3) == 7 else DR)
-            else:
-                clear(x, y, 61)
+            clear(x, y, 61)
         elif ax == 5 and (y - F3) <= arch_top:
             put(x, y, 61, GB)
         elif ax <= 4 and (y - F3) == arch_top:
@@ -784,9 +777,10 @@ build_box_room(-16, 16, 62, 102, F3, F3 + 22, floor_accent=DS, wall_mat=BS, bord
 # Open Great Door central walkway on Z=61..62 with gilded threshold floor!
 for x in range(-5, 6):
     put(x, F3, 61, GB if abs(x) >= 2 else PB)
-carve(-1, F3 + 1, 61, 1, F3 + 6, 62)
-for x in range(-1, 2):
+carve(-4, F3 + 1, 62, 4, F3 + 8, 62)
+for x in range(-2, 3):
     put(x, F3 + 1, 61, RC)
+    put(x, F3 + 1, 62, RC)
 
 # Grand Arena perimeter colonnade & soaring stained glass lancets
 for z in range(62, 102):

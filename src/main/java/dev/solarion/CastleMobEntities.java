@@ -742,6 +742,207 @@ final class CastleMobEntities {
         }
     }
 
+    // -----------------------------------------------------------------------
+    // 8. SATARAT ALLY (Summoned by 思い出の鈴 — identical stats, clones & slash VFX, never despawns)
+    // -----------------------------------------------------------------------
+    static final class SataratAlly extends TamableAnimal {
+        private static final EntityDataAccessor<Boolean> IS_ILLUSION =
+                SynchedEntityData.defineId(SataratAlly.class, EntityDataSerializers.BOOLEAN);
+
+        private UUID mainAllyId;
+        private int illusionCooldown = 90;
+        private int slashCooldown;
+        private final List<SataratAlly> clones = new ArrayList<>();
+
+        SataratAlly(EntityType<? extends SataratAlly> type, Level level) {
+            super(type, level);
+            setPersistenceRequired();
+            xpReward = 0;
+        }
+
+        boolean isIllusion() { return entityData.get(IS_ILLUSION); }
+
+        void configureAsIllusion(SataratAlly main) {
+            entityData.set(IS_ILLUSION, true);
+            mainAllyId = main.getUUID();
+            if (main.getOwnerUUID() != null) {
+                setTame(true);
+                setOwnerUUID(main.getOwnerUUID());
+            }
+            var hpAttr = getAttribute(Attributes.MAX_HEALTH);
+            var dmgAttr = getAttribute(Attributes.ATTACK_DAMAGE);
+            if (hpAttr != null) {
+                hpAttr.setBaseValue(CastleMobs.CFG.satarat().cloneHp());
+                setHealth((float) CastleMobs.CFG.satarat().cloneHp());
+            }
+            if (dmgAttr != null) dmgAttr.setBaseValue(CastleMobs.CFG.satarat().cloneDamage());
+            setOrderedToSit(false);
+        }
+
+        static AttributeSupplier attributes() {
+            var s = CastleMobs.CFG.satarat();
+            return Mob.createMobAttributes()
+                    .add(Attributes.MAX_HEALTH, s.hp())
+                    .add(Attributes.ATTACK_DAMAGE, s.damage())
+                    .add(Attributes.ARMOR, s.armor())
+                    .add(Attributes.KNOCKBACK_RESISTANCE, s.knockbackResistance())
+                    .add(Attributes.MOVEMENT_SPEED, s.speed())
+                    .add(Attributes.FOLLOW_RANGE, s.follow())
+                    .build();
+        }
+
+        @Override protected void defineSynchedData() {
+            super.defineSynchedData();
+            entityData.define(IS_ILLUSION, false);
+        }
+
+        @Override protected float getStandingEyeHeight(Pose p, EntityDimensions d) {
+            return CastleMobs.CFG.satarat().eyeHeight();
+        }
+
+        @Override public boolean removeWhenFarAway(double distanceToClosestPlayer) { return false; }
+        @Override public boolean shouldDropExperience() { return false; }
+        @Override public boolean shouldDropLoot() { return false; }
+
+        @Override public net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
+            return net.minecraft.world.InteractionResult.PASS;
+        }
+
+        @Override public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob other) {
+            return null;
+        }
+
+        @Override protected SoundEvent getDeathSound() {
+            return isIllusion() ? CastleMobs.sound("satarat_mirage") : CastleMobs.sound("castle_lieutenant_death");
+        }
+
+        @Override protected void registerGoals() {
+            goalSelector.addGoal(0, new FloatGoal(this));
+            goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.25, true));
+            goalSelector.addGoal(2, new FollowOwnerGoal(this, 1.15, 10.0f, 3.0f, false) {
+                @Override public boolean canUse() { return !isIllusion() && super.canUse(); }
+                @Override public boolean canContinueToUse() { return !isIllusion() && super.canContinueToUse(); }
+            });
+            goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, 0.9));
+            goalSelector.addGoal(4, new LookAtPlayerGoal(this, Player.class, 16f));
+            targetSelector.addGoal(1, new net.minecraft.world.entity.ai.goal.target.OwnerHurtByTargetGoal(this));
+            targetSelector.addGoal(2, new net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal(this));
+            targetSelector.addGoal(3, new HurtByTargetGoal(this));
+            targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Mob.class, 10, true, false,
+                    e -> e instanceof net.minecraft.world.entity.monster.Enemy && canAttack(e)));
+        }
+
+        @Override public boolean canAttack(LivingEntity target) {
+            if (target == this) return false;
+            var owner = getOwner();
+            if (owner != null) {
+                if (target == owner || owner.isAlliedTo(target) || target.isAlliedTo(owner)) return false;
+                if (target instanceof SataratAlly other && owner.getUUID().equals(other.getOwnerUUID())) return false;
+                if (target instanceof FormSummon fs && owner.getUUID().equals(fs.getOwnerUUID())) return false;
+            }
+            if (target instanceof Player p && (owner == null || !(owner instanceof Player op) || !op.canHarmPlayer(p))) {
+                return false;
+            }
+            return super.canAttack(target);
+        }
+
+        void clearClones(ServerLevel server) {
+            for (var clone : clones) {
+                if (clone.isAlive()) {
+                    server.sendParticles(ParticleTypes.LARGE_SMOKE, clone.getX(), clone.getY() + 0.3, clone.getZ(),
+                            12, 0.25, 0.25, 0.25, 0.03);
+                    clone.discard();
+                }
+            }
+            clones.clear();
+        }
+
+        @Override public void aiStep() {
+            super.aiStep();
+            if (level().isClientSide) return;
+            if (!(level() instanceof ServerLevel server)) return;
+            if (slashCooldown > 0) slashCooldown--;
+            if (isIllusion()) {
+                if (tickCount > 360 || (mainAllyId != null && !(server.getEntity(mainAllyId) instanceof SataratAlly r && r.isAlive()))) {
+                    server.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 0.3, getZ(), 10, 0.2, 0.2, 0.2, 0.02);
+                    discard();
+                }
+                return;
+            }
+            CastleRewards.trackSataratAlly(this);
+            clones.removeIf(c -> !c.isAlive() || c.isRemoved());
+            var target = getTarget();
+            var cfg = CastleMobs.CFG.satarat();
+            if (target != null && target.isAlive() && --illusionCooldown <= 0 && clones.size() < cfg.maxClones()) {
+                illusionCooldown = cfg.illusionCooldownTicks();
+                CastleMobs.playSound(this, "satarat_mirage");
+                server.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 0.4, getZ(), 16, 0.4, 0.3, 0.4, 0.04);
+                int toSpawn = Math.min(2, cfg.maxClones() - clones.size());
+                for (int i = 0; i < toSpawn; i++) {
+                    var clone = CastleMobs.SATARAT_ALLY.get().create(server);
+                    if (clone == null) continue;
+                    double a = random.nextDouble() * Math.PI * 2;
+                    double rx = target.getX() + Math.cos(a) * 3.8;
+                    double rz = target.getZ() + Math.sin(a) * 3.8;
+                    clone.moveTo(rx, target.getY(), rz, random.nextFloat() * 360f, 0f);
+                    clone.configureAsIllusion(this);
+                    clone.setTarget(target);
+                    if (server.addFreshEntity(clone)) {
+                        clones.add(clone);
+                        server.sendParticles(ParticleTypes.LARGE_SMOKE, rx, target.getY() + 0.4, rz, 12, 0.3, 0.3, 0.3, 0.03);
+                    }
+                }
+            }
+        }
+
+        @Override public boolean doHurtTarget(Entity target) {
+            if (slashCooldown > 0) return false;
+            boolean hit = super.doHurtTarget(target);
+            if (hit && level() instanceof ServerLevel server) {
+                slashCooldown = CastleMobs.CFG.satarat().slashCooldownTicks();
+                CastleMobs.playSound(this, "satarat_slash");
+                HereticVfxEntity.spawnSlashArc(server, target.position().add(0, target.getBbHeight() * 0.5, 0),
+                        getYRot(), random.nextBoolean() ? -26f : 26f, 1.9f);
+            }
+            return hit;
+        }
+
+        @Override public void die(DamageSource source) {
+            if (isIllusion()) {
+                setOwnerUUID(null);
+            }
+            super.die(source);
+            if (level() instanceof ServerLevel server) {
+                if (!isIllusion()) {
+                    clearClones(server);
+                    server.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 0.4, getZ(), 24, 0.4, 0.4, 0.4, 0.05);
+                    server.sendParticles(ParticleTypes.SQUID_INK, getX(), getY() + 0.4, getZ(), 16, 0.35, 0.35, 0.35, 0.05);
+                    CastleRewards.onSataratAllyDied(this);
+                } else {
+                    server.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 0.3, getZ(), 12, 0.25, 0.25, 0.25, 0.03);
+                }
+            }
+        }
+
+        @Override public void readAdditionalSaveData(CompoundTag tag) {
+            super.readAdditionalSaveData(tag);
+            if (tag.getBoolean("IsIllusion")) {
+                entityData.set(IS_ILLUSION, true);
+                var hpAttr = getAttribute(Attributes.MAX_HEALTH);
+                var dmgAttr = getAttribute(Attributes.ATTACK_DAMAGE);
+                if (hpAttr != null) hpAttr.setBaseValue(CastleMobs.CFG.satarat().cloneHp());
+                if (dmgAttr != null) dmgAttr.setBaseValue(CastleMobs.CFG.satarat().cloneDamage());
+            }
+            if (tag.hasUUID("MainAlly")) mainAllyId = tag.getUUID("MainAlly");
+        }
+
+        @Override public void addAdditionalSaveData(CompoundTag tag) {
+            super.addAdditionalSaveData(tag);
+            if (isIllusion()) tag.putBoolean("IsIllusion", true);
+            if (mainAllyId != null) tag.putUUID("MainAlly", mainAllyId);
+        }
+    }
+
     private static double findHoverY(Mob mob, double clearance) {
         var pos = mob.blockPosition();
         for (int dy = 0; dy <= 8; dy++) {

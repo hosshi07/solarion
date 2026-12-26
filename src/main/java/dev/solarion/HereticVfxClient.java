@@ -122,14 +122,24 @@ final class HereticVfxClient {
             PixelFx.play(fxOwner, "hellfire_plunge",
                     entity.position().add(0, 0.05, 0),
                     entity.position().add(0, 1.05, 0));
+        } else if (t == HereticVfxEntity.TYPE_KURENAI_SHOCKWAVE) {
+            PixelFx.play(entity, "kurenai_shockwave",
+                    entity.position().add(0, 0.08, 0),
+                    entity.position().add(0, 1.08, 0));
         }
     }
 
-    static void playDarkKnightSlash(net.minecraft.world.entity.player.Player player) {
-        var forward = player.getLookAngle().normalize();
-        var from = player.getEyePosition().add(0, -0.22, 0).add(forward.scale(1.05));
+    static void playDarkKnightSlash(CastleProjectile proj) {
+        var vel = proj.getDeltaMovement();
+        var forward = vel.lengthSqr() > 1e-6 ? vel.normalize() : new net.minecraft.world.phys.Vec3(0, 0, 1);
+        var from = proj.position();
         var to = from.add(forward.scale(0.32)).add(0, 0.94, 0);
-        PixelFx.play(player, "dark_knight_slash", from, to);
+        PixelFx.play(proj, "dark_knight_slash", from, to);
+    }
+
+    static void playDemonPillarImpact(HereticVfxEntity entity) {
+        var pos = entity.position().add(0, 0.08, 0);
+        PixelFx.play(entity, "kurenai_shockwave", pos, pos.add(0, 1.0, 0));
     }
 
     static final class ProjectileRenderer extends EntityRenderer<HereticProjectile> {
@@ -204,7 +214,8 @@ final class HereticVfxClient {
             int t = entity.vfxType();
             if (t == HereticVfxEntity.TYPE_REAPER_SWEEP
                     || t == HereticVfxEntity.TYPE_HELLFIRE_LINE
-                    || t == HereticVfxEntity.TYPE_HELLFIRE_RADIAL) {
+                    || t == HereticVfxEntity.TYPE_HELLFIRE_RADIAL
+                    || t == HereticVfxEntity.TYPE_KURENAI_SHOCKWAVE) {
                 return;
             }
             float dur = Math.max(1f, entity.duration());
@@ -229,6 +240,9 @@ final class HereticVfxClient {
                 case HereticVfxEntity.TYPE_FLOWER_SWEEP -> flowerSweep(stack,vc,progress,radius,entity.angleYaw(),entity.angleRoll());
                 case HereticVfxEntity.TYPE_BRIAR -> briar(stack,vc,progress,radius,entity.angleRoll());
                 case HereticVfxEntity.TYPE_BRIAR_CAST -> briarCast(stack,vc,progress,radius,entity.angleYaw(),entity.angleRoll());
+                case HereticVfxEntity.TYPE_RED_CRYSTAL_PRISON -> renderRedCrystalPrison(stack, vc, progress, radius, entity.angleRoll(), entity.tickCount + partial);
+                case HereticVfxEntity.TYPE_DEMON_PILLAR -> renderDemonPillar(stack, vc, progress, radius, entity.angleRoll(), entity.tickCount + partial);
+                case HereticVfxEntity.TYPE_VIOLET_LIGHTNING -> renderVioletLightning(stack, vc, progress, radius, entity.angleYaw(), entity.angleRoll(), entity.getId(), entity.tickCount);
                 default -> renderPillar(stack, vc, progress, radius, entity.tickCount + partial);
             }
             stack.popPose();
@@ -445,6 +459,168 @@ final class HereticVfxClient {
             ribbonRing(vc, p, Math.max(0.05f, r - 0.72f), r, 0.06f, 24, 255, 18, 48, aMain);
             ribbonRing(vc, p, Math.max(0.05f, r - 0.25f), r, 0.10f, 24, 255, 195, 210, aCore);
             wallRing(vc, p, r * 0.96f, 0f, 1.35f * (1f - progress * 0.5f), 20, 255, 28, 60, (int) (180 * alphaF), 0);
+        }
+
+        /** Multi-faceted translucent 3D crimson crystal cluster encasing a frozen target. */
+        private void renderRedCrystalPrison(PoseStack stack, VertexConsumer vc, float progress, float radius, float height, float age) {
+            float appear = Math.min(1f, progress * 10f);
+            float vanish = progress > 0.90f ? (1f - progress) / 0.10f : 1f;
+            float env = appear * vanish;
+            if (env <= 0.01f) return;
+            float grow = 0.25f + 0.75f * (1f - (1f - appear) * (1f - appear));
+            float pulse = 0.85f + 0.15f * Mth.sin(age * 0.28f);
+
+            // Base crimson glow ring on ground
+            ribbonRing(vc, stack.last(), radius * 0.65f, radius * 1.48f, 0.05f, 18, 255, 28, 62, (int) (185 * env));
+            ribbonRing(vc, stack.last(), radius * 1.15f, radius * 1.32f, 0.08f, 18, 255, 168, 186, (int) (210 * env));
+
+            // Central tall translucent hexagonal crystal prism encasing the entity
+            drawCrystalSpike(stack, vc, 0f, 0f, radius * 1.05f, height * 1.12f * grow, 0f, 0f, 0f, env, pulse, 138);
+
+            // 5 angled jagged satellite crystal shards jutting outward from the base
+            for (int i = 0; i < 5; i++) {
+                float a = i * Mth.TWO_PI / 5f + 0.35f;
+                float dist = radius * 0.68f;
+                float tilt = 0.42f + (i % 2) * 0.14f;
+                float sh = height * (0.48f + (i % 3) * 0.14f) * grow;
+                drawCrystalSpike(stack, vc, Mth.cos(a) * dist, Mth.sin(a) * dist,
+                        radius * 0.38f, sh, a, tilt, 0.1f, env, pulse, 168);
+            }
+        }
+
+        private void drawCrystalSpike(PoseStack stack, VertexConsumer vc, float ox, float oz,
+                                      float r, float h, float yawRad, float tiltRad, float yBase,
+                                      float env, float pulse, int baseAlpha) {
+            stack.pushPose();
+            stack.translate(ox, yBase, oz);
+            stack.mulPose(Axis.YP.rotation(-yawRad));
+            stack.mulPose(Axis.ZP.rotation(tiltRad));
+            PoseStack.Pose p = stack.last();
+            int sides = 6;
+            float yMid = h * 0.72f;
+            float yTip = h;
+            int aFace = (int) (baseAlpha * env);
+            int aEdge = (int) (235 * env * pulse);
+            for (int i = 0; i < sides; i++) {
+                float a0 = i * Mth.TWO_PI / sides;
+                float a1 = (i + 1) * Mth.TWO_PI / sides;
+                float x0 = Mth.cos(a0) * r, z0 = Mth.sin(a0) * r;
+                float x1 = Mth.cos(a1) * r, z1 = Mth.sin(a1) * r;
+                float shade = (i % 2 == 0) ? 1.0f : 0.76f;
+                int cr = (int) (232 * shade);
+                int cg = (int) ((i % 2 == 0 ? 42 : 18) * pulse);
+                int cb = (int) (78 * shade);
+                // Side prism face (semi-transparent ruby)
+                quad(vc, p, x0, 0f, z0, x1, 0f, z1, x1 * 0.90f, yMid, z1 * 0.90f, x0 * 0.90f, yMid, z0 * 0.90f,
+                        cr, cg, cb, aFace);
+                // Tapered pyramid cap facet reaching apex
+                quad(vc, p, x0 * 0.90f, yMid, z0 * 0.90f, x1 * 0.90f, yMid, z1 * 0.90f, 0f, yTip, 0f, 0f, yTip, 0f,
+                        Math.min(255, (int) (255 * shade)), Math.min(255, cg + 38), Math.min(255, cb + 36), (int) (aFace * 1.15f));
+                // Glowing bright crimson edge ridge
+                quad(vc, p, x0 - 0.025f, 0f, z0, x0 + 0.025f, 0f, z0,
+                        x0 * 0.90f + 0.02f, yMid, z0 * 0.90f, x0 * 0.90f - 0.02f, yMid, z0 * 0.90f,
+                        255, 165, 185, aEdge);
+            }
+            stack.popPose();
+        }
+
+        /** 4-layer descending crimson light pillar pouring down from the overhead magic circle stack. */
+        private void renderDemonPillar(PoseStack stack, VertexConsumer vc, float progress, float radius, float height, float age) {
+            float fade = progress < 0.12f ? 1.0f : Mth.clamp((1.0f - progress) / 0.88f, 0f, 1f);
+            float alphaEnv = fade * fade;
+            if (alphaEnv <= 0.01f) return;
+            float plunge = Mth.clamp(progress / 0.14f, 0f, 1f);
+            float headY = height * (1f - plunge);
+            float topY = height + 2.5f;
+            float rScale = 0.85f + 0.35f * (1f - fade);
+
+            PoseStack.Pose p = stack.last();
+            // 1) Outer deep crimson aura cylinder
+            wallRing(vc, p, radius * 1.05f * rScale, headY, topY, 20, 196, 12, 36, (int) (115 * alphaEnv), (int) (60 * alphaEnv));
+            // 2) Main vivid crimson plasma beam
+            wallRing(vc, p, radius * 0.68f * rScale, headY, topY, 18, 255, 22, 54, (int) (230 * alphaEnv), (int) (165 * alphaEnv));
+            // 3) 3 counter-spiraling luminous rose-crimson energy ribbons twisting downward
+            for (int strand = 0; strand < 3; strand++) {
+                float baseAng = strand * Mth.TWO_PI / 3f - age * 0.34f;
+                int steps = 16;
+                for (int i = 0; i < steps; i++) {
+                    float t0 = i / (float) steps;
+                    float t1 = (i + 1) / (float) steps;
+                    float y0 = Mth.lerp(t0, headY, topY);
+                    float y1 = Mth.lerp(t1, headY, topY);
+                    float a0 = baseAng + t0 * 5.2f;
+                    float a1 = baseAng + t1 * 5.2f;
+                    float sr = radius * 0.84f * rScale;
+                    float x0 = Mth.cos(a0) * sr, z0 = Mth.sin(a0) * sr;
+                    float x1 = Mth.cos(a1) * sr, z1 = Mth.sin(a1) * sr;
+                    float w = 0.28f;
+                    int sa = (int) (210 * alphaEnv * Mth.sin(t0 * Mth.PI));
+                    quad(vc, p, x0, y0 - w, z0, x1, y1 - w, z1, x1, y1 + w, z1, x0, y0 + w, z0,
+                            255, 132, 156, sa);
+                }
+            }
+            // 4) Dazzling near-white hot inner core
+            wallRing(vc, p, radius * 0.26f * rScale, headY, topY, 14, 255, 232, 240, (int) (255 * alphaEnv), (int) (220 * alphaEnv));
+
+            // Ground impact shockwave rings once the descending column strikes earth
+            if (headY <= 0.1f) {
+                float imp = Mth.clamp((progress - 0.14f) / 0.86f, 0f, 1f);
+                float ir = radius * (0.7f + imp * 1.45f);
+                int ia = (int) (240 * (1f - imp));
+                ribbonRing(vc, p, Math.max(0.1f, ir - 0.65f), ir, 0.08f, 24, 255, 28, 62, ia);
+                ribbonRing(vc, p, Math.max(0.1f, ir - 0.22f), ir, 0.14f, 24, 255, 224, 234, ia);
+                wallRing(vc, p, ir * 0.94f, 0f, 1.85f * (1f - imp * 0.6f), 20, 255, 42, 76, (int) (185 * (1f - imp)), 0);
+            }
+        }
+
+        /** Multi-segment jagged 3D violet lightning bolt + side forks with outer violet glow & white-hot core. */
+        private void renderVioletLightning(PoseStack stack, VertexConsumer vc, float progress, float length,
+                                           float yaw, float pitch, int id, int ageTicks) {
+            float alphaEnv = Mth.clamp(1f - progress * progress, 0f, 1f);
+            if (alphaEnv <= 0.02f) return;
+            stack.mulPose(Axis.YP.rotationDegrees(yaw));
+            stack.mulPose(Axis.XP.rotationDegrees(-pitch));
+            int segs = Mth.clamp((int) Math.ceil(length * 1.4f), 6, 16);
+            int seed = id * 31 + (ageTicks / 2) * 17;
+            java.util.Random rng = new java.util.Random(seed);
+            float[] xs = new float[segs + 1];
+            float[] ys = new float[segs + 1];
+            float[] zs = new float[segs + 1];
+            for (int i = 0; i <= segs; i++) {
+                float u = i / (float) segs;
+                float amp = (i == 0 || i == segs) ? 0f : 0.48f * Mth.sin(u * Mth.PI);
+                xs[i] = (rng.nextFloat() - 0.5f) * 2f * amp;
+                ys[i] = (rng.nextFloat() - 0.5f) * 2f * amp;
+                zs[i] = length * u;
+            }
+            PoseStack.Pose p = stack.last();
+            int aOut = (int) (130 * alphaEnv);
+            int aMid = (int) (225 * alphaEnv);
+            int aCore = (int) (255 * alphaEnv);
+            for (int i = 0; i < segs; i++) {
+                drawBoltSegment(vc, p, xs[i], ys[i], zs[i], xs[i + 1], ys[i + 1], zs[i + 1], 0.24f, 152, 42, 255, aOut);
+                drawBoltSegment(vc, p, xs[i], ys[i], zs[i], xs[i + 1], ys[i + 1], zs[i + 1], 0.12f, 218, 156, 255, aMid);
+                drawBoltSegment(vc, p, xs[i], ys[i], zs[i], xs[i + 1], ys[i + 1], zs[i + 1], 0.05f, 255, 248, 255, aCore);
+            }
+            // 2 short crackling side fork branches
+            for (int f = 0; f < 2; f++) {
+                int idx = Math.max(1, Math.min(segs - 2, segs / 3 + f * (segs / 3)));
+                float fx = xs[idx], fy = ys[idx], fz = zs[idx];
+                float dx = (rng.nextFloat() - 0.5f) * 1.4f;
+                float dy = (rng.nextFloat() - 0.5f) * 1.4f;
+                float dz = 0.8f + rng.nextFloat() * 0.9f;
+                drawBoltSegment(vc, p, fx, fy, fz, fx + dx * 0.5f, fy + dy * 0.5f, fz + dz * 0.5f, 0.11f, 178, 72, 255, aMid);
+                drawBoltSegment(vc, p, fx + dx * 0.5f, fy + dy * 0.5f, fz + dz * 0.5f,
+                        fx + dx + (rng.nextFloat() - 0.5f) * 0.5f, fy + dy + (rng.nextFloat() - 0.5f) * 0.5f, fz + dz,
+                        0.06f, 240, 218, 255, aCore);
+            }
+        }
+
+        private void drawBoltSegment(VertexConsumer vc, PoseStack.Pose p,
+                                     float x0, float y0, float z0, float x1, float y1, float z1,
+                                     float w, int r, int g, int b, int a) {
+            quad(vc, p, x0 - w, y0, z0, x0 + w, y0, z0, x1 + w, y1, z1, x1 - w, y1, z1, r, g, b, a);
+            quad(vc, p, x0, y0 - w, z0, x0, y0 + w, z0, x1, y1 + w, z1, x1, y1 - w, z1, r, g, b, a);
         }
 
         private void renderPillar(PoseStack stack, VertexConsumer vc, float progress, float radius, float age) {

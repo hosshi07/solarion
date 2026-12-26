@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GOG",
+    " V ",
+    "V V"
+  ],
+  "key": {
+    "G": {
+      "item": "solarion:crimson_gem"
+    },
+    "O": {
+      "item": "solarion:nosferatu_orb"
+    },
+    "V": {
+      "item": "solarion:crimson_vial"
+    }
+  },
+  "result": {
+    "item": "solarion:kurenai",
+    "count": 1
+  }
+}

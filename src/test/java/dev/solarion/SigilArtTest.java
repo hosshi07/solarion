@@ -57,6 +57,9 @@ public class SigilArtTest {
             // Higher-tier scale styles compile cleanly
             assertEquals(4,art.compile("crimson_pillar").style().planes().size());
             assertEquals(5,art.compile("grand_sanctum").style().planes().size());
+            assertEquals(5,art.compile("red_crystal_domain").style().planes().size());
+            assertEquals(6,art.compile("demon_grimoire_sigil").style().planes().size());
+            assertEquals(6,art.compile("satarat_summon_circle").style().planes().size());
             // World-fixed anchor helper produces 4 distinct deterministic coordinates
             var base=new Vec3(10,64,20);
             var a0=SpellCasting.circleAnchor(base,45f,10f,volley.orbit(),0,4,SpellCasting.CIRCLE_FORWARD);

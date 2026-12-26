@@ -1,8 +1,10 @@
 """Generate Stage 3 drop item assets for Elisabeth's Castle:
-  - dark_knight_sword (Cataclysm-grade 3D obsidian/gold/violet greatsword model + 64x64 atlas + 32x256 animated FX)
+  - dark_knight_sword (faithful Cataclysm-grade 3D replica of DarkKnightModel's straight silver-slate
+                       & gold claymore with glowing rose-crimson/pinkish-purple fuller core)
   - torn_grimoire     (16x16 shaded pixel-art icon + generated item model)
   - vampire_fang      (16x16 shaded pixel-art icon + generated item model)
-  - castle_stage3_drops_icons.png preview sheet
+  - nosferatu_orb     (16x16 lavish antique-gold filigree crimson orb icon + generated item model)
+  - castle_stage3_drops_icons.png preview sheet (all 3 icons at 10x, 4x, and 2x 32px slot)
 
 Run from solarion root: python tools/castle_stage3_drops_art.py
 """
@@ -29,102 +31,108 @@ import castle_weapons_3d as cw
 
 def build_dark_knight_sword():
     name = "dark_knight_sword"
-    # Tile 0: obsidian blade core, 1: silver-violet beveled edge, 2: dark wrought armor steel,
-    # Tile 3: crimson leather grip wrap, 4: recessed steel fuller, 5: antique embossed gold trim, 6: ruby pommel
+    # Palette faithfully mirrors DarkKnightModel's Row 6 sword in castle_mobs_art.py & dark_knight_preview.png:
+    # Tile 0: cool silver-slate steel body (#47415c / #7f7a98 / #1c1826)
+    # Tile 1: crisp razor-bright silver edge (#d2d0e3 / #f0eef9 / #74708a)
+    # Tile 2: noble forged antique gold (#c79a38 / #ffe588 / #6e4e14)
+    # Tile 3: deep burgundy-crimson leather grip (#591020 / #8a1c34 / #2b060f)
+    # Tile 4: dark steel inner frame/seam (#2a2538 / #58526e / #120f1c)
+    # Tile 5: pale lavender-silver needle tip (#9b96b8 / #dedcf0 / #443f5c)
     painters = [
-        cw.p_obsidian_cracked(cw.rgba("#211b2d"), cw.rgba("#463a5c"), cw.rgba("#0f0b17"), 301),
-        cw.p_metal(cw.rgba("#6e6885"), cw.rgba("#c9c2e8"), cw.rgba("#2b2538"), 302, stripe=True),
-        cw.p_metal(cw.rgba("#292333"), cw.rgba("#4d435e"), cw.rgba("#110d18"), 303, rivets=True),
-        cw.p_wrap(cw.rgba("#5c162b"), cw.rgba("#8f2442"), cw.rgba("#300914"), cw.rgba("#c79b42"), 304),
-        cw.p_reaper_blade(cw.rgba("#1a1524"), cw.rgba("#4d4066"), cw.rgba("#0d0a14"), cw.rgba("#b56bff"), 305),
-        cw.p_metal(cw.rgba("#b88d32"), cw.rgba("#ffe287"), cw.rgba("#5e4214"), 306, rivets=True),
-        cw.p_metal(cw.rgba("#8c1631"), cw.rgba("#ff4d72"), cw.rgba("#380612"), 307),
+        cw.p_metal(cw.rgba("#47415c"), cw.rgba("#8e88a6"), cw.rgba("#1f1b2b"), 401, stripe=False),
+        cw.p_metal(cw.rgba("#c4c1d6"), cw.rgba("#f2f0fc"), cw.rgba("#787491"), 402, stripe=True),
+        cw.p_metal(cw.rgba("#c99d3b"), cw.rgba("#ffe78f"), cw.rgba("#6b4c14"), 403, rivets=True),
+        cw.p_wrap(cw.rgba("#5e1226"), cw.rgba("#94203f"), cw.rgba("#2b0711"), cw.rgba("#c99d3b"), 404),
+        cw.p_metal(cw.rgba("#2a2538"), cw.rgba("#5c5575"), cw.rgba("#110e1a"), 405, rivets=False),
+        cw.p_metal(cw.rgba("#9b96b8"), cw.rgba("#e6e3f5"), cw.rgba("#4e4969"), 406, stripe=False),
     ]
     cw.make_static_atlas(TEX_ITEM / f"{name}.png", painters)
 
-    def fx_gem(px, tx, ty, phase, f):
+    # Tile 0: glowing rose-pinkish-purple gem inset (crossguard & pommel)
+    def fx_rose_gem(px, tx, ty, phase, f):
         pulse = 0.5 + 0.5 * math.sin(phase)
         for y in range(16):
             for x in range(16):
-                dx = (x - 7.5) / 7.5
-                dy = (y - 7.5) / 7.5
-                d = math.hypot(dx, dy)
+                d = math.hypot((x - 7.5) / 7.5, (y - 7.5) / 7.5)
                 if d < 0.42:
-                    px[tx + x, ty + y] = cw.mix(cw.rgba("#b94fff"), cw.rgba("#f5d9ff"), (1 - d / 0.42) * (0.6 + 0.4 * pulse))
-                elif d < 0.85:
-                    px[tx + x, ty + y] = cw.mix(cw.rgba("#4e148a"), cw.rgba("#b03dff"), 0.5 + 0.5 * pulse)
+                    px[tx + x, ty + y] = cw.mix(cw.rgba("#ff4da6"), cw.rgba("#ffe0f4"), (1 - d / 0.42) * (0.65 + 0.35 * pulse))
+                elif d < 0.86:
+                    px[tx + x, ty + y] = cw.mix(cw.rgba("#7d1249"), cw.rgba("#e62e8a"), 0.55 + 0.45 * pulse)
                 else:
-                    px[tx + x, ty + y] = cw.rgba("#1d0833")
+                    px[tx + x, ty + y] = cw.rgba("#2c081c")
 
-    def fx_rune(px, tx, ty, phase, f):
-        pulse = 0.5 + 0.5 * math.sin(phase + 0.7)
+    # Tile 1: Dark Knight's signature glowing pinkish-crimson fuller channel with rhythmic dark notches!
+    def fx_rose_fuller(px, tx, ty, phase, f):
+        pulse = 0.5 + 0.5 * math.sin(phase + 0.8)
         for y in range(16):
-            cx = 7.5 + math.sin(y * 0.65 + phase * 0.15) * 1.4
+            notch = (y % 4 == 0)
             for x in range(16):
-                d = abs(x - cx)
-                glyph = (y % 4 in (1, 2)) and (abs(x - 7.5) < 3.6)
-                if d < 1.1 or (glyph and x % 2 == 0):
-                    px[tx + x, ty + y] = cw.mix(cw.rgba("#9f3dff"), cw.rgba("#f0cfff"), 0.55 + 0.45 * pulse)
-                elif d < 2.3:
-                    px[tx + x, ty + y] = cw.mix(cw.rgba("#3f1266"), cw.rgba("#7b24cc"), 0.5 + 0.5 * pulse)
+                d = abs(x - 7.5) / 7.5
+                if notch and d < 0.38:
+                    px[tx + x, ty + y] = cw.mix(cw.rgba("#5c0f38"), cw.rgba("#a81e62"), pulse)
+                elif d < 0.35:
+                    px[tx + x, ty + y] = cw.mix(cw.rgba("#ff5fb0"), cw.rgba("#ffdbf0"), 0.55 + 0.45 * pulse)
+                elif d < 0.72:
+                    px[tx + x, ty + y] = cw.mix(cw.rgba("#b81f66"), cw.rgba("#ff3d8c"), 0.5 + 0.5 * pulse)
                 else:
-                    px[tx + x, ty + y] = cw.rgba("#180c24")
+                    px[tx + x, ty + y] = cw.rgba("#4a1432")
 
-    cw.make_anim_atlas(TEX_ITEM / f"{name}_anim.png", [fx_gem, fx_rune, None, None], frames=8, frametime=3)
+    cw.make_anim_atlas(TEX_ITEM / f"{name}_anim.png", [fx_rose_gem, fx_rose_fuller, None, None], frames=8, frametime=3)
 
     w = cw.WeaponBuilder(name)
-    # 1. Spiked Gothic Pommel & Two-Handed Hilt (y = -13.0 .. +2.2)
-    w.box(7.1, -13.0, 7.1, 8.9, -11.4, 8.9, 6)                      # ruby pommel finial
-    w.box(6.4, -11.5, 6.6, 9.6, -9.2, 9.4, 2)                       # dark steel pommel cap
-    w.box(6.0, -10.7, 6.2, 10.0, -9.5, 9.8, 5)                      # gold pommel collar
-    w.sym_box(1.6, -11.0, 7.45, 3.0, -9.8, 8.55, 5, rot_z=22.5)     # twin gold pommel spurs
-    # Wrapped crimson leather grip + antique gold rings
-    w.box(7.0, -9.2, 7.0, 9.0, 1.8, 9.0, 3)
-    for ry in (-7.8, -5.0, -2.2, 0.6):
-        w.box(6.7, ry, 6.7, 9.3, ry + 0.7, 9.3, 5)
 
-    # 2. Ornate Gothic Cruciform Crossguard (matching DarkKnightModel, y = 1.6 .. 6.6)
-    w.box(5.4, 1.6, 6.3, 10.6, 5.8, 9.7, 2)                         # heavy obsidian cross-block
-    w.box(5.8, 2.0, 6.0, 10.2, 5.4, 10.0, 5)                        # embossed gold bezel
-    w.box(6.4, 2.5, 5.7, 9.6, 4.9, 10.3, 0, fx=True, glow=12)       # pulsing violet Chaos core jewel
-    # Sweeping dark steel & gold quillon wings curving sharply upward
-    w.sym_box(2.5, 2.4, 6.8, 7.2, 4.8, 9.2, 2, rot_z=-22.5, origin_y=3.6)
-    w.sym_box(2.8, 1.9, 7.1, 6.8, 2.7, 8.9, 5, rot_z=-22.5, origin_y=3.6)
-    w.sym_box(6.4, 3.6, 7.1, 8.8, 5.4, 8.9, 5, rot_z=-22.5, origin_y=4.4)
-    w.sym_box(7.2, 5.0, 7.25, 8.7, 7.8, 8.75, 5)                    # sharp vertical gold wing-tips
-    # Central rain-guard crest overlapping blade root
-    w.box(6.6, 5.4, 6.5, 9.4, 7.4, 9.5, 5)
-    w.box(7.2, 5.8, 6.35, 8.8, 7.2, 9.65, 0, fx=True, glow=11)
+    # 1. Square noble gold pommel (pommel 3x3x3 feel — clean bevel, NO horned spurs!)
+    w.box(6.2, -13.0, 6.2, 9.8, -9.8, 9.8, 2)                        # solid square gold pommel block
+    w.box(6.8, -13.4, 6.8, 9.2, -12.8, 9.2, 2)                       # bottom pommel cap bevel
+    # Subtle recessed rose-crimson jewel inset on front/back faces of pommel
+    w.box(7.2, -12.1, 5.95, 8.8, -10.7, 10.05, 0, fx=True, glow=12)
+    w.box(5.95, -12.1, 7.2, 10.05, -10.7, 8.8, 0, fx=True, glow=12)
 
-    # 3. Colossal Obsidian Greatsword Blade with Violet Chaos Fuller (y = 6.2 .. 31.4)
-    w.box(6.5, 6.2, 6.9, 9.5, 23.6, 9.1, 0)                         # thick obsidian spine
-    w.box(6.9, 23.2, 7.05, 9.1, 27.6, 8.95, 0)                      # upper spine taper
-    w.box(7.3, 27.2, 7.2, 8.7, 29.8, 8.8, 0)                        # tip spine
-    # Recessed pulsing violet Chaos rune channel running continuously up the fuller
-    w.box(7.35, 7.2, 6.76, 8.65, 23.4, 9.24, 1, fx=True, glow=12)
-    w.box(7.55, 23.0, 6.92, 8.45, 27.4, 9.08, 1, fx=True, glow=12)
-    # Broad stepped steel-obsidian blade wings + bright beveled cutting edges
-    w.sym_box(1.4, 6.4, 7.32, 3.9, 17.6, 8.68, 4)                   # lower etched fuller wing
-    w.sym_box(3.7, 6.6, 7.58, 4.5, 17.2, 8.42, 1)                   # crisp silver-violet bevel
-    w.sym_box(1.2, 17.2, 7.36, 3.4, 24.0, 8.64, 4)                  # upper blade wing
-    w.sym_box(3.2, 17.4, 7.60, 4.0, 23.6, 8.40, 1)                  # upper bevel
-    # Antique gold fuller clasps
-    w.sym_box(1.5, 11.4, 7.02, 3.8, 12.2, 8.98, 5)
-    w.sym_box(1.3, 18.8, 7.06, 3.5, 19.6, 8.94, 5)
-    # Gothic pointed spearhead tip
-    w.sym_box(0.7, 23.6, 7.42, 2.8, 26.8, 8.58, 1)
-    w.sym_box(0.35, 26.4, 7.52, 1.9, 29.0, 8.48, 1)
-    w.box(7.15, 28.4, 7.60, 8.85, 30.6, 8.40, 1)
-    w.box(7.55, 30.2, 7.72, 8.45, 31.4, 8.28, 1, fx=True, glow=12)
+    # 2. Slender deep burgundy-crimson leather grip (hilt 2x2x6 feel — clean knightly two-hand grip)
+    w.box(6.9, -9.8, 6.9, 9.1, 0.2, 9.1, 3)
+    w.box(6.65, -9.8, 6.65, 9.35, -9.1, 9.35, 2)                     # lower grip ferrule
+    w.box(6.75, -5.0, 6.75, 9.25, -4.5, 9.25, 4)                     # subtle dark steel grip divider
+    w.box(6.65, -0.45, 6.65, 9.35, 0.2, 9.35, 2)                     # upper grip ferrule
+
+    # 3. Crisp STRAIGHT Golden Cruciform Crossguard (guard_h 7x2x2 + guard_v 3x7x2 feel — ZERO demon horns!)
+    w.box(5.7, 0.1, 6.2, 10.3, 2.9, 9.8, 2)                          # central gold guard block
+    w.box(6.2, 2.6, 6.45, 9.8, 4.1, 9.55, 2)                         # vertical stepped rain-guard collar
+    # Straight perpendicular horizontal golden crossbar arms
+    w.sym_box(2.3, 0.55, 6.65, 6.6, 2.45, 9.35, 2)                   # straight gold quillon bars
+    w.sym_box(6.2, 0.2, 6.35, 7.5, 2.8, 9.65, 2)                     # clean square gold end-caps
+    # Subtle noble rose-pink diamond crest centered on the crossguard
+    w.box(7.1, 0.75, 5.9, 8.9, 2.25, 10.1, 0, fx=True, glow=12)
+
+    # 4. Long, Straight, Parallel-Edged Silver-Slate Steel Blade (blade 2x4x18 feel — sleek claymore!)
+    # Central dark-steel fuller backing frame (parallel straight walls from y=3.6 to y=24.4)
+    w.box(6.3, 3.6, 7.15, 9.7, 24.4, 8.85, 0)                        # main parallel slate-steel body
+    # Continuous glowing pinkish-purple / rose-crimson fuller channel running straight down BOTH faces!
+    w.box(7.2, 4.2, 6.96, 8.8, 24.0, 9.04, 1, fx=True, glow=13)
+    # Crisp parallel raised dark-steel fuller rim strips flanking the glowing channel
+    w.sym_box(0.82, 3.9, 7.04, 1.38, 24.2, 8.96, 4)
+    # Subtle gold ricasso collar bar at blade base (classic knightly silhouette)
+    w.box(5.9, 3.6, 6.9, 10.1, 4.6, 9.1, 2)
+    # Clean, razor-straight parallel bright silver outer cutting edges (ZERO jagged wings or fins!)
+    w.sym_box(1.65, 4.2, 7.42, 2.7, 24.2, 8.58, 0)                   # flat steel blade bevel
+    w.sym_box(2.55, 4.4, 7.62, 3.15, 24.0, 8.38, 1)                  # crisp bright silver razor edge
+
+    # 5. Slender Straight Needle-Point Tip (blade_tip 1x2x6 feel — unmistakable Dark Knight signature!)
+    w.box(6.75, 24.2, 7.28, 9.25, 26.2, 8.72, 5)                     # tapered shoulder collar
+    w.sym_box(1.05, 24.0, 7.62, 2.15, 25.8, 8.38, 1)                 # chamfered edge transition
+    w.box(7.1, 25.8, 7.42, 8.9, 29.0, 8.58, 5)                       # sleek narrow silver-lavender needle blade
+    w.box(7.45, 26.0, 7.34, 8.55, 29.2, 8.66, 1, fx=True, glow=13)   # glowing rose-pink tip spine
+    w.box(7.45, 28.8, 7.56, 8.55, 31.6, 8.44, 1)                     # razor needle tip
+    w.box(7.72, 29.6, 7.48, 8.28, 31.8, 8.52, 0, fx=True, glow=13)   # glowing pink pinpoint tip
 
     display = {
-        "gui": cw.view([10, -18, -42], [-0.6, -0.5, 0], 0.34),
-        "ground": cw.view([0, 0, 10], [0, 6.6, 0], 0.38),
-        "fixed": cw.view([0, 180, 0], [0, -1.5, 0], 0.42),
-        "firstperson_righthand": cw.view([-4, -98, 3], [2.0, 3.0, -4.4], 0.54),
-        "firstperson_lefthand": cw.view([-4, -98, 3], [2.0, 3.0, -4.4], 0.54),
-        "thirdperson_righthand": cw.view([0, -90, 0], [0, 10.0, 1.0], 0.86),
-        "thirdperson_lefthand": cw.view([0, 90, 0], [0, 10.0, 1.0], 0.86),
+        "gui": cw.view([10, -18, -42], [-0.4, -0.4, 0], 0.35),
+        "ground": cw.view([0, 0, 10], [0, 6.8, 0], 0.40),
+        "fixed": cw.view([0, 180, 0], [0, -1.4, 0], 0.42),
+        # Tall vertical side/thickness profile showing straight blade, glowing rose fuller, & gold crossguard!
+        "firstperson_righthand": cw.view([-4, -98, 3], [2.0, 3.0, -4.4], 0.56),
+        "firstperson_lefthand": cw.view([-4, -98, 3], [2.0, 3.0, -4.4], 0.56),
+        "thirdperson_righthand": cw.view([0, -90, 0], [0, 10.0, 1.0], 0.88),
+        "thirdperson_lefthand": cw.view([0, 90, 0], [0, 10.0, 1.0], 0.88),
     }
     w.save(display)
 
@@ -143,18 +151,18 @@ def draw_grid_icon(rows: list[str], palette: dict[str, tuple[int, int, int, int]
 def build_2d_icons():
     # 1. Torn Grimoire (16x16 tattered violet-black leather tome, antique gold clasps, torn rune pages)
     grimoire_pal = {
-        "O": (20, 13, 28, 255),     # deep outline
-        "D": (50, 27, 66, 255),     # dark violet leather
-        "L": (84, 46, 107, 255),    # lit leather cover
-        "H": (122, 74, 145, 255),   # leather highlight
-        "G": (214, 168, 68, 255),   # antique gold trim
-        "Y": (252, 224, 132, 255),  # bright gold highlight
-        "S": (128, 92, 34, 255),    # gold shadow
-        "P": (235, 220, 186, 255),  # parchment page
-        "C": (196, 176, 136, 255),  # aged page shade
-        "K": (146, 126, 94, 255),   # torn edge shadow
-        "V": (184, 82, 255, 255),   # arcane violet rune
-        "W": (242, 204, 255, 255),  # rune bright core
+        "O": (20, 13, 28, 255),
+        "D": (50, 27, 66, 255),
+        "L": (84, 46, 107, 255),
+        "H": (122, 74, 145, 255),
+        "G": (214, 168, 68, 255),
+        "Y": (252, 224, 132, 255),
+        "S": (128, 92, 34, 255),
+        "P": (235, 220, 186, 255),
+        "C": (196, 176, 136, 255),
+        "K": (146, 126, 94, 255),
+        "V": (184, 82, 255, 255),
+        "W": (242, 204, 255, 255),
     }
     grimoire_rows = [
         "................",
@@ -182,14 +190,14 @@ def build_2d_icons():
 
     # 2. Vampire Fang (16x16 curved gleaming ivory fang angled diagonally + small crimson blood tip)
     fang_pal = {
-        "O": (42, 32, 40, 255),     # dark bone outline
-        "B": (148, 132, 138, 255),  # root shadow gray
-        "M": (204, 192, 192, 255),  # bone mid
-        "I": (240, 232, 228, 255),  # ivory
-        "W": (255, 252, 248, 255),  # glossy white ridge
-        "R": (166, 16, 40, 255),    # deep blood crimson
-        "C": (228, 32, 62, 255),    # vivid blood highlight
-        "P": (255, 138, 158, 255),  # blood specular dot
+        "O": (42, 32, 40, 255),
+        "B": (148, 132, 138, 255),
+        "M": (204, 192, 192, 255),
+        "I": (240, 232, 228, 255),
+        "W": (255, 252, 248, 255),
+        "R": (166, 16, 40, 255),
+        "C": (228, 32, 62, 255),
+        "P": (255, 138, 158, 255),
     }
     fang_rows = [
         "................",
@@ -215,7 +223,44 @@ def build_2d_icons():
         encoding="utf-8",
     )
 
-    # Preview sheet showing both 2D icons large + 32px slot + 16px actual scale
+    # 3. Nosferatu Orb (16x16 lavish antique-gold gothic filigree cradling a glowing crimson jewel sphere)
+    orb_pal = {
+        "O": (34, 12, 22, 255),     # dark gothic outline
+        "S": (118, 78, 22, 255),    # antique gold shadow
+        "G": (214, 164, 52, 255),   # ornate gold
+        "Y": (255, 228, 128, 255),  # bright gold glint
+        "D": (92, 10, 28, 255),     # deep ruby shadow
+        "R": (186, 18, 48, 255),    # rich crimson ruby
+        "C": (242, 46, 82, 255),    # vivid glowing scarlet
+        "P": (255, 146, 168, 255),  # bright rose inner shine
+        "W": (255, 232, 238, 255),  # glossy jewel specular
+    }
+    orb_rows = [
+        ".......OO.......",
+        "......OYYO......",
+        ".....OOGGOO.....",
+        "...OOSGYYGSOO...",
+        "..OGGOORROOGGO..",
+        ".OGSORWPPRROSGO.",
+        ".OYSORWCCPRROYO.",
+        ".OGSORCCCCRRSGO.",
+        ".OGSODCRRRRDSGO.",
+        "..OGSORCCDRRGO..",
+        "..OOGSORDDSGOO..",
+        "...OOGGDDGGOO...",
+        "....OOSGGSOO....",
+        ".....OGYYGO.....",
+        "....OSSGGSSO...",
+        ".....OOOOOO.....",
+    ]
+    # Ensure exact 16-char row lengths
+    orb_rows = [r.ljust(16, ".")[:16] for r in orb_rows]
+    o_img = draw_grid_icon(orb_rows, orb_pal, TEX_ITEM / "nosferatu_orb.png")
+    (MODELS_ITEM / "nosferatu_orb.json").write_text(
+        json.dumps({"parent": "minecraft:item/generated", "textures": {"layer0": "solarion:item/nosferatu_orb"}}, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
     font = None
     for fp in ("C:/Windows/Fonts/meiryo.ttc", "C:/Windows/Fonts/YuGothM.ttc", "C:/Windows/Fonts/segoeui.ttf"):
         if Path(fp).exists():
@@ -228,21 +273,20 @@ def build_2d_icons():
         df = ImageFont.load_default()
         font = (df, df)
 
-    sheet = Image.new("RGBA", (760, 340), (16, 12, 24, 255))
+    sheet = Image.new("RGBA", (1126, 340), (16, 12, 24, 255))
     d = ImageDraw.Draw(sheet)
-    d.text((22, 16), "Stage 3 Castle Drops — 2D Material Icons (16x16)", fill=(244, 236, 252), font=font[0])
+    d.text((22, 16), "Stage 3 Castle Drops & Chest Material — 2D Icons (16x16)", fill=(244, 236, 252), font=font[0])
     for idx, (label, sub, img) in enumerate((
         ("破れた魔導書 / Torn Grimoire", "自律型魔導書 40% ドロップ", g_img),
         ("ヴァンパイアの牙 / Vampire Fang", "エイマ 20% ドロップ", f_img),
+        ("ノスフェラトゥの宝珠 / Nosferatu Orb", "城の各宝箱に確定1個", o_img),
     )):
         x0 = 24 + idx * 366
         d.rectangle([x0, 58, x0 + 344, 314], fill=(32, 26, 44, 255), outline=(92, 72, 122, 255), width=2)
         d.text((x0 + 14, 70), label, fill=(244, 236, 252), font=font[1])
         d.text((x0 + 14, 92), sub, fill=(198, 184, 218), font=font[1])
-        # Large 160x160 nearest-neighbor preview
         d.rectangle([x0 + 16, 126, x0 + 180, 290], fill=(139, 139, 139, 255), outline=(55, 55, 55, 255), width=2)
         sheet.alpha_composite(img.resize((160, 160), Image.Resampling.NEAREST), (x0 + 18, 128))
-        # 64px preview + 32px slot preview
         d.rectangle([x0 + 206, 126, x0 + 274, 194], fill=(139, 139, 139, 255), outline=(255, 255, 255, 255), width=2)
         sheet.alpha_composite(img.resize((64, 64), Image.Resampling.NEAREST), (x0 + 208, 128))
         d.text((x0 + 208, 198), "4x", fill=(224, 214, 238), font=font[1])
@@ -252,7 +296,7 @@ def build_2d_icons():
 
     for out_dir in OUT_DIRS:
         sheet.save(out_dir / "castle_stage3_drops_icons.png")
-    print("Generated dark_knight_sword (3D), torn_grimoire (2D), vampire_fang (2D), and icon preview sheet.")
+    print("Generated faithful dark_knight_sword (3D), torn_grimoire, vampire_fang, nosferatu_orb, and preview sheet.")
 
 
 if __name__ == "__main__":

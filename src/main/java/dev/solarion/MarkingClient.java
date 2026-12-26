@@ -40,7 +40,7 @@ public final class MarkingClient {
         if (mc.player==null || mc.level==null || mc.options.hideGui || !mob.isAlive()
                 || mc.level.getEntity(mob.getId())!=mob || mob.isInvisibleTo(mc.player)) return;
         var data = ClientPlayerData.current().orElse(null);
-        boolean companion=mob instanceof FormSummon;
+        boolean companion = mob instanceof FormSummon || mob instanceof CastleMobEntities.SataratAlly;
         if (!companion && (!Exploration.scanned(mob) || isBoss(mob))) return;
         var pose = e.getPoseStack();
         pose.pushPose();

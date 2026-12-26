@@ -55,13 +55,16 @@ public final class NobleBloodForm {
         final FormDefinitions.Skill skill;
         final FormConfig.Skill stats;
         final Vec3 pos;
+        final double radius;
         int ticks;
 
-        PendingSigil(Form.Session session, FormDefinitions.Skill skill, FormConfig.Skill stats, Vec3 pos, int ticks) {
+        PendingSigil(Form.Session session, FormDefinitions.Skill skill, FormConfig.Skill stats,
+                     Vec3 pos, double radius, int ticks) {
             this.session = session;
             this.skill = skill;
             this.stats = stats;
             this.pos = pos;
+            this.radius = radius;
             this.ticks = ticks;
         }
     }
@@ -170,8 +173,9 @@ public final class NobleBloodForm {
         if (best == null) return false;
 
         Vec3 pos = best.position();
-        HereticVfxEntity.spawnBloodSigil(server, pos, (float) SIGIL_RADIUS, SIGIL_WARNING_TICKS);
-        PENDING_SIGILS.add(new PendingSigil(s, skill, stats, pos, SIGIL_WARNING_TICKS));
+        double radius = SIGIL_RADIUS * AffinityScaling.range(Solarion.get(player), skill.affinity());
+        HereticVfxEntity.spawnBloodSigil(server, pos, (float) radius, SIGIL_WARNING_TICKS);
+        PENDING_SIGILS.add(new PendingSigil(s, skill, stats, pos, radius, SIGIL_WARNING_TICKS));
         return true;
     }
 
@@ -189,23 +193,24 @@ public final class NobleBloodForm {
             it.remove();
             var server = player.serverLevel();
             var pos = sigil.pos;
-            AABB box = new AABB(pos.x - SIGIL_RADIUS, pos.y - 1.5, pos.z - SIGIL_RADIUS,
-                    pos.x + SIGIL_RADIUS, pos.y + 4.5, pos.z + SIGIL_RADIUS);
+            double r = sigil.radius;
+            AABB box = new AABB(pos.x - r, pos.y - 1.5, pos.z - r,
+                    pos.x + r, pos.y + 4.5, pos.z + r);
             for (LivingEntity hit : server.getEntitiesOfClass(LivingEntity.class, box,
                     e -> FormBehaviors.validTarget(player, e)
-                            && e.position().subtract(pos).horizontalDistance() <= SIGIL_RADIUS)) {
+                            && e.position().subtract(pos).horizontalDistance() <= r)) {
                 sigil.session.hit(hit, sigil.skill, sigil.stats, true);
                 if (hit.isAlive()) hit.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 40, 0));
             }
             for (int i = 0; i < 24; i++) {
                 double a = (Math.PI * 2 * i) / 24.0;
                 server.sendParticles(HereticForest.CRIMSON_GLYPH.get(),
-                        pos.x + Math.cos(a) * SIGIL_RADIUS * 0.75,
+                        pos.x + Math.cos(a) * r * 0.75,
                         pos.y + 0.3 + server.random.nextDouble() * 3.5,
-                        pos.z + Math.sin(a) * SIGIL_RADIUS * 0.75,
+                        pos.z + Math.sin(a) * r * 0.75,
                         1, 0, 0.22, 0, 0.08);
             }
-            HereticVfxEntity.spawnCrimsonNova(server, pos.add(0, 0.3, 0), (float) SIGIL_RADIUS, 12);
+            HereticVfxEntity.spawnCrimsonNova(server, pos.add(0, 0.3, 0), (float) r, 12);
         }
     }
 

@@ -301,16 +301,34 @@ public class CastleLayoutTest {
         assertEquals(30.0f, branch.slot(2).hp(), 1e-6);
         assertEquals(1200, branch.slot(2).duration());
 
-        // Stage 3 respawn config, Dark Knight's Sword specs, drop loot tables, and translations
+        // Stage 3 respawn config, Dark Knight's Sword specs, drop/chest loot tables, and translations
         var respawn = cfg.respawn();
         assertNotNull(respawn);
-        assertTrue(respawn.intervalTicks() >= 20);
-        assertTrue(respawn.maxRegularMobs() >= 1);
+        assertEquals(320, respawn.intervalTicks());
+        assertEquals(22, respawn.maxRegularMobs());
         assertEquals(10.0, rewards.darkKnightSwordDamage(), 1e-6);
         assertEquals(15, rewards.darkKnightSwordMana());
         assertEquals(40, rewards.darkKnightSwordCooldownTicks());
         assertEquals(14.0, rewards.darkKnightSwordWaveDamage(), 1e-6);
         assertTrue(rewards.darkKnightSwordDurability() > 0);
+
+        for (String chest : List.of("elisabeth_castle_gallery", "elisabeth_castle_sanctum")) {
+            try (var in = getClass().getResourceAsStream("/data/solarion/loot_tables/chests/" + chest + ".json")) {
+                assertNotNull(in);
+                var json = com.google.gson.JsonParser.parseReader(
+                        new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+                boolean found = false;
+                for (var poolEl : json.getAsJsonArray("pools")) {
+                    var pool = poolEl.getAsJsonObject();
+                    if (pool.has("conditions")) continue;
+                    var entries = pool.getAsJsonArray("entries");
+                    if (entries.size() == 1 && "solarion:nosferatu_orb".equals(entries.get(0).getAsJsonObject().get("name").getAsString())) {
+                        found = true;
+                    }
+                }
+                assertTrue("Missing guaranteed nosferatu_orb in chest " + chest, found);
+            }
+        }
 
         for (var entry : Map.of(
                 "dark_knight", new Object[]{"solarion:dark_knight_sword", 0.05},
@@ -335,9 +353,39 @@ public class CastleLayoutTest {
             }
         }
         for (String key : List.of("item.solarion.dark_knight_sword", "item.solarion.torn_grimoire",
-                "item.solarion.vampire_fang", "tooltip.solarion.dark_knight_sword",
-                "tooltip.solarion.torn_grimoire", "tooltip.solarion.vampire_fang")) {
+                "item.solarion.vampire_fang", "item.solarion.nosferatu_orb",
+                "item.solarion.kurenai", "item.solarion.red_crystal",
+                "tooltip.solarion.dark_knight_sword", "tooltip.solarion.torn_grimoire",
+                "tooltip.solarion.vampire_fang", "tooltip.solarion.nosferatu_orb",
+                "tooltip.solarion.kurenai", "tooltip.solarion.red_crystal",
+                "guide.solarion.about.kurenai", "guide.solarion.about.red_crystal")) {
             assertTrue("Missing lang key: " + key, jp.has(key) && en.has(key));
+        }
+
+        // Kurenai & Red Crystal reward specs, 12m sigil style, and shockwave VFX
+        assertEquals(10.0, rewards.kurenaiMeleeDamage(), 1e-6);
+        assertEquals(30, rewards.kurenaiBowMana());
+        assertEquals(40.0, rewards.kurenaiBowDamage(), 1e-6);
+        assertEquals(40, rewards.kurenaiBowCooldownTicks());
+        assertEquals(3.0, rewards.kurenaiBowRadius(), 1e-6);
+        assertEquals(80, rewards.redCrystalMana());
+        assertEquals(200, rewards.redCrystalCooldownTicks());
+        assertEquals(12.0, rewards.redCrystalRadius(), 1e-6);
+        assertEquals(10.0, rewards.redCrystalDamage(), 1e-6);
+        assertEquals(100, rewards.redCrystalFreezeTicks());
+
+        try (var reader = new java.io.InputStreamReader(
+                Objects.requireNonNull(getClass().getResourceAsStream("/assets/solarion/vfx/sigils.json")),
+                java.nio.charset.StandardCharsets.UTF_8)) {
+            var domain = SigilArt.read(reader).compile("red_crystal_domain");
+            assertEquals(5, domain.style().planes().size());
+            assertEquals(20.0, domain.style().assemble(), 1e-6);
+            assertEquals(12.0, domain.style().scale(), 1e-6);
+        }
+        try (var reader = new java.io.InputStreamReader(
+                Objects.requireNonNull(getClass().getResourceAsStream("/assets/solarion/vfx/pixel.json")),
+                java.nio.charset.StandardCharsets.UTF_8)) {
+            assertTrue(PixelLibrary.read(reader).effects().containsKey("kurenai_shockwave"));
         }
     }
 }

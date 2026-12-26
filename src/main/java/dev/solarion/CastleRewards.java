@@ -30,14 +30,44 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.WeakHashMap;
 import java.util.function.Consumer;
 
-/** Four unbreakable signature weapons dropped by Elisabeth's 4 Direct Lieutenants. */
+/** Signature weapons and artifacts for Elisabeth's Castle. */
 @Mod.EventBusSubscriber(modid = Solarion.ID)
 public final class CastleRewards {
     private static final WeakHashMap<ServerPlayer, Long> SWINGS = new WeakHashMap<>();
+    private static final UUID RED_CRYSTAL_ARMOR_UUID = UUID.fromString("c7e4a8d2-5b1f-4e92-9c3a-7b8d2f4e6a19");
+
+    private record PendingHit(ServerLevel level, UUID attackerId, UUID targetId, float damage, long dueTick) {}
+    private record PendingDomain(ServerLevel level, UUID casterId, Vec3 center, double radius,
+                                 float damage, int freezeTicks, double armorCut, double dmgMult, long dueTick) {}
+    private record PendingPillar(ServerLevel level, UUID casterId, Vec3 groundPos, double skyHeight,
+                                 double radius, float damage, long dueTick) {}
+    private record PendingSummon(ServerLevel level, UUID casterId, Vec3 pos, long startTick, long dueTick) {}
+    private record FrozenEntry(ServerLevel level, double anchorX, double anchorY, double anchorZ,
+                               double dmgMult, long expiresTick) {}
+
+    private static final String SATARAT_ALLY_KEY = "solarion_satarat_ally";
+    private static final UUID TOKOYAMI_COAT_HP_UUID = UUID.fromString("e3a1f7b4-82c6-49a1-b52e-6d8f0c3a7e11");
+    private static final UUID TOKOYAMI_GREAVES_KB_UUID = UUID.fromString("e3a1f7b4-82c6-49a1-b52e-6d8f0c3a7e12");
+    private static final UUID TOKOYAMI_BOOTS_SPD_UUID = UUID.fromString("e3a1f7b4-82c6-49a1-b52e-6d8f0c3a7e13");
+    private static final int[] TOKOYAMI_BASE_DURABILITY = {13, 15, 16, 11};
+    private record ShockEntry(ServerLevel level, UUID casterId, float tickDamage, int intervalTicks, long nextTick, long expiresTick) {}
+    private static final List<PendingHit> PENDING_SECOND_HITS = new ArrayList<>();
+    private static final List<PendingDomain> PENDING_DOMAINS = new ArrayList<>();
+    private static final List<PendingPillar> PENDING_PILLARS = new ArrayList<>();
+    private static final List<PendingSummon> PENDING_SUMMONS = new ArrayList<>();
+    private static final Map<UUID, UUID> ACTIVE_SATARAT_ALLIES = new HashMap<>();
+    private static final Map<UUID, FrozenEntry> FROZEN_TARGETS = new HashMap<>();
+    private static final Map<UUID, ShockEntry> SHOCKED_TARGETS = new HashMap<>();
+    private static final WeakHashMap<ServerPlayer, Long> COAT_COUNTER_COOLDOWN = new WeakHashMap<>();
+    private static final WeakHashMap<ServerPlayer, Long> CHALICE_DRAIN_COOLDOWN = new WeakHashMap<>();
 
     static boolean isCustomSwing(ItemStack stack) {
         return stack.is(CastleMobs.GUAPAL_SCYTHE.get()) || stack.is(CastleMobs.DEMON_HEART_GREATSWORD.get());
@@ -45,9 +75,492 @@ public final class CastleRewards {
 
     @SubscribeEvent public static void onAttackEntity(AttackEntityEvent event) {
         var stack = event.getEntity().getMainHandItem();
-        if (!isCustomSwing(stack)) return;
-        event.setCanceled(true);
-        if (event.getEntity() instanceof ServerPlayer player) swing(player);
+        if (isCustomSwing(stack)) {
+            event.setCanceled(true);
+            if (event.getEntity() instanceof ServerPlayer player) swing(player);
+            return;
+        }
+        if (stack.is(CastleMobs.KURENAI.get()) && event.getTarget() instanceof LivingEntity target) {
+            if (event.getEntity().level().isClientSide) {
+                if (event.getEntity().getOffhandItem().isEmpty()) {
+                    DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> CastleMobsClient.triggerKurenaiOffhandSwing());
+                }
+            } else if (event.getEntity() instanceof ServerPlayer player && !Form.active(player)) {
+                var cfg = CastleMobs.CFG.rewards();
+                float s = player.getAttackStrengthScale(0.5f);
+                float dmg = (float) (cfg.kurenaiMeleeDamage() * (0.2f + 0.8f * s * s));
+                PENDING_SECOND_HITS.add(new PendingHit(player.serverLevel(), player.getUUID(),
+                        target.getUUID(), dmg, player.level().getGameTime() + 3));
+            }
+        }
+    }
+
+    @SubscribeEvent public static void onServerTick(net.minecraftforge.event.TickEvent.ServerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
+        var server = event.getServer();
+
+        if (!PENDING_SECOND_HITS.isEmpty()) {
+            var ready = new ArrayList<PendingHit>();
+            var it = PENDING_SECOND_HITS.iterator();
+            while (it.hasNext()) {
+                var hit = it.next();
+                if (hit.level.getGameTime() < hit.dueTick) continue;
+                it.remove();
+                ready.add(hit);
+            }
+            for (var hit : ready) {
+                var attacker = server.getPlayerList().getPlayer(hit.attackerId);
+                var entity = hit.level.getEntity(hit.targetId);
+                if (attacker == null || !attacker.isAlive() || attacker.level() != hit.level
+                        || !(entity instanceof LivingEntity target) || !target.isAlive()
+                        || attacker.distanceToSqr(target) > 36.0) continue;
+                var base = attacker.damageSources().playerAttack(attacker);
+                var bypass = new net.minecraft.world.damagesource.DamageSource(base.typeHolder(), attacker, attacker) {
+                    @Override public boolean is(net.minecraft.tags.TagKey<net.minecraft.world.damagesource.DamageType> tag) {
+                        return tag == net.minecraft.tags.DamageTypeTags.BYPASSES_COOLDOWN || super.is(tag);
+                    }
+                };
+                target.hurt(bypass, hit.damage);
+            }
+        }
+
+        if (!PENDING_DOMAINS.isEmpty()) {
+            var ready = new ArrayList<PendingDomain>();
+            var it = PENDING_DOMAINS.iterator();
+            while (it.hasNext()) {
+                var dom = it.next();
+                if (dom.level.getGameTime() < dom.dueTick) continue;
+                it.remove();
+                ready.add(dom);
+            }
+            for (var dom : ready) detonateRedCrystalDomain(server, dom);
+        }
+
+        if (!PENDING_PILLARS.isEmpty()) {
+            var ready = new ArrayList<PendingPillar>();
+            var it = PENDING_PILLARS.iterator();
+            while (it.hasNext()) {
+                var pillar = it.next();
+                if (pillar.level.getGameTime() < pillar.dueTick) continue;
+                it.remove();
+                ready.add(pillar);
+            }
+            for (var pillar : ready) detonateDemonPillar(server, pillar);
+        }
+
+        if (!PENDING_SUMMONS.isEmpty()) {
+            var ready = new ArrayList<PendingSummon>();
+            var it = PENDING_SUMMONS.iterator();
+            while (it.hasNext()) {
+                var sum = it.next();
+                long now = sum.level.getGameTime();
+                var caster = server.getPlayerList().getPlayer(sum.casterId);
+                if (caster == null || !caster.isAlive() || caster.level() != sum.level) {
+                    it.remove();
+                    continue;
+                }
+                long elapsed = now - sum.startTick;
+                if (elapsed % 2 == 0) {
+                    double frac = Math.min(1.0, elapsed / (double) Math.max(1, sum.dueTick - sum.startTick));
+                    for (int i = 0; i < 4; i++) {
+                        double a = (now * 0.16) + i * (Math.PI * 0.5);
+                        double r = 2.1 * (1.0 - 0.55 * frac);
+                        sum.level.sendParticles(ParticleTypes.LARGE_SMOKE,
+                                sum.pos.x + Math.cos(a) * r, sum.pos.y + 0.15 + frac * 0.9, sum.pos.z + Math.sin(a) * r,
+                                1, 0, 0.05, 0, 0.01);
+                        sum.level.sendParticles(ParticleTypes.SQUID_INK,
+                                sum.pos.x + Math.cos(a) * r * 0.85, sum.pos.y + 0.25 + frac * 0.6, sum.pos.z + Math.sin(a) * r * 0.85,
+                                1, 0, 0.06, 0, 0.02);
+                    }
+                    if (elapsed % 4 == 0) {
+                        sum.level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(
+                                        new org.joml.Vector3f(1.0f, 0.88f, 0.28f), 1.0f),
+                                sum.pos.x, sum.pos.y + 0.7 + frac * 0.5, sum.pos.z, 2, 0.35, 0.25, 0.35, 0.02);
+                    }
+                }
+                if (elapsed == (sum.dueTick - sum.startTick) / 2) {
+                    sum.level.playSound(null, sum.pos.x, sum.pos.y, sum.pos.z,
+                            CastleMobs.sound("satarat_mirage"), net.minecraft.sounds.SoundSource.PLAYERS,
+                            MagicConfig.EFFECT_VOLUME.get().floatValue(), 1.1f);
+                }
+                if (now >= sum.dueTick) {
+                    it.remove();
+                    ready.add(sum);
+                }
+            }
+            for (var sum : ready) {
+                var caster = server.getPlayerList().getPlayer(sum.casterId);
+                if (caster != null && caster.isAlive() && caster.level() == sum.level) {
+                    finishSataratSummon(caster, sum);
+                }
+            }
+        }
+
+        if (!FROZEN_TARGETS.isEmpty()) {
+            for (var id : new ArrayList<>(FROZEN_TARGETS.keySet())) {
+                var info = FROZEN_TARGETS.get(id);
+                if (info == null) continue;
+                var entity = info.level.getEntity(id);
+                long now = info.level.getGameTime();
+                if (!(entity instanceof LivingEntity target) || !target.isAlive() || now >= info.expiresTick) {
+                    if (entity instanceof LivingEntity living) removeArmorShred(living);
+                    FROZEN_TARGETS.remove(id);
+                    continue;
+                }
+                var vel = target.getDeltaMovement();
+                target.setDeltaMovement(0.0, Math.min(0.0, vel.y), 0.0);
+                if (vel.horizontalDistanceSqr() > 1e-4 || Math.abs(target.getX() - info.anchorX) > 0.05 || Math.abs(target.getZ() - info.anchorZ) > 0.05) {
+                    target.setPos(info.anchorX, target.getY(), info.anchorZ);
+                    target.hurtMarked = true;
+                }
+                if (target instanceof net.minecraft.world.entity.Mob mob) {
+                    mob.getNavigation().stop();
+                    mob.setJumping(false);
+                }
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 10, 6, false, false, false));
+            }
+        }
+
+        if (!SHOCKED_TARGETS.isEmpty()) {
+            for (var id : new ArrayList<>(SHOCKED_TARGETS.keySet())) {
+                var info = SHOCKED_TARGETS.get(id);
+                if (info == null) continue;
+                long now = info.level.getGameTime();
+                var entity = info.level.getEntity(id);
+                if (!(entity instanceof LivingEntity target) || !target.isAlive() || now >= info.expiresTick) {
+                    SHOCKED_TARGETS.remove(id);
+                    continue;
+                }
+                if (now < info.nextTick) continue;
+                // Advance nextTick BEFORE hurt() so re-entrant LivingDeathEvent removal cannot throw CME.
+                SHOCKED_TARGETS.put(id, new ShockEntry(info.level, info.casterId, info.tickDamage,
+                        info.intervalTicks, now + info.intervalTicks, info.expiresTick));
+                var caster = server.getPlayerList().getPlayer(info.casterId);
+                var src = caster != null ? caster.damageSources().indirectMagic(caster, caster) : info.level.damageSources().magic();
+                float dmg = info.tickDamage;
+                if (caster != null) dmg *= (float) (Encounters.factor(target, PlayerData.Affinity.NATURE) * Passives.power(caster));
+                if (dmg > 0f) {
+                    target.hurt(src, dmg);
+                    info.level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
+                            target.getX(), target.getY() + target.getBbHeight() * 0.55, target.getZ(),
+                            6, 0.25, 0.3, 0.25, 0.08);
+                    info.level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(
+                                    new org.joml.Vector3f(0.72f, 0.28f, 1.0f), 0.95f),
+                            target.getX(), target.getY() + target.getBbHeight() * 0.55, target.getZ(),
+                            4, 0.25, 0.3, 0.25, 0.03);
+                    if (!target.isAlive()) SHOCKED_TARGETS.remove(id);
+                }
+            }
+        }
+    }
+
+    private static void detonateRedCrystalDomain(net.minecraft.server.MinecraftServer server, PendingDomain dom) {
+        var caster = server.getPlayerList().getPlayer(dom.casterId);
+        if (caster == null || caster.level() != dom.level) return;
+        double r = dom.radius;
+        double rSq = r * r;
+        var box = new net.minecraft.world.phys.AABB(
+                dom.center.x - r, dom.center.y - 4.0, dom.center.z - r,
+                dom.center.x + r, dom.center.y + 8.0, dom.center.z + r);
+        dom.level.playSound(null, dom.center.x, dom.center.y, dom.center.z,
+                HereticForest.sound("elder_vampire_nova"), net.minecraft.sounds.SoundSource.PLAYERS,
+                MagicConfig.EFFECT_VOLUME.get().floatValue(), 1.15f);
+        var base = caster.damageSources().indirectMagic(caster, caster);
+        var trueDmg = new net.minecraft.world.damagesource.DamageSource(base.typeHolder(), caster, caster) {
+            @Override public boolean is(net.minecraft.tags.TagKey<net.minecraft.world.damagesource.DamageType> tag) {
+                return tag == net.minecraft.tags.DamageTypeTags.BYPASSES_ARMOR
+                        || tag == net.minecraft.tags.DamageTypeTags.BYPASSES_ENCHANTMENTS
+                        || tag == net.minecraft.tags.DamageTypeTags.BYPASSES_SHIELD
+                        || super.is(tag);
+            }
+        };
+        long expires = dom.level.getGameTime() + dom.freezeTicks;
+        for (LivingEntity target : dom.level.getEntitiesOfClass(LivingEntity.class, box,
+                e -> FormBehaviors.validTarget(caster, e) && e.position().distanceToSqr(dom.center) <= rSq)) {
+            float dmg = (float) (dom.damage * Encounters.factor(target, PlayerData.Affinity.CHAOS) * Passives.power(caster));
+            if (dmg <= 0f) continue;
+            target.hurt(trueDmg, dmg);
+            if (!target.isAlive()) continue;
+            applyArmorShred(target, dom.armorCut);
+            FROZEN_TARGETS.put(target.getUUID(),
+                    new FrozenEntry(dom.level, target.getX(), target.getY(), target.getZ(), dom.dmgMult, expires));
+            HereticVfxEntity.redCrystalPrison(dom.level, target, dom.freezeTicks);
+        }
+    }
+
+    private static void applyArmorShred(LivingEntity target, double reduction) {
+        var attr = target.getAttribute(Attributes.ARMOR);
+        if (attr == null) return;
+        attr.removeModifier(RED_CRYSTAL_ARMOR_UUID);
+        attr.addTransientModifier(new AttributeModifier(RED_CRYSTAL_ARMOR_UUID,
+                "Red crystal armor shred", -reduction, AttributeModifier.Operation.MULTIPLY_TOTAL));
+    }
+
+    private static void removeArmorShred(LivingEntity target) {
+        var attr = target.getAttribute(Attributes.ARMOR);
+        if (attr != null) attr.removeModifier(RED_CRYSTAL_ARMOR_UUID);
+    }
+
+    @SubscribeEvent public static void onLivingHurt(net.minecraftforge.event.entity.living.LivingHurtEvent event) {
+        if (event.getEntity().level().isClientSide || event.getAmount() <= 0f) return;
+        var victim = event.getEntity();
+        var src = event.getSource();
+        var tk = CastleMobs.CFG.tokoyami();
+        var rCfg = CastleMobs.CFG.rewards();
+
+        // Red Crystal frozen armor shred bonus
+        var info = FROZEN_TARGETS.get(victim.getUUID());
+        if (info != null && !src.is(net.minecraft.tags.DamageTypeTags.BYPASSES_ARMOR)) {
+            event.setAmount((float) (event.getAmount() * info.dmgMult));
+        }
+
+        // Tokoyami Coat: Chaos/magic/castle/undead resistance + crimson counter-drain
+        if (victim.getItemBySlot(EquipmentSlot.CHEST).is(CastleMobs.TOKOYAMI_COAT.get())) {
+            boolean magicOrDark = src.is(net.minecraft.tags.DamageTypeTags.WITCH_RESISTANT_TO)
+                    || (src.getEntity() instanceof LivingEntity enemy && isDarkFoe(enemy));
+            if (magicOrDark) {
+                event.setAmount((float) (event.getAmount() * tk.coatChaosResistance()));
+            }
+            if (victim instanceof ServerPlayer sp && src.getEntity() instanceof LivingEntity attacker && attacker != sp && attacker.isAlive()) {
+                long now = sp.level().getGameTime();
+                if (now >= COAT_COUNTER_COOLDOWN.getOrDefault(sp, 0L)) {
+                    COAT_COUNTER_COOLDOWN.put(sp, now + tk.coatCounterCooldownTicks());
+                    if (tk.coatCounterDamage() > 0) {
+                        attacker.hurt(sp.damageSources().indirectMagic(sp, sp), (float) tk.coatCounterDamage());
+                    }
+                    if (tk.coatCounterHeal() > 0) sp.heal((float) tk.coatCounterHeal());
+                    sp.serverLevel().sendParticles(HereticForest.CRIMSON_GLYPH.get(),
+                            attacker.getX(), attacker.getY() + attacker.getBbHeight() * 0.5, attacker.getZ(),
+                            6, 0.25, 0.3, 0.25, 0.04);
+                }
+            }
+        }
+
+        // Tokoyami Greaves: Ranged / indirect-magic resistance
+        if (victim.getItemBySlot(EquipmentSlot.LEGS).is(CastleMobs.TOKOYAMI_GREAVES.get())
+                && (src.is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE) || src.getDirectEntity() != src.getEntity())) {
+            event.setAmount((float) (event.getAmount() * tk.greavesRangedResistance()));
+        }
+
+        // Fang Chalice (offhand): incoming dark/magic damage reduction
+        if (victim instanceof ServerPlayer sp && sp.getOffhandItem().is(CastleMobs.FANG_CHALICE.get())
+                && (src.is(net.minecraft.tags.DamageTypeTags.WITCH_RESISTANT_TO)
+                    || (src.getEntity() instanceof LivingEntity enemy && isDarkFoe(enemy)))) {
+            event.setAmount((float) (event.getAmount() * (1.0 - rCfg.fangChaliceDamageReduction())));
+            sp.serverLevel().sendParticles(HereticForest.CRIMSON_GLYPH.get(),
+                    sp.getX(), sp.getY() + 1.0, sp.getZ(), 4, 0.3, 0.3, 0.3, 0.02);
+        }
+
+        // Fang Chalice (offhand): HP & MP siphon on hitting enemies
+        if (src.getEntity() instanceof ServerPlayer attacker && attacker != victim
+                && attacker.getOffhandItem().is(CastleMobs.FANG_CHALICE.get())) {
+            long now = attacker.level().getGameTime();
+            if (now >= CHALICE_DRAIN_COOLDOWN.getOrDefault(attacker, 0L)) {
+                CHALICE_DRAIN_COOLDOWN.put(attacker, now + rCfg.fangChaliceDrainCooldownTicks());
+                if (rCfg.fangChaliceLifesteal() > 0) attacker.heal((float) rCfg.fangChaliceLifesteal());
+                if (rCfg.fangChaliceManaSteal() > 0) {
+                    var magic = MagicState.get(attacker);
+                    magic.recharge(rCfg.fangChaliceManaSteal(), MagicState.capacity(attacker)).commit(attacker);
+                }
+            }
+        }
+    }
+
+    private static boolean isDarkFoe(LivingEntity entity) {
+        return HereticGear.isUndead(entity)
+                || entity instanceof CastleMobEntities.DarkKnight
+                || entity instanceof CastleMobEntities.Eima
+                || entity instanceof CastleMobEntities.ArcaneTome
+                || entity instanceof CastleMobEntities.Agra
+                || entity instanceof CastleMobEntities.Satarat
+                || entity instanceof CastleMobEntities.Guapal
+                || entity instanceof CastleMobEntities.AbyssalDemon;
+    }
+
+    @SubscribeEvent public static void onLivingFall(net.minecraftforge.event.entity.living.LivingFallEvent event) {
+        if (event.getEntity().getItemBySlot(EquipmentSlot.FEET).is(CastleMobs.TOKOYAMI_BOOTS.get())) {
+            event.setDamageMultiplier((float) (event.getDamageMultiplier() * (1.0 - CastleMobs.CFG.tokoyami().bootsFallReduction())));
+        }
+    }
+
+    @SubscribeEvent public static void onPlayerTick(net.minecraftforge.event.TickEvent.PlayerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
+        int interval = CastleMobs.CFG.tokoyami().crownCleanseIntervalTicks();
+        if (player.tickCount % interval != 0) return;
+        if (player.getItemBySlot(EquipmentSlot.HEAD).is(CastleMobs.TOKOYAMI_CROWN.get())) {
+            boolean cleansed = player.removeEffect(MobEffects.WEAKNESS);
+            cleansed |= player.removeEffect(MobEffects.DARKNESS);
+            cleansed |= player.removeEffect(MobEffects.BLINDNESS);
+            if (cleansed) {
+                player.serverLevel().sendParticles(HereticForest.CRIMSON_GLYPH.get(),
+                        player.getX(), player.getY() + player.getEyeHeight(), player.getZ(),
+                        6, 0.25, 0.2, 0.25, 0.03);
+            }
+        }
+    }
+
+    @SubscribeEvent public static void onLivingDeath(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
+        if (FROZEN_TARGETS.remove(event.getEntity().getUUID()) != null) removeArmorShred(event.getEntity());
+        SHOCKED_TARGETS.remove(event.getEntity().getUUID());
+        if (!event.getEntity().level().isClientSide && event.getSource().getEntity() instanceof ServerPlayer killer
+                && hasFullTokoyamiArmor(killer)) {
+            var tk = CastleMobs.CFG.tokoyami();
+            if (tk.fullSetKillHeal() > 0) killer.heal((float) tk.fullSetKillHeal());
+            if (tk.fullSetKillMana() > 0) {
+                var magic = MagicState.get(killer);
+                magic.recharge(tk.fullSetKillMana(), MagicState.capacity(killer)).commit(killer);
+            }
+            killer.serverLevel().sendParticles(HereticForest.CRIMSON_GLYPH.get(),
+                    killer.getX(), killer.getY() + 1.1, killer.getZ(), 8, 0.35, 0.35, 0.35, 0.04);
+        }
+    }
+
+    @SubscribeEvent public static void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
+        PENDING_SECOND_HITS.clear();
+        PENDING_DOMAINS.clear();
+        PENDING_PILLARS.clear();
+        PENDING_SUMMONS.clear();
+        ACTIVE_SATARAT_ALLIES.clear();
+        FROZEN_TARGETS.clear();
+        SHOCKED_TARGETS.clear();
+        COAT_COUNTER_COOLDOWN.clear();
+        CHALICE_DRAIN_COOLDOWN.clear();
+    }
+
+    static boolean hasFullTokoyamiArmor(LivingEntity entity) {
+        return entity != null
+                && entity.getItemBySlot(EquipmentSlot.HEAD).is(CastleMobs.TOKOYAMI_CROWN.get())
+                && entity.getItemBySlot(EquipmentSlot.CHEST).is(CastleMobs.TOKOYAMI_COAT.get())
+                && entity.getItemBySlot(EquipmentSlot.LEGS).is(CastleMobs.TOKOYAMI_GREAVES.get())
+                && entity.getItemBySlot(EquipmentSlot.FEET).is(CastleMobs.TOKOYAMI_BOOTS.get());
+    }
+
+    static int scaleManaRegen(ServerPlayer player, int amount) {
+        if (player == null || amount <= 0) return amount;
+        if (player.getItemBySlot(EquipmentSlot.HEAD).is(CastleMobs.TOKOYAMI_CROWN.get())) {
+            return Math.max(amount, (int) Math.round(amount * CastleMobs.CFG.tokoyami().crownManaRegenMultiplier()));
+        }
+        return amount;
+    }
+
+    static void trackSataratAlly(CastleMobEntities.SataratAlly ally) {
+        if (ally.isIllusion() || ally.getOwnerUUID() == null) return;
+        UUID ownerId = ally.getOwnerUUID();
+        UUID existing = ACTIVE_SATARAT_ALLIES.get(ownerId);
+        if (existing == null || !existing.equals(ally.getUUID())) {
+            ACTIVE_SATARAT_ALLIES.put(ownerId, ally.getUUID());
+            if (ally.level() instanceof ServerLevel sl) {
+                var sp = sl.getServer().getPlayerList().getPlayer(ownerId);
+                if (sp != null) Solarion.persisted(sp).putUUID(SATARAT_ALLY_KEY, ally.getUUID());
+            }
+        }
+    }
+
+    static void onSataratAllyDied(CastleMobEntities.SataratAlly ally) {
+        if (ally.isIllusion() || ally.getOwnerUUID() == null) return;
+        UUID ownerId = ally.getOwnerUUID();
+        if (ally.getUUID().equals(ACTIVE_SATARAT_ALLIES.get(ownerId))) {
+            ACTIVE_SATARAT_ALLIES.remove(ownerId);
+        }
+        if (ally.level() instanceof ServerLevel sl) {
+            var sp = sl.getServer().getPlayerList().getPlayer(ownerId);
+            if (sp != null) {
+                var root = Solarion.persisted(sp);
+                if (root.hasUUID(SATARAT_ALLY_KEY) && ally.getUUID().equals(root.getUUID(SATARAT_ALLY_KEY))) {
+                    root.remove(SATARAT_ALLY_KEY);
+                }
+                sp.displayClientMessage(Component.translatable("message.solarion.satarat_fallen"), true);
+            }
+        }
+    }
+
+    private static CastleMobEntities.SataratAlly findActiveSatarat(net.minecraft.server.MinecraftServer server, ServerPlayer owner) {
+        UUID allyId = ACTIVE_SATARAT_ALLIES.get(owner.getUUID());
+        if (allyId == null) {
+            var root = Solarion.persisted(owner);
+            if (root.hasUUID(SATARAT_ALLY_KEY)) allyId = root.getUUID(SATARAT_ALLY_KEY);
+        }
+        if (allyId == null) return null;
+        for (ServerLevel lvl : server.getAllLevels()) {
+            var ent = lvl.getEntity(allyId);
+            if (ent instanceof CastleMobEntities.SataratAlly ally && ally.isAlive() && !ally.isIllusion()
+                    && owner.getUUID().equals(ally.getOwnerUUID())) {
+                ACTIVE_SATARAT_ALLIES.put(owner.getUUID(), allyId);
+                return ally;
+            }
+        }
+        ACTIVE_SATARAT_ALLIES.remove(owner.getUUID());
+        Solarion.persisted(owner).remove(SATARAT_ALLY_KEY);
+        return null;
+    }
+
+    private static boolean hasPendingSummon(UUID ownerId) {
+        for (var s : PENDING_SUMMONS) if (s.casterId.equals(ownerId)) return true;
+        return false;
+    }
+
+    private static void finishSataratSummon(ServerPlayer caster, PendingSummon sum) {
+        if (findActiveSatarat(sum.level.getServer(), caster) != null) return;
+        var ally = CastleMobs.SATARAT_ALLY.get().create(sum.level);
+        if (ally == null) return;
+        ally.moveTo(sum.pos.x, sum.pos.y, sum.pos.z, caster.getYRot() + 180f, 0f);
+        ally.setTame(true);
+        ally.setOwnerUUID(caster.getUUID());
+        ally.setOrderedToSit(false);
+        if (sum.level.addFreshEntity(ally)) {
+            ACTIVE_SATARAT_ALLIES.put(caster.getUUID(), ally.getUUID());
+            Solarion.persisted(caster).putUUID(SATARAT_ALLY_KEY, ally.getUUID());
+            sum.level.sendParticles(ParticleTypes.LARGE_SMOKE, sum.pos.x, sum.pos.y + 0.5, sum.pos.z, 36, 0.55, 0.45, 0.55, 0.08);
+            sum.level.sendParticles(ParticleTypes.SQUID_INK, sum.pos.x, sum.pos.y + 0.5, sum.pos.z, 24, 0.45, 0.45, 0.45, 0.06);
+            sum.level.playSound(null, sum.pos.x, sum.pos.y, sum.pos.z,
+                    CastleMobs.sound("satarat_mirage"), net.minecraft.sounds.SoundSource.PLAYERS,
+                    MagicConfig.EFFECT_VOLUME.get().floatValue(), 0.9f);
+            caster.displayClientMessage(Component.translatable("message.solarion.satarat_summoned"), true);
+        }
+    }
+
+    @SubscribeEvent public static void onPlayerChangedDimension(net.minecraftforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        var existing = findActiveSatarat(player.server, player);
+        if (existing == null || existing.level() == player.level()) return;
+        float hp = existing.getHealth();
+        if (existing.level() instanceof ServerLevel oldLevel) existing.clearClones(oldLevel);
+        existing.discard();
+        ServerLevel dest = player.serverLevel();
+        var moved = CastleMobs.SATARAT_ALLY.get().create(dest);
+        if (moved == null) return;
+        moved.moveTo(player.getX() + 1.5, player.getY(), player.getZ() + 1.5, player.getYRot(), 0f);
+        moved.setTame(true);
+        moved.setOwnerUUID(player.getUUID());
+        moved.setOrderedToSit(false);
+        moved.setHealth(Math.min(moved.getMaxHealth(), Math.max(1f, hp)));
+        if (dest.addFreshEntity(moved)) {
+            ACTIVE_SATARAT_ALLIES.put(player.getUUID(), moved.getUUID());
+            Solarion.persisted(player).putUUID(SATARAT_ALLY_KEY, moved.getUUID());
+        }
+    }
+
+    private static void detonateDemonPillar(net.minecraft.server.MinecraftServer server, PendingPillar pillar) {
+        var caster = server.getPlayerList().getPlayer(pillar.casterId);
+        if (caster == null || caster.level() != pillar.level) return;
+        double r = pillar.radius;
+        var box = new net.minecraft.world.phys.AABB(
+                pillar.groundPos.x - r, pillar.groundPos.y - 2.0, pillar.groundPos.z - r,
+                pillar.groundPos.x + r, pillar.groundPos.y + pillar.skyHeight + 3.0, pillar.groundPos.z + r);
+        HereticVfxEntity.demonPillar(pillar.level, pillar.groundPos, (float) r, (float) pillar.skyHeight);
+        pillar.level.playSound(null, pillar.groundPos.x, pillar.groundPos.y, pillar.groundPos.z,
+                HereticForest.sound("elder_vampire_nova"), net.minecraft.sounds.SoundSource.PLAYERS,
+                MagicConfig.EFFECT_VOLUME.get().floatValue(), 0.85f);
+        pillar.level.playSound(null, pillar.groundPos.x, pillar.groundPos.y, pillar.groundPos.z,
+                CastleMobs.sound("demon_slam"), net.minecraft.sounds.SoundSource.PLAYERS,
+                MagicConfig.EFFECT_VOLUME.get().floatValue(), 0.78f);
+        var src = caster.damageSources().indirectMagic(caster, caster);
+        for (LivingEntity target : pillar.level.getEntitiesOfClass(LivingEntity.class, box,
+                e -> FormBehaviors.validTarget(caster, e)
+                        && e.position().subtract(pillar.groundPos).horizontalDistance() <= r)) {
+            float dmg = (float) (pillar.damage * Encounters.factor(target, PlayerData.Affinity.CHAOS) * Passives.power(caster));
+            if (dmg > 0f) target.hurt(src, dmg);
+        }
     }
 
     static void swing(ServerPlayer p) {
@@ -72,7 +585,8 @@ public final class CastleRewards {
     }
 
     private static void reaperCleave(ServerPlayer p, CastleMobsRules.RewardSpec cfg) {
-        double reach = cfg.guapalScytheReach();
+        double reachScale = AffinityScaling.range(Solarion.get(p), PlayerData.Affinity.CHAOS);
+        double reach = cfg.guapalScytheReach() * reachScale;
         double minDot = Math.cos(Math.toRadians(cfg.guapalScytheSweepDegrees() * 0.5));
         Vec3 forward = Vec3.directionFromRotation(0, p.getYRot());
         Vec3 eye = p.getEyePosition();
@@ -83,11 +597,10 @@ public final class CastleRewards {
                         && p.hasLineOfSight(e))) {
             Vec3 delta = mob.position().subtract(p.position()).multiply(1, 0, 1);
             if (delta.lengthSqr() > 1e-4 && delta.normalize().dot(forward) < minDot) continue;
-            float dmg = (float) (cfg.guapalScytheDamage()
-                    * Encounters.factor(mob, PlayerData.Affinity.CHAOS)
-                    * Passives.power(p)
-                    * (mob.getMobType() == MobType.UNDEAD ? cfg.guapalScytheUndeadMultiplier() : 1.0));
-            if (mob.hurt(p.damageSources().playerAttack(p), dmg) && cfg.guapalScytheDebuffTicks() > 0) {
+            double base = cfg.guapalScytheDamage()
+                    * (mob.getMobType() == MobType.UNDEAD ? cfg.guapalScytheUndeadMultiplier() : 1.0);
+            float dmg = AffinityScaling.damage(p, mob, PlayerData.Affinity.CHAOS, base);
+            if (dmg > 0f && mob.hurt(p.damageSources().playerAttack(p), dmg) && cfg.guapalScytheDebuffTicks() > 0) {
                 mob.addEffect(new MobEffectInstance(MobEffects.WITHER, cfg.guapalScytheDebuffTicks(), 0));
                 mob.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, cfg.guapalScytheDebuffTicks(), 0));
             }
@@ -98,8 +611,10 @@ public final class CastleRewards {
     }
 
     private static void hellfireSlam(ServerPlayer p, CastleMobsRules.RewardSpec cfg) {
-        double range = cfg.demonGreatswordLineRange();
-        double halfWidth = cfg.demonGreatswordLineWidth() * 0.5;
+        double reachScale = AffinityScaling.range(Solarion.get(p), PlayerData.Affinity.NATURE);
+        double range = cfg.demonGreatswordLineRange() * reachScale;
+        double width = cfg.demonGreatswordLineWidth() * reachScale;
+        double halfWidth = width * 0.5;
         Vec3 forward = Vec3.directionFromRotation(0, p.getYRot()).normalize();
         Vec3 right = new Vec3(-forward.z, 0, forward.x);
         ServerLevel server = p.serverLevel();
@@ -111,16 +626,14 @@ public final class CastleRewards {
             double along = horiz.dot(forward);
             double side = Math.abs(horiz.dot(right));
             if (along < -0.4 || along > range || side > halfWidth) continue;
-            float dmg = (float) (cfg.demonGreatswordDamage()
-                    * Encounters.factor(mob, PlayerData.Affinity.NATURE)
-                    * Passives.power(p));
-            if (mob.hurt(p.damageSources().playerAttack(p), dmg)) {
+            float dmg = AffinityScaling.damage(p, mob, PlayerData.Affinity.NATURE, cfg.demonGreatswordDamage());
+            if (dmg > 0f && mob.hurt(p.damageSources().playerAttack(p), dmg)) {
                 mob.knockback(0.65, -forward.x, -forward.z);
                 mob.setSecondsOnFire(2);
             }
         }
         HereticVfxEntity.hellfireLine(server, p.position(), p.getYRot(),
-                (float) range, (float) cfg.demonGreatswordLineWidth());
+                (float) range, (float) width);
         CastleMobs.playSound(p, "demon_slam");
     }
 
@@ -176,24 +689,28 @@ public final class CastleRewards {
             if (!level.isClientSide && player instanceof ServerPlayer caster && level instanceof ServerLevel server) {
                 if (!caster.isAlive() || caster.isSpectator() || Form.active(caster)) return InteractionResultHolder.fail(stack);
                 var cfg = CastleMobs.CFG.rewards();
+                var data = Solarion.get(caster);
                 var magic = MagicState.get(caster);
-                var price = MagicState.price(caster, cfg.sataratBellMana());
+                var price = AffinityScaling.price(caster, PlayerData.Affinity.SPACE, cfg.sataratBellMana());
                 if (magic.mana() < price.cost()) {
                     caster.displayClientMessage(Component.translatable("message.solarion.mana"), true);
                     return InteractionResultHolder.fail(stack);
                 }
                 price.apply(caster);
                 magic.spendForm(price.cost()).commit(caster);
-                player.getCooldowns().addCooldown(this, cfg.sataratBellCooldownTicks());
+                player.getCooldowns().addCooldown(this,
+                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.SPACE, cfg.sataratBellCooldownTicks()));
                 caster.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, cfg.sataratBellInvisTicks(), 0));
                 caster.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, cfg.sataratBellSpeedTicks(), 1));
                 server.sendParticles(ParticleTypes.LARGE_SMOKE, caster.getX(), caster.getY() + 0.8, caster.getZ(), 18, 0.4, 0.5, 0.4, 0.04);
-                double r = cfg.sataratBellSlashRadius();
+                double r = cfg.sataratBellSlashRadius() * AffinityScaling.range(data, PlayerData.Affinity.SPACE);
                 for (LivingEntity target : server.getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(r),
                         e -> FormBehaviors.validTarget(caster, e) && caster.distanceToSqr(e) <= r * r)) {
-                    target.hurt(caster.damageSources().playerAttack(caster), (float) cfg.sataratBellSlashDamage());
+                    float dmg = AffinityScaling.damage(caster, target, PlayerData.Affinity.SPACE, cfg.sataratBellSlashDamage());
+                    if (dmg > 0f) target.hurt(caster.damageSources().playerAttack(caster), dmg);
                 }
-                HereticVfxEntity.spawnSlashArc(server, caster.getEyePosition().add(0, -0.3, 0), caster.getYRot(), 0f, 3.0f);
+                HereticVfxEntity.spawnSlashArc(server, caster.getEyePosition().add(0, -0.3, 0), caster.getYRot(), 0f,
+                        (float) (3.0 * AffinityScaling.range(data, PlayerData.Affinity.SPACE)));
                 CastleMobs.playSound(caster, "satarat_mirage");
             }
             if (level.isClientSide) {
@@ -243,21 +760,25 @@ public final class CastleRewards {
             if (!level.isClientSide && player instanceof ServerPlayer caster && level instanceof ServerLevel server) {
                 if (!caster.isAlive() || caster.isSpectator() || Form.active(caster)) return InteractionResultHolder.fail(stack);
                 var cfg = CastleMobs.CFG.rewards();
+                var data = Solarion.get(caster);
                 var magic = MagicState.get(caster);
-                var price = MagicState.price(caster, cfg.guapalScytheMana());
+                var price = AffinityScaling.price(caster, PlayerData.Affinity.CHAOS, cfg.guapalScytheMana());
                 if (magic.mana() < price.cost()) {
                     caster.displayClientMessage(Component.translatable("message.solarion.mana"), true);
                     return InteractionResultHolder.fail(stack);
                 }
                 Vec3 look = caster.getLookAngle().normalize();
-                int maxTicks = Math.max(40, (int) Math.ceil(cfg.guapalScytheThrowRange() / cfg.guapalScytheThrowSpeed()) + 12);
+                double range = cfg.guapalScytheThrowRange() * AffinityScaling.range(data, PlayerData.Affinity.CHAOS);
+                float dmg = (float) (cfg.guapalScytheThrowDamage() * AffinityScaling.power(data, PlayerData.Affinity.CHAOS));
+                int maxTicks = Math.max(40, (int) Math.ceil(range / cfg.guapalScytheThrowSpeed()) + 12);
                 CastleProjectile.fire(server, caster, CastleProjectile.KIND_REAPER_SCYTHE, 0,
                         caster.getEyePosition().add(look.scale(0.95)), look,
-                        (float) cfg.guapalScytheThrowDamage(), cfg.guapalScytheThrowSpeed(),
-                        maxTicks, cfg.guapalScytheDebuffTicks(), true, cfg.guapalScytheThrowRange());
+                        dmg, cfg.guapalScytheThrowSpeed(),
+                        maxTicks, cfg.guapalScytheDebuffTicks(), true, range);
                 price.apply(caster);
                 magic.spendForm(price.cost()).commit(caster);
-                player.getCooldowns().addCooldown(this, cfg.guapalScytheCooldownTicks());
+                player.getCooldowns().addCooldown(this,
+                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.CHAOS, cfg.guapalScytheCooldownTicks()));
                 CastleMobs.playSound(caster, "guapal_scythe");
             }
             if (level.isClientSide) {
@@ -311,19 +832,18 @@ public final class CastleRewards {
             if (!level.isClientSide && player instanceof ServerPlayer caster && level instanceof ServerLevel server) {
                 if (!caster.isAlive() || caster.isSpectator() || Form.active(caster)) return InteractionResultHolder.fail(stack);
                 var cfg = CastleMobs.CFG.rewards();
+                var data = Solarion.get(caster);
                 var magic = MagicState.get(caster);
-                var price = MagicState.price(caster, cfg.demonGreatswordMana());
+                var price = AffinityScaling.price(caster, PlayerData.Affinity.NATURE, cfg.demonGreatswordMana());
                 if (magic.mana() < price.cost()) {
                     caster.displayClientMessage(Component.translatable("message.solarion.mana"), true);
                     return InteractionResultHolder.fail(stack);
                 }
-                double r = cfg.demonGreatswordWaveRadius();
+                double r = cfg.demonGreatswordWaveRadius() * AffinityScaling.range(data, PlayerData.Affinity.NATURE);
                 for (LivingEntity target : server.getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(r),
                         e -> FormBehaviors.validTarget(caster, e) && caster.distanceToSqr(e) <= r * r)) {
-                    float dmg = (float) (cfg.demonGreatswordWaveDamage()
-                            * Encounters.factor(target, PlayerData.Affinity.NATURE)
-                            * Passives.power(caster));
-                    target.hurt(caster.damageSources().playerAttack(caster), dmg);
+                    float dmg = AffinityScaling.damage(caster, target, PlayerData.Affinity.NATURE, cfg.demonGreatswordWaveDamage());
+                    if (dmg > 0f) target.hurt(caster.damageSources().playerAttack(caster), dmg);
                     Vec3 push = target.position().subtract(caster.position()).multiply(1, 0, 1);
                     if (push.lengthSqr() > 1e-4) {
                         push = push.normalize();
@@ -335,7 +855,8 @@ public final class CastleRewards {
                 HereticVfxEntity.hellfireRadial(server, caster.position(), (float) r);
                 price.apply(caster);
                 magic.spendForm(price.cost()).commit(caster);
-                player.getCooldowns().addCooldown(this, cfg.demonGreatswordCooldownTicks());
+                player.getCooldowns().addCooldown(this,
+                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.NATURE, cfg.demonGreatswordCooldownTicks()));
                 CastleMobs.playSound(caster, "demon_slam");
             }
             if (level.isClientSide) {
@@ -364,7 +885,11 @@ public final class CastleRewards {
         private final String tooltipKey;
 
         CastleMaterialItem(String tooltipKey) {
-            super(new Properties().rarity(Rarity.UNCOMMON));
+            this(tooltipKey, Rarity.UNCOMMON);
+        }
+
+        CastleMaterialItem(String tooltipKey, Rarity rarity) {
+            super(new Properties().rarity(rarity));
             this.tooltipKey = tooltipKey;
         }
 
@@ -401,26 +926,27 @@ public final class CastleRewards {
             if (!level.isClientSide && player instanceof ServerPlayer caster && level instanceof ServerLevel server) {
                 if (!caster.isAlive() || caster.isSpectator() || Form.active(caster)) return InteractionResultHolder.fail(stack);
                 var cfg = CastleMobs.CFG.rewards();
+                var data = Solarion.get(caster);
                 var magic = MagicState.get(caster);
-                var price = MagicState.price(caster, cfg.darkKnightSwordMana());
+                var price = AffinityScaling.price(caster, PlayerData.Affinity.CHAOS, cfg.darkKnightSwordMana());
                 if (magic.mana() < price.cost()) {
                     caster.displayClientMessage(Component.translatable("message.solarion.mana"), true);
                     return InteractionResultHolder.fail(stack);
                 }
                 Vec3 look = caster.getLookAngle().normalize();
-                int maxTicks = Math.max(20, (int) Math.ceil(cfg.darkKnightSwordWaveRange() / cfg.darkKnightSwordWaveSpeed()) + 6);
+                double range = cfg.darkKnightSwordWaveRange() * AffinityScaling.range(data, PlayerData.Affinity.CHAOS);
+                float dmg = (float) (cfg.darkKnightSwordWaveDamage() * AffinityScaling.power(data, PlayerData.Affinity.CHAOS));
+                int maxTicks = Math.max(20, (int) Math.ceil(range / cfg.darkKnightSwordWaveSpeed()) + 6);
                 CastleProjectile.fire(server, caster, CastleProjectile.KIND_DARK_SLASH, 0,
                         caster.getEyePosition().add(look.scale(0.85)), look,
-                        (float) cfg.darkKnightSwordWaveDamage(), cfg.darkKnightSwordWaveSpeed(),
-                        maxTicks, 0, true, cfg.darkKnightSwordWaveRange());
+                        dmg, cfg.darkKnightSwordWaveSpeed(),
+                        maxTicks, 0, true, range);
                 price.apply(caster);
                 magic.spendForm(price.cost()).commit(caster);
-                player.getCooldowns().addCooldown(this, cfg.darkKnightSwordCooldownTicks());
+                player.getCooldowns().addCooldown(this,
+                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.CHAOS, cfg.darkKnightSwordCooldownTicks()));
                 stack.hurtAndBreak(1, caster, p -> p.broadcastBreakEvent(hand));
                 CastleMobs.playSound(caster, "dark_knight_slash");
-            }
-            if (level.isClientSide) {
-                DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> HereticVfxClient.playDarkKnightSlash(player));
             }
             player.swing(hand, true);
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
@@ -432,6 +958,487 @@ public final class CastleRewards {
                     (int) Math.round(cfg.darkKnightSwordWaveDamage()),
                     cfg.darkKnightSwordMana(),
                     cfg.darkKnightSwordCooldownTicks() / 20));
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. 紅 (Kurenai) — Unbreakable twin blood blades morphing into a blood greatbow
+    // -----------------------------------------------------------------------
+    static final class KurenaiItem extends Item {
+        private final Multimap<Attribute, AttributeModifier> modifiers;
+
+        KurenaiItem() {
+            super(new Properties().stacksTo(1).rarity(Rarity.EPIC));
+            var cfg = CastleMobs.CFG.rewards();
+            double baseAttack = Player.createAttributes().build().getBaseValue(Attributes.ATTACK_DAMAGE);
+            modifiers = ImmutableMultimap.of(
+                    Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_UUID,
+                            "Kurenai melee damage", cfg.kurenaiMeleeDamage() - baseAttack, AttributeModifier.Operation.ADDITION),
+                    Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_UUID,
+                            "Kurenai melee speed", cfg.kurenaiSpeed() - Attributes.ATTACK_SPEED.getDefaultValue(),
+                            AttributeModifier.Operation.ADDITION));
+        }
+
+        @Override public Multimap<Attribute, AttributeModifier> getDefaultAttributeModifiers(EquipmentSlot slot) {
+            return slot == EquipmentSlot.MAINHAND ? modifiers : super.getDefaultAttributeModifiers(slot);
+        }
+
+        @Override public net.minecraft.world.item.UseAnim getUseAnimation(ItemStack stack) {
+            return net.minecraft.world.item.UseAnim.BOW;
+        }
+
+        @Override public int getUseDuration(ItemStack stack) {
+            return 72000;
+        }
+
+        @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+            var stack = player.getItemInHand(hand);
+            if (player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
+            if (!level.isClientSide && player instanceof ServerPlayer sp && Form.active(sp)) {
+                return InteractionResultHolder.fail(stack);
+            }
+            if (level.isClientSide && FormClient.active()) return InteractionResultHolder.fail(stack);
+            player.startUsingItem(hand);
+            return InteractionResultHolder.consume(stack);
+        }
+
+        @Override public void releaseUsing(ItemStack stack, Level level, LivingEntity living, int timeLeft) {
+            if (!(living instanceof ServerPlayer caster) || !(level instanceof ServerLevel server)) return;
+            int used = getUseDuration(stack) - timeLeft;
+            if (used < 8 || !caster.isAlive() || caster.isSpectator() || Form.active(caster)) return;
+            if (caster.getCooldowns().isOnCooldown(this)) return;
+            var cfg = CastleMobs.CFG.rewards();
+            var data = Solarion.get(caster);
+            var magic = MagicState.get(caster);
+            var price = AffinityScaling.price(caster, PlayerData.Affinity.CHAOS, cfg.kurenaiBowMana());
+            if (magic.mana() < price.cost()) {
+                caster.displayClientMessage(Component.translatable("message.solarion.mana"), true);
+                return;
+            }
+            Vec3 look = caster.getLookAngle().normalize();
+            double reachScale = AffinityScaling.range(data, PlayerData.Affinity.CHAOS);
+            double range = cfg.kurenaiBowRange() * reachScale;
+            double aoeRadius = cfg.kurenaiBowRadius() * reachScale;
+            float dmg = (float) (cfg.kurenaiBowDamage() * AffinityScaling.power(data, PlayerData.Affinity.CHAOS));
+            int maxTicks = Math.max(20, (int) Math.ceil(range / cfg.kurenaiBowSpeed()) + 6);
+            CastleProjectile.fire(server, caster, CastleProjectile.KIND_BLOOD_ARROW, 0,
+                    caster.getEyePosition().add(look.scale(0.8)), look,
+                    dmg, cfg.kurenaiBowSpeed(),
+                    maxTicks, 0, true, range, aoeRadius);
+            price.apply(caster);
+            magic.spendForm(price.cost()).commit(caster);
+            caster.getCooldowns().addCooldown(this,
+                    AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.CHAOS, cfg.kurenaiBowCooldownTicks()));
+            HereticForest.playSound(caster, "vampire_knife_cast");
+        }
+
+        @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
+            var cfg = CastleMobs.CFG.rewards();
+            lines.add(Component.translatable("tooltip.solarion.kurenai",
+                    (int) Math.round(cfg.kurenaiMeleeDamage()),
+                    (int) Math.round(cfg.kurenaiBowDamage()),
+                    (int) Math.round(cfg.kurenaiBowRadius()),
+                    cfg.kurenaiBowMana(),
+                    cfg.kurenaiBowCooldownTicks() / 20));
+            lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // 8. レッドクリスタル — 12m ritual circle, 1s delay, 10 true dmg + 5s crystal freeze & armor shred
+    // -----------------------------------------------------------------------
+    static final class RedCrystalItem extends Item {
+        RedCrystalItem() {
+            super(new Properties().stacksTo(1).rarity(Rarity.EPIC));
+        }
+
+        @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+            var stack = player.getItemInHand(hand);
+            if (player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
+            if (!level.isClientSide && player instanceof ServerPlayer caster && level instanceof ServerLevel server) {
+                if (!caster.isAlive() || caster.isSpectator() || Form.active(caster)) return InteractionResultHolder.fail(stack);
+                var cfg = CastleMobs.CFG.rewards();
+                var data = Solarion.get(caster);
+                var magic = MagicState.get(caster);
+                var price = AffinityScaling.price(caster, PlayerData.Affinity.CHAOS, cfg.redCrystalMana());
+                if (magic.mana() < price.cost()) {
+                    caster.displayClientMessage(Component.translatable("message.solarion.mana"), true);
+                    return InteractionResultHolder.fail(stack);
+                }
+                price.apply(caster);
+                magic.spendForm(price.cost()).commit(caster);
+                caster.getCooldowns().addCooldown(this,
+                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.CHAOS, cfg.redCrystalCooldownTicks()));
+                long now = server.getGameTime();
+                double radius = cfg.redCrystalRadius() * AffinityScaling.range(data, PlayerData.Affinity.CHAOS);
+                float damage = (float) (cfg.redCrystalDamage() * AffinityScaling.power(data, PlayerData.Affinity.CHAOS));
+                PlayerSync.startCircle(caster, new SigilStart("red_crystal_domain", now, caster.getId(),
+                        caster.position(), caster.getYRot(), 0f, caster.getUUID().getLeastSignificantBits() ^ now));
+                PENDING_DOMAINS.add(new PendingDomain(server, caster.getUUID(), caster.position(),
+                        radius, damage,
+                        cfg.redCrystalFreezeTicks(), cfg.redCrystalArmorReduction(),
+                        cfg.redCrystalDamageTakenMultiplier(), now + cfg.redCrystalDelayTicks()));
+                HereticForest.playSound(caster, "elder_vampire_sigil");
+            }
+            player.swing(hand, true);
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        }
+
+        @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
+            var cfg = CastleMobs.CFG.rewards();
+            lines.add(Component.translatable("tooltip.solarion.red_crystal",
+                    (int) Math.round(cfg.redCrystalRadius()),
+                    (int) Math.round(cfg.redCrystalDamage()),
+                    cfg.redCrystalFreezeTicks() / 20,
+                    cfg.redCrystalMana(),
+                    cfg.redCrystalCooldownTicks() / 20));
+            lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // 9. 魔人の魔導書 (Demon Grimoire) — Chaos overhead 6-layer circle (2s) + crimson light pillar (90 dmg)
+    // -----------------------------------------------------------------------
+    static final class DemonGrimoireItem extends Item {
+        DemonGrimoireItem() {
+            super(new Properties().stacksTo(1).rarity(Rarity.EPIC));
+        }
+
+        @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+            var stack = player.getItemInHand(hand);
+            if (player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
+            if (!level.isClientSide && player instanceof ServerPlayer caster && level instanceof ServerLevel server) {
+                if (!caster.isAlive() || caster.isSpectator() || Form.active(caster)) return InteractionResultHolder.fail(stack);
+                var cfg = CastleMobs.CFG.rewards();
+                var data = Solarion.get(caster);
+                double range = cfg.demonGrimoireRange() * AffinityScaling.range(data, PlayerData.Affinity.CHAOS);
+                double minCos = Math.cos(Math.toRadians(cfg.demonGrimoireAimDegrees()));
+                Vec3 eye = caster.getEyePosition();
+                Vec3 look = caster.getLookAngle();
+                LivingEntity target = server.getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(range),
+                                e -> FormBehaviors.validTarget(caster, e)
+                                        && caster.distanceToSqr(e) <= range * range
+                                        && caster.hasLineOfSight(e))
+                        .stream()
+                        .filter(e -> e.getBoundingBox().getCenter().subtract(eye).normalize().dot(look) >= minCos)
+                        .max(java.util.Comparator.comparingDouble(e -> e.getBoundingBox().getCenter().subtract(eye).normalize().dot(look)))
+                        .orElse(null);
+                if (target == null) {
+                    caster.displayClientMessage(Component.translatable("message.solarion.no_target"), true);
+                    return InteractionResultHolder.fail(stack);
+                }
+                var magic = MagicState.get(caster);
+                var price = AffinityScaling.price(caster, PlayerData.Affinity.CHAOS, cfg.demonGrimoireMana());
+                if (magic.mana() < price.cost()) {
+                    caster.displayClientMessage(Component.translatable("message.solarion.mana"), true);
+                    return InteractionResultHolder.fail(stack);
+                }
+                price.apply(caster);
+                magic.spendForm(price.cost()).commit(caster);
+                caster.getCooldowns().addCooldown(this,
+                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.CHAOS, cfg.demonGrimoireCooldownTicks()));
+
+                long now = server.getGameTime();
+                Vec3 groundPos = target.position();
+                double skyHeight = cfg.demonGrimoireSkyHeight();
+                Vec3 skyPos = groundPos.add(0, skyHeight, 0);
+                double radius = cfg.demonGrimoirePillarRadius() * AffinityScaling.range(data, PlayerData.Affinity.CHAOS);
+                float dmg = (float) (cfg.demonGrimoireDamage() * AffinityScaling.power(data, PlayerData.Affinity.CHAOS));
+                PlayerSync.startCircle(caster, new SigilStart("demon_grimoire_sigil", now, caster.getId(),
+                        skyPos, caster.getYRot(), 0f, caster.getUUID().getLeastSignificantBits() ^ now));
+                PENDING_PILLARS.add(new PendingPillar(server, caster.getUUID(), groundPos, skyHeight,
+                        radius, dmg, now + cfg.demonGrimoireDelayTicks()));
+                CastleMobs.playSound(caster, "agra_cast");
+            }
+            player.swing(hand, true);
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        }
+
+        @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
+            var cfg = CastleMobs.CFG.rewards();
+            lines.add(Component.translatable("tooltip.solarion.demon_grimoire",
+                    (int) Math.round(cfg.demonGrimoireDamage()),
+                    (int) Math.round(cfg.demonGrimoireRange()),
+                    cfg.demonGrimoireMana(),
+                    cfg.demonGrimoireCooldownTicks() / 20));
+            lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // 10. 思い出の鈴 (Bell of Memories) — 3s complex summoning circle -> permanent allied Satarat
+    // -----------------------------------------------------------------------
+    static final class BellOfMemoriesItem extends Item {
+        BellOfMemoriesItem() {
+            super(new Properties().stacksTo(1).rarity(Rarity.EPIC));
+        }
+
+        @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+            var stack = player.getItemInHand(hand);
+            if (!level.isClientSide && player instanceof ServerPlayer caster && level instanceof ServerLevel server) {
+                if (!caster.isAlive() || caster.isSpectator() || Form.active(caster)) return InteractionResultHolder.fail(stack);
+                if (findActiveSatarat(server.getServer(), caster) != null || hasPendingSummon(caster.getUUID())) {
+                    caster.displayClientMessage(Component.translatable("message.solarion.satarat_already_summoned"), true);
+                    return InteractionResultHolder.fail(stack);
+                }
+                var cfg = CastleMobs.CFG.rewards();
+                var magic = MagicState.get(caster);
+                var price = AffinityScaling.price(caster, PlayerData.Affinity.SPACE, cfg.bellOfMemoriesMana());
+                if (magic.mana() < price.cost()) {
+                    caster.displayClientMessage(Component.translatable("message.solarion.mana"), true);
+                    return InteractionResultHolder.fail(stack);
+                }
+                price.apply(caster);
+                magic.spendForm(price.cost()).commit(caster);
+
+                Vec3 fwd = Vec3.directionFromRotation(0, caster.getYRot()).normalize();
+                Vec3 candidate = caster.position().add(fwd.scale(2.5));
+                var blockHit = server.clip(new net.minecraft.world.level.ClipContext(
+                        caster.getEyePosition(), candidate.add(0, 0.8, 0),
+                        net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                        net.minecraft.world.level.ClipContext.Fluid.NONE, caster));
+                if (blockHit.getType() != net.minecraft.world.phys.HitResult.Type.MISS) {
+                    candidate = caster.position().lerp(blockHit.getLocation(), 0.72);
+                }
+                var bp = net.minecraft.core.BlockPos.containing(candidate.x, caster.getY() + 1.0, candidate.z);
+                for (int dy = 0; dy <= 4; dy++) {
+                    if (!server.getBlockState(bp.below(dy)).getCollisionShape(server, bp.below(dy)).isEmpty()) {
+                        candidate = new Vec3(candidate.x, bp.below(dy).getY() + 1.0, candidate.z);
+                        break;
+                    }
+                }
+                long now = server.getGameTime();
+                PlayerSync.startCircle(caster, new SigilStart("satarat_summon_circle", now, caster.getId(),
+                        candidate, caster.getYRot(), 0f, caster.getUUID().getLeastSignificantBits() ^ now));
+                PENDING_SUMMONS.add(new PendingSummon(server, caster.getUUID(), candidate,
+                        now, now + cfg.bellOfMemoriesDelayTicks()));
+                CastleMobs.playSound(caster, "satarat_mirage");
+            }
+            player.swing(hand, true);
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        }
+
+        @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
+            var cfg = CastleMobs.CFG.rewards();
+            lines.add(Component.translatable("tooltip.solarion.bell_of_memories", cfg.bellOfMemoriesMana()));
+            lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // 11. 常闇装備一式 (Tokoyami Armor Set) — Black Crown (2x MP regen!), Coat, Greaves, Boots
+    // -----------------------------------------------------------------------
+    static final net.minecraft.world.item.ArmorMaterial TOKOYAMI_ARMOR_MATERIAL = new net.minecraft.world.item.ArmorMaterial() {
+        @Override public int getDurabilityForType(net.minecraft.world.item.ArmorItem.Type type) {
+            int mult = CastleMobs.CFG.tokoyami().durabilityMultiplier();
+            return mult <= 0 ? 0 : TOKOYAMI_BASE_DURABILITY[type.getSlot().getIndex()] * mult;
+        }
+        @Override public int getDefenseForType(net.minecraft.world.item.ArmorItem.Type type) {
+            var t = CastleMobs.CFG.tokoyami();
+            return switch (type) {
+                case HELMET -> t.crownDefense();
+                case CHESTPLATE -> t.coatDefense();
+                case LEGGINGS -> t.greavesDefense();
+                case BOOTS -> t.bootsDefense();
+            };
+        }
+        @Override public int getEnchantmentValue() { return CastleMobs.CFG.tokoyami().enchantability(); }
+        @Override public net.minecraft.sounds.SoundEvent getEquipSound() { return net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_NETHERITE; }
+        @Override public net.minecraft.world.item.crafting.Ingredient getRepairIngredient() {
+            return net.minecraft.world.item.crafting.Ingredient.of(CastleMobs.VAMPIRE_FANG.get());
+        }
+        @Override public String getName() { return Solarion.ID + ":tokoyami"; }
+        @Override public float getToughness() { return CastleMobs.CFG.tokoyami().toughness(); }
+        @Override public float getKnockbackResistance() { return 0.0f; }
+    };
+
+    static final class TokoyamiArmorItem extends net.minecraft.world.item.ArmorItem {
+        private final Multimap<Attribute, AttributeModifier> bonusModifiers;
+
+        TokoyamiArmorItem(net.minecraft.world.item.ArmorItem.Type type) {
+            super(TOKOYAMI_ARMOR_MATERIAL, type, new Properties().stacksTo(1).rarity(Rarity.EPIC));
+            var t = CastleMobs.CFG.tokoyami();
+            var builder = ImmutableMultimap.<Attribute, AttributeModifier>builder();
+            builder.putAll(super.getDefaultAttributeModifiers(type.getSlot()));
+            switch (type) {
+                case CHESTPLATE -> builder.put(Attributes.MAX_HEALTH, new AttributeModifier(
+                        TOKOYAMI_COAT_HP_UUID, "Tokoyami coat vitality", t.coatBonusHp(), AttributeModifier.Operation.ADDITION));
+                case LEGGINGS -> builder.put(Attributes.KNOCKBACK_RESISTANCE, new AttributeModifier(
+                        TOKOYAMI_GREAVES_KB_UUID, "Tokoyami greaves steadiness", t.greavesKnockbackResistance(), AttributeModifier.Operation.ADDITION));
+                case BOOTS -> builder.put(Attributes.MOVEMENT_SPEED, new AttributeModifier(
+                        TOKOYAMI_BOOTS_SPD_UUID, "Tokoyami boots swiftness", t.bootsSpeedBonus(), AttributeModifier.Operation.MULTIPLY_TOTAL));
+                default -> {}
+            }
+            bonusModifiers = builder.build();
+        }
+
+        @Override public boolean isDamageable(ItemStack stack) {
+            return CastleMobs.CFG.tokoyami().durabilityMultiplier() > 0 && super.isDamageable(stack);
+        }
+        @Override public boolean isBarVisible(ItemStack stack) {
+            return CastleMobs.CFG.tokoyami().durabilityMultiplier() > 0 && super.isBarVisible(stack);
+        }
+        @Override public void setDamage(ItemStack stack, int damage) {
+            if (CastleMobs.CFG.tokoyami().durabilityMultiplier() > 0) super.setDamage(stack, damage);
+        }
+        @Override public boolean isEnchantable(ItemStack stack) { return true; }
+
+        @Override public String getArmorTexture(ItemStack stack, net.minecraft.world.entity.Entity entity, EquipmentSlot slot, String type) {
+            return Solarion.ID + ":textures/models/armor/tokoyami_armor_3d.png";
+        }
+
+        @Override public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+            consumer.accept(new IClientItemExtensions() {
+                @Override public net.minecraft.client.model.HumanoidModel<?> getHumanoidArmorModel(
+                        LivingEntity living, ItemStack stack, EquipmentSlot slot,
+                        net.minecraft.client.model.HumanoidModel<?> original) {
+                    return TokoyamiArmorClient.model(living, slot, original);
+                }
+            });
+        }
+
+        @Override public Multimap<Attribute, AttributeModifier> getDefaultAttributeModifiers(EquipmentSlot slot) {
+            return slot == type.getSlot() ? bonusModifiers : super.getDefaultAttributeModifiers(slot);
+        }
+
+        @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
+            var t = CastleMobs.CFG.tokoyami();
+            switch (type) {
+                case HELMET -> lines.add(Component.translatable("tooltip.solarion.tokoyami_crown",
+                        (int) Math.round(t.crownManaRegenMultiplier())));
+                case CHESTPLATE -> lines.add(Component.translatable("tooltip.solarion.tokoyami_coat",
+                        (int) Math.round(t.coatBonusHp()),
+                        (int) Math.round((1.0 - t.coatChaosResistance()) * 100.0)));
+                case LEGGINGS -> lines.add(Component.translatable("tooltip.solarion.tokoyami_greaves",
+                        (int) Math.round(t.greavesKnockbackResistance() * 100.0),
+                        (int) Math.round((1.0 - t.greavesRangedResistance()) * 100.0)));
+                case BOOTS -> lines.add(Component.translatable("tooltip.solarion.tokoyami_boots",
+                        (int) Math.round(t.bootsSpeedBonus() * 100.0),
+                        (int) Math.round(t.bootsFallReduction() * 100.0)));
+            }
+            if (t.durabilityMultiplier() <= 0) lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
+            lines.add(Component.translatable("tooltip.solarion.tokoyami_set_bonus",
+                    (int) Math.round(t.fullSetChaosDamageBonus() * 100.0),
+                    (int) Math.round(t.fullSetKillHeal()),
+                    t.fullSetKillMana()));
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // 12. 紫電の魔導書 (Violet Lightning Grimoire) — Nature chain lightning + Slowness + Shock DoT
+    // -----------------------------------------------------------------------
+    static final class VioletLightningGrimoireItem extends Item {
+        VioletLightningGrimoireItem() {
+            super(new Properties().stacksTo(1).rarity(Rarity.EPIC));
+        }
+
+        @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+            var stack = player.getItemInHand(hand);
+            if (player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
+            if (!level.isClientSide && player instanceof ServerPlayer caster && level instanceof ServerLevel server) {
+                if (!caster.isAlive() || caster.isSpectator() || Form.active(caster)) return InteractionResultHolder.fail(stack);
+                var cfg = CastleMobs.CFG.rewards();
+                var data = Solarion.get(caster);
+                double reachScale = AffinityScaling.range(data, PlayerData.Affinity.NATURE);
+                double range = cfg.violetLightningRange() * reachScale;
+                double minCos = Math.cos(Math.toRadians(cfg.violetLightningAimDegrees()));
+                Vec3 eye = caster.getEyePosition();
+                Vec3 look = caster.getLookAngle();
+                LivingEntity primary = server.getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(range),
+                                e -> FormBehaviors.validTarget(caster, e)
+                                        && caster.distanceToSqr(e) <= range * range
+                                        && caster.hasLineOfSight(e))
+                        .stream()
+                        .filter(e -> e.getBoundingBox().getCenter().subtract(eye).normalize().dot(look) >= minCos)
+                        .max(java.util.Comparator.comparingDouble(e -> e.getBoundingBox().getCenter().subtract(eye).normalize().dot(look)))
+                        .orElse(null);
+                if (primary == null) {
+                    caster.displayClientMessage(Component.translatable("message.solarion.no_target"), true);
+                    return InteractionResultHolder.fail(stack);
+                }
+                var magic = MagicState.get(caster);
+                var price = AffinityScaling.price(caster, PlayerData.Affinity.NATURE, cfg.violetLightningMana());
+                if (magic.mana() < price.cost()) {
+                    caster.displayClientMessage(Component.translatable("message.solarion.mana"), true);
+                    return InteractionResultHolder.fail(stack);
+                }
+                price.apply(caster);
+                magic.spendForm(price.cost()).commit(caster);
+                caster.getCooldowns().addCooldown(this,
+                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.NATURE, cfg.violetLightningCooldownTicks()));
+
+                // Sky bolt onto primary target + greedy chain jumps up to maxTargets
+                double chainR = cfg.violetLightningChainRadius() * reachScale;
+                double chainRSq = chainR * chainR;
+                float shockTickDmg = (float) (cfg.violetLightningShockDamage() * AffinityScaling.power(data, PlayerData.Affinity.NATURE));
+                long now = server.getGameTime();
+                var hitSet = new java.util.HashSet<UUID>();
+                LivingEntity curr = primary;
+                Vec3 prevPos = primary.getBoundingBox().getCenter().add(0, 12.0, 0);
+                var src = caster.damageSources().indirectMagic(caster, caster);
+                for (int step = 0; step < cfg.violetLightningMaxTargets() && curr != null; step++) {
+                    hitSet.add(curr.getUUID());
+                    Vec3 currPos = curr.getBoundingBox().getCenter();
+                    HereticVfxEntity.violetLightningArc(server, prevPos, currPos, step == 0);
+                    double base = step == 0 ? cfg.violetLightningDamage() : cfg.violetLightningChainDamage();
+                    float dmg = AffinityScaling.damage(caster, curr, PlayerData.Affinity.NATURE, base);
+                    if (dmg > 0f) curr.hurt(src, dmg);
+                    if (curr.isAlive()) {
+                        if (cfg.violetLightningSlowTicks() > 0) {
+                            curr.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
+                                    cfg.violetLightningSlowTicks(), cfg.violetLightningSlowAmplifier()));
+                        }
+                        if (cfg.violetLightningShockTicks() > 0 && shockTickDmg > 0f) {
+                            SHOCKED_TARGETS.put(curr.getUUID(), new ShockEntry(server, caster.getUUID(),
+                                    shockTickDmg, cfg.violetLightningShockIntervalTicks(),
+                                    now + cfg.violetLightningShockIntervalTicks(), now + cfg.violetLightningShockTicks()));
+                        }
+                    }
+                    server.sendParticles(ParticleTypes.ELECTRIC_SPARK, currPos.x, currPos.y, currPos.z, 10, 0.35, 0.4, 0.35, 0.14);
+                    prevPos = currPos;
+                    Vec3 anchor = currPos;
+                    curr = server.getEntitiesOfClass(LivingEntity.class, curr.getBoundingBox().inflate(chainR),
+                                    e -> !hitSet.contains(e.getUUID()) && FormBehaviors.validTarget(caster, e)
+                                            && e.getBoundingBox().getCenter().distanceToSqr(anchor) <= chainRSq)
+                            .stream()
+                            .min(java.util.Comparator.comparingDouble(e -> e.getBoundingBox().getCenter().distanceToSqr(anchor)))
+                            .orElse(null);
+                }
+                server.playSound(null, primary.getX(), primary.getY(), primary.getZ(),
+                        net.minecraft.sounds.SoundEvents.LIGHTNING_BOLT_IMPACT, net.minecraft.sounds.SoundSource.PLAYERS,
+                        MagicConfig.EFFECT_VOLUME.get().floatValue() * 0.65f, 1.35f);
+                HereticForest.playSound(primary, "silver_spark");
+            }
+            player.swing(hand, true);
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        }
+
+        @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
+            var cfg = CastleMobs.CFG.rewards();
+            lines.add(Component.translatable("tooltip.solarion.violet_lightning_grimoire",
+                    (int) Math.round(cfg.violetLightningDamage()),
+                    cfg.violetLightningMaxTargets(),
+                    cfg.violetLightningMana(),
+                    cfg.violetLightningCooldownTicks() / 20));
+            lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // 13. 牙の聖杯 (Fang Chalice) — Offhand siphon (HP/MP) & incoming dark/magic dmg reduction
+    // -----------------------------------------------------------------------
+    static final class FangChaliceItem extends Item {
+        FangChaliceItem() {
+            super(new Properties().stacksTo(1).rarity(Rarity.EPIC));
+        }
+
+        @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
+            var cfg = CastleMobs.CFG.rewards();
+            lines.add(Component.translatable("tooltip.solarion.fang_chalice",
+                    String.format(java.util.Locale.ROOT, "%.1f", cfg.fangChaliceLifesteal()),
+                    cfg.fangChaliceManaSteal(),
+                    (int) Math.round(cfg.fangChaliceDamageReduction() * 100.0)));
+            lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
         }
     }
 }

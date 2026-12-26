@@ -1,0 +1,11 @@
+{
+  "loader": "forge:separate_transforms",
+  "base": {
+    "parent": "solarion:item/kurenai_hand"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "solarion:item/kurenai_gui"
+    }
+  }
+}

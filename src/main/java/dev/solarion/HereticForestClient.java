@@ -57,11 +57,20 @@ public final class HereticForestClient {
         }
 
         @SubscribeEvent public static void setup(FMLClientSetupEvent event) {
-            event.enqueueWork(NobleBloodClient::setup);
+            event.enqueueWork(() -> {
+                NobleBloodClient.setup();
+                CastleMobsClient.setupClient();
+            });
+        }
+
+        @SubscribeEvent public static void registerModels(net.minecraftforge.client.event.ModelEvent.RegisterAdditional event) {
+            CastleMobsClient.registerAdditionalModels(event);
         }
 
         @SubscribeEvent public static void addLayers(EntityRenderersEvent.AddLayers event) {
             HereticArmorClient.addGlowLayers(event);
+            TokoyamiArmorClient.addGlowLayers(event);
+            CastleMobsClient.addKurenaiOffhandLayer(event);
         }
 
         @SubscribeEvent public static void particles(RegisterParticleProvidersEvent event) {

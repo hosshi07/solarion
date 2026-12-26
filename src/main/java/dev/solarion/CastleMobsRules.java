@@ -93,7 +93,29 @@ final class CastleMobsRules {
                       double darkKnightSwordDamage, double darkKnightSwordSpeed,
                       int darkKnightSwordDurability, int darkKnightSwordMana,
                       int darkKnightSwordCooldownTicks, double darkKnightSwordWaveDamage,
-                      double darkKnightSwordWaveRange, double darkKnightSwordWaveSpeed) {
+                      double darkKnightSwordWaveRange, double darkKnightSwordWaveSpeed,
+                      double kurenaiMeleeDamage, double kurenaiSpeed,
+                      int kurenaiBowMana, double kurenaiBowDamage,
+                      int kurenaiBowCooldownTicks, double kurenaiBowRadius,
+                      double kurenaiBowSpeed, double kurenaiBowRange,
+                      int redCrystalMana, int redCrystalCooldownTicks,
+                      double redCrystalRadius, int redCrystalDelayTicks,
+                      double redCrystalDamage, int redCrystalFreezeTicks,
+                      double redCrystalArmorReduction, double redCrystalDamageTakenMultiplier,
+                      int demonGrimoireMana, double demonGrimoireDamage,
+                      int demonGrimoireCooldownTicks, double demonGrimoireRange,
+                      double demonGrimoireAimDegrees, int demonGrimoireDelayTicks,
+                      double demonGrimoireSkyHeight, double demonGrimoirePillarRadius,
+                      int bellOfMemoriesMana, int bellOfMemoriesDelayTicks,
+                      int violetLightningMana, int violetLightningCooldownTicks,
+                      double violetLightningRange, double violetLightningAimDegrees,
+                      double violetLightningDamage, double violetLightningChainDamage,
+                      double violetLightningChainRadius, int violetLightningMaxTargets,
+                      int violetLightningSlowTicks, int violetLightningSlowAmplifier,
+                      int violetLightningShockTicks, int violetLightningShockIntervalTicks,
+                      double violetLightningShockDamage,
+                      double fangChaliceLifesteal, int fangChaliceManaSteal,
+                      int fangChaliceDrainCooldownTicks, double fangChaliceDamageReduction) {
         RewardSpec {
             if (agraStaffMana < 0 || agraStaffCooldownTicks < 0 || agraStaffDamage < 0 || agraStaffRange <= 1 || agraStaffRadius <= 0.5
                     || sataratBellMana < 0 || sataratBellCooldownTicks < 0 || sataratBellDashSpeed <= 0
@@ -112,8 +134,55 @@ final class CastleMobsRules {
                     || darkKnightSwordDamage <= 0 || darkKnightSwordSpeed <= 0
                     || darkKnightSwordDurability < 1 || darkKnightSwordMana < 0
                     || darkKnightSwordCooldownTicks < 0 || darkKnightSwordWaveDamage < 0
-                    || darkKnightSwordWaveRange <= 1.0 || darkKnightSwordWaveSpeed <= 0.1)
+                    || darkKnightSwordWaveRange <= 1.0 || darkKnightSwordWaveSpeed <= 0.1
+                    || kurenaiMeleeDamage <= 0 || kurenaiSpeed <= 0
+                    || kurenaiBowMana < 0 || kurenaiBowDamage < 0
+                    || kurenaiBowCooldownTicks < 0 || kurenaiBowRadius <= 0.5
+                    || kurenaiBowSpeed <= 0.1 || kurenaiBowRange <= 1.0
+                    || redCrystalMana < 0 || redCrystalCooldownTicks < 0
+                    || redCrystalRadius <= 0.5 || redCrystalDelayTicks < 1
+                    || redCrystalDamage < 0 || redCrystalFreezeTicks < 1
+                    || redCrystalArmorReduction < 0 || redCrystalArmorReduction > 1.0
+                    || redCrystalDamageTakenMultiplier < 1.0
+                    || demonGrimoireMana < 0 || demonGrimoireDamage < 0
+                    || demonGrimoireCooldownTicks < 0 || demonGrimoireRange <= 1.0
+                    || demonGrimoireAimDegrees <= 0 || demonGrimoireAimDegrees > 90
+                    || demonGrimoireDelayTicks < 1 || demonGrimoireSkyHeight <= 2.0
+                    || demonGrimoirePillarRadius <= 0.5
+                    || bellOfMemoriesMana < 0 || bellOfMemoriesDelayTicks < 1
+                    || violetLightningMana < 0 || violetLightningCooldownTicks < 0
+                    || violetLightningRange <= 1.0 || violetLightningAimDegrees <= 0 || violetLightningAimDegrees > 90
+                    || violetLightningDamage < 0 || violetLightningChainDamage < 0
+                    || violetLightningChainRadius <= 0.5 || violetLightningMaxTargets < 1
+                    || violetLightningSlowTicks < 0 || violetLightningSlowAmplifier < 0
+                    || violetLightningShockTicks < 0 || violetLightningShockIntervalTicks < 1
+                    || violetLightningShockDamage < 0
+                    || fangChaliceLifesteal < 0 || fangChaliceManaSteal < 0
+                    || fangChaliceDrainCooldownTicks < 0
+                    || fangChaliceDamageReduction < 0 || fangChaliceDamageReduction > 0.9)
                 throw new IllegalArgumentException("Invalid castle reward spec");
+        }
+    }
+
+    record TokoyamiSpec(int durabilityMultiplier, int crownDefense, int coatDefense, int greavesDefense,
+                        int bootsDefense, float toughness, int enchantability,
+                        double crownManaRegenMultiplier, int crownCleanseIntervalTicks,
+                        double coatBonusHp, double coatChaosResistance,
+                        double coatCounterDamage, double coatCounterHeal, int coatCounterCooldownTicks,
+                        double greavesKnockbackResistance, double greavesRangedResistance,
+                        double bootsSpeedBonus, double bootsFallReduction,
+                        double fullSetChaosDamageBonus, double fullSetKillHeal, int fullSetKillMana) {
+        TokoyamiSpec {
+            if (durabilityMultiplier < 0 || crownDefense < 0 || coatDefense < 0 || greavesDefense < 0 || bootsDefense < 0
+                    || toughness < 0 || enchantability < 0
+                    || crownManaRegenMultiplier < 1.0 || crownCleanseIntervalTicks < 1
+                    || coatBonusHp < 0 || coatChaosResistance < 0 || coatChaosResistance > 2.0
+                    || coatCounterDamage < 0 || coatCounterHeal < 0 || coatCounterCooldownTicks < 0
+                    || greavesKnockbackResistance < 0 || greavesKnockbackResistance > 1.0
+                    || greavesRangedResistance < 0 || greavesRangedResistance > 2.0
+                    || bootsSpeedBonus < 0 || bootsFallReduction < 0 || bootsFallReduction > 1.0
+                    || fullSetChaosDamageBonus < 0 || fullSetKillHeal < 0 || fullSetKillMana < 0)
+                throw new IllegalArgumentException("Invalid tokoyami armor spec");
         }
     }
 
@@ -127,11 +196,23 @@ final class CastleMobsRules {
         }
     }
 
+    record ElisabethSpec(double hp, double damage, double armor, double knockbackResistance,
+                         double speed, double follow, float width, float height, float eyeHeight) {
+        ElisabethSpec {
+            if (hp <= 0 || damage < 0 || armor < 0 || knockbackResistance < 0 || knockbackResistance > 1
+                    || speed <= 0 || follow <= 0 || width <= 0 || height <= 0
+                    || eyeHeight <= 0 || eyeHeight >= height)
+                throw new IllegalArgumentException("Invalid Elisabeth spec");
+        }
+    }
+
     record Settings(Map<String, RegularSpec> regular, AgraSpec agra, SataratSpec satarat,
-                    GuapalSpec guapal, DemonSpec abyssalDemon, RewardSpec rewards, RespawnSpec respawn) {
+                    GuapalSpec guapal, DemonSpec abyssalDemon, ElisabethSpec elisabeth,
+                    RewardSpec rewards, TokoyamiSpec tokoyami, RespawnSpec respawn) {
         Settings {
             if (regular == null || regular.isEmpty() || agra == null || satarat == null
-                    || guapal == null || abyssalDemon == null || rewards == null || respawn == null)
+                    || guapal == null || abyssalDemon == null || elisabeth == null
+                    || rewards == null || tokoyami == null || respawn == null)
                 throw new IllegalArgumentException("Invalid castle mob settings");
             regular = Map.copyOf(regular);
         }

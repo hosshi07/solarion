@@ -169,8 +169,9 @@ public final class HereticGear {
             if (!level.isClientSide && player instanceof ServerPlayer caster && level instanceof ServerLevel server) {
                 if (!caster.isAlive() || caster.isSpectator() || Form.active(caster)) return InteractionResultHolder.fail(stack);
                 var cfg = HereticForest.SETTINGS.gear();
+                var data = Solarion.get(caster);
                 var magic = MagicState.get(caster);
-                var price = MagicState.price(caster, cfg.silverBulletMana());
+                var price = AffinityScaling.price(caster, PlayerData.Affinity.ORDER, cfg.silverBulletMana());
                 if (magic.mana() < price.cost()) {
                     caster.displayClientMessage(Component.translatable("message.solarion.mana"), true);
                     return InteractionResultHolder.fail(stack);
@@ -178,7 +179,8 @@ public final class HereticGear {
                 if (!HereticProjectile.fireSilverBullet(server, player)) return InteractionResultHolder.fail(stack);
                 price.apply(caster);
                 magic.spendForm(price.cost()).commit(caster);
-                player.getCooldowns().addCooldown(this, cfg.silverBulletCooldownTicks());
+                player.getCooldowns().addCooldown(this,
+                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.ORDER, cfg.silverBulletCooldownTicks()));
                 HereticForest.playSound(player, "silver_bullet_fire");
                 var muzzle = player.getEyePosition().add(player.getLookAngle().scale(0.85));
                 server.sendParticles(HereticForest.SILVER_SPARK.get(),
@@ -333,26 +335,29 @@ public final class HereticGear {
             if (!level.isClientSide && player instanceof ServerPlayer caster && level instanceof ServerLevel server) {
                 if (!caster.isAlive() || caster.isSpectator() || Form.active(caster)) return InteractionResultHolder.fail(stack);
                 var cfg = HereticForest.SETTINGS.extraGear();
+                var data = Solarion.get(caster);
                 var magic = MagicState.get(caster);
-                var price = MagicState.price(caster, cfg.censerMana());
+                var price = AffinityScaling.price(caster, PlayerData.Affinity.NATURE, cfg.censerMana());
                 if (magic.mana() < price.cost()) {
                     caster.displayClientMessage(Component.translatable("message.solarion.mana"), true);
                     return InteractionResultHolder.fail(stack);
                 }
                 price.apply(caster);
                 magic.spendForm(price.cost()).commit(caster);
-                player.getCooldowns().addCooldown(this, cfg.censerCooldownTicks());
+                player.getCooldowns().addCooldown(this,
+                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.NATURE, cfg.censerCooldownTicks()));
 
                 caster.removeEffect(MobEffects.WEAKNESS);
                 caster.removeEffect(MobEffects.POISON);
                 caster.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
 
-                double radius = cfg.censerRadius();
+                double radius = cfg.censerRadius() * AffinityScaling.range(data, PlayerData.Affinity.NATURE);
                 for (LivingEntity target : server.getEntitiesOfClass(LivingEntity.class,
                         caster.getBoundingBox().inflate(radius),
                         e -> FormBehaviors.validTarget(caster, e) && caster.distanceToSqr(e) <= radius * radius)) {
-                    float dmg = (float) (cfg.censerDamage() * (isUndead(target) ? cfg.censerUndeadMultiplier() : 1.0));
-                    target.hurt(caster.damageSources().indirectMagic(caster, caster), dmg);
+                    double baseDmg = cfg.censerDamage() * (isUndead(target) ? cfg.censerUndeadMultiplier() : 1.0);
+                    float dmg = AffinityScaling.damage(caster, target, PlayerData.Affinity.NATURE, baseDmg);
+                    if (dmg > 0f) target.hurt(caster.damageSources().indirectMagic(caster, caster), dmg);
                     Vec3 push = target.position().subtract(caster.position()).multiply(1, 0, 1);
                     if (push.lengthSqr() > 1e-4) {
                         push = push.normalize();

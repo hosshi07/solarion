@@ -27,6 +27,10 @@ final class HereticVfxEntity extends Entity {
     static final int TYPE_REAPER_SWEEP = 10;
     static final int TYPE_HELLFIRE_LINE = 11;
     static final int TYPE_HELLFIRE_RADIAL = 12;
+    static final int TYPE_KURENAI_SHOCKWAVE = 13;
+    static final int TYPE_RED_CRYSTAL_PRISON = 14;
+    static final int TYPE_DEMON_PILLAR = 15;
+    static final int TYPE_VIOLET_LIGHTNING = 16;
 
     private static final EntityDataAccessor<Integer> VFX_TYPE =
             SynchedEntityData.defineId(HereticVfxEntity.class, EntityDataSerializers.INT);
@@ -125,6 +129,28 @@ final class HereticVfxEntity extends Entity {
         spawn(level, pos, TYPE_HELLFIRE_RADIAL, 20, radius, 0f, 0f);
     }
 
+    static void kurenaiShockwave(ServerLevel level, Vec3 pos, float radius) {
+        spawn(level, pos, TYPE_KURENAI_SHOCKWAVE, 14, radius, 0f, 0f);
+    }
+
+    static void redCrystalPrison(ServerLevel level, Entity target, int duration) {
+        var fx = spawn(level, target.position(), TYPE_RED_CRYSTAL_PRISON, Math.max(10, duration),
+                Math.max(0.55f, target.getBbWidth() * 0.72f), 0f, Math.max(1.2f, target.getBbHeight() * 1.15f));
+        if (fx != null) fx.follow = target;
+    }
+
+    static void demonPillar(ServerLevel level, Vec3 groundPos, float radius, float height) {
+        spawn(level, groundPos, TYPE_DEMON_PILLAR, 24, radius, 0f, height);
+    }
+
+    static void violetLightningArc(ServerLevel level, Vec3 from, Vec3 to, boolean skyBolt) {
+        Vec3 delta = to.subtract(from);
+        float len = Math.max(0.2f, (float) delta.length());
+        float yaw = (float) Math.toDegrees(Math.atan2(delta.x, delta.z));
+        float pitch = (float) Math.toDegrees(Math.atan2(delta.y, delta.horizontalDistance()));
+        spawn(level, from, TYPE_VIOLET_LIGHTNING, skyBolt ? 10 : 8, len, yaw, pitch);
+    }
+
     @Override protected void defineSynchedData() {
         entityData.define(VFX_TYPE, TYPE_SLASH_ARC);
         entityData.define(DURATION, 12);
@@ -146,9 +172,34 @@ final class HereticVfxEntity extends Entity {
                             getX() + Math.cos(a) * dist, getY() + 0.15 + random.nextDouble() * 0.5,
                             getZ() + Math.sin(a) * dist, 0, 0.09, 0);
                 }
-            } else if (t == TYPE_REAPER_SWEEP || t == TYPE_HELLFIRE_LINE || t == TYPE_HELLFIRE_RADIAL) {
+            } else if (t == TYPE_REAPER_SWEEP || t == TYPE_HELLFIRE_LINE || t == TYPE_HELLFIRE_RADIAL || t == TYPE_KURENAI_SHOCKWAVE) {
                 if (tickCount == 1) {
                     DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> HereticVfxClient.playPixelVfx(this));
+                }
+            } else if (t == TYPE_RED_CRYSTAL_PRISON) {
+                float r = radius() * 1.15f;
+                float h = angleRoll();
+                if (tickCount % 2 == 0) {
+                    double a = random.nextDouble() * Math.PI * 2;
+                    double dist = r * (0.65 + random.nextDouble() * 0.55);
+                    level().addParticle(HereticForest.CRIMSON_GLYPH.get(),
+                            getX() + Math.cos(a) * dist, getY() + 0.15 + random.nextDouble() * h,
+                            getZ() + Math.sin(a) * dist, 0, 0.05, 0);
+                }
+            } else if (t == TYPE_DEMON_PILLAR) {
+                if (tickCount == 1) {
+                    DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> HereticVfxClient.playDemonPillarImpact(this));
+                }
+                if (tickCount <= 16) {
+                    float r = radius() * 0.85f;
+                    float h = angleRoll();
+                    for (int i = 0; i < 3; i++) {
+                        double a = random.nextDouble() * Math.PI * 2;
+                        double dist = r * random.nextDouble();
+                        level().addParticle(HereticForest.CRIMSON_GLYPH.get(),
+                                getX() + Math.cos(a) * dist, getY() + 0.2 + random.nextDouble() * h,
+                                getZ() + Math.sin(a) * dist, 0, 0.16, 0);
+                    }
                 }
             }
         } else {
@@ -168,6 +219,11 @@ final class HereticVfxEntity extends Entity {
     @Override public boolean isPickable() { return false; }
     @Override public boolean shouldRenderAtSqrDistance(double distance) {return distance<128*128;}
     @Override public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
-        return getBoundingBox().inflate(Math.max(2,radius()),Math.max(3,vfxType()==TYPE_BRIAR?angleRoll():radius()),Math.max(2,radius()));
+        if (vfxType() == TYPE_VIOLET_LIGHTNING) {
+            float r = Math.max(4f, radius());
+            return getBoundingBox().inflate(r, r, r);
+        }
+        float h = (vfxType() == TYPE_BRIAR || vfxType() == TYPE_DEMON_PILLAR) ? angleRoll() : radius();
+        return getBoundingBox().inflate(Math.max(2,radius()),Math.max(3,h),Math.max(2,radius()));
     }
 }

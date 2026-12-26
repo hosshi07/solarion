@@ -27,4 +27,8 @@ enum Ability {
     int cooldown() {
         return (this == LIGHT_ARROW ? MagicConfig.ARROW_DELAY : MagicConfig.HEAL_DELAY).get();
     }
+
+    PlayerData.Affinity affinity() {
+        return this == LIGHT_ARROW ? PlayerData.Affinity.ORDER : PlayerData.Affinity.NATURE;
+    }
 }

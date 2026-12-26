@@ -18,6 +18,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -67,6 +68,10 @@ final class CastleMobs {
             EntityType.Builder.of(CastleMobEntities.Satarat::new, MobCategory.MONSTER)
                     .sized(CFG.satarat().width(), CFG.satarat().height())
                     .build(HereticForest.id("satarat").toString()));
+    static final RegistryObject<EntityType<CastleMobEntities.SataratAlly>> SATARAT_ALLY = TYPES.register("satarat_ally", () ->
+            EntityType.Builder.of(CastleMobEntities.SataratAlly::new, MobCategory.CREATURE)
+                    .sized(CFG.satarat().width(), CFG.satarat().height())
+                    .build(HereticForest.id("satarat_ally").toString()));
     static final RegistryObject<EntityType<CastleMobEntities.Guapal>> GUAPAL = TYPES.register("guapal", () ->
             EntityType.Builder.of(CastleMobEntities.Guapal::new, MobCategory.MONSTER)
                     .sized(CFG.guapal().width(), CFG.guapal().height())
@@ -75,6 +80,20 @@ final class CastleMobs {
             EntityType.Builder.of(CastleMobEntities.AbyssalDemon::new, MobCategory.MONSTER)
                     .sized(CFG.abyssalDemon().width(), CFG.abyssalDemon().height())
                     .build(HereticForest.id("abyssal_demon").toString()));
+
+    // Stage 3 (Part 1): Indestructible 3F Great Door & Queen Elisabeth (model only)
+    static final RegistryObject<EntityType<CastleStage3.CastleGreatDoor>> GREAT_DOOR = TYPES.register("castle_great_door", () ->
+            EntityType.Builder.<CastleStage3.CastleGreatDoor>of(CastleStage3.CastleGreatDoor::new, MobCategory.MISC)
+                    .sized(1.0f, 1.0f)
+                    .clientTrackingRange(128)
+                    .updateInterval(2)
+                    .fireImmune()
+                    .build(HereticForest.id("castle_great_door").toString()));
+    static final RegistryObject<EntityType<CastleStage3.Elisabeth>> ELISABETH = TYPES.register("elisabeth", () ->
+            EntityType.Builder.of(CastleStage3.Elisabeth::new, MobCategory.MONSTER)
+                    .sized(CFG.elisabeth().width(), CFG.elisabeth().height())
+                    .clientTrackingRange(96)
+                    .build(HereticForest.id("elisabeth").toString()));
 
     // Castle Projectile
     static final RegistryObject<EntityType<CastleProjectile>> PROJECTILE = TYPES.register("castle_projectile", () ->
@@ -98,6 +117,27 @@ final class CastleMobs {
             () -> new CastleRewards.CastleMaterialItem("tooltip.solarion.torn_grimoire"));
     static final RegistryObject<Item> VAMPIRE_FANG = ITEMS.register("vampire_fang",
             () -> new CastleRewards.CastleMaterialItem("tooltip.solarion.vampire_fang"));
+    static final RegistryObject<Item> NOSFERATU_ORB = ITEMS.register("nosferatu_orb",
+            () -> new CastleRewards.CastleMaterialItem("tooltip.solarion.nosferatu_orb",
+                    net.minecraft.world.item.Rarity.RARE));
+    static final RegistryObject<Item> KURENAI = ITEMS.register("kurenai", CastleRewards.KurenaiItem::new);
+    static final RegistryObject<Item> RED_CRYSTAL = ITEMS.register("red_crystal", CastleRewards.RedCrystalItem::new);
+    static final RegistryObject<Item> DEMON_GRIMOIRE = ITEMS.register("demon_grimoire", CastleRewards.DemonGrimoireItem::new);
+    static final RegistryObject<Item> BELL_OF_MEMORIES = ITEMS.register("bell_of_memories", CastleRewards.BellOfMemoriesItem::new);
+
+    // Vampire Fang High-Tier Equipment (Tokoyami Armor, Violet Lightning Grimoire, Fang Chalice)
+    static final RegistryObject<Item> TOKOYAMI_CROWN = ITEMS.register("tokoyami_crown",
+            () -> new CastleRewards.TokoyamiArmorItem(net.minecraft.world.item.ArmorItem.Type.HELMET));
+    static final RegistryObject<Item> TOKOYAMI_COAT = ITEMS.register("tokoyami_coat",
+            () -> new CastleRewards.TokoyamiArmorItem(net.minecraft.world.item.ArmorItem.Type.CHESTPLATE));
+    static final RegistryObject<Item> TOKOYAMI_GREAVES = ITEMS.register("tokoyami_greaves",
+            () -> new CastleRewards.TokoyamiArmorItem(net.minecraft.world.item.ArmorItem.Type.LEGGINGS));
+    static final RegistryObject<Item> TOKOYAMI_BOOTS = ITEMS.register("tokoyami_boots",
+            () -> new CastleRewards.TokoyamiArmorItem(net.minecraft.world.item.ArmorItem.Type.BOOTS));
+    static final RegistryObject<Item> VIOLET_LIGHTNING_GRIMOIRE = ITEMS.register("violet_lightning_grimoire",
+            CastleRewards.VioletLightningGrimoireItem::new);
+    static final RegistryObject<Item> FANG_CHALICE = ITEMS.register("fang_chalice",
+            CastleRewards.FangChaliceItem::new);
 
     static SoundEvent sound(String name) {
         return SOUND_MAP.get(name).get();
@@ -114,8 +154,10 @@ final class CastleMobs {
         event.put(ARCANE_TOME.get(), CastleMobEntities.ArcaneTome.attributes());
         event.put(AGRA.get(), CastleMobEntities.Agra.attributes());
         event.put(SATARAT.get(), CastleMobEntities.Satarat.attributes());
+        event.put(SATARAT_ALLY.get(), CastleMobEntities.SataratAlly.attributes());
         event.put(GUAPAL.get(), CastleMobEntities.Guapal.attributes());
         event.put(ABYSSAL_DEMON.get(), CastleMobEntities.AbyssalDemon.attributes());
+        event.put(ELISABETH.get(), CastleStage3.Elisabeth.attributes());
     }
 
     static void register(IEventBus bus) {
@@ -129,6 +171,7 @@ final class CastleMobs {
         ITEMS.register("satarat_spawn_egg", () -> new ForgeSpawnEggItem(SATARAT, 0x0C0A12, 0xFFE347, new Item.Properties()));
         ITEMS.register("guapal_spawn_egg", () -> new ForgeSpawnEggItem(GUAPAL, 0x0D0A14, 0xB24BF3, new Item.Properties()));
         ITEMS.register("abyssal_demon_spawn_egg", () -> new ForgeSpawnEggItem(ABYSSAL_DEMON, 0x1A080E, 0xFF3636, new Item.Properties()));
+        ITEMS.register("elisabeth_spawn_egg", () -> new ForgeSpawnEggItem(ELISABETH, 0x180812, 0xE8EEF5, new Item.Properties()));
         SOUNDS.register(bus);
         TYPES.register(bus);
         ITEMS.register(bus);
@@ -147,6 +190,9 @@ final class CastleMobs {
 
         private static Layout cachedLayout;
         private boolean populated;
+        private boolean occupied;
+        private boolean needsRegularReset;
+        private boolean stage3DoorAndQueenPlaced;
 
         private static Layout layout() {
             if (cachedLayout == null) cachedLayout = FormDefinitions.read("/solarion-castle-layout.json", Layout.class);
@@ -154,24 +200,85 @@ final class CastleMobs {
         }
 
         CastleContents() {}
-        CastleContents(CompoundTag tag) { populated = tag.getBoolean("populated"); }
+        CastleContents(CompoundTag tag) {
+            populated = tag.getBoolean("populated");
+            occupied = tag.getBoolean("occupied");
+            needsRegularReset = tag.getBoolean("needsRegularReset");
+            stage3DoorAndQueenPlaced = tag.getBoolean("stage3DoorAndQueenPlaced");
+        }
 
         @Override public CompoundTag save(CompoundTag tag) {
             tag.putBoolean("populated", populated);
+            tag.putBoolean("occupied", occupied);
+            tag.putBoolean("needsRegularReset", needsRegularReset);
+            tag.putBoolean("stage3DoorAndQueenPlaced", stage3DoorAndQueenPlaced);
             return tag;
+        }
+
+        private static void markEmptyIfLast(ServerLevel castleLevel, net.minecraft.world.entity.player.Player leaving) {
+            if (castleLevel == null || castleLevel.dimension() != Castle.KEY) return;
+            boolean othersPresent = castleLevel.players().stream().anyMatch(other -> other != leaving);
+            if (othersPresent) return;
+            var data = castleLevel.getDataStorage().get(CastleContents::new, "solarion_castle_stage2");
+            if (data != null && data.populated) {
+                data.occupied = false;
+                data.needsRegularReset = true;
+                data.setDirty();
+            }
+        }
+
+        @SubscribeEvent public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+            if (event.getFrom() != Castle.KEY) return;
+            if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                markEmptyIfLast(sp.server.getLevel(Castle.KEY), sp);
+            }
+        }
+
+        @SubscribeEvent public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+            if (event.getEntity().level().dimension() != Castle.KEY) return;
+            if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                markEmptyIfLast(sp.serverLevel(), sp);
+            }
         }
 
         @SubscribeEvent public static void onLevelTick(TickEvent.LevelTickEvent event) {
             if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)) return;
-            if (level.dimension() != Castle.KEY || level.players().isEmpty()) return;
+            if (level.dimension() != Castle.KEY) return;
+            if (level.players().isEmpty()) {
+                var existing = level.getDataStorage().get(CastleContents::new, "solarion_castle_stage2");
+                if (existing != null && existing.populated && existing.occupied) {
+                    existing.occupied = false;
+                    existing.needsRegularReset = true;
+                    existing.setDirty();
+                }
+                return;
+            }
             // Wait until Castle.Built has placed the castle floor at arrival column (0, 64, 0)
             if (level.isEmptyBlock(new BlockPos(0, 64, 0))) return;
             var data = level.getDataStorage().computeIfAbsent(CastleContents::new, CastleContents::new, "solarion_castle_stage2");
             if (!data.populated) {
                 populate(level);
+                ensureStage3DoorAndQueen(level);
                 data.populated = true;
+                data.occupied = true;
+                data.needsRegularReset = false;
+                data.stage3DoorAndQueenPlaced = true;
                 data.setDirty();
                 return;
+            }
+            if (!data.stage3DoorAndQueenPlaced) {
+                ensureStage3DoorAndQueen(level);
+                data.stage3DoorAndQueenPlaced = true;
+                data.setDirty();
+            }
+            if (data.needsRegularReset) {
+                reviveRegularPatrols(level);
+                data.needsRegularReset = false;
+                data.occupied = true;
+                data.setDirty();
+            } else if (!data.occupied) {
+                data.occupied = true;
+                data.setDirty();
             }
             if (level.getGameTime() % CFG.respawn().intervalTicks() == 0) {
                 tickRespawn(level);
@@ -257,6 +364,72 @@ final class CastleMobs {
             };
         }
 
+        private record PatrolEntry(EntityType<? extends Mob> type, double dx, double dy, double dz) {}
+
+        private static List<PatrolEntry> zoneRoster(String zoneId) {
+            return switch (zoneId) {
+                case "nave_south" -> List.of(
+                        new PatrolEntry(DARK_KNIGHT.get(), -2.0, 0.0, 0.0),
+                        new PatrolEntry(EIMA.get(), 2.0, 0.0, 0.0));
+                case "nave_north" -> List.of(
+                        new PatrolEntry(DARK_KNIGHT.get(), 2.0, 0.0, 0.0),
+                        new PatrolEntry(ARCANE_TOME.get(), -2.0, 1.3, 0.0),
+                        new PatrolEntry(HereticForest.MOBS.get("vampire").get(), 0.0, 0.0, 2.0));
+                case "west_cloister_1f" -> List.of(
+                        new PatrolEntry(ARCANE_TOME.get(), 0.0, 1.3, -1.5),
+                        new PatrolEntry(EIMA.get(), 0.0, 0.0, 1.5));
+                case "east_cloister_1f" -> List.of(
+                        new PatrolEntry(EIMA.get(), -1.0, 0.0, 0.0),
+                        new PatrolEntry(HereticForest.MOBS.get("vampire").get(), 1.0, 0.0, 1.2));
+                case "crypt_west" -> List.of(
+                        new PatrolEntry(DARK_KNIGHT.get(), 0.0, 0.0, 0.0),
+                        new PatrolEntry(HereticForest.MOBS.get("vampire").get(), 2.0, 0.0, 1.5));
+                case "crypt_east" -> List.of(
+                        new PatrolEntry(DARK_KNIGHT.get(), 0.0, 0.0, 0.0),
+                        new PatrolEntry(ARCANE_TOME.get(), -2.0, 1.3, 1.5));
+                case "gallery_west" -> List.of(
+                        new PatrolEntry(EIMA.get(), 0.0, 0.0, -2.0),
+                        new PatrolEntry(ARCANE_TOME.get(), 0.0, 1.3, 2.0));
+                case "gallery_east" -> List.of(
+                        new PatrolEntry(DARK_KNIGHT.get(), 0.0, 0.0, -2.0),
+                        new PatrolEntry(HereticForest.MOBS.get("vampire").get(), 0.0, 0.0, 2.0));
+                default -> List.of(new PatrolEntry(DARK_KNIGHT.get(), 0.0, 0.0, 0.0));
+            };
+        }
+
+        private static void reviveRegularPatrols(ServerLevel level) {
+            if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return;
+            var layout = layout();
+            var rc = CFG.respawn();
+            var origin = layout.origin();
+            var dims = layout.dims();
+            var castleBox = new net.minecraft.world.phys.AABB(
+                    origin[0], origin[1], origin[2],
+                    origin[0] + dims[0], origin[1] + dims[1], origin[2] + dims[2]);
+            int total = level.getEntitiesOfClass(Mob.class, castleBox, m -> m.isAlive() && isRegularCastleMob(m)).size();
+            int revived = 0;
+            for (var z : layout.mobZones()) {
+                if (total >= rc.maxRegularMobs()) break;
+                double bx = z.pos()[0] + 0.5;
+                double by = z.pos()[1];
+                double bz = z.pos()[2] + 0.5;
+                double r = rc.zoneCheckRadius();
+                var zoneBox = new net.minecraft.world.phys.AABB(bx - r, by - 4.0, bz - r, bx + r, by + 5.0, bz + r);
+                int local = level.getEntitiesOfClass(Mob.class, zoneBox, m -> m.isAlive() && isRegularCastleMob(m)).size();
+                var roster = zoneRoster(z.id());
+                int missing = Math.min(roster.size() - local, rc.maxRegularMobs() - total);
+                for (int i = 0; i < missing; i++) {
+                    var entry = roster.get((local + i) % roster.size());
+                    spawnPatrol(level, entry.type(), bx + entry.dx(), by + entry.dy(), bz + entry.dz());
+                    revived++;
+                    total++;
+                }
+            }
+            if (revived > 0) {
+                Solarion.LOGGER.info("Revived {} regular castle patrol mobs on re-entry to Elisabeth's Castle.", revived);
+            }
+        }
+
         private static void populate(ServerLevel level) {
             var layout = layout();
 
@@ -296,44 +469,41 @@ final class CastleMobs {
                 double bx = z.pos()[0] + 0.5;
                 double by = z.pos()[1];
                 double bz = z.pos()[2] + 0.5;
-                switch (z.id()) {
-                    case "nave_south" -> {
-                        spawnPatrol(level, DARK_KNIGHT.get(), bx - 2.0, by, bz);
-                        spawnPatrol(level, EIMA.get(), bx + 2.0, by, bz);
-                    }
-                    case "nave_north" -> {
-                        spawnPatrol(level, DARK_KNIGHT.get(), bx + 2.0, by, bz);
-                        spawnPatrol(level, ARCANE_TOME.get(), bx - 2.0, by + 1.3, bz);
-                        spawnPatrol(level, HereticForest.MOBS.get("vampire").get(), bx, by, bz + 2.0);
-                    }
-                    case "west_cloister_1f" -> {
-                        spawnPatrol(level, ARCANE_TOME.get(), bx, by + 1.3, bz - 1.5);
-                        spawnPatrol(level, EIMA.get(), bx, by, bz + 1.5);
-                    }
-                    case "east_cloister_1f" -> {
-                        spawnPatrol(level, EIMA.get(), bx - 1.0, by, bz);
-                        spawnPatrol(level, HereticForest.MOBS.get("vampire").get(), bx + 1.0, by, bz + 1.2);
-                    }
-                    case "crypt_west" -> {
-                        spawnPatrol(level, DARK_KNIGHT.get(), bx, by, bz);
-                        spawnPatrol(level, HereticForest.MOBS.get("vampire").get(), bx + 2.0, by, bz + 1.5);
-                    }
-                    case "crypt_east" -> {
-                        spawnPatrol(level, DARK_KNIGHT.get(), bx, by, bz);
-                        spawnPatrol(level, ARCANE_TOME.get(), bx - 2.0, by + 1.3, bz + 1.5);
-                    }
-                    case "gallery_west" -> {
-                        spawnPatrol(level, EIMA.get(), bx, by, bz - 2.0);
-                        spawnPatrol(level, ARCANE_TOME.get(), bx, by + 1.3, bz + 2.0);
-                    }
-                    case "gallery_east" -> {
-                        spawnPatrol(level, DARK_KNIGHT.get(), bx, by, bz - 2.0);
-                        spawnPatrol(level, HereticForest.MOBS.get("vampire").get(), bx, by, bz + 2.0);
-                    }
-                    default -> spawnPatrol(level, DARK_KNIGHT.get(), bx, by, bz);
+                for (var entry : zoneRoster(z.id())) {
+                    spawnPatrol(level, entry.type(), bx + entry.dx(), by + entry.dy(), bz + entry.dz());
                 }
             }
             Solarion.LOGGER.info("Populated Elisabeth's Castle Stage 2: 8 chests, 4 lieutenants, and 8 patrol zones.");
+        }
+
+        /** Idempotently places the 3F Great Door and Queen Elisabeth without touching chests or lieutenants. */
+        private static void ensureStage3DoorAndQueen(ServerLevel level) {
+            var doorCenter = new BlockPos(0, CastleStage3.DOOR_BASE_Y, CastleStage3.DOOR_Z);
+            var existingDoors = level.getEntitiesOfClass(CastleStage3.CastleGreatDoor.class,
+                    new net.minecraft.world.phys.AABB(doorCenter).inflate(4.0));
+            if (existingDoors.isEmpty()) {
+                CastleStage3.clearArchToAir(level);
+                var door = GREAT_DOOR.get().create(level);
+                if (door != null) {
+                    door.moveTo(0.5, CastleStage3.DOOR_BASE_Y, CastleStage3.DOOR_Z + 0.5, 0f, 0f);
+                    level.addFreshEntity(door);
+                    door.placeBarriers(level);
+                }
+            }
+
+            var throneBox = new net.minecraft.world.phys.AABB(-16, 92, 62, 16, 114, 102);
+            var existingQueens = level.getEntitiesOfClass(CastleStage3.Elisabeth.class, throneBox);
+            if (existingQueens.isEmpty()) {
+                var queen = ELISABETH.get().create(level);
+                if (queen != null) {
+                    queen.moveTo(0.5, 95.0, 94.5, 180f, 0f);
+                    queen.setYHeadRot(180f);
+                    queen.setYBodyRot(180f);
+                    queen.setPersistenceRequired();
+                    level.addFreshEntity(queen);
+                }
+            }
+            Solarion.LOGGER.info("Ensured Elisabeth's Castle Stage 3 (Part 1): 3F Great Door and Queen Elisabeth.");
         }
 
         private static void spawnPatrol(ServerLevel level, EntityType<? extends Mob> type, double x, double y, double z) {

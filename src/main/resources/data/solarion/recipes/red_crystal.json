@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " A ",
+    "VOV",
+    "AVA"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "V": {
+      "item": "solarion:crimson_vial"
+    },
+    "O": {
+      "item": "solarion:nosferatu_orb"
+    }
+  },
+  "result": {
+    "item": "solarion:red_crystal",
+    "count": 1
+  }
+}

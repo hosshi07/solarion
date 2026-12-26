@@ -10,6 +10,7 @@
     ]},
     {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "solarion:small_skill_crystal", "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 1, "max": 2}}]}]},
     {"rolls": 1, "conditions": [{"condition": "minecraft:random_chance", "chance": 0.45}], "entries": [{"type": "minecraft:item", "name": "solarion:large_skill_crystal", "functions": [{"function": "minecraft:set_count", "count": 1}]}]},
-    {"rolls": 1, "conditions": [{"condition": "minecraft:random_chance", "chance": 0.5}], "entries": [{"type": "minecraft:item", "name": "minecraft:enchanted_golden_apple", "functions": [{"function": "minecraft:set_count", "count": 1}]}]}
+    {"rolls": 1, "conditions": [{"condition": "minecraft:random_chance", "chance": 0.5}], "entries": [{"type": "minecraft:item", "name": "minecraft:enchanted_golden_apple", "functions": [{"function": "minecraft:set_count", "count": 1}]}]},
+    {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "solarion:nosferatu_orb", "functions": [{"function": "minecraft:set_count", "count": 1}]}]}
   ]
 }

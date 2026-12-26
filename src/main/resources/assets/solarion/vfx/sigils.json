@@ -150,6 +150,167 @@
           ]
         }
       ]
+    },
+    "red_crystal_domain": {
+      "scale": 12.0,
+      "viewOffset": 0.0,
+      "depth": 0.08,
+      "assemble": 20.0,
+      "fade": 14.0,
+      "pulse": 4.0,
+      "recoil": 0.02,
+      "outline": 2.6,
+      "shadow": "000000",
+      "palette": ["FF1A3C", "FF5268", "FFA3B5"],
+      "planes": [
+        {
+          "z": 0.38,
+          "parts": [
+            {"type": "ring", "at": 0.0, "span": 0.48, "radius": 1.00, "width": 0.014, "tilt": 16, "spin": 16, "idleSpin": 0.42, "axis": [0, 0, 1], "alpha": 1.0},
+            {"type": "ring", "at": 0.08, "span": 0.44, "radius": 0.94, "width": 0.008, "tilt": 16, "spin": 16, "idleSpin": 0.42, "axis": [0, 0, 1], "alpha": 0.88},
+            {"type": "ticks", "at": 0.18, "span": 0.46, "radius": 1.00, "count": 24, "width": 0.009, "tilt": 16, "spin": 16, "idleSpin": 0.42, "axis": [0, 0, 1], "alpha": 0.95}
+          ]
+        },
+        {
+          "z": 0.18,
+          "parts": [
+            {"type": "runes", "at": 0.18, "span": 0.48, "radius": 0.82, "count": 12, "width": 0.011, "size": 0.125, "tilt": -14, "spin": -20, "idleSpin": -0.75, "axis": [0, 0, 1], "alpha": 1.0}
+          ]
+        },
+        {
+          "z": 0.0,
+          "parts": [
+            {"type": "polygon", "at": 0.24, "span": 0.46, "radius": 0.68, "count": 6, "width": 0.012, "tilt": 18, "spin": 14, "idleSpin": 0.34, "axis": [0, 0, 1], "alpha": 0.96},
+            {"type": "polygon", "at": 0.32, "span": 0.42, "radius": 0.68, "count": 3, "phase": 180, "width": 0.010, "tilt": -16, "spin": -18, "idleSpin": -0.44, "axis": [0, 0, 1], "alpha": 0.92}
+          ]
+        },
+        {
+          "z": -0.16,
+          "parts": [
+            {"type": "star", "at": 0.42, "span": 0.40, "radius": 0.42, "count": 8, "skip": 3, "width": 0.010, "tilt": 14, "spin": -28, "idleSpin": -0.58, "axis": [0, 0, 1], "alpha": 0.96},
+            {"type": "ring", "at": 0.46, "span": 0.38, "radius": 0.42, "width": 0.008, "tilt": 14, "spin": -28, "idleSpin": -0.58, "axis": [0, 0, 1], "alpha": 0.86}
+          ]
+        },
+        {
+          "z": -0.32,
+          "parts": [
+            {"type": "bloom", "at": 0.56, "span": 0.34, "radius": 0.32, "count": 6, "width": 0.012, "tilt": 20, "spin": 24, "idleSpin": 0.48, "axis": [0, 0, 1], "alpha": 0.96},
+            {"type": "point", "at": 0.0, "span": 0.14, "radius": 0.075, "width": 0.016, "idleSpin": 0.45, "axis": [0, 0, 1], "alpha": 1.0}
+          ]
+        }
+      ]
+    },
+    "demon_grimoire_sigil": {
+      "scale": 3.6,
+      "viewOffset": 0.0,
+      "depth": 1.45,
+      "assemble": 40.0,
+      "fade": 26.0,
+      "pulse": 6.0,
+      "recoil": 0.03,
+      "outline": 2.65,
+      "shadow": "000000",
+      "palette": ["FF1A3C", "FF5268", "FFA3B5"],
+      "planes": [
+        {
+          "z": 0.58,
+          "parts": [
+            {"type": "ring", "at": 0.0, "span": 0.42, "radius": 1.00, "width": 0.016, "tilt": 16, "spin": 18, "idleSpin": 0.45, "axis": [0, 0, 1], "alpha": 1.0},
+            {"type": "ring", "at": 0.06, "span": 0.40, "radius": 0.94, "width": 0.009, "tilt": 16, "spin": 18, "idleSpin": 0.45, "axis": [0, 0, 1], "alpha": 0.88},
+            {"type": "ticks", "at": 0.14, "span": 0.40, "radius": 1.00, "count": 24, "width": 0.010, "tilt": 16, "spin": 18, "idleSpin": 0.45, "axis": [0, 0, 1], "alpha": 0.95}
+          ]
+        },
+        {
+          "z": 0.34,
+          "parts": [
+            {"type": "runes", "at": 0.14, "span": 0.46, "radius": 0.84, "count": 12, "width": 0.013, "size": 0.135, "tilt": -14, "spin": -22, "idleSpin": -0.82, "axis": [0, 0, 1], "alpha": 1.0}
+          ]
+        },
+        {
+          "z": 0.10,
+          "parts": [
+            {"type": "polygon", "at": 0.20, "span": 0.46, "radius": 0.72, "count": 6, "width": 0.014, "tilt": 18, "spin": 16, "idleSpin": 0.38, "axis": [0, 0, 1], "alpha": 0.98},
+            {"type": "polygon", "at": 0.28, "span": 0.42, "radius": 0.72, "count": 3, "phase": 180, "width": 0.011, "tilt": -16, "spin": -20, "idleSpin": -0.46, "axis": [0, 0, 1], "alpha": 0.94}
+          ]
+        },
+        {
+          "z": -0.16,
+          "parts": [
+            {"type": "star", "at": 0.36, "span": 0.42, "radius": 0.56, "count": 8, "skip": 3, "width": 0.012, "tilt": 16, "spin": -30, "idleSpin": -0.64, "axis": [0, 0, 1], "alpha": 0.98},
+            {"type": "ring", "at": 0.40, "span": 0.38, "radius": 0.56, "width": 0.009, "tilt": 16, "spin": -30, "idleSpin": -0.64, "axis": [0, 0, 1], "alpha": 0.88}
+          ]
+        },
+        {
+          "z": -0.40,
+          "parts": [
+            {"type": "bloom", "at": 0.48, "span": 0.36, "radius": 0.44, "count": 6, "width": 0.013, "tilt": -18, "spin": 26, "idleSpin": 0.58, "axis": [0, 0, 1], "alpha": 0.96},
+            {"type": "ring", "at": 0.52, "span": 0.34, "radius": 0.44, "width": 0.009, "tilt": -18, "spin": 26, "idleSpin": 0.58, "axis": [0, 0, 1], "alpha": 0.88}
+          ]
+        },
+        {
+          "z": -0.62,
+          "parts": [
+            {"type": "ring", "at": 0.58, "span": 0.34, "radius": 0.24, "width": 0.014, "tilt": 12, "spin": -34, "idleSpin": -0.95, "axis": [0, 0, 1], "alpha": 1.0},
+            {"type": "point", "at": 0.0, "span": 0.14, "radius": 0.09, "width": 0.019, "idleSpin": 0.55, "axis": [0, 0, 1], "alpha": 1.0}
+          ]
+        }
+      ]
+    },
+    "satarat_summon_circle": {
+      "scale": 2.8,
+      "viewOffset": 0.0,
+      "depth": 0.24,
+      "assemble": 60.0,
+      "fade": 24.0,
+      "pulse": 6.0,
+      "recoil": 0.025,
+      "outline": 2.55,
+      "shadow": "000000",
+      "palette": ["C25CFF", "FFE04D", "FF2E5C"],
+      "planes": [
+        {
+          "z": 0.42,
+          "parts": [
+            {"type": "ring", "at": 0.0, "span": 0.36, "radius": 1.00, "width": 0.015, "tilt": 18, "spin": 20, "idleSpin": 0.42, "axis": [0, 0, 1], "alpha": 1.0},
+            {"type": "ring", "at": 0.05, "span": 0.34, "radius": 0.94, "width": 0.008, "tilt": 18, "spin": 20, "idleSpin": 0.42, "axis": [0, 0, 1], "alpha": 0.90},
+            {"type": "ticks", "at": 0.12, "span": 0.38, "radius": 1.00, "count": 36, "width": 0.009, "tilt": 18, "spin": 20, "idleSpin": 0.42, "axis": [0, 0, 1], "alpha": 0.95}
+          ]
+        },
+        {
+          "z": 0.26,
+          "parts": [
+            {"type": "runes", "at": 0.16, "span": 0.42, "radius": 0.84, "count": 12, "width": 0.012, "size": 0.13, "tilt": -16, "spin": -24, "idleSpin": -0.78, "axis": [0, 0, 1], "alpha": 1.0}
+          ]
+        },
+        {
+          "z": 0.16,
+          "parts": [
+            {"type": "symbols", "at": 0.24, "span": 0.40, "radius": 1.14, "count": 6, "phase": 30, "width": 0.013, "size": 0.14, "tilt": 16, "spin": 18, "idleSpin": 0.62, "axis": [0, 0.25, 1], "alpha": 0.95}
+          ]
+        },
+        {
+          "z": 0.02,
+          "parts": [
+            {"type": "polygon", "at": 0.28, "span": 0.40, "radius": 0.70, "count": 6, "width": 0.013, "tilt": -16, "spin": 16, "idleSpin": 0.36, "axis": [0, 0, 1], "alpha": 0.98},
+            {"type": "polygon", "at": 0.34, "span": 0.38, "radius": 0.70, "count": 3, "phase": 180, "width": 0.011, "tilt": 18, "spin": -18, "idleSpin": -0.45, "axis": [0, 0, 1], "alpha": 0.94},
+            {"type": "ring", "at": 0.36, "span": 0.36, "radius": 0.70, "width": 0.009, "tilt": -16, "spin": 16, "idleSpin": 0.36, "axis": [0, 0, 1], "alpha": 0.88}
+          ]
+        },
+        {
+          "z": -0.14,
+          "parts": [
+            {"type": "star", "at": 0.46, "span": 0.34, "radius": 0.44, "count": 8, "skip": 3, "width": 0.011, "tilt": 16, "spin": -28, "idleSpin": -0.56, "axis": [0, 0, 1], "alpha": 0.98},
+            {"type": "ring", "at": 0.50, "span": 0.32, "radius": 0.44, "width": 0.009, "tilt": 16, "spin": -28, "idleSpin": -0.56, "axis": [0, 0, 1], "alpha": 0.90}
+          ]
+        },
+        {
+          "z": -0.28,
+          "parts": [
+            {"type": "bloom", "at": 0.60, "span": 0.32, "radius": 0.32, "count": 6, "width": 0.013, "tilt": 20, "spin": 24, "idleSpin": 0.50, "axis": [0, 0, 1], "alpha": 0.98},
+            {"type": "point", "at": 0.0, "span": 0.12, "radius": 0.085, "width": 0.018, "idleSpin": 0.50, "axis": [0, 0, 1], "alpha": 1.0}
+          ]
+        }
+      ]
     }
   }
 }

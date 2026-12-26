@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "TTT",
+    "TOT",
+    "TTT"
+  ],
+  "key": {
+    "T": {
+      "item": "solarion:torn_grimoire"
+    },
+    "O": {
+      "item": "solarion:nosferatu_orb"
+    }
+  },
+  "result": {
+    "item": "solarion:demon_grimoire",
+    "count": 1
+  }
+}

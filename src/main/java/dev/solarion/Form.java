@@ -318,6 +318,11 @@ public final class Form {
                 && (attacker==owner || owner.isAlliedTo(attacker) || attacker.isAlliedTo(owner))) e.setCanceled(true);
         if(attacker instanceof FormSummon companion && companion.getOwner() instanceof Player owner
                 && (e.getEntity()==owner || owner.isAlliedTo(e.getEntity()) || e.getEntity().isAlliedTo(owner))) e.setCanceled(true);
+        if(e.getEntity() instanceof CastleMobEntities.SataratAlly ally && ally.getOwner() instanceof Player owner
+                && (attacker==owner || owner.isAlliedTo(attacker) || attacker.isAlliedTo(owner)
+                    || (attacker instanceof CastleMobEntities.SataratAlly other && owner.getUUID().equals(other.getOwnerUUID())))) e.setCanceled(true);
+        if(attacker instanceof CastleMobEntities.SataratAlly ally && ally.getOwner() instanceof Player owner
+                && (e.getEntity()==owner || owner.isAlliedTo(e.getEntity()) || e.getEntity().isAlliedTo(owner))) e.setCanceled(true);
     }
 
     static void cast(ServerPlayer player, UUID token,int slot) {

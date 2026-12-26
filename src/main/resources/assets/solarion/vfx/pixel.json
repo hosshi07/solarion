@@ -11,6 +11,7 @@
     "order": {"main": "FFD97A", "shadow": "795343", "light": "FFFFFF", "accent": "FFF4BE", "sprite": "cross"},
     "chaos": {"main": "592884", "shadow": "1D102E", "light": "FFB891", "accent": "FF274A", "sprite": "ash"},
     "reaper": {"main": "9D4BFF", "shadow": "22103B", "light": "F2DBFF", "accent": "DF78FF", "sprite": "smoke"},
+    "dark_knight_rose": {"main": "E03EA8", "shadow": "5E124A", "light": "FFD6F2", "accent": "FF6EC7", "sprite": "shard"},
     "basalt": {"main": "9E2C24", "shadow": "21121D", "light": "FFDB6E", "accent": "FF5A1F", "sprite": "rock"},
     "steel": {"main": "B8CBE0", "shadow": "3E485C", "light": "F7FBFF", "accent": "7AD4FF", "sprite": "shard"},
     "water": {"main": "38B6FF", "shadow": "163F73", "light": "E3FBFF", "accent": "7CF2FF", "sprite": "droplet"},
@@ -261,8 +262,15 @@
       {"shape": "DUST", "material": "reaper", "grade": "skill", "sprite": "shard", "life": 9, "size": 1.0, "particleSize": 0.18, "count": 10, "speed": 0.9, "spread": 2.8, "gravity": 0.6}
     ],
     "dark_knight_slash": [
-      {"shape": "SLASH", "material": "reaper", "grade": "skill", "life": 6, "size": 2.1, "steps": 48, "curve": 0.28, "width": 0.18, "rotation": -0.24, "echo": 2, "speed": 0.38},
-      {"shape": "DUST", "material": "reaper", "grade": "normal", "sprite": "shard", "life": 8, "size": 0.9, "particleSize": 0.16, "count": 8, "speed": 0.85, "spread": 1.9, "gravity": 0.45}
+      {"shape": "SLASH", "material": "dark_knight_rose", "grade": "skill", "life": 6, "size": 2.1, "steps": 48, "curve": 0.28, "width": 0.18, "rotation": -0.24, "echo": 2, "speed": 0.38},
+      {"shape": "DUST", "material": "dark_knight_rose", "grade": "normal", "sprite": "shard", "life": 8, "size": 0.9, "particleSize": 0.16, "count": 8, "speed": 0.85, "spread": 1.9, "gravity": 0.45}
+    ],
+    "kurenai_shockwave": [
+      {"shape": "RING", "material": "blood_moon", "grade": "skill", "life": 9, "size": 3.0, "steps": 48, "shake": 0.32},
+      {"shape": "CRACK", "material": "blood_moon", "grade": "normal", "life": 10, "size": 2.8, "steps": 18, "count": 6},
+      {"shape": "DUST", "material": "blood_moon", "grade": "skill", "sprite": "droplet", "life": 10, "size": 1.1, "particleSize": 0.20, "count": 16, "speed": 1.4, "spread": 2.6, "gravity": 1.4},
+      {"shape": "DUST", "material": "blood_moon", "grade": "normal", "sprite": "shard", "life": 9, "size": 1.0, "particleSize": 0.18, "count": 10, "speed": 1.2, "spread": 2.4, "gravity": 0.8},
+      {"shape": "HIT", "material": "blood_moon", "grade": "skill", "size": 0.9, "life": 5, "shards": 10, "particleSize": 0.16, "speed": 1.2, "spread": 1.4, "gravity": 0.6}
     ],
     "sword_demo": [
       {"shape": "SLASH", "material": "steel", "grade": "normal", "life": 4, "size": 1.45, "steps": 42, "curve": 0.08, "width": 0.075, "rotation": -0.45}

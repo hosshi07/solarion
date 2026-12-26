@@ -174,7 +174,8 @@ final class HereticForest {
             new AshenPlantBlock(BlockBehaviour.Properties.copy(Blocks.SWEET_BERRY_BUSH).mapColor(MapColor.COLOR_RED).sound(SoundType.SWEET_BERRY_BUSH)) {
                 @Override public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
                     if (entity instanceof LivingEntity living
-                            && living.getItemBySlot(EquipmentSlot.FEET).is(HERETIC_BOOTS.get())) return;
+                            && (living.getItemBySlot(EquipmentSlot.FEET).is(HERETIC_BOOTS.get())
+                                || living.getItemBySlot(EquipmentSlot.FEET).is(CastleMobs.TOKOYAMI_BOOTS.get()))) return;
                     double slow = SETTINGS.briarSlowFactor();
                     entity.makeStuckInBlock(state, new Vec3(slow, slow, slow));
                 }

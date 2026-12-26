@@ -31,19 +31,21 @@ final class ButterflyWand extends Item {
         long now = level.getGameTime();
         if (!state.guided()) return reject(server, stack, "guide");
         if (state.coolingDown(now)) return reject(server, stack, "cooldown");
-        var price = MagicState.price(server,ability.cost());
+        var data = Solarion.get(server);
+        var affinity = ability.affinity();
+        var price = AffinityScaling.price(server, affinity, ability.cost());
         if (state.mana() < price.cost()) return reject(server, stack, "mana");
         if (ability == Ability.POLLEN_HEAL && player.getHealth() >= player.getMaxHealth())
             return reject(server, stack, "healthy");
 
         price.apply(server);
         Solarion.persisted(server).putBoolean("solarion_swift_"+ability,true);
-        state.spend(now, price.cost(), MagicState.delay(ability.cooldown(),Solarion.get(server))).commit(server);
+        state.spend(now, price.cost(), AffinityScaling.cooldownWithPassives(data, affinity, ability.cooldown())).commit(server);
         Content.play(server,ability==Ability.LIGHT_ARROW ? "wand_release" : "pollen_bloom");
         switch (ability) {
             case LIGHT_ARROW -> shoot(server, hand);
             case POLLEN_HEAL -> {
-                player.heal(HEAL.get().floatValue());
+                player.heal((float) (HEAL.get() * AffinityScaling.power(data, affinity)));
                 HereticVfxEntity.pollen(server.serverLevel(),player);
             }
         }
@@ -57,9 +59,10 @@ final class ButterflyWand extends Item {
 
     private static void shoot(ServerPlayer player, InteractionHand hand) {
         var level = player.serverLevel();
+        var data = Solarion.get(player);
         var start = player.getEyePosition();
         // Stop at the first solid block before looking for a target on this segment.
-        var block = player.pick(RANGE.get(), 1, false);
+        var block = player.pick(RANGE.get() * AffinityScaling.range(data, PlayerData.Affinity.ORDER), 1, false);
         var end = block.getLocation();
         var bounds = player.getBoundingBox().expandTowards(end.subtract(start)).inflate(1);
         var hit = ProjectileUtil.getEntityHitResult(player, start, end, bounds,
@@ -69,8 +72,8 @@ final class ButterflyWand extends Item {
         if (hit != null) {
             end = hit.getLocation();
             var target = (LivingEntity) hit.getEntity();
-            double factor = Encounters.factor(target, PlayerData.Affinity.ORDER);
-            if (factor > 0) target.hurt(player.damageSources().indirectMagic(player, player), (float) (DAMAGE.get() * factor * Passives.power(player)));
+            float dmg = AffinityScaling.damage(player, target, PlayerData.Affinity.ORDER, DAMAGE.get());
+            if (dmg > 0) target.hurt(player.damageSources().indirectMagic(player, player), dmg);
         }
         // Only the trail is offset toward the wand. Aim and collision use the eye ray.
         boolean right = (player.getMainArm() == HumanoidArm.RIGHT) == (hand == InteractionHand.MAIN_HAND);

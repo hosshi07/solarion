@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "VTV",
+    "TBT",
+    "BTB"
+  ],
+  "key": {
+    "V": { "item": "solarion:vampire_fang" },
+    "T": { "item": "solarion:torn_grimoire" },
+    "B": { "item": "solarion:voltaic_bolt" }
+  },
+  "result": { "item": "solarion:violet_lightning_grimoire", "count": 1 }
+}

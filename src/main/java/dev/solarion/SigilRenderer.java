@@ -37,7 +37,7 @@ final class SigilRenderer {
             this.pattern = pattern;
             this.level = level;
             this.lastNow = packet.start();
-            int n = spell.kind() == SpellBook.Kind.LASER ? 0 : spell.circles();
+            int n = (spell == null || spell.kind() == SpellBook.Kind.LASER) ? 0 : spell.circles();
             this.fixedAnchors = new Vec3[n];
             this.smoothedDirs = new Vec3[n];
             if (n == 0) return;
@@ -91,6 +91,8 @@ final class SigilRenderer {
                 return;
             }
         }
+        // Standalone world-fixed ritual circles (e.g. Red Crystal 12-block domain)
+        shows.add(new Show(packet, null, pattern, level));
     }
 
     private static double limit(double x) { return Mth.clamp(x, 0, 1); }
@@ -148,13 +150,58 @@ final class SigilRenderer {
             var entity = level.getEntity(p.anchor());
             LivingEntity owner = entity instanceof LivingEntity le && le.isAlive() && !le.isSpectator() ? le : null;
             Vec3 aimPoint = null;
-            if (owner != null) {
+            if (owner != null && s != null && s.kind() == SpellBook.Kind.CIRCLES) {
                 var ownerEye = owner.getEyePosition(partial);
                 var look = owner.getViewVector(partial);
                 aimPoint = level.clip(new ClipContext(ownerEye, ownerEye.add(look.scale(s.range())),
                         ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner)).getLocation();
             }
 
+            if (s == null) {
+                if (count >= art.maxCircles()) continue;
+                double minDepth = 0.0;
+                for (var piece : show.pattern.near()) minDepth = Math.min(minDepth, piece.depth());
+                double lock = Math.max(1.0, style.assemble());
+                double t = limit(age / lock);
+                double fade = limit((lifetime(show) - age) / style.fade());
+                double pulse = age >= lock ? limit(1 - (age - lock) / style.pulse()) : 0.0;
+                double scale = style.scale() * (1 - style.recoil() * pulse);
+                if ("red_crystal_domain".equals(p.definition()) && owner == mc.player) {
+                    scale *= AffinityScaling.range(ClientPlayerData.current().orElse(null), PlayerData.Affinity.CHAOS);
+                }
+                boolean isOverhead = "demon_grimoire_sigil".equals(p.definition());
+                double lift = isOverhead ? 0.0 : Math.max(0.0, -minDepth) * style.depth() * 0.72 * scale + 0.08;
+                Vec3 anchor = p.position().add(0, lift, 0);
+                double cullDist = Math.max(96.0, style.scale() * 4.0);
+                if (anchor.distanceToSqr(eye) > cullDist * cullDist) continue;
+                var axis = new Vec3(0, 1, 0);
+                var right = new Vec3(1, 0, 0);
+                var up = new Vec3(0, 0, 1);
+                var center = anchor.subtract(eye);
+                double distance = center.length();
+                var parts = distance > art.simplifyAt() ? show.pattern.far() : show.pattern.near();
+                var palette = show.pattern.palette();
+                boolean multiTone = "satarat_summon_circle".equals(p.definition());
+                double seed = (p.seed() & 15) * TAU / 16;
+                double activeAge = Math.max(0.0, age - lock);
+                double minWidth = art.minPixels() * pixel * distance;
+                int pieceIdx = 0;
+                for (var piece : parts) {
+                    var part = piece.part();
+                    double progress = limit((t - part.at()) / part.span());
+                    pieceIdx++;
+                    if (progress <= 0) continue;
+                    int color = multiTone ? palette[(pieceIdx - 1) % palette.length] : palette[0];
+                    var brush = new Brush(mesh, center, right, up, axis, scale, minWidth, color);
+                    double timeLeft = (1 - t) * lock;
+                    double spin = -Math.toRadians(part.spin()) * timeLeft * (1 - t) * 0.5
+                            + Math.toRadians(part.idleSpin()) * activeAge;
+                    int available = art.maxSymbols() - symbols;
+                    symbols += brush.draw(piece, progress, spin, seed, style, fade, pulse, available);
+                }
+                count++;
+                continue;
+            }
             if (s.kind() == SpellBook.Kind.LASER) {
                 if (count >= art.maxCircles()) continue;
                 double minDepth = 0.0;
@@ -250,6 +297,7 @@ final class SigilRenderer {
 
     private static double lifetime(Show show) {
         var s = show.spell;
+        if (s == null) return show.pattern.style().assemble() + show.pattern.style().fade();
         if (s.kind() == SpellBook.Kind.LASER) return s.duration() + show.pattern.style().fade();
         return ((long) s.circles() * s.shots() - 1) * s.interval() + show.pattern.style().fade();
     }

@@ -4,6 +4,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -16,7 +20,11 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
@@ -148,6 +156,18 @@ final class CastleBlocks {
     static final RegistryObject<Block> ELISABETH_THRONE_CREST = BLOCKS.register("elisabeth_throne_crest", () ->
             new ThroneCrestBlock(BlockBehaviour.Properties.copy(Blocks.GILDED_BLACKSTONE)
                     .mapColor(MapColor.GOLD).noOcclusion().lightLevel(s -> 12)));
+
+    static final RegistryObject<Block> GREAT_DOOR_BARRIER = BLOCKS.register("great_door_barrier", () ->
+            new GreatDoorBarrierBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .strength(-1.0f, 3600000.0f)
+                    .noLootTable()
+                    .noOcclusion()
+                    .pushReaction(PushReaction.BLOCK)
+                    .isValidSpawn((s, l, p, t) -> false)
+                    .isRedstoneConductor((s, l, p) -> false)
+                    .isSuffocating((s, l, p) -> false)
+                    .isViewBlocking((s, l, p) -> false)));
 
     static void register(IEventBus bus) {
         for (var entry : List.of(
@@ -343,6 +363,43 @@ final class CastleBlocks {
                         pos.getZ() + 0.5 + (random.nextDouble() - 0.5) * 0.45,
                         0, 0.025, 0);
             }
+        }
+    }
+
+    static final class GreatDoorBarrierBlock extends Block {
+        GreatDoorBarrierBlock(Properties properties) {
+            super(properties);
+        }
+
+        @Override public RenderShape getRenderShape(BlockState state) {
+            return RenderShape.INVISIBLE;
+        }
+
+        @Override public VoxelShape getVisualShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+            return Shapes.empty();
+        }
+
+        @Override public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+            return Shapes.block();
+        }
+
+        @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+            return Shapes.block();
+        }
+
+        @Override public boolean canEntityDestroy(BlockState state, BlockGetter level, BlockPos pos, Entity entity) {
+            return false;
+        }
+
+        @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
+                                                 InteractionHand hand, BlockHitResult hit) {
+            if (!level.isClientSide) {
+                var doors = level.getEntitiesOfClass(CastleStage3.CastleGreatDoor.class, new AABB(pos).inflate(12.0));
+                if (!doors.isEmpty()) {
+                    doors.get(0).interactFromBlock(player);
+                }
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
         }
     }
 }

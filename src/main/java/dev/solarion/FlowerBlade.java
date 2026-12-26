@@ -82,13 +82,13 @@ public final class FlowerBlade extends Item {
                 (float)DATA.reach(),(float)DATA.sweepDegrees());
     }
 
-    private static LivingEntity aim(ServerPlayer p) {
+    private static LivingEntity aim(ServerPlayer p, double bindRange) {
         var look=p.getLookAngle();
         var eye=p.getEyePosition();
-        var end=eye.add(look.scale(DATA.bindRange()));
+        var end=eye.add(look.scale(bindRange));
         LivingEntity best=null;
         double score=Math.cos(Math.toRadians(DATA.aimDegrees()));
-        for (var mob:targets(p,DATA.bindRange())) {
+        for (var mob:targets(p,bindRange)) {
             var box=mob.getBoundingBox();
             var direction=box.getCenter().subtract(eye);
             double cosine=box.clip(eye,end).isPresent() || box.contains(eye) ? 1 : direction.normalize().dot(look);
@@ -105,18 +105,18 @@ public final class FlowerBlade extends Item {
         if (level.isClientSide) return InteractionResultHolder.success(stack);
         if (!(player instanceof ServerPlayer p) || !p.isAlive() || p.isSpectator() || Form.active(p)
                 || p.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
-        var mob=aim(p);
+        var data=Solarion.get(p);
+        var mob=aim(p, DATA.bindRange() * AffinityScaling.range(data, PlayerData.Affinity.NATURE));
         if (mob==null) return InteractionResultHolder.fail(stack);
-        var price=MagicState.price(p,DATA.mana());
+        var price=AffinityScaling.price(p,PlayerData.Affinity.NATURE,DATA.mana());
         var magic=MagicState.get(p);
         if (magic.mana()<price.cost()) {
             p.displayClientMessage(Component.translatable("message.solarion.mana"),true);
             return InteractionResultHolder.fail(stack);
         }
-        var data=Solarion.get(p);
         price.apply(p);
         magic.spendForm(price.cost()).commit(p);
-        p.getCooldowns().addCooldown(this,MagicState.delay(DATA.cooldownTicks(),data));
+        p.getCooldowns().addCooldown(this,AffinityScaling.cooldownWithPassives(data,PlayerData.Affinity.NATURE,DATA.cooldownTicks()));
         boolean boss=Survey.boss(mob);
         int ticks=DATA.duration(data.nature(),boss);
         Content.play(p,"blade_briar");

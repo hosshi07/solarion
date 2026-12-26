@@ -34,6 +34,7 @@ final class CastleProjectile extends ThrowableProjectile {
     static final int KIND_REAPER_SCYTHE = 2;
     static final int KIND_DEMON_ORB = 3;
     static final int KIND_DARK_SLASH = 4;
+    static final int KIND_BLOOD_ARROW = 5;
 
     private static final EntityDataAccessor<Integer> KIND =
             SynchedEntityData.defineId(CastleProjectile.class, EntityDataSerializers.INT);
@@ -52,6 +53,10 @@ final class CastleProjectile extends ThrowableProjectile {
     };
     private static final DustParticleOptions SCYTHE_TRAIL =
             new DustParticleOptions(new Vector3f(0.72f, 0.25f, 0.98f), 1.25f);
+    private static final DustParticleOptions DARK_SLASH_TRAIL =
+            new DustParticleOptions(new Vector3f(0.92f, 0.28f, 0.72f), 1.2f);
+    private static final DustParticleOptions BLOOD_ARROW_TRAIL =
+            new DustParticleOptions(new Vector3f(0.86f, 0.06f, 0.16f), 1.15f);
     private static final DustParticleOptions DEMON_TRAIL =
             new DustParticleOptions(new Vector3f(1.0f, 0.22f, 0.08f), 1.3f);
 
@@ -59,6 +64,7 @@ final class CastleProjectile extends ThrowableProjectile {
     private int debuffTicks = 100;
     private boolean playerOwned;
     private double maxRange;
+    private double aoeRadius;
     private double traveled;
     private final Set<UUID> pierced = new HashSet<>();
 
@@ -73,12 +79,18 @@ final class CastleProjectile extends ThrowableProjectile {
     static void fire(ServerLevel level, LivingEntity shooter, int kind, int element,
                      Vec3 start, Vec3 dir, float damage, double speed, int maxTicks,
                      int debuffTicks, boolean playerOwned) {
-        fire(level, shooter, kind, element, start, dir, damage, speed, maxTicks, debuffTicks, playerOwned, 0.0);
+        fire(level, shooter, kind, element, start, dir, damage, speed, maxTicks, debuffTicks, playerOwned, 0.0, 0.0);
     }
 
     static void fire(ServerLevel level, LivingEntity shooter, int kind, int element,
                      Vec3 start, Vec3 dir, float damage, double speed, int maxTicks,
                      int debuffTicks, boolean playerOwned, double maxRange) {
+        fire(level, shooter, kind, element, start, dir, damage, speed, maxTicks, debuffTicks, playerOwned, maxRange, 0.0);
+    }
+
+    static void fire(ServerLevel level, LivingEntity shooter, int kind, int element,
+                     Vec3 start, Vec3 dir, float damage, double speed, int maxTicks,
+                     int debuffTicks, boolean playerOwned, double maxRange, double aoeRadius) {
         var proj = CastleMobs.PROJECTILE.get().create(level);
         if (proj == null) return;
         proj.setOwner(shooter);
@@ -92,6 +104,7 @@ final class CastleProjectile extends ThrowableProjectile {
         proj.debuffTicks = debuffTicks;
         proj.playerOwned = playerOwned;
         proj.maxRange = maxRange;
+        proj.aoeRadius = aoeRadius;
         proj.setPos(start);
         Vec3 norm = dir.lengthSqr() > 1e-6 ? dir.normalize() : new Vec3(0, 0, 1);
         proj.shoot(norm.x, norm.y, norm.z, (float) speed, 0.0f);
@@ -109,12 +122,53 @@ final class CastleProjectile extends ThrowableProjectile {
     @Override protected float getGravity() { return 0.0f; }
 
     @Override public void tick() {
+        if (kind() == KIND_BLOOD_ARROW) {
+            baseTick();
+            Vec3 oldPos = position();
+            Vec3 vel = getDeltaMovement();
+            Vec3 newPos = oldPos.add(vel);
+            if (level().isClientSide) {
+                setPos(newPos);
+                level().addParticle(BLOOD_ARROW_TRAIL, getX(), getY(), getZ(), 0, 0.01, 0);
+                if (tickCount % 2 == 0) level().addParticle(HereticForest.CRIMSON_GLYPH.get(), getX(), getY(), getZ(), 0, 0.01, 0);
+                return;
+            }
+            var hitBlock = level().clip(new net.minecraft.world.level.ClipContext(
+                    oldPos, newPos, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                    net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+            Vec3 endPos = hitBlock.getType() != net.minecraft.world.phys.HitResult.Type.MISS
+                    ? hitBlock.getLocation() : newPos;
+            boolean hitEntity = false;
+            if (level() instanceof ServerLevel server) {
+                var box = new net.minecraft.world.phys.AABB(oldPos, endPos).inflate(0.45);
+                var candidates = server.getEntitiesOfClass(LivingEntity.class, box, this::canHitEntity);
+                if (!candidates.isEmpty()) {
+                    hitEntity = true;
+                    endPos = candidates.get(0).getBoundingBox().getCenter();
+                }
+                if (hitEntity || hitBlock.getType() != net.minecraft.world.phys.HitResult.Type.MISS) {
+                    detonateBloodArrow(server, endPos);
+                    discard();
+                    return;
+                }
+            }
+            setPos(endPos);
+            traveled += vel.length();
+            double limit = maxRange > 0 ? maxRange : 52.0;
+            if (traveled >= limit || tickCount >= maxTicks) discard();
+            return;
+        }
         if (kind() == KIND_DARK_SLASH) {
             baseTick();
             Vec3 oldPos = position();
             Vec3 vel = getDeltaMovement();
             Vec3 newPos = oldPos.add(vel);
             if (level().isClientSide) {
+                if (tickCount == 1) {
+                    net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(
+                            net.minecraftforge.api.distmarker.Dist.CLIENT,
+                            () -> () -> HereticVfxClient.playDarkKnightSlash(this));
+                }
                 setPos(newPos);
                 Vec3 dir = vel.lengthSqr() > 1e-6 ? vel.normalize() : new Vec3(0, 0, 1);
                 Vec3 right = new Vec3(-dir.z, 0, dir.x);
@@ -122,7 +176,7 @@ final class CastleProjectile extends ThrowableProjectile {
                 else right = right.normalize();
                 for (int i = -1; i <= 1; i++) {
                     Vec3 p = newPos.add(right.scale(i * 0.65));
-                    level().addParticle(SCYTHE_TRAIL, p.x, p.y, p.z, 0, 0.015, 0);
+                    level().addParticle(DARK_SLASH_TRAIL, p.x, p.y, p.z, 0, 0.015, 0);
                 }
                 if (tickCount % 2 == 0) level().addParticle(ParticleTypes.WITCH, getX(), getY(), getZ(), 0, 0.02, 0);
                 return;
@@ -138,7 +192,7 @@ final class CastleProjectile extends ThrowableProjectile {
                     if (pierced.add(target.getUUID())) hitDarkSlashTarget(server, target);
                 }
                 if (hitBlock.getType() != net.minecraft.world.phys.HitResult.Type.MISS) {
-                    server.sendParticles(SCYTHE_TRAIL, endPos.x, endPos.y, endPos.z, 10, 0.3, 0.25, 0.3, 0.05);
+                    server.sendParticles(DARK_SLASH_TRAIL, endPos.x, endPos.y, endPos.z, 10, 0.3, 0.25, 0.3, 0.05);
                     discard();
                     return;
                 }
@@ -204,6 +258,37 @@ final class CastleProjectile extends ThrowableProjectile {
         if (tickCount >= maxTicks) discard();
     }
 
+    private void detonateBloodArrow(ServerLevel server, Vec3 center) {
+        var owner = getOwner();
+        double r = aoeRadius > 0 ? aoeRadius : CastleMobs.CFG.rewards().kurenaiBowRadius();
+        double rSq = r * r;
+        float baseDmg = entityData.get(DAMAGE);
+        DamageSource src = owner instanceof LivingEntity lo
+                ? damageSources().indirectMagic(this, lo)
+                : damageSources().magic();
+        var box = new net.minecraft.world.phys.AABB(
+                center.x - r, center.y - r, center.z - r,
+                center.x + r, center.y + r, center.z + r);
+        for (LivingEntity target : server.getEntitiesOfClass(LivingEntity.class, box,
+                e -> canHitEntity(e) && e.getBoundingBox().getCenter().distanceToSqr(center) <= rSq)) {
+            float dmg = baseDmg;
+            if (owner instanceof net.minecraft.server.level.ServerPlayer sp) {
+                dmg *= (float) (Encounters.factor(target, PlayerData.Affinity.CHAOS) * Passives.power(sp));
+            }
+            if (dmg > 0f && target.hurt(src, dmg)) {
+                Vec3 push = target.position().subtract(center).multiply(1, 0, 1);
+                if (push.lengthSqr() > 1e-4) {
+                    push = push.normalize();
+                    target.knockback(0.65, -push.x, -push.z);
+                }
+            }
+        }
+        HereticVfxEntity.kurenaiShockwave(server, center, (float) r);
+        server.playSound(null, center.x, center.y, center.z,
+                HereticForest.sound("elder_vampire_nova"), net.minecraft.sounds.SoundSource.PLAYERS,
+                MagicConfig.EFFECT_VOLUME.get().floatValue(), 1.25f);
+    }
+
     private void hitDarkSlashTarget(ServerLevel server, LivingEntity target) {
         var owner = getOwner();
         float dmg = entityData.get(DAMAGE);
@@ -214,7 +299,7 @@ final class CastleProjectile extends ThrowableProjectile {
                 ? damageSources().indirectMagic(this, lo)
                 : damageSources().magic();
         if (target.hurt(src, dmg)) {
-            server.sendParticles(SCYTHE_TRAIL, target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
+            server.sendParticles(DARK_SLASH_TRAIL, target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
                     14, 0.35, 0.35, 0.35, 0.06);
         }
     }

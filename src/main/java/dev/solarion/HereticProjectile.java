@@ -49,10 +49,17 @@ final class HereticProjectile extends ThrowableProjectile {
         var cfg = HereticForest.SETTINGS.gear();
         var proj = HereticForest.PROJECTILE.get().create(level);
         if (proj == null) return false;
+        double power = 1.0;
+        double reach = 1.0;
+        if (shooter instanceof net.minecraft.server.level.ServerPlayer sp) {
+            var data = Solarion.get(sp);
+            power = AffinityScaling.power(data, PlayerData.Affinity.ORDER);
+            reach = AffinityScaling.range(data, PlayerData.Affinity.ORDER);
+        }
         proj.setOwner(shooter);
         proj.entityData.set(KIND, KIND_SILVER_BULLET);
-        proj.entityData.set(DAMAGE, (float) cfg.silverBulletDamage());
-        proj.maxTicks = cfg.silverBulletMaxTicks();
+        proj.entityData.set(DAMAGE, (float) (cfg.silverBulletDamage() * power));
+        proj.maxTicks = Math.max(1, (int) Math.round(cfg.silverBulletMaxTicks() * reach));
         Vec3 eye = shooter.getEyePosition().add(0, -0.1, 0);
         Vec3 look = shooter.getLookAngle().normalize();
         proj.setPos(eye.add(look.scale(0.65)));
@@ -209,7 +216,10 @@ final class HereticProjectile extends ThrowableProjectile {
         if (kind() == KIND_SILVER_BULLET) {
             boolean undead = target instanceof LivingEntity living && HereticGear.isUndead(living);
             if (undead) damage *= (float) HereticForest.SETTINGS.gear().silverBulletUndeadMultiplier();
-            target.hurt(damageSources().indirectMagic(this, owner != null ? owner : this), damage);
+            if (owner instanceof net.minecraft.server.level.ServerPlayer sp && target instanceof LivingEntity living) {
+                damage *= (float) (Encounters.factor(living, PlayerData.Affinity.ORDER) * Passives.power(sp));
+            }
+            if (damage > 0f) target.hurt(damageSources().indirectMagic(this, owner != null ? owner : this), damage);
             if (undead) {
                 HereticGear.emitSilverSpark(server, target);
             } else {

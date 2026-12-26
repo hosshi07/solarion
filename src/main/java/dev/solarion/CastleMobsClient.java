@@ -30,10 +30,12 @@ final class CastleMobsClient {
         registerWithGlow(event, CastleMobs.EIMA.get(), new EimaModel(), "eima", 0.42f, 1.00f);
         registerWithGlow(event, CastleMobs.ARCANE_TOME.get(), new ArcaneTomeModel(), "arcane_tome", 0.38f, 1.10f);
         registerWithGlow(event, CastleMobs.AGRA.get(), new AgraModel(), "agra", 0.52f, 1.08f);
-        registerWithGlow(event, CastleMobs.SATARAT.get(), new SataratModel(), "satarat", 0.35f, 1.00f);
+        registerWithGlow(event, CastleMobs.SATARAT.get(), new SataratModel<>(), "satarat", 0.35f, 1.00f);
+        registerWithGlow(event, CastleMobs.SATARAT_ALLY.get(), new SataratModel<>(), "satarat", 0.35f, 1.00f);
         registerWithGlow(event, CastleMobs.GUAPAL.get(), new GuapalModel(), "guapal", 0.58f, 1.12f);
         registerWithGlow(event, CastleMobs.ABYSSAL_DEMON.get(), new AbyssalDemonModel(), "abyssal_demon", 0.95f, 1.32f);
         event.registerEntityRenderer(CastleMobs.PROJECTILE.get(), CastleProjectileRenderer::new);
+        CastleStage3Client.registerRenderers(event);
     }
 
     private static <T extends net.minecraft.world.entity.Mob, M extends HierarchicalModel<T>> void registerWithGlow(
@@ -583,7 +585,7 @@ final class CastleMobsClient {
     // -----------------------------------------------------------------------
     // 5. SATARAT (sleek small black cat w/ glowing yellow eyes & S-curve tail)
     // -----------------------------------------------------------------------
-    static final class SataratModel extends HierarchicalModel<CastleMobEntities.Satarat> {
+    static final class SataratModel<T extends net.minecraft.world.entity.Mob> extends HierarchicalModel<T> {
         private final ModelPart root, body, head, tail, fl, fr, bl, br;
 
         SataratModel() {
@@ -617,7 +619,7 @@ final class CastleMobsClient {
         }
 
         @Override public ModelPart root() { return root; }
-        @Override public void setupAnim(CastleMobEntities.Satarat e, float s, float a, float age, float yaw, float pitch) {
+        @Override public void setupAnim(T e, float s, float a, float age, float yaw, float pitch) {
             float w = Mth.cos(s * 0.85f) * a;
             head.yRot = yaw * Mth.DEG_TO_RAD;
             head.xRot = pitch * Mth.DEG_TO_RAD;
@@ -1122,19 +1124,73 @@ final class CastleMobsClient {
                     float x1o = Mth.sin(a1) * rOuter, z1o = Mth.cos(a1) * rOuter - rOuter * 0.55f;
                     float x0i = Mth.sin(a0) * (rOuter - w0), z0i = Mth.cos(a0) * (rOuter - w0) - rOuter * 0.55f;
                     float x1i = Mth.sin(a1) * (rOuter - w1), z1i = Mth.cos(a1) * (rOuter - w1) - rOuter * 0.55f;
-                    // Outer vivid violet body
-                    vc.vertex(m, x0i, -0.02f, z0i).color(82, 22, 148, 195).uv(0, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
-                    vc.vertex(m, x1i, -0.02f, z1i).color(82, 22, 148, 195).uv(1, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
-                    vc.vertex(m, x1o, 0.02f, z1o).color(185, 72, 255, 240).uv(1, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
-                    vc.vertex(m, x0o, 0.02f, z0o).color(185, 72, 255, 240).uv(0, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
-                    // Sharp bright lilac-white leading razor edge
+                    // Outer vivid rose-magenta body (matching Dark Knight's blade)
+                    vc.vertex(m, x0i, -0.02f, z0i).color(118, 22, 92, 200).uv(0, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+                    vc.vertex(m, x1i, -0.02f, z1i).color(118, 22, 92, 200).uv(1, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+                    vc.vertex(m, x1o, 0.02f, z1o).color(232, 66, 178, 242).uv(1, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+                    vc.vertex(m, x0o, 0.02f, z0o).color(232, 66, 178, 242).uv(0, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+                    // Sharp bright pink-lilac leading razor edge
                     float x0c = Mth.sin(a0) * (rOuter - w0 * 0.28f), z0c = Mth.cos(a0) * (rOuter - w0 * 0.28f) - rOuter * 0.55f;
                     float x1c = Mth.sin(a1) * (rOuter - w1 * 0.28f), z1c = Mth.cos(a1) * (rOuter - w1 * 0.28f) - rOuter * 0.55f;
-                    vc.vertex(m, x0c, 0.04f, z0c).color(228, 165, 255, 245).uv(0, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
-                    vc.vertex(m, x1c, 0.04f, z1c).color(228, 165, 255, 245).uv(1, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
-                    vc.vertex(m, x1o, 0.05f, z1o).color(250, 226, 255, 255).uv(1, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
-                    vc.vertex(m, x0o, 0.05f, z0o).color(250, 226, 255, 255).uv(0, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+                    vc.vertex(m, x0c, 0.04f, z0c).color(255, 148, 222, 248).uv(0, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+                    vc.vertex(m, x1c, 0.04f, z1c).color(255, 148, 222, 248).uv(1, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+                    vc.vertex(m, x1o, 0.05f, z1o).color(255, 224, 246, 255).uv(1, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+                    vc.vertex(m, x0o, 0.05f, z0o).color(255, 224, 246, 255).uv(0, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
                 }
+            } else if (k == CastleProjectile.KIND_BLOOD_ARROW) {
+                // High-detail 3D crimson blood arrow: V-fletching, slender shaft, barbed spearhead, glowing white-hot tip
+                var vel = e.getDeltaMovement();
+                float hLen = (float) vel.horizontalDistance();
+                float rotY = (float) Math.toDegrees(Math.atan2(vel.x, vel.z));
+                float rotX = (float) Math.toDegrees(Math.atan2(vel.y, hLen));
+                stack.mulPose(Axis.YP.rotationDegrees(rotY));
+                stack.mulPose(Axis.XP.rotationDegrees(-rotX));
+                var vc = buffer.getBuffer(RenderType.entityTranslucentEmissive(VFX_TEX));
+                var m = stack.last().pose();
+                var n = stack.last().normal();
+                // 1) Slender crimson shaft (crossed planes)
+                triQuad(vc, m, n,
+                        -0.032f, 0f, -0.78f, 0.032f, 0f, -0.78f, 0.038f, 0f, 0.56f, -0.038f, 0f, 0.56f,
+                        168, 12, 36, 240, 255, 68, 96, 255);
+                triQuad(vc, m, n,
+                        0f, -0.032f, -0.78f, 0f, 0.032f, -0.78f, 0f, 0.038f, 0.56f, 0f, -0.038f, 0.56f,
+                        196, 18, 44, 245, 255, 92, 118, 255);
+                // 2) Swept V-shaped crimson fletching fins at rear (-0.96 .. -0.52)
+                for (float side : new float[]{-1f, 1f}) {
+                    triQuad(vc, m, n,
+                            0f, 0f, -0.52f, side * 0.22f, 0f, -0.96f, side * 0.14f, 0f, -1.04f, 0f, 0f, -0.74f,
+                            215, 24, 52, 230, 108, 6, 22, 180);
+                    triQuad(vc, m, n,
+                            0f, 0f, -0.52f, 0f, side * 0.22f, -0.96f, 0f, side * 0.14f, -1.04f, 0f, 0f, -0.74f,
+                            235, 34, 64, 230, 124, 8, 26, 180);
+                }
+                // 3) Barbed diamond spearhead (+0.42 .. +0.96)
+                for (float side : new float[]{-1f, 1f}) {
+                    triQuad(vc, m, n,
+                            0f, 0f, 0.96f, side * 0.20f, 0f, 0.44f, side * 0.05f, 0f, 0.52f, 0f, 0f, 0.52f,
+                            255, 248, 250, 255, 228, 28, 62, 248);
+                    triQuad(vc, m, n,
+                            0f, 0f, 0.96f, 0f, side * 0.20f, 0.44f, 0f, side * 0.05f, 0.52f, 0f, 0f, 0.52f,
+                            255, 248, 250, 255, 255, 62, 92, 248);
+                }
+                // 4) Luminous white-hot glowing tip core + compact radiant halo billboard
+                stack.translate(0f, 0f, 0.88f);
+                stack.mulPose(Axis.XP.rotationDegrees(rotX));
+                stack.mulPose(Axis.YP.rotationDegrees(-rotY));
+                stack.mulPose(entityRenderDispatcher.cameraOrientation());
+                stack.mulPose(Axis.YP.rotationDegrees(180f));
+                var tm = stack.last().pose();
+                var tn = stack.last().normal();
+                float halo = 0.36f;
+                vc.vertex(tm, -halo, -halo, 0).color(255, 48, 86, 120).uv(0, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(tn, 0, 1, 0).endVertex();
+                vc.vertex(tm, halo, -halo, 0).color(255, 48, 86, 120).uv(1, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(tn, 0, 1, 0).endVertex();
+                vc.vertex(tm, halo, halo, 0).color(255, 168, 188, 150).uv(1, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(tn, 0, 1, 0).endVertex();
+                vc.vertex(tm, -halo, halo, 0).color(255, 168, 188, 150).uv(0, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(tn, 0, 1, 0).endVertex();
+                float core = 0.14f;
+                vc.vertex(tm, -core, -core, 0.01f).color(255, 240, 246, 255).uv(0, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(tn, 0, 1, 0).endVertex();
+                vc.vertex(tm, core, -core, 0.01f).color(255, 240, 246, 255).uv(1, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(tn, 0, 1, 0).endVertex();
+                vc.vertex(tm, core, core, 0.01f).color(255, 255, 255, 255).uv(1, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(tn, 0, 1, 0).endVertex();
+                vc.vertex(tm, -core, core, 0.01f).color(255, 255, 255, 255).uv(0, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(tn, 0, 1, 0).endVertex();
             } else {
                 var vc = buffer.getBuffer(RenderType.entityTranslucentEmissive(VFX_TEX));
                 int[] rgb = switch (k) {
@@ -1171,6 +1227,109 @@ final class CastleMobsClient {
             vc.vertex(m, x1, y, z0).color(r, g, b, a).uv(1, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
             vc.vertex(m, x1, y1, z1).color(255, 230, 255, a).uv(1, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
             vc.vertex(m, x0, y1, z1).color(255, 230, 255, a).uv(0, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+        }
+
+        private static void triQuad(VertexConsumer vc, Matrix4f m, Matrix3f n,
+                                    float x0, float y0, float z0, float x1, float y1, float z1,
+                                    float x2, float y2, float z2, float x3, float y3, float z3,
+                                    int r0, int g0, int b0, int a0, int r1, int g1, int b1, int a1) {
+            vc.vertex(m, x0, y0, z0).color(r0, g0, b0, a0).uv(0, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+            vc.vertex(m, x1, y1, z1).color(r1, g1, b1, a1).uv(1, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+            vc.vertex(m, x2, y2, z2).color(r1, g1, b1, a1).uv(1, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+            vc.vertex(m, x3, y3, z3).color(r0, g0, b0, a0).uv(0, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Kurenai (紅) — Bow ItemProperties, asymmetric offhand twin-blade (1st & 3rd person)
+    // -----------------------------------------------------------------------
+    private static final net.minecraft.client.resources.model.ModelResourceLocation KURENAI_OFFHAND_MODEL =
+            new net.minecraft.client.resources.model.ModelResourceLocation(HereticForest.id("kurenai_offhand"), "inventory");
+    private static long kurenaiOffhandSwingStart = -1000;
+
+    static void triggerKurenaiOffhandSwing() {
+        var p = net.minecraft.client.Minecraft.getInstance().player;
+        if (p != null) kurenaiOffhandSwingStart = p.level().getGameTime();
+    }
+
+    static void setupClient() {
+        net.minecraft.client.renderer.item.ItemProperties.register(
+                CastleMobs.KURENAI.get(), HereticForest.id("pull"),
+                (stack, level, entity, seed) -> entity == null || entity.getUseItem() != stack
+                        ? 0.0f : (stack.getUseDuration() - entity.getUseItemRemainingTicks()) / 16.0f);
+        net.minecraft.client.renderer.item.ItemProperties.register(
+                CastleMobs.KURENAI.get(), HereticForest.id("pulling"),
+                (stack, level, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0f : 0.0f);
+    }
+
+    static void registerAdditionalModels(net.minecraftforge.client.event.ModelEvent.RegisterAdditional event) {
+        event.register(KURENAI_OFFHAND_MODEL);
+    }
+
+    static void addKurenaiOffhandLayer(EntityRenderersEvent.AddLayers event) {
+        for (String skin : new String[]{"default", "slim"}) {
+            var renderer = event.getSkin(skin);
+            if (!(renderer instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer pr)) continue;
+            pr.addLayer(new net.minecraft.client.renderer.entity.layers.RenderLayer<>(pr) {
+                @Override public void render(PoseStack stack, MultiBufferSource buffer, int light,
+                                             net.minecraft.client.player.AbstractClientPlayer player,
+                                             float limbSwing, float limbSwingAmount, float partialTick,
+                                             float ageInTicks, float netHeadYaw, float headPitch) {
+                    if (FormClient.active() || player.isUsingItem()
+                            || !player.getMainHandItem().is(CastleMobs.KURENAI.get())
+                            || !player.getOffhandItem().isEmpty()) return;
+                    var mc = net.minecraft.client.Minecraft.getInstance();
+                    var model = mc.getModelManager().getModel(KURENAI_OFFHAND_MODEL);
+                    var offArm = player.getMainArm().getOpposite();
+                    stack.pushPose();
+                    getParentModel().translateToHand(offArm, stack);
+                    stack.mulPose(Axis.XP.rotationDegrees(-90f));
+                    stack.mulPose(Axis.YP.rotationDegrees(180f));
+                    stack.translate((offArm == net.minecraft.world.entity.HumanoidArm.LEFT ? -1 : 1) / 16.0f, 0.125f, -0.625f);
+                    mc.getItemRenderer().render(player.getMainHandItem(),
+                            offArm == net.minecraft.world.entity.HumanoidArm.LEFT
+                                    ? net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_LEFT_HAND
+                                    : net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,
+                            offArm == net.minecraft.world.entity.HumanoidArm.LEFT,
+                            stack, buffer, light, OverlayTexture.NO_OVERLAY, model);
+                    stack.popPose();
+                }
+            });
+        }
+    }
+
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = Solarion.ID, value = net.minecraftforge.api.distmarker.Dist.CLIENT)
+    static final class HandHooks {
+        @net.minecraftforge.eventbus.api.SubscribeEvent
+        public static void renderOffhand(net.minecraftforge.client.event.RenderHandEvent event) {
+            if (event.getHand() != net.minecraft.world.InteractionHand.OFF_HAND || !event.getItemStack().isEmpty()) return;
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            var player = mc.player;
+            if (player == null || FormClient.active() || player.isUsingItem()
+                    || !player.getMainHandItem().is(CastleMobs.KURENAI.get())) return;
+            var stack = event.getPoseStack();
+            var offArm = player.getMainArm().getOpposite();
+            int side = offArm == net.minecraft.world.entity.HumanoidArm.RIGHT ? 1 : -1;
+            stack.pushPose();
+            stack.translate(side * 0.56f, -0.52f, -0.72f);
+            float elapsed = (player.level().getGameTime() - kurenaiOffhandSwingStart) + event.getPartialTick();
+            if (elapsed >= 0f && elapsed < 9f) {
+                float u = Mth.clamp(elapsed / 9f, 0f, 1f);
+                float arc = Mth.sin(u * Mth.PI);
+                stack.translate(-side * 0.34f * arc, 0.12f * arc, -0.22f * arc);
+                stack.mulPose(Axis.YP.rotationDegrees(side * -52f * arc));
+                stack.mulPose(Axis.XP.rotationDegrees(-46f * arc));
+                stack.mulPose(Axis.ZP.rotationDegrees(side * -24f * arc));
+            }
+            var model = mc.getModelManager().getModel(KURENAI_OFFHAND_MODEL);
+            mc.getItemRenderer().render(player.getMainHandItem(),
+                    offArm == net.minecraft.world.entity.HumanoidArm.LEFT
+                            ? net.minecraft.world.item.ItemDisplayContext.FIRST_PERSON_LEFT_HAND
+                            : net.minecraft.world.item.ItemDisplayContext.FIRST_PERSON_RIGHT_HAND,
+                    offArm == net.minecraft.world.entity.HumanoidArm.LEFT,
+                    stack, event.getMultiBufferSource(), event.getPackedLight(),
+                    OverlayTexture.NO_OVERLAY, model);
+            stack.popPose();
         }
     }
 }

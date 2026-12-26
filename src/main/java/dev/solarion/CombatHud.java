@@ -171,15 +171,22 @@ public final class CombatHud {
 
     private static void wand(GuiGraphics g, MagicState.Display data, long now, int x, int bottom, boolean small) {
         var wand=SpellWand.held(Minecraft.getInstance().player);
+        var playerData = ClientPlayerData.current().orElse(null);
         record Slot(int glyph,int cost,int cooldown,long ready,Component title) {}
         java.util.function.IntFunction<Slot> slot=side->{
             if(wand!=null) {
                 var settings=wand.settings(SpellVisuals.state);
                 var s=wand.book.slot(settings.getInt("selected")+side);
-                return new Slot(s.glyph(),s.mana(),s.cooldown(),settings.getLong(s.id()),SpellWand.title(s));
+                return new Slot(s.glyph(),
+                        AffinityScaling.mana(playerData, s.affinity(), s.mana()),
+                        AffinityScaling.cooldownWithPassives(playerData, s.affinity(), s.cooldown()),
+                        settings.getLong(s.id()),SpellWand.title(s));
             }
             var s=side==0?data.selected():data.selected().cycle(side<0);
-            return new Slot(glyph(s),s.cost(),s.cooldown(),data.ready(s),s.title());
+            return new Slot(glyph(s),
+                    AffinityScaling.mana(playerData, s.affinity(), s.cost()),
+                    AffinityScaling.cooldownWithPassives(playerData, s.affinity(), s.cooldown()),
+                    data.ready(s),s.title());
         };
         var selected=slot.apply(0);
         int half = small ? 29 : 55, cx = x+half, cy = bottom-33;
@@ -193,16 +200,16 @@ public final class CombatHud {
             int pos = cx+side*offset, ty = cy+(small ? 5 : 0);
             int box = small ? 16 : 23;
             frame(g, pos-box/2, ty-box/2, box, box, color("border"), color("button"), color("ink"));
-            skill(g, other.glyph(), pos, ty, box-4, other.ready()-now, MagicState.delay(other.cooldown(),ClientPlayerData.current().orElse(null)),
-                    data.mana()<data.cost(other.cost(),ClientPlayerData.current().orElse(null)));
+            skill(g, other.glyph(), pos, ty, box-4, other.ready()-now, other.cooldown(),
+                    data.mana()<data.cost(other.cost(),playerData));
             g.fill(pos-6,ty-box/2-9,pos+6,ty-box/2,color("well"));
             icon(g, side<0 ? 14 : 15, pos-5, ty-box/2-10, 10);
         }
         frame(g, cx-size/2, cy-size/2, size, size, color(now<flashEnd ? "mana" : "gold"),
                 color(now<flashEnd ? "hover" : "chosenBase"), color("ink"));
         g.blit(SEAL, cx-size/2, cy-size/2, size, size, 0f, 0f, 72, 72, 72, 72);
-        skill(g, selected.glyph(), cx, cy, size-8, selected.ready()-now, MagicState.delay(selected.cooldown(),ClientPlayerData.current().orElse(null)),
-                    data.mana()<data.cost(selected.cost(),ClientPlayerData.current().orElse(null)));
+        skill(g, selected.glyph(), cx, cy, size-8, selected.ready()-now, selected.cooldown(),
+                    data.mana()<data.cost(selected.cost(),playerData));
         diamond(g, cx, cy-size/2, color("gold"));
         int label = small ? 56 : 76;
         frame(g, cx-label/2, bottom-14, label, 14, color("rim"), color("button"), color("ink"));

@@ -74,8 +74,9 @@ class SpellWand extends Item {
         if(!p.isAlive() || p.isSpectator() || Form.active(p) || held(p)!=this) return false;
         var magic=MagicState.get(p);
         var tag=settings(p);
+        var data=Solarion.get(p);
         long now=p.level().getGameTime();
-        var price=MagicState.price(p,s.mana());
+        var price=AffinityScaling.price(p,s.affinity(),s.mana());
         String error=!magic.guided()?"guide":now<tag.getLong(s.id())?"cooldown":magic.mana()<price.cost()?"mana":null;
         if(error!=null) {
             p.displayClientMessage(Component.translatable("message.solarion."+error),true);
@@ -83,7 +84,7 @@ class SpellWand extends Item {
         }
         if(!SpellCasting.begin(p,s)) return false;
         price.apply(p);
-        tag.putLong(s.id(),now+MagicState.delay(s.cooldown(),Solarion.get(p)));
+        tag.putLong(s.id(),now+AffinityScaling.cooldownWithPassives(data,s.affinity(),s.cooldown()));
         if(s!=book.normal()) tag.putBoolean("swift_"+s.id(),true);
         magic.spendForm(price.cost()).commit(p);
         PlayerSync.spells(p);

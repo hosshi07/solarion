@@ -1,0 +1,77 @@
+{
+  "parent": "minecraft:item/handheld",
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "layer0": "solarion:item/kurenai_bow_1"
+  },
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        25
+      ],
+      "translation": [
+        0.8,
+        3.2,
+        -0.5
+      ],
+      "scale": [
+        1.34,
+        1.34,
+        1.34
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -25
+      ],
+      "translation": [
+        0.8,
+        3.2,
+        -0.5
+      ],
+      "scale": [
+        1.34,
+        1.34,
+        1.34
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        -80,
+        260,
+        -40
+      ],
+      "translation": [
+        -1,
+        -2,
+        2.5
+      ],
+      "scale": [
+        1.38,
+        1.38,
+        1.38
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        -80,
+        -280,
+        40
+      ],
+      "translation": [
+        -1,
+        -2,
+        2.5
+      ],
+      "scale": [
+        1.38,
+        1.38,
+        1.38
+      ]
+    }
+  }
+}

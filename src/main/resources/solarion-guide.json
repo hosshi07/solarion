@@ -47,6 +47,16 @@
     {"item":"solarion:heretic_boots", "materials":{"solarion:silvered_fang":2, "minecraft:leather":1, "solarion:silver_ingot":2}},
     {"item":"solarion:fang_claws", "materials":{"solarion:silvered_fang":3, "solarion:silver_ingot":1, "minecraft:leather":1}},
     {"item":"solarion:voltaic_censer", "materials":{"minecraft:iron_ingot":1, "solarion:voltaic_bolt":2, "solarion:grave_ash":1, "solarion:crimson_vial":1}},
-    {"item":"solarion:crimson_elixir", "materials":{"solarion:grave_ash":2, "solarion:crimson_vial":2, "minecraft:glass_bottle":1}}
+    {"item":"solarion:crimson_elixir", "materials":{"solarion:grave_ash":2, "solarion:crimson_vial":2, "minecraft:glass_bottle":1}},
+    {"item":"solarion:kurenai", "materials":{"solarion:crimson_gem":2, "solarion:crimson_vial":3, "solarion:nosferatu_orb":1}},
+    {"item":"solarion:red_crystal", "materials":{"solarion:crimson_vial":3, "solarion:nosferatu_orb":1, "minecraft:amethyst_shard":3}},
+    {"item":"solarion:demon_grimoire", "materials":{"solarion:torn_grimoire":8, "solarion:nosferatu_orb":1}},
+    {"item":"solarion:bell_of_memories", "materials":{"minecraft:leather":2, "solarion:nosferatu_orb":1, "solarion:satarat_bell":1}},
+    {"item":"solarion:tokoyami_crown", "materials":{"solarion:vampire_fang":2, "solarion:crimson_gem":1, "solarion:silver_ingot":3}},
+    {"item":"solarion:tokoyami_coat", "materials":{"solarion:vampire_fang":3, "solarion:crimson_gem":1, "solarion:silver_ingot":4}},
+    {"item":"solarion:tokoyami_greaves", "materials":{"solarion:vampire_fang":2, "solarion:crimson_gem":1, "solarion:silver_ingot":4}},
+    {"item":"solarion:tokoyami_boots", "materials":{"solarion:vampire_fang":2, "solarion:crimson_gem":1, "solarion:silver_ingot":2}},
+    {"item":"solarion:violet_lightning_grimoire", "materials":{"solarion:vampire_fang":2, "solarion:torn_grimoire":4, "solarion:voltaic_bolt":3}},
+    {"item":"solarion:fang_chalice", "materials":{"solarion:vampire_fang":2, "solarion:nosferatu_orb":1, "minecraft:gold_ingot":4}}
   ]
 }
