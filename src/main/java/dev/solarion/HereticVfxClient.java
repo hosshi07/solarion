@@ -272,10 +272,84 @@ final class HereticVfxClient {
                 case HereticVfxEntity.TYPE_APOCALYPSE_PILLAR -> renderApocalypsePillar(stack, vc, progress, radius, entity.angleYaw(), entity.angleRoll(), entity.tickCount + partial);
                 case HereticVfxEntity.TYPE_SPEAR_FINAL_BURST -> renderSpearFinalBurst(stack, vc, progress, radius, entity.tickCount + partial);
                 case HereticVfxEntity.TYPE_BLOOD_SIPHON -> renderBloodSiphon(stack, vc, progress, radius, entity.angleYaw(), entity.angleRoll(), entity.tickCount + partial);
+                case HereticVfxEntity.TYPE_WING_SURGE -> renderWingSurge(stack, vc, progress, radius, entity.angleYaw());
+                case HereticVfxEntity.TYPE_FAN_SWEEP -> renderFanSweep(stack, vc, progress, radius, entity.angleYaw(), entity.angleRoll());
                 default -> renderPillar(stack, vc, progress, radius, entity.tickCount + partial);
             }
             stack.popPose();
             super.render(entity, yaw, partial, stack, buffers, packedLight);
+        }
+
+        private void renderWingSurge(PoseStack s, VertexConsumer vc, float t, float radius, float yaw) {
+            float ease = 1f - (1f - t) * (1f - t);
+            float r = Math.max(1.2f, radius) * (0.28f + ease * 0.92f);
+            int alpha = (int) (235 * (1f - t));
+            int coreA = (int) (210 * (1f - t));
+            s.mulPose(Axis.YP.rotationDegrees(-yaw));
+            var pose = s.last();
+            // Expanding takeoff crimson-black shock ring
+            int segs = 28;
+            for (int i = 0; i < segs; i++) {
+                float a0 = i * Mth.TWO_PI / segs;
+                float a1 = (i + 1) * Mth.TWO_PI / segs;
+                float rin = r * 0.78f;
+                quad(vc, pose,
+                        Mth.cos(a0) * rin, 0.14f, Mth.sin(a0) * rin,
+                        Mth.cos(a1) * rin, 0.14f, Mth.sin(a1) * rin,
+                        Mth.cos(a1) * r, 0.18f, Mth.sin(a1) * r,
+                        Mth.cos(a0) * r, 0.18f, Mth.sin(a0) * r,
+                        238, 36, 72, alpha);
+            }
+            // Twin swept crimson-gold wing gust ribbons rising from shoulders
+            for (float side : new float[]{-1f, 1f}) {
+                for (int i = 0; i < 10; i++) {
+                    float u0 = i / 10f, u1 = (i + 1) / 10f;
+                    float x0 = side * (0.4f + u0 * r * 0.85f);
+                    float x1 = side * (0.4f + u1 * r * 0.85f);
+                    float y0 = 0.8f + Mth.sin(u0 * Mth.PI) * 1.45f * (0.6f + 0.5f * ease);
+                    float y1 = 0.8f + Mth.sin(u1 * Mth.PI) * 1.45f * (0.6f + 0.5f * ease);
+                    float z0 = -u0 * r * 0.42f;
+                    float z1 = -u1 * r * 0.42f;
+                    float h = 0.28f * (1f - u0 * 0.45f);
+                    quad(vc, pose,
+                            x0, y0 - h, z0, x1, y1 - h, z1,
+                            x1, y1 + h, z1, x0, y0 + h, z0,
+                            255, 198, 112, coreA);
+                }
+            }
+        }
+
+        private void renderFanSweep(PoseStack s, VertexConsumer vc, float t, float radius, float yaw, float degrees) {
+            float ease = 1f - (1f - t) * (1f - t);
+            float rOuter = Math.max(1.8f, radius) * (0.55f + ease * 0.55f);
+            float rInner = rOuter * 0.48f;
+            float half = (float) Math.toRadians(Math.max(40f, degrees) * 0.5f);
+            int alpha = (int) (240 * (1f - t));
+            int goldA = (int) (220 * (1f - t));
+            s.mulPose(Axis.YP.rotationDegrees(-yaw));
+            var pose = s.last();
+            int segs = 22;
+            for (int i = 0; i < segs; i++) {
+                float u0 = i / (float) segs;
+                float u1 = (i + 1) / (float) segs;
+                float a0 = Mth.lerp(u0, -half, half);
+                float a1 = Mth.lerp(u1, -half, half);
+                float s0 = Mth.sin(a0), c0 = Mth.cos(a0);
+                float s1 = Mth.sin(a1), c1 = Mth.cos(a1);
+                quad(vc, pose,
+                        s0 * rInner, 0.95f, c0 * rInner,
+                        s1 * rInner, 0.95f, c1 * rInner,
+                        s1 * rOuter, 1.05f, c1 * rOuter,
+                        s0 * rOuter, 1.05f, c0 * rOuter,
+                        228, 22, 58, alpha);
+                float rg = rOuter * 1.05f;
+                quad(vc, pose,
+                        s0 * rOuter, 1.05f, c0 * rOuter,
+                        s1 * rOuter, 1.05f, c1 * rOuter,
+                        s1 * rg, 1.08f, c1 * rg,
+                        s0 * rg, 1.08f, c0 * rg,
+                        255, 208, 118, goldA);
+            }
         }
 
         private void briarCast(PoseStack s,VertexConsumer vc,float t,float length,float yaw,float pitch) {

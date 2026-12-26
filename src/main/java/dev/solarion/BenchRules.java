@@ -6,6 +6,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 record BenchRules(int capacity,Map<String,Integer> fuels,List<Recipe> recipes) {
+    static final BenchRules DATA=load();
+
     record Recipe(String type,String input,String option,String output,int energy,int ticks) {
         String key() { return input+"|"+option+"|"+output+"|"+energy+"|"+ticks+"|"+type; }
     }

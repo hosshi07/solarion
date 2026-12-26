@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -20,6 +21,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -60,6 +63,9 @@ public final class CastleRewards {
     private static final UUID TOKOYAMI_COAT_HP_UUID = UUID.fromString("e3a1f7b4-82c6-49a1-b52e-6d8f0c3a7e11");
     private static final UUID TOKOYAMI_GREAVES_KB_UUID = UUID.fromString("e3a1f7b4-82c6-49a1-b52e-6d8f0c3a7e12");
     private static final UUID TOKOYAMI_BOOTS_SPD_UUID = UUID.fromString("e3a1f7b4-82c6-49a1-b52e-6d8f0c3a7e13");
+    private static final UUID NOCTURNE_COAT_HP_UUID = UUID.fromString("f7b2c8d5-93d7-4ab2-a63f-7e9a1d4b8f01");
+    private static final UUID NOCTURNE_SLACKS_KB_UUID = UUID.fromString("f7b2c8d5-93d7-4ab2-a63f-7e9a1d4b8f02");
+    private static final UUID NOCTURNE_BOOTS_SPD_UUID = UUID.fromString("f7b2c8d5-93d7-4ab2-a63f-7e9a1d4b8f03");
     private static final int[] TOKOYAMI_BASE_DURABILITY = {13, 15, 16, 11};
     private record ShockEntry(ServerLevel level, UUID casterId, float tickDamage, int intervalTicks, long nextTick, long expiresTick) {}
     private static final List<PendingHit> PENDING_SECOND_HITS = new ArrayList<>();
@@ -71,9 +77,36 @@ public final class CastleRewards {
     private static final Map<UUID, ShockEntry> SHOCKED_TARGETS = new HashMap<>();
     private static final WeakHashMap<ServerPlayer, Long> COAT_COUNTER_COOLDOWN = new WeakHashMap<>();
     private static final WeakHashMap<ServerPlayer, Long> CHALICE_DRAIN_COOLDOWN = new WeakHashMap<>();
+    private static final Map<UUID, Long> GLIDE_UNTIL = new HashMap<>();
+    private record BleedEntry(ServerLevel level, UUID casterId, float tickDamage, int intervalTicks, long nextTick, long expiresTick) {}
+    private static final Map<UUID, BleedEntry> BLEEDING_TARGETS = new HashMap<>();
+
+    static float[] computeFeatherSpreadAngles(int count, float totalDeg) {
+        if (count <= 1) return new float[]{0f};
+        float[] out = new float[count];
+        for (int i = 0; i < count; i++) {
+            out[i] = -totalDeg * 0.5f + (totalDeg * i) / (count - 1);
+        }
+        return out;
+    }
+
+    static double clampGlideVelocityY(double vy, boolean sneaking) {
+        if (sneaking) return vy;
+        return Math.max(vy, -0.09);
+    }
+
+    static void applyCrimsonBleed(LivingEntity target, ServerPlayer caster, float tickDamage, int durationTicks, int intervalTicks) {
+        if (target == null || !target.isAlive() || durationTicks <= 0 || tickDamage <= 0f) return;
+        long now = target.level().getGameTime();
+        int step = Math.max(5, intervalTicks);
+        BLEEDING_TARGETS.put(target.getUUID(), new BleedEntry((ServerLevel) target.level(), caster.getUUID(),
+                tickDamage, step, now + step, now + durationTicks));
+    }
 
     static boolean isCustomSwing(ItemStack stack) {
-        return stack.is(CastleMobs.GUAPAL_SCYTHE.get()) || stack.is(CastleMobs.DEMON_HEART_GREATSWORD.get());
+        return stack.is(CastleMobs.GUAPAL_SCYTHE.get())
+                || stack.is(CastleMobs.DEMON_HEART_GREATSWORD.get())
+                || stack.is(CastleMobs.CRIMSON_WING_FAN.get());
     }
 
     @SubscribeEvent public static void onAttackEntity(AttackEntityEvent event) {
@@ -101,6 +134,66 @@ public final class CastleRewards {
     @SubscribeEvent public static void onServerTick(net.minecraftforge.event.TickEvent.ServerTickEvent event) {
         if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
         var server = event.getServer();
+
+        if (!BLEEDING_TARGETS.isEmpty()) {
+            var bit = BLEEDING_TARGETS.entrySet().iterator();
+            var toHit = new ArrayList<Map.Entry<UUID, BleedEntry>>();
+            while (bit.hasNext()) {
+                var e = bit.next();
+                var b = e.getValue();
+                long now = b.level.getGameTime();
+                if (now >= b.expiresTick) {
+                    bit.remove();
+                    continue;
+                }
+                if (now >= b.nextTick) {
+                    toHit.add(e);
+                    e.setValue(new BleedEntry(b.level, b.casterId, b.tickDamage, b.intervalTicks, now + b.intervalTicks, b.expiresTick));
+                }
+            }
+            for (var e : toHit) {
+                var b = e.getValue();
+                var ent = b.level.getEntity(e.getKey());
+                if (!(ent instanceof LivingEntity target) || !target.isAlive()) {
+                    BLEEDING_TARGETS.remove(e.getKey());
+                    continue;
+                }
+                var caster = server.getPlayerList().getPlayer(b.casterId);
+                DamageSource src = caster != null ? caster.damageSources().indirectMagic(caster, caster) : b.level.damageSources().magic();
+                float dmg = caster != null
+                        ? AffinityScaling.damage(caster, target, PlayerData.Affinity.CHAOS, b.tickDamage)
+                        : b.tickDamage;
+                if (dmg > 0f) target.hurt(src, dmg);
+                b.level.sendParticles(HereticForest.CRIMSON_GLYPH.get(),
+                        target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
+                        5, 0.22, 0.3, 0.22, 0.03);
+            }
+        }
+
+        if (!GLIDE_UNTIL.isEmpty()) {
+            var git = GLIDE_UNTIL.entrySet().iterator();
+            while (git.hasNext()) {
+                var e = git.next();
+                var sp = server.getPlayerList().getPlayer(e.getKey());
+                if (sp == null || !sp.isAlive() || sp.isSpectator()
+                        || sp.onGround() || sp.isInWater() || sp.isInLava()
+                        || sp.level().getGameTime() >= e.getValue()) {
+                    git.remove();
+                    continue;
+                }
+                var vel = sp.getDeltaMovement();
+                double ny = clampGlideVelocityY(vel.y, sp.isShiftKeyDown());
+                if (ny > vel.y) {
+                    sp.setDeltaMovement(vel.x, ny, vel.z);
+                    sp.hurtMarked = true;
+                }
+                sp.fallDistance = 0f;
+                if (sp.tickCount % 3 == 0) {
+                    sp.serverLevel().sendParticles(HereticForest.CRIMSON_GLYPH.get(),
+                            sp.getX(), sp.getY() + 0.85, sp.getZ(), 2, 0.45, 0.2, 0.45, 0.02);
+                }
+            }
+        }
 
         if (!PENDING_SECOND_HITS.isEmpty()) {
             var ready = new ArrayList<PendingHit>();
@@ -359,36 +452,51 @@ public final class CastleRewards {
                 && attacker.getMainHandItem().is(CastleMobs.DEMON_LORD_SPEAR.get())) {
             double chaosPower = AffinityScaling.power(Solarion.get(attacker), PlayerData.Affinity.CHAOS);
             double factor = Encounters.factor(victim, PlayerData.Affinity.CHAOS);
-            double setBonus = hasFullTokoyamiArmor(attacker) ? 1.0 + tk.fullSetChaosDamageBonus() : 1.0;
+            double setBonus = chaosSetDamageMultiplier(attacker);
+            event.setAmount((float) (event.getAmount() * chaosPower * factor * setBonus));
+        }
+        // Crimson Wing Fan direct left-click Chaos affinity scaling
+        if (src.getDirectEntity() instanceof ServerPlayer attacker
+                && src.getEntity() == attacker
+                && attacker.getMainHandItem().is(CastleMobs.CRIMSON_WING_FAN.get())) {
+            double chaosPower = AffinityScaling.power(Solarion.get(attacker), PlayerData.Affinity.CHAOS);
+            double factor = Encounters.factor(victim, PlayerData.Affinity.CHAOS);
+            double setBonus = chaosSetDamageMultiplier(attacker);
             event.setAmount((float) (event.getAmount() * chaosPower * factor * setBonus));
         }
 
-        // Tokoyami Coat: Chaos/magic/castle/undead resistance + crimson counter-drain
-        if (victim.getItemBySlot(EquipmentSlot.CHEST).is(CastleMobs.TOKOYAMI_COAT.get())) {
+        // Tokoyami / Nocturne Coat: Chaos/magic/castle/undead resistance + crimson counter-drain
+        var nc = CastleMobs.CFG.nocturne();
+        var chest = victim.getItemBySlot(EquipmentSlot.CHEST);
+        boolean nocturneCoat = chest.is(CastleMobs.NOCTURNE_COAT.get());
+        if (nocturneCoat || chest.is(CastleMobs.TOKOYAMI_COAT.get())) {
             boolean magicOrDark = src.is(net.minecraft.tags.DamageTypeTags.WITCH_RESISTANT_TO)
                     || (src.getEntity() instanceof LivingEntity enemy && isDarkFoe(enemy));
             if (magicOrDark) {
-                event.setAmount((float) (event.getAmount() * tk.coatChaosResistance()));
+                event.setAmount((float) (event.getAmount() * (nocturneCoat ? nc.coatChaosResistance() : tk.coatChaosResistance())));
             }
             if (victim instanceof ServerPlayer sp && src.getEntity() instanceof LivingEntity attacker && attacker != sp && attacker.isAlive()) {
                 long now = sp.level().getGameTime();
                 if (now >= COAT_COUNTER_COOLDOWN.getOrDefault(sp, 0L)) {
-                    COAT_COUNTER_COOLDOWN.put(sp, now + tk.coatCounterCooldownTicks());
-                    if (tk.coatCounterDamage() > 0) {
-                        attacker.hurt(sp.damageSources().indirectMagic(sp, sp), (float) tk.coatCounterDamage());
-                    }
-                    if (tk.coatCounterHeal() > 0) sp.heal((float) tk.coatCounterHeal());
+                    int cd = nocturneCoat ? nc.coatCounterCooldownTicks() : tk.coatCounterCooldownTicks();
+                    double cDmg = nocturneCoat ? nc.coatCounterDamage() : tk.coatCounterDamage();
+                    double cHeal = nocturneCoat ? nc.coatCounterHeal() : tk.coatCounterHeal();
+                    COAT_COUNTER_COOLDOWN.put(sp, now + cd);
+                    if (cDmg > 0) attacker.hurt(sp.damageSources().indirectMagic(sp, sp), (float) cDmg);
+                    if (cHeal > 0) sp.heal((float) cHeal);
                     sp.serverLevel().sendParticles(HereticForest.CRIMSON_GLYPH.get(),
                             attacker.getX(), attacker.getY() + attacker.getBbHeight() * 0.5, attacker.getZ(),
-                            6, 0.25, 0.3, 0.25, 0.04);
+                            nocturneCoat ? 8 : 6, 0.25, 0.3, 0.25, 0.04);
                 }
             }
         }
 
-        // Tokoyami Greaves: Ranged / indirect-magic resistance
-        if (victim.getItemBySlot(EquipmentSlot.LEGS).is(CastleMobs.TOKOYAMI_GREAVES.get())
+        // Tokoyami Greaves / Nocturne Slacks: Ranged / indirect-magic resistance
+        var legs = victim.getItemBySlot(EquipmentSlot.LEGS);
+        boolean nocturneLegs = legs.is(CastleMobs.NOCTURNE_SLACKS.get());
+        if ((nocturneLegs || legs.is(CastleMobs.TOKOYAMI_GREAVES.get()))
                 && (src.is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE) || src.getDirectEntity() != src.getEntity())) {
-            event.setAmount((float) (event.getAmount() * tk.greavesRangedResistance()));
+            event.setAmount((float) (event.getAmount() * (nocturneLegs ? nc.slacksRangedResistance() : tk.greavesRangedResistance())));
         }
 
         // Fang Chalice (offhand): incoming dark/magic damage reduction
@@ -427,16 +535,34 @@ public final class CastleRewards {
     }
 
     @SubscribeEvent public static void onLivingFall(net.minecraftforge.event.entity.living.LivingFallEvent event) {
-        if (event.getEntity().getItemBySlot(EquipmentSlot.FEET).is(CastleMobs.TOKOYAMI_BOOTS.get())) {
+        var feet = event.getEntity().getItemBySlot(EquipmentSlot.FEET);
+        if (feet.is(CastleMobs.NOCTURNE_BOOTS.get())) {
+            event.setDamageMultiplier((float) (event.getDamageMultiplier() * (1.0 - CastleMobs.CFG.nocturne().bootsFallReduction())));
+        } else if (feet.is(CastleMobs.TOKOYAMI_BOOTS.get())) {
             event.setDamageMultiplier((float) (event.getDamageMultiplier() * (1.0 - CastleMobs.CFG.tokoyami().bootsFallReduction())));
         }
     }
 
     @SubscribeEvent public static void onPlayerTick(net.minecraftforge.event.TickEvent.PlayerTickEvent event) {
         if (event.phase != net.minecraftforge.event.TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
+        var head = player.getItemBySlot(EquipmentSlot.HEAD);
+        if (head.is(CastleMobs.NOCTURNE_VEIL.get())) {
+            int interval = CastleMobs.CFG.nocturne().veilCleanseIntervalTicks();
+            if (player.tickCount % interval != 0) return;
+            boolean cleansed = player.removeEffect(MobEffects.WEAKNESS);
+            cleansed |= player.removeEffect(MobEffects.DARKNESS);
+            cleansed |= player.removeEffect(MobEffects.BLINDNESS);
+            cleansed |= player.removeEffect(MobEffects.WITHER);
+            if (cleansed) {
+                player.serverLevel().sendParticles(HereticForest.CRIMSON_GLYPH.get(),
+                        player.getX(), player.getY() + player.getEyeHeight(), player.getZ(),
+                        8, 0.28, 0.22, 0.28, 0.03);
+            }
+            return;
+        }
         int interval = CastleMobs.CFG.tokoyami().crownCleanseIntervalTicks();
         if (player.tickCount % interval != 0) return;
-        if (player.getItemBySlot(EquipmentSlot.HEAD).is(CastleMobs.TOKOYAMI_CROWN.get())) {
+        if (head.is(CastleMobs.TOKOYAMI_CROWN.get())) {
             boolean cleansed = player.removeEffect(MobEffects.WEAKNESS);
             cleansed |= player.removeEffect(MobEffects.DARKNESS);
             cleansed |= player.removeEffect(MobEffects.BLINDNESS);
@@ -452,16 +578,24 @@ public final class CastleRewards {
         if (FROZEN_TARGETS.remove(event.getEntity().getUUID()) != null) removeArmorShred(event.getEntity());
         if (SPEAR_DEBUFFED_TARGETS.remove(event.getEntity().getUUID()) != null) removeSpearArmorShred(event.getEntity());
         SHOCKED_TARGETS.remove(event.getEntity().getUUID());
-        if (!event.getEntity().level().isClientSide && event.getSource().getEntity() instanceof ServerPlayer killer
-                && hasFullTokoyamiArmor(killer)) {
-            var tk = CastleMobs.CFG.tokoyami();
-            if (tk.fullSetKillHeal() > 0) killer.heal((float) tk.fullSetKillHeal());
-            if (tk.fullSetKillMana() > 0) {
-                var magic = MagicState.get(killer);
-                magic.recharge(tk.fullSetKillMana(), MagicState.capacity(killer)).commit(killer);
+        if (!event.getEntity().level().isClientSide && event.getSource().getEntity() instanceof ServerPlayer killer) {
+            if (hasFullNocturneArmor(killer)) {
+                var nc = CastleMobs.CFG.nocturne();
+                if (nc.fullSetKillHeal() > 0) killer.heal((float) nc.fullSetKillHeal());
+                if (nc.fullSetKillMana() > 0) {
+                    MagicState.get(killer).recharge(nc.fullSetKillMana(), MagicState.capacity(killer)).commit(killer);
+                }
+                killer.serverLevel().sendParticles(HereticForest.CRIMSON_GLYPH.get(),
+                        killer.getX(), killer.getY() + 1.1, killer.getZ(), 10, 0.35, 0.35, 0.35, 0.04);
+            } else if (hasFullTokoyamiArmor(killer)) {
+                var tk = CastleMobs.CFG.tokoyami();
+                if (tk.fullSetKillHeal() > 0) killer.heal((float) tk.fullSetKillHeal());
+                if (tk.fullSetKillMana() > 0) {
+                    MagicState.get(killer).recharge(tk.fullSetKillMana(), MagicState.capacity(killer)).commit(killer);
+                }
+                killer.serverLevel().sendParticles(HereticForest.CRIMSON_GLYPH.get(),
+                        killer.getX(), killer.getY() + 1.1, killer.getZ(), 8, 0.35, 0.35, 0.35, 0.04);
             }
-            killer.serverLevel().sendParticles(HereticForest.CRIMSON_GLYPH.get(),
-                    killer.getX(), killer.getY() + 1.1, killer.getZ(), 8, 0.35, 0.35, 0.35, 0.04);
         }
     }
 
@@ -474,6 +608,8 @@ public final class CastleRewards {
         FROZEN_TARGETS.clear();
         SPEAR_DEBUFFED_TARGETS.clear();
         SHOCKED_TARGETS.clear();
+        BLEEDING_TARGETS.clear();
+        GLIDE_UNTIL.clear();
         COAT_COUNTER_COOLDOWN.clear();
         CHALICE_DRAIN_COOLDOWN.clear();
     }
@@ -486,9 +622,27 @@ public final class CastleRewards {
                 && entity.getItemBySlot(EquipmentSlot.FEET).is(CastleMobs.TOKOYAMI_BOOTS.get());
     }
 
+    static boolean hasFullNocturneArmor(LivingEntity entity) {
+        return entity != null
+                && entity.getItemBySlot(EquipmentSlot.HEAD).is(CastleMobs.NOCTURNE_VEIL.get())
+                && entity.getItemBySlot(EquipmentSlot.CHEST).is(CastleMobs.NOCTURNE_COAT.get())
+                && entity.getItemBySlot(EquipmentSlot.LEGS).is(CastleMobs.NOCTURNE_SLACKS.get())
+                && entity.getItemBySlot(EquipmentSlot.FEET).is(CastleMobs.NOCTURNE_BOOTS.get());
+    }
+
+    static double chaosSetDamageMultiplier(LivingEntity entity) {
+        if (hasFullNocturneArmor(entity)) return 1.0 + CastleMobs.CFG.nocturne().fullSetChaosDamageBonus();
+        if (hasFullTokoyamiArmor(entity)) return 1.0 + CastleMobs.CFG.tokoyami().fullSetChaosDamageBonus();
+        return 1.0;
+    }
+
     static int scaleManaRegen(ServerPlayer player, int amount) {
         if (player == null || amount <= 0) return amount;
-        if (player.getItemBySlot(EquipmentSlot.HEAD).is(CastleMobs.TOKOYAMI_CROWN.get())) {
+        var head = player.getItemBySlot(EquipmentSlot.HEAD);
+        if (head.is(CastleMobs.NOCTURNE_VEIL.get())) {
+            return Math.max(amount, (int) Math.round(amount * CastleMobs.CFG.nocturne().veilManaRegenMultiplier()));
+        }
+        if (head.is(CastleMobs.TOKOYAMI_CROWN.get())) {
             return Math.max(amount, (int) Math.round(amount * CastleMobs.CFG.tokoyami().crownManaRegenMultiplier()));
         }
         return amount;
@@ -632,7 +786,37 @@ public final class CastleRewards {
             p.resetAttackStrengthTicker();
             p.swing(InteractionHand.MAIN_HAND, true);
             hellfireSlam(p, cfg);
+        } else if (main.is(CastleMobs.CRIMSON_WING_FAN.get())) {
+            SWINGS.put(p, now + (long) Math.ceil(20.0 / cfg.crimsonFanSpeed()));
+            p.resetAttackStrengthTicker();
+            p.swing(InteractionHand.MAIN_HAND, true);
+            crimsonFanSweep(p, cfg);
         }
+    }
+
+    private static void crimsonFanSweep(ServerPlayer p, CastleMobsRules.RewardSpec cfg) {
+        double reachScale = AffinityScaling.range(Solarion.get(p), PlayerData.Affinity.CHAOS);
+        double reach = cfg.crimsonFanSweepReach() * reachScale;
+        double minDot = Math.cos(Math.toRadians(cfg.crimsonFanSweepDegrees() * 0.5));
+        Vec3 forward = Vec3.directionFromRotation(0, p.getYRot());
+        Vec3 eye = p.getEyePosition();
+        ServerLevel server = p.serverLevel();
+        for (LivingEntity mob : server.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(reach),
+                e -> FormBehaviors.validTarget(p, e)
+                        && e.getBoundingBox().distanceToSqr(eye) <= reach * reach
+                        && p.hasLineOfSight(e))) {
+            Vec3 delta = mob.position().subtract(p.position()).multiply(1, 0, 1);
+            if (delta.lengthSqr() > 1e-4 && delta.normalize().dot(forward) < minDot) continue;
+            float dmg = AffinityScaling.damage(p, mob, PlayerData.Affinity.CHAOS, cfg.crimsonFanMeleeDamage());
+            if (dmg > 0f && mob.hurt(p.damageSources().playerAttack(p), dmg)) {
+                Vec3 push = delta.lengthSqr() > 1e-4 ? delta.normalize() : forward;
+                mob.knockback(0.45, -push.x, -push.z);
+            }
+        }
+        HereticVfxEntity.spawnFanSweep(server, p.position(), p.getYRot(), (float) reach, (float) cfg.crimsonFanSweepDegrees());
+        server.playSound(null, p.getX(), p.getY() + 1.1, p.getZ(),
+                CastleMobs.sound("satarat_slash"), net.minecraft.sounds.SoundSource.PLAYERS,
+                Math.max(0.8f, MagicConfig.EFFECT_VOLUME.get().floatValue() * 0.9f), 1.32f);
     }
 
     private static void reaperCleave(ServerPlayer p, CastleMobsRules.RewardSpec cfg) {
@@ -1376,6 +1560,105 @@ public final class CastleRewards {
     }
 
     // -----------------------------------------------------------------------
+    // 11b. 夜翼礼装一式 (Nocturne Wing Attire) — Evolved Gothic Winged Clothing
+    // -----------------------------------------------------------------------
+    static final net.minecraft.world.item.ArmorMaterial NOCTURNE_ARMOR_MATERIAL = new net.minecraft.world.item.ArmorMaterial() {
+        @Override public int getDurabilityForType(net.minecraft.world.item.ArmorItem.Type type) {
+            int mult = CastleMobs.CFG.nocturne().durabilityMultiplier();
+            return mult <= 0 ? 0 : TOKOYAMI_BASE_DURABILITY[type.getSlot().getIndex()] * mult;
+        }
+        @Override public int getDefenseForType(net.minecraft.world.item.ArmorItem.Type type) {
+            var n = CastleMobs.CFG.nocturne();
+            return switch (type) {
+                case HELMET -> n.veilDefense();
+                case CHESTPLATE -> n.coatDefense();
+                case LEGGINGS -> n.slacksDefense();
+                case BOOTS -> n.bootsDefense();
+            };
+        }
+        @Override public int getEnchantmentValue() { return CastleMobs.CFG.nocturne().enchantability(); }
+        @Override public net.minecraft.sounds.SoundEvent getEquipSound() { return net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_LEATHER; }
+        @Override public net.minecraft.world.item.crafting.Ingredient getRepairIngredient() {
+            return net.minecraft.world.item.crafting.Ingredient.of(CastleMobs.LUXURIOUS_WINGS.get());
+        }
+        @Override public String getName() { return Solarion.ID + ":nocturne"; }
+        @Override public float getToughness() { return CastleMobs.CFG.nocturne().toughness(); }
+        @Override public float getKnockbackResistance() { return 0.0f; }
+    };
+
+    static final class NocturneArmorItem extends net.minecraft.world.item.ArmorItem {
+        private final Multimap<Attribute, AttributeModifier> bonusModifiers;
+
+        NocturneArmorItem(net.minecraft.world.item.ArmorItem.Type type) {
+            super(NOCTURNE_ARMOR_MATERIAL, type, new Properties().stacksTo(1).rarity(Rarity.EPIC));
+            var n = CastleMobs.CFG.nocturne();
+            var builder = ImmutableMultimap.<Attribute, AttributeModifier>builder();
+            builder.putAll(super.getDefaultAttributeModifiers(type.getSlot()));
+            switch (type) {
+                case CHESTPLATE -> builder.put(Attributes.MAX_HEALTH, new AttributeModifier(
+                        NOCTURNE_COAT_HP_UUID, "Nocturne coat vitality", n.coatBonusHp(), AttributeModifier.Operation.ADDITION));
+                case LEGGINGS -> builder.put(Attributes.KNOCKBACK_RESISTANCE, new AttributeModifier(
+                        NOCTURNE_SLACKS_KB_UUID, "Nocturne slacks poise", n.slacksKnockbackResistance(), AttributeModifier.Operation.ADDITION));
+                case BOOTS -> builder.put(Attributes.MOVEMENT_SPEED, new AttributeModifier(
+                        NOCTURNE_BOOTS_SPD_UUID, "Nocturne boots grace", n.bootsSpeedBonus(), AttributeModifier.Operation.MULTIPLY_TOTAL));
+                default -> {}
+            }
+            bonusModifiers = builder.build();
+        }
+
+        @Override public boolean isDamageable(ItemStack stack) {
+            return CastleMobs.CFG.nocturne().durabilityMultiplier() > 0 && super.isDamageable(stack);
+        }
+        @Override public boolean isBarVisible(ItemStack stack) {
+            return CastleMobs.CFG.nocturne().durabilityMultiplier() > 0 && super.isBarVisible(stack);
+        }
+        @Override public void setDamage(ItemStack stack, int damage) {
+            if (CastleMobs.CFG.nocturne().durabilityMultiplier() > 0) super.setDamage(stack, damage);
+        }
+        @Override public boolean isEnchantable(ItemStack stack) { return true; }
+
+        @Override public String getArmorTexture(ItemStack stack, net.minecraft.world.entity.Entity entity, EquipmentSlot slot, String type) {
+            return Solarion.ID + ":textures/models/armor/nocturne_armor_3d.png";
+        }
+
+        @Override public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+            consumer.accept(new IClientItemExtensions() {
+                @Override public net.minecraft.client.model.HumanoidModel<?> getHumanoidArmorModel(
+                        LivingEntity living, ItemStack stack, EquipmentSlot slot,
+                        net.minecraft.client.model.HumanoidModel<?> original) {
+                    return NocturneArmorClient.model(living, slot, original);
+                }
+            });
+        }
+
+        @Override public Multimap<Attribute, AttributeModifier> getDefaultAttributeModifiers(EquipmentSlot slot) {
+            return slot == type.getSlot() ? bonusModifiers : super.getDefaultAttributeModifiers(slot);
+        }
+
+        @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
+            var n = CastleMobs.CFG.nocturne();
+            switch (type) {
+                case HELMET -> lines.add(Component.translatable("tooltip.solarion.nocturne_veil",
+                        String.format(java.util.Locale.ROOT, "%.1f", n.veilManaRegenMultiplier())));
+                case CHESTPLATE -> lines.add(Component.translatable("tooltip.solarion.nocturne_coat",
+                        (int) Math.round(n.coatBonusHp()),
+                        (int) Math.round((1.0 - n.coatChaosResistance()) * 100.0)));
+                case LEGGINGS -> lines.add(Component.translatable("tooltip.solarion.nocturne_slacks",
+                        (int) Math.round(n.slacksKnockbackResistance() * 100.0),
+                        (int) Math.round((1.0 - n.slacksRangedResistance()) * 100.0)));
+                case BOOTS -> lines.add(Component.translatable("tooltip.solarion.nocturne_boots",
+                        (int) Math.round(n.bootsSpeedBonus() * 100.0),
+                        (int) Math.round(n.bootsFallReduction() * 100.0)));
+            }
+            if (n.durabilityMultiplier() <= 0) lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
+            lines.add(Component.translatable("tooltip.solarion.nocturne_set_bonus",
+                    (int) Math.round(n.fullSetChaosDamageBonus() * 100.0),
+                    (int) Math.round(n.fullSetKillHeal()),
+                    n.fullSetKillMana()));
+        }
+    }
+
+    // -----------------------------------------------------------------------
     // 12. 紫電の魔導書 (Violet Lightning Grimoire) — Nature chain lightning + Slowness + Shock DoT
     // -----------------------------------------------------------------------
     static final class VioletLightningGrimoireItem extends Item implements DebugItems.AbilityItem {
@@ -1622,6 +1905,205 @@ public final class CastleRewards {
                     (int) Math.round(cfg.demonLordSpearDotDamage()),
                     (int) Math.round(cfg.demonLordSpearFinalDamage()),
                     cfg.demonLordSpearDebuffTicks() / 20));
+            lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // 14. 夜闇の翼外套 (Nightwing Mantle) — Space mobility cloak + AoE knockback
+    // -----------------------------------------------------------------------
+    static final class NightwingMantleItem extends Item implements DebugItems.AbilityItem {
+        NightwingMantleItem() {
+            super(new Properties().stacksTo(1).rarity(Rarity.EPIC));
+        }
+
+        @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+            var stack = player.getItemInHand(hand);
+            if (player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
+            if (!level.isClientSide && player instanceof ServerPlayer caster && level instanceof ServerLevel server) {
+                if (!caster.isAlive() || caster.isSpectator() || Form.active(caster)) return InteractionResultHolder.fail(stack);
+                var cfg = CastleMobs.CFG.rewards();
+                var data = Solarion.get(caster);
+                var price = AffinityScaling.price(caster, PlayerData.Affinity.SPACE, cfg.nightwingMantleMana());
+                var magic = MagicState.get(caster);
+                if (magic.mana() < price.cost()) {
+                    caster.displayClientMessage(Component.translatable("message.solarion.mana"), true);
+                    return InteractionResultHolder.fail(stack);
+                }
+                price.apply(caster);
+                magic.spendForm(price.cost()).commit(caster);
+
+                Vec3 look = caster.getLookAngle().normalize();
+                caster.setDeltaMovement(look.scale(cfg.nightwingMantleDashSpeed()).add(0, cfg.nightwingMantleUpwardBoost(), 0));
+                caster.fallDistance = 0f;
+                caster.hurtMarked = true;
+                GLIDE_UNTIL.put(caster.getUUID(), server.getGameTime() + cfg.nightwingMantleGlideTicks());
+
+                double radius = cfg.nightwingMantleRadius() * AffinityScaling.range(data, PlayerData.Affinity.SPACE);
+                double rSq = radius * radius;
+                Vec3 center = caster.position();
+                DamageSource src = caster.damageSources().indirectMagic(caster, caster);
+                for (LivingEntity target : server.getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(radius),
+                        e -> FormBehaviors.validTarget(caster, e) && e.distanceToSqr(center) <= rSq)) {
+                    float dmg = AffinityScaling.damage(caster, target, PlayerData.Affinity.SPACE, cfg.nightwingMantleDamage());
+                    if (dmg > 0f) target.hurt(src, dmg);
+                    Vec3 push = target.position().subtract(center).multiply(1, 0, 1);
+                    if (push.lengthSqr() > 1e-4) {
+                        push = push.normalize();
+                        target.knockback(cfg.nightwingMantleKnockback(), -push.x, -push.z);
+                    }
+                }
+                HereticVfxEntity.spawnWingSurge(server, center, caster.getYRot(), (float) radius);
+                server.sendParticles(HereticForest.CRIMSON_GLYPH.get(), center.x, center.y + 1.0, center.z, 18, 0.9, 0.5, 0.9, 0.08);
+                float vol = Math.max(1.0f, MagicConfig.EFFECT_VOLUME.get().floatValue() * 1.2f);
+                server.playSound(null, center.x, center.y + 1.0, center.z,
+                        CastleMobs.sound("elisabeth_mist_vanish"), net.minecraft.sounds.SoundSource.PLAYERS, vol, 1.18f);
+                server.playSound(null, center.x, center.y + 1.0, center.z,
+                        CastleMobs.sound("satarat_slash"), net.minecraft.sounds.SoundSource.PLAYERS, vol * 0.85f, 0.86f);
+                if (!DebugItems.unlimited(caster)) {
+                    caster.getCooldowns().addCooldown(this,
+                            AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.SPACE, cfg.nightwingMantleCooldownTicks()));
+                }
+                caster.swing(hand, true);
+            }
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        }
+
+        @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
+            var cfg = CastleMobs.CFG.rewards();
+            lines.add(Component.translatable("tooltip.solarion.nightwing_mantle",
+                    (int) Math.round(cfg.nightwingMantleDamage()),
+                    cfg.nightwingMantleMana(),
+                    String.format(java.util.Locale.ROOT, "%.1f", cfg.nightwingMantleCooldownTicks() / 20.0)));
+            lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // 15. 紅翼の扇 (Crimson Wing Fan) — 3D war-fan: sweep, 5 feather blades, bleed gale & backstep
+    // -----------------------------------------------------------------------
+    static final class CrimsonWingFanItem extends SwordItem implements DebugItems.AbilityItem {
+        private static final Tier FAN_TIER = new Tier() {
+            @Override public int getUses() { return 0; }
+            @Override public float getSpeed() { return 8.0f; }
+            @Override public float getAttackDamageBonus() { return 0.0f; }
+            @Override public int getLevel() { return 4; }
+            @Override public int getEnchantmentValue() { return 22; }
+            @Override public net.minecraft.world.item.crafting.Ingredient getRepairIngredient() {
+                return net.minecraft.world.item.crafting.Ingredient.EMPTY;
+            }
+        };
+
+        CrimsonWingFanItem() {
+            super(FAN_TIER,
+                    (int) Math.round(CastleMobs.CFG.rewards().crimsonFanMeleeDamage()) - 1,
+                    (float) (CastleMobs.CFG.rewards().crimsonFanSpeed() - 4.0),
+                    new Properties().stacksTo(1).rarity(Rarity.EPIC));
+        }
+
+        @Override public boolean isDamageable(ItemStack stack) { return false; }
+        @Override public boolean isBarVisible(ItemStack stack) { return false; }
+        @Override public void setDamage(ItemStack stack, int damage) {}
+
+        @Override public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+            consumer.accept((IClientItemExtensions) CastleMobsClient.createWeaponHandExtension());
+        }
+
+        @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+            var stack = player.getItemInHand(hand);
+            if (player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
+            if (level.isClientSide) {
+                if (!FormClient.active() && player.isAlive() && !player.isSpectator()) {
+                    var magic = ClientPlayerData.magic;
+                    int base = CastleMobs.CFG.rewards().crimsonFanMana();
+                    int cost = magic == null ? base : magic.cost(AffinityScaling.mana(ClientPlayerData.current().orElse(null), PlayerData.Affinity.CHAOS, base), ClientPlayerData.current().orElse(null));
+                    if (magic == null || magic.mana() >= cost) {
+                        CastleMobsClient.triggerMotion(CastleMobsClient.MOTION_FAN_GUST, 12);
+                    }
+                }
+                return InteractionResultHolder.success(stack);
+            }
+            if (!(player instanceof ServerPlayer caster) || !(level instanceof ServerLevel server)) {
+                return InteractionResultHolder.fail(stack);
+            }
+            if (!caster.isAlive() || caster.isSpectator() || Form.active(caster)) return InteractionResultHolder.fail(stack);
+
+            var cfg = CastleMobs.CFG.rewards();
+            var data = Solarion.get(caster);
+            var price = AffinityScaling.price(caster, PlayerData.Affinity.CHAOS, cfg.crimsonFanMana());
+            var magic = MagicState.get(caster);
+            if (magic.mana() < price.cost()) {
+                caster.displayClientMessage(Component.translatable("message.solarion.mana"), true);
+                return InteractionResultHolder.fail(stack);
+            }
+            price.apply(caster);
+            magic.spendForm(price.cost()).commit(caster);
+
+            Vec3 eye = caster.getEyePosition();
+            Vec3 look = caster.getLookAngle().normalize();
+            double rangeScale = AffinityScaling.range(data, PlayerData.Affinity.CHAOS);
+
+            // 1) Fire 5 piercing crimson feather-blade darts in a fan spread
+            float[] angles = computeFeatherSpreadAngles(cfg.crimsonFanFeatherCount(), 44f);
+            double fRange = cfg.crimsonFanFeatherRange() * rangeScale;
+            int fMaxTicks = Math.max(18, (int) Math.ceil(fRange / cfg.crimsonFanFeatherSpeed()) + 6);
+            for (float yawOff : angles) {
+                Vec3 dir = look.yRot((float) Math.toRadians(yawOff)).normalize();
+                CastleProjectile.fire(server, caster, CastleProjectile.KIND_FEATHER_BLADE, 0,
+                        eye.add(dir.scale(0.9)).add(0, -0.15, 0), dir,
+                        (float) cfg.crimsonFanFeatherDamage(), cfg.crimsonFanFeatherSpeed(),
+                        fMaxTicks, 0, true, fRange, 0.0);
+            }
+
+            // 2) Frontal gale burst + knockback + Crimson Bleed
+            double gustRange = cfg.crimsonFanGustRange() * rangeScale;
+            Vec3 horizLook = look.multiply(1, 0, 1);
+            if (horizLook.lengthSqr() < 1e-4) horizLook = Vec3.directionFromRotation(0, caster.getYRot());
+            else horizLook = horizLook.normalize();
+            double minDot = Math.cos(Math.toRadians(42.0));
+            DamageSource src = caster.damageSources().indirectMagic(caster, caster);
+            for (LivingEntity target : server.getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(gustRange),
+                    e -> FormBehaviors.validTarget(caster, e) && e.distanceToSqr(caster) <= gustRange * gustRange)) {
+                Vec3 delta = target.position().subtract(caster.position()).multiply(1, 0, 1);
+                if (delta.lengthSqr() > 1e-4 && delta.normalize().dot(horizLook) < minDot) continue;
+                float dmg = AffinityScaling.damage(caster, target, PlayerData.Affinity.CHAOS, cfg.crimsonFanGustDamage());
+                if (dmg > 0f && target.hurt(src, dmg)) {
+                    applyCrimsonBleed(target, caster, (float) cfg.crimsonFanBleedDamage(),
+                            cfg.crimsonFanBleedTicks(), cfg.crimsonFanBleedIntervalTicks());
+                }
+                Vec3 push = delta.lengthSqr() > 1e-4 ? delta.normalize() : horizLook;
+                target.knockback(cfg.crimsonFanGustKnockback(), -push.x, -push.z);
+            }
+
+            // 3) Graceful backstep evasion leap
+            caster.setDeltaMovement(horizLook.scale(-cfg.crimsonFanBackstepSpeed()).add(0, cfg.crimsonFanBackstepUp(), 0));
+            caster.fallDistance = 0f;
+            caster.hurtMarked = true;
+
+            HereticVfxEntity.spawnFanSweep(server, caster.position(), caster.getYRot(), (float) Math.min(8.5, gustRange * 0.72), 118f);
+            HereticVfxEntity.spawnWingSurge(server, caster.position(), caster.getYRot(), 4.2f);
+            float vol = Math.max(1.0f, MagicConfig.EFFECT_VOLUME.get().floatValue() * 1.25f);
+            server.playSound(null, caster.getX(), caster.getY() + 1.1, caster.getZ(),
+                    CastleMobs.sound("satarat_slash"), net.minecraft.sounds.SoundSource.PLAYERS, vol, 1.15f);
+            server.playSound(null, caster.getX(), caster.getY() + 1.1, caster.getZ(),
+                    CastleMobs.sound("elisabeth_vampire_sword_fire"), net.minecraft.sounds.SoundSource.PLAYERS, vol * 0.85f, 1.28f);
+
+            if (!DebugItems.unlimited(caster)) {
+                caster.getCooldowns().addCooldown(this,
+                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.CHAOS, cfg.crimsonFanCooldownTicks()));
+            }
+            caster.swing(hand, true);
+            return InteractionResultHolder.consume(stack);
+        }
+
+        @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
+            var cfg = CastleMobs.CFG.rewards();
+            lines.add(Component.translatable("tooltip.solarion.crimson_wing_fan",
+                    cfg.crimsonFanFeatherCount(),
+                    (int) Math.round(cfg.crimsonFanGustDamage()),
+                    (int) Math.round(cfg.crimsonFanBleedDamage()),
+                    cfg.crimsonFanMana(),
+                    String.format(java.util.Locale.ROOT, "%.1f", cfg.crimsonFanCooldownTicks() / 20.0)));
             lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
         }
     }

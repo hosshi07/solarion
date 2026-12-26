@@ -953,6 +953,8 @@ final class CastleMobsClient {
     static final int MOTION_SWORD_SLAM = 3;
     static final int MOTION_SWORD_PLUNGE = 4;
     static final int MOTION_STAFF_CAST = 5;
+    static final int MOTION_FAN_SWEEP = 6;
+    static final int MOTION_FAN_GUST = 7;
 
     private static int activeMotion = MOTION_NONE;
     private static long motionStartTick = -1000;
@@ -992,6 +994,7 @@ final class CastleMobsClient {
                 boolean isScythe = item.is(CastleMobs.GUAPAL_SCYTHE.get());
                 boolean isSword = item.is(CastleMobs.DEMON_HEART_GREATSWORD.get());
                 boolean isStaff = item.is(CastleMobs.AGRA_STAFF.get());
+                boolean isFan = item.is(CastleMobs.CRIMSON_WING_FAN.get());
 
                 if (isScythe && activeMotion == MOTION_SCYTHE_CLEAVE) {
                     // Horizontal 3D reaper cleave: grounded hilt pivot, angled arc sweeping right -> left
@@ -1050,6 +1053,19 @@ final class CastleMobsClient {
                     float arc = Mth.sin(t * Mth.PI);
                     stack.translate(side * (-0.06f * arc), 0.08f * arc, -0.26f * arc);
                     stack.mulPose(Axis.XP.rotationDegrees(-24f * arc));
+                } else if (isFan && activeMotion == MOTION_FAN_SWEEP) {
+                    // Graceful horizontal war-fan crescent slash
+                    float p = t < 0.25f ? -(t / 0.25f) : (t < 0.65f ? Mth.lerp((t - 0.25f) / 0.40f, -1f, 1f) : Mth.lerp((t - 0.65f) / 0.35f, 1f, 0f));
+                    float env = Mth.sin(t * Mth.PI);
+                    stack.translate(side * (-0.26f * p - 0.06f * env), 0.12f * env, -0.18f * env);
+                    stack.mulPose(Axis.YP.rotationDegrees(side * (64f * p)));
+                    stack.mulPose(Axis.ZP.rotationDegrees(side * (36f * env)));
+                } else if (isFan && activeMotion == MOTION_FAN_GUST) {
+                    // Dramatic sweeping gale-fan flourish forward + upward lift
+                    float env = Mth.sin(t * Mth.PI);
+                    stack.translate(side * (-0.18f * env), 0.20f * env, -0.24f * env);
+                    stack.mulPose(Axis.XP.rotationDegrees(-34f * env));
+                    stack.mulPose(Axis.YP.rotationDegrees(side * (42f * env)));
                 }
                 return true;
             }
@@ -1293,6 +1309,27 @@ final class CastleMobsClient {
                     vc.vertex(m, x1o, 0.05f, z1o).color(255, 224, 246, 255).uv(1, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
                     vc.vertex(m, x0o, 0.05f, z0o).color(255, 224, 246, 255).uv(0, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
                 }
+            } else if (k == CastleProjectile.KIND_FEATHER_BLADE) {
+                // Sleek glowing crimson-gold feathered blade dart
+                var vel = e.getDeltaMovement();
+                float hLen = (float) vel.horizontalDistance();
+                float rotY = (float) Math.toDegrees(Math.atan2(vel.x, vel.z));
+                float rotX = (float) Math.toDegrees(Math.atan2(vel.y, hLen));
+                stack.mulPose(Axis.YP.rotationDegrees(rotY));
+                stack.mulPose(Axis.XP.rotationDegrees(-rotX));
+                var vc = buffer.getBuffer(RenderType.entityTranslucentEmissive(VFX_TEX));
+                var m = stack.last().pose();
+                var n = stack.last().normal();
+                // Crossed tapered crimson-gold wing-feather blades
+                triQuad(vc, m, n,
+                        0f, 0f, 0.72f, -0.26f, 0f, -0.18f, 0f, 0f, -0.68f, 0.26f, 0f, -0.18f,
+                        255, 224, 152, 255, 228, 22, 58, 245);
+                triQuad(vc, m, n,
+                        0f, 0f, 0.72f, 0f, -0.14f, -0.16f, 0f, 0f, -0.62f, 0f, 0.14f, -0.16f,
+                        255, 242, 248, 255, 255, 58, 92, 238);
+                triQuad(vc, m, n,
+                        -0.03f, 0f, 0.68f, 0.03f, 0f, 0.68f, 0.05f, 0f, -0.78f, -0.05f, 0f, -0.78f,
+                        255, 248, 224, 255, 236, 178, 84, 240);
             } else if (k == CastleProjectile.KIND_BLOOD_ARROW) {
                 // High-detail 3D crimson blood arrow: V-fletching, slender shaft, barbed spearhead, glowing white-hot tip
                 var vel = e.getDeltaMovement();

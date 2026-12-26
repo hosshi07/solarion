@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " W ",
+    "OCO",
+    "F F"
+  ],
+  "key": {
+    "W": { "item": "solarion:luxurious_wings" },
+    "O": { "item": "solarion:nosferatu_orb" },
+    "C": { "item": "solarion:tokoyami_boots" },
+    "F": { "item": "solarion:vampire_fang" }
+  },
+  "result": { "item": "solarion:nocturne_boots", "count": 1 }
+}

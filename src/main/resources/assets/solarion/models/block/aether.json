@@ -1,0 +1,6 @@
+{
+  "textures": {
+    "particle": "solarion:block/aether_still",
+    "flow": "solarion:block/aether_flow"
+  }
+}

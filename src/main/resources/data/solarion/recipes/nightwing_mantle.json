@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WGW",
+    "LOL",
+    "SGS"
+  ],
+  "key": {
+    "W": { "item": "solarion:luxurious_wings" },
+    "G": { "item": "solarion:crimson_gem" },
+    "L": { "item": "minecraft:leather" },
+    "O": { "item": "solarion:nosferatu_orb" },
+    "S": { "item": "minecraft:string" }
+  },
+  "result": { "item": "solarion:nightwing_mantle", "count": 1 }
+}

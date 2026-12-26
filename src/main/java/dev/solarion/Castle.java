@@ -33,9 +33,9 @@ public final class Castle {
     private static final Map<UUID,Passage> open=new HashMap<>();
     record Settings(int durationTicks,int cooldownTicks,int preloadRadius,double distance,double width,double height,
                     int slashTicks,int splitTicks,int shards,float openVolume,float enterVolume,float returnPitch,
-                    int closeTicks,float loopVolume,float closeVolume,int fadeTicks,int loadTimeoutTicks,int safeRadius,String template,int[] origin,int[] arrival,float moonElevation,float arrivalPitch,int cloudPeriodTicks) {
+                    int closeTicks,float loopVolume,float closeVolume,int fadeTicks,int loadTimeoutTicks,int safeRadius,String template,int[] origin,int[] arrival,float moonElevation,float arrivalPitch,int cloudPeriodTicks,double returnChance) {
         Settings {
-            if(cloudPeriodTicks<1 || moonElevation<0 || moonElevation>90 || Math.abs(arrivalPitch)>90
+            if(returnChance<0 || returnChance>1 || cloudPeriodTicks<1 || moonElevation<0 || moonElevation>90 || Math.abs(arrivalPitch)>90
                     || closeTicks<1 || loopVolume<0 || closeVolume<0 || returnPitch<=0 || slashTicks<1 || splitTicks<1 || shards<0 || shards>256 || openVolume<0 || enterVolume<0
                     || durationTicks<1 || cooldownTicks<0 || preloadRadius<0 || preloadRadius>8 || distance<=width/2
                     || width<=0 || height<=0 || fadeTicks<1 || loadTimeoutTicks<=fadeTicks || safeRadius<0 || safeRadius>16
@@ -51,6 +51,23 @@ public final class Castle {
     static final RegistryObject<Item> INVITATION=ITEMS.register("elisabeth_invitation",Invitation::new);
     static final RegistryObject<Block> MIRROR=BLOCKS.register("return_mirror",Mirror::new);
     static void register(IEventBus bus) {ITEMS.register(bus); BLOCKS.register(bus);}
+
+    static final RegistryObject<Item> RETURN_SEAL=ITEMS.register("queens_return",()->new Item(new Item.Properties().rarity(Rarity.EPIC)){
+        @Override public void appendHoverText(ItemStack stack,Level level,List<Component> lines,TooltipFlag flag){
+            lines.add(Component.translatable("tooltip.solarion.queens_return"));
+        }
+        @Override public InteractionResultHolder<ItemStack> use(Level level,Player player,InteractionHand hand){
+            var stack=player.getItemInHand(hand);
+            if(player instanceof ServerPlayer sp){
+                if(!CastleMobs.CastleContents.rebuild(sp.serverLevel())){
+                    player.displayClientMessage(Component.translatable("message.solarion.queen_locked"),true);
+                    return InteractionResultHolder.fail(stack);
+                }
+                if(!player.getAbilities().instabuild) stack.shrink(1);
+            }
+            return InteractionResultHolder.sidedSuccess(stack,level.isClientSide);
+        }
+    });
 
     static final class Invitation extends Item {
         Invitation(){super(new Properties().stacksTo(1).rarity(Rarity.RARE));}
@@ -126,12 +143,17 @@ public final class Castle {
         static boolean ensure(ServerLevel level) {
             var data=level.getDataStorage().computeIfAbsent(Built::new,Built::new,"solarion_castle");
             if(data.ready) return true;
+            if(!place(level)) return false;
+            data.ready=true;
+            data.setDirty();
+            return true;
+        }
+        static boolean place(ServerLevel level) {
             var template=level.getStructureManager().get(ResourceLocation.tryParse(CFG.template)).orElse(null);
             var start=new BlockPos(CFG.origin[0],CFG.origin[1],CFG.origin[2]);
             if(template==null || !template.placeInWorld(level,start,start,new StructurePlaceSettings().setIgnoreEntities(true),
                     level.random,Block.UPDATE_CLIENTS)) return false;
-            data.ready=true;
-            data.setDirty();
+
             return true;
         }
     }

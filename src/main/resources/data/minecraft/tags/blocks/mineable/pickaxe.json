@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "solarion:pearl_shale", "solarion:banded_shale", "solarion:shale_scree", "solarion:pale_crystal", "solarion:azure_crystal", "solarion:violet_crystal",
     "solarion:travel_crystal",
     "solarion:gothic_cobble",
     "solarion:gravestone",

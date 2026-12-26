@@ -26,6 +26,8 @@ abstract class JournalGrid<T> {
     private int page;
     int scroll;
     private boolean pinnedOnly;
+    private final GuideButton bench;
+    boolean benchOnly;
 
     JournalGrid(boolean enemies, CompoundTag book, int x, int y, int w, int h, Consumer<GuideButton> add) {
         this.enemies = enemies;
@@ -45,8 +47,11 @@ abstract class JournalGrid<T> {
             add.accept(item);
         }
         int half = w/2-2, right = x+w/2+2;
-        all = new GuideButton(text(enemies ? "all_enemies" : "all_recipes"),enemies ? 3 : 4,x,y,half,22,b -> list(false));
-        pins = new GuideButton(text("pinned"),-3,right,y,half,22,b -> list(true));
+        int width = enemies ? half : (w-8)/3;
+        bench = enemies ? null : new GuideButton(text("bench"),-1,x+width+4,y,w-2*width-8,22,b -> list(false,true));
+        if (bench!=null) add.accept(bench);
+        all = new GuideButton(text(enemies ? "all_enemies" : "all_recipes"),enemies ? 3 : 4,x,y,width,22,b -> list(false));
+        pins = new GuideButton(text("pinned"),-3,x+w-width,y,width,22,b -> list(true));
         prev = new GuideButton(text("back"),14,x,y+h-22,24,22,b -> move(-1)).small();
         next = new GuideButton(text("next"),15,x+w-24,y+h-22,24,22,b -> move(1)).small();
         if (enemies) {
@@ -68,6 +73,11 @@ abstract class JournalGrid<T> {
     private CompoundTag flags() { return records().getCompound(id(selected)); }
 
     void list(boolean pinned) {
+        list(pinned,false);
+    }
+
+    private void list(boolean pinned, boolean processing) {
+        benchOnly = processing;
         selected = null;
         pinnedOnly = pinned;
         page = 0;
@@ -116,20 +126,27 @@ abstract class JournalGrid<T> {
     boolean detail(GuiGraphics g, boolean show) {
         boolean grid = show && selected == null;
         all.visible = pins.visible = grid;
+        if (bench!=null) bench.visible = grid;
         prev.visible = next.visible = grid && last()>0;
         back.visible = pin.visible = show && selected != null;
         for (int i=0; i<items.size(); i++) items.get(i).visible = grid && page*items.size()+i<visible.size();
         if (!show) return false;
         if (grid) {
-            all.selected = pins.active = !pinnedOnly;
-            pins.selected = all.active = pinnedOnly;
+            all.selected = !pinnedOnly && !benchOnly;
+            all.active = !all.selected;
+            pins.selected = pinnedOnly;
+            pins.active = !pinnedOnly;
+            if (bench!=null) {
+                bench.selected = benchOnly;
+                bench.active = !benchOnly;
+            }
             prev.active = page>0;
             next.active = page<last();
             if (last()>0) g.drawCenteredString(mc.font,text("page",page+1,last()+1),x+w/2,y+h-15,color("current"));
             if (visible.isEmpty()) {
                 anna(g,x+w/2-27,y+h/2-24,54);
                 var empty = enemies ? (pinnedOnly ? text("empty_enemy_pins") : text("empty", Component.keybind("key.solarion.research")))
-                        : text(pinnedOnly ? "empty_pins" : "empty_recipes");
+                        : text(pinnedOnly ? "empty_pins" : benchOnly ? "empty_bench" : "empty_recipes");
                 var lines = mc.font.split(empty,w-20);
                 int ty = y+h/2+20;
                 for (var line : lines) {

@@ -37,6 +37,8 @@ final class HereticVfxEntity extends Entity {
     static final int TYPE_APOCALYPSE_PILLAR = 20;
     static final int TYPE_SPEAR_FINAL_BURST = 21;
     static final int TYPE_BLOOD_SIPHON = 22;
+    static final int TYPE_WING_SURGE = 23;
+    static final int TYPE_FAN_SWEEP = 24;
 
     private static final EntityDataAccessor<Integer> VFX_TYPE =
             SynchedEntityData.defineId(HereticVfxEntity.class, EntityDataSerializers.INT);
@@ -183,6 +185,14 @@ final class HereticVfxEntity extends Entity {
         spawn(level, from, TYPE_BLOOD_SIPHON, 10, Math.max(0.4f, (float) delta.length()),
                 (float) Math.toDegrees(Math.atan2(delta.x, delta.z)),
                 (float) Math.toDegrees(Math.atan2(delta.y, delta.horizontalDistance())));
+    }
+
+    static void spawnWingSurge(ServerLevel level, Vec3 pos, float yaw, float radius) {
+        spawn(level, pos, TYPE_WING_SURGE, 18, radius, yaw, 0f);
+    }
+
+    static void spawnFanSweep(ServerLevel level, Vec3 pos, float yaw, float radius, float degrees) {
+        spawn(level, pos, TYPE_FAN_SWEEP, 12, radius, yaw, degrees);
     }
 
     @Override protected void defineSynchedData() {

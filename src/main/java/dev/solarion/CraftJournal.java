@@ -21,10 +21,15 @@ import java.util.Map;
 public final class CraftJournal {
     enum Action { READ, PIN, UNPIN }
     static final String RECIPES = "craftRecipes";
+    static final List<GuideData.Recipe> ALL = java.util.stream.Stream.concat(
+            GuideData.DATA.recipes().stream(),
+            BenchRules.DATA.recipes().stream().map(GuideData.Recipe::processing))
+            .filter(r -> r.item().startsWith("solarion:")).toList();
+    static final Map<String,GuideData.Recipe> BY_ID = ALL.stream().collect(
+            java.util.stream.Collectors.toUnmodifiableMap(GuideData.Recipe::journalKey, r -> r));
     private static final Map<String,List<GuideData.Recipe>> BY_MATERIAL = new HashMap<>();
     static {
-        for (var recipe : GuideData.DATA.recipes()) {
-            if (!recipe.item().startsWith("solarion:")) continue;
+        for (var recipe : ALL) {
             for (String id : recipe.materials().keySet()) if (id.startsWith("solarion:"))
                 BY_MATERIAL.computeIfAbsent(id, ignored -> new ArrayList<>()).add(recipe);
         }
@@ -50,10 +55,10 @@ public final class CraftJournal {
         var recipes = section(book, RECIPES);
         boolean unlocked = false;
         for (var recipe : candidates) {
-            if (!recipe.item().startsWith("solarion:") || recipes.contains(recipe.item())
+            if (!recipe.item().startsWith("solarion:") || recipes.contains(recipe.journalKey())
                     || recipe.materials().isEmpty() || recipe.materials().keySet().stream()
                     .anyMatch(id -> id.startsWith("solarion:") && !found.contains(id))) continue;
-            recipes.put(recipe.item(), new CompoundTag());
+            recipes.put(recipe.journalKey(), new CompoundTag());
             unlocked = true;
         }
         return unlocked;
@@ -129,7 +134,7 @@ public final class CraftJournal {
 
     static void join(ServerPlayer player) {
         var book = Guide.book(Solarion.persisted(player));
-        if (unlock(book, GuideData.DATA.recipes())) notifyPlayer(player);
+        if (unlock(book, ALL)) notifyPlayer(player);
         scan(player);
         PlayerSync.journal(player,book.getCompound(RECIPES));
         watch(player, player.inventoryMenu);

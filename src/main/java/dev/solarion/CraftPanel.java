@@ -14,7 +14,7 @@ import java.util.function.Consumer;
 import static dev.solarion.GuideButton.*;
 import static dev.solarion.GuideScreen.text;
 import static dev.solarion.MagicClient.color;
-import static dev.solarion.GuideData.DATA;
+
 
 final class CraftPanel extends JournalGrid<GuideData.Recipe> {
     private final GuideButton layout, supplies;
@@ -31,17 +31,19 @@ final class CraftPanel extends JournalGrid<GuideData.Recipe> {
 
     @Override List<GuideData.Recipe> available() {
         var known = book.getCompound(CraftJournal.RECIPES);
-        return DATA.recipes().stream().filter(r -> r.item().startsWith("solarion:") && known.contains(r.item()))
-                .filter(r -> mc.level.getRecipeManager().byKey(ResourceLocation.tryParse(r.item())).orElse(null)
+        return CraftJournal.ALL.stream().filter(r -> known.contains(r.journalKey()))
+                .filter(r -> r.process()!=null || !benchOnly && mc.level.getRecipeManager().byKey(ResourceLocation.tryParse(r.item())).orElse(null)
                         instanceof CraftingRecipe craft && craft.getResultItem(mc.level.registryAccess()).is(stack(r.item()).getItem()))
                 .toList();
     }
 
-    @Override String id(GuideData.Recipe entry) { return entry.item(); }
+    @Override String id(GuideData.Recipe entry) { return entry.journalKey(); }
     @Override void opened(GuideData.Recipe entry) { materials = false; }
     @Override void bind(GuideButton button, GuideData.Recipe entry) {
+        button.material = entry.process()==null ? ItemStack.EMPTY : stack(entry.process().input());
         button.stack = stack(entry.item());
-        button.setMessage(button.stack.getHoverName());
+        button.setMessage(entry.process()==null ? button.stack.getHoverName()
+                : text("bench_entry",button.stack.getHoverName(),stack(entry.process().input()).getHoverName()));
     }
 
     void scroll(int step) {
@@ -66,6 +68,10 @@ final class CraftPanel extends JournalGrid<GuideData.Recipe> {
         fit(g, output.getHoverName(), x+24, y+59, w-26, color("current"));
         if (materials) {
             supplies(g, entry, mx, my);
+            return;
+        }
+        if (entry.process()!=null) {
+            BenchGuide.detail(g,entry.process(),x,y+74,w,h-74,mx,my);
             return;
         }
         var recipe = mc.level.getRecipeManager().byKey(id).orElse(null);

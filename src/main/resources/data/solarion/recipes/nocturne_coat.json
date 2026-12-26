@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WOW",
+    "GCG",
+    "FVF"
+  ],
+  "key": {
+    "W": { "item": "solarion:luxurious_wings" },
+    "O": { "item": "solarion:nosferatu_orb" },
+    "G": { "item": "solarion:crimson_gem" },
+    "C": { "item": "solarion:tokoyami_coat" },
+    "F": { "item": "solarion:vampire_fang" },
+    "V": { "item": "solarion:crimson_vial" }
+  },
+  "result": { "item": "solarion:nocturne_coat", "count": 1 }
+}

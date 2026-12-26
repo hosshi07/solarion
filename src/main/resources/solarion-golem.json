@@ -1,0 +1,8 @@
+{
+  "kills": 20, "omenTicks": 120, "recoveryTicks": 1200,
+  "spawnMin": 10, "spawnMax": 23, "searchHeight": 12, "searchTries": 64,
+  "health": 480, "armor": 9, "speed": 0.24, "reach": 36,
+  "slam": {"windup": 30, "radius": 6.5, "damage": 13, "rest": 43},
+  "eruption": {"windup": 40, "radius": 3.8, "damage": 10, "rest": 52},
+  "vertical": 4, "knockback": 0.85
+}

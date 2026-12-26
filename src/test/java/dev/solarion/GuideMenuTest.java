@@ -22,6 +22,44 @@ public class GuideMenuTest {
         }
     }
 
+    @Test public void benchRecipesFollowTheStationAndUseSeparatePins() throws IOException {
+        var routes=CraftJournal.ALL.stream().filter(r -> r.process()!=null).toList();
+        assertEquals(BenchRules.DATA.recipes().stream().filter(r -> r.output().startsWith("solarion:")).toList(),
+                routes.stream().map(GuideData.Recipe::process).toList());
+        for(String locale:List.of("ja_jp","en_us")) {
+            var lang=json("/assets/solarion/lang/"+locale+".json");
+            for(var r:routes) {
+                assertTrue(lang.has("guide.solarion.bench_"+r.process().type()));
+                for(String input:r.materials().keySet())
+                    assertTrue(input,lang.has("guide.solarion.source."+input.split(":")[1]));
+            }
+        }
+        var book=new CompoundTag();
+        var first=GuideData.Recipe.processing(BenchRules.DATA.match("solarion:shale_scree",null));
+        var second=GuideData.Recipe.processing(BenchRules.DATA.match("solarion:banded_shale",null));
+        assertEquals(first.item(),second.item());
+        CraftJournal.discover(book,first.process().input());
+        var known=book.getCompound(CraftJournal.RECIPES);
+        assertTrue(CraftJournal.edit(known,first.journalKey(),CraftJournal.Action.PIN));
+        assertFalse(known.contains(second.journalKey()));
+        CraftJournal.discover(book,second.process().input());
+        assertTrue(known.contains(second.journalKey()));
+        assertFalse(known.getCompound(second.journalKey()).getBoolean("pin"));
+        assertTrue(known.getCompound(first.journalKey()).getBoolean("pin"));
+    }
+
+    @Test public void benchDiscoveryNeedsBothIngredientsButNoFuel() {
+        var book=new CompoundTag();
+        var route=GuideData.Recipe.processing(BenchRules.DATA.match("solarion:azure_crystal","solarion:aether_bottle"));
+        CraftJournal.discover(book,route.process().input());
+        assertFalse(book.getCompound(CraftJournal.RECIPES).contains(route.journalKey()));
+        CraftJournal.discover(book,route.process().option());
+        assertTrue(book.getCompound(CraftJournal.RECIPES).contains(route.journalKey()));
+        book.remove(CraftJournal.RECIPES);
+        assertTrue(CraftJournal.unlock(book,CraftJournal.ALL));
+        assertTrue(book.getCompound(CraftJournal.RECIPES).contains(route.journalKey()));
+    }
+
     @Test public void discoveriesAreHistoricalAndPersonal() {
         var book = new CompoundTag();
         var other = new CompoundTag();

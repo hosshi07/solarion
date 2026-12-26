@@ -132,6 +132,8 @@ public final class MagicClient {
                     CastleMobsClient.triggerMotion(CastleMobsClient.MOTION_SCYTHE_CLEAVE, 9);
                 } else if (mc.player.getMainHandItem().is(CastleMobs.DEMON_HEART_GREATSWORD.get())) {
                     CastleMobsClient.triggerMotion(CastleMobsClient.MOTION_SWORD_SLAM, 14);
+                } else if (mc.player.getMainHandItem().is(CastleMobs.CRIMSON_WING_FAN.get())) {
+                    CastleMobsClient.triggerMotion(CastleMobsClient.MOTION_FAN_SWEEP, 8);
                 }
                 PlayerSync.slash();
             }

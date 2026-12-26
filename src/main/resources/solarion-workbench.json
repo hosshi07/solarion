@@ -1,9 +1,116 @@
 {
   "capacity": 400,
-  "fuels": {"minecraft:blaze_powder": 100},
+  "fuels": {
+    "minecraft:blaze_powder": 100,
+    "solarion:mana_core": 160
+  },
   "recipes": [
-    {"type":"refine", "input":"minecraft:raw_iron", "output":"minecraft:iron_ingot", "energy":20, "ticks":60},
-    {"type":"crystallize", "input":"minecraft:raw_iron", "option":"minecraft:quartz", "output":"minecraft:amethyst_shard", "energy":40, "ticks":100},
-    {"type":"infuse", "input":"minecraft:amethyst_shard", "option":"minecraft:redstone", "output":"minecraft:echo_shard", "energy":60, "ticks":120}
+    {
+      "type": "refine",
+      "input": "minecraft:raw_iron",
+      "output": "minecraft:iron_ingot",
+      "energy": 20,
+      "ticks": 60
+    },
+    {
+      "type": "crystallize",
+      "input": "minecraft:raw_iron",
+      "option": "minecraft:quartz",
+      "output": "minecraft:amethyst_shard",
+      "energy": 40,
+      "ticks": 100
+    },
+    {
+      "type": "infuse",
+      "input": "minecraft:amethyst_shard",
+      "option": "minecraft:redstone",
+      "output": "minecraft:echo_shard",
+      "energy": 60,
+      "ticks": 120
+    },
+    {
+      "type": "refine",
+      "input": "solarion:pale_crystal",
+      "output": "solarion:azure_crystal",
+      "energy": 30,
+      "ticks": 80
+    },
+    {
+      "type": "refine",
+      "input": "solarion:shale_scree",
+      "output": "solarion:pearl_shale",
+      "energy": 10,
+      "ticks": 40
+    },
+    {
+      "type": "refine",
+      "input": "solarion:banded_shale",
+      "output": "solarion:pearl_shale",
+      "energy": 10,
+      "ticks": 40
+    },
+    {
+      "type": "refine",
+      "input": "solarion:crystal_shell",
+      "output": "solarion:luminous_matrix",
+      "energy": 20,
+      "ticks": 60
+    },
+    {
+      "type": "crystallize",
+      "input": "solarion:azure_crystal",
+      "output": "solarion:violet_crystal",
+      "energy": 50,
+      "ticks": 100,
+      "option": "solarion:aether_bottle"
+    },
+    {
+      "type": "crystallize",
+      "input": "solarion:violet_crystal",
+      "output": "solarion:pure_crystal",
+      "energy": 80,
+      "ticks": 140,
+      "option": "solarion:luminous_matrix"
+    },
+    {
+      "type": "crystallize",
+      "input": "solarion:pale_crystal",
+      "output": "solarion:mana_concentrate",
+      "energy": 20,
+      "ticks": 60,
+      "option": "solarion:aether_bottle"
+    },
+    {
+      "type": "infuse",
+      "input": "solarion:pure_crystal",
+      "output": "solarion:nature_prism",
+      "energy": 60,
+      "ticks": 120,
+      "option": "solarion:nature_essence"
+    },
+    {
+      "type": "infuse",
+      "input": "solarion:pure_crystal",
+      "output": "solarion:space_prism",
+      "energy": 60,
+      "ticks": 120,
+      "option": "solarion:space_essence"
+    },
+    {
+      "type": "infuse",
+      "input": "solarion:pure_crystal",
+      "output": "solarion:order_prism",
+      "energy": 60,
+      "ticks": 120,
+      "option": "solarion:order_essence"
+    },
+    {
+      "type": "infuse",
+      "input": "solarion:pure_crystal",
+      "output": "solarion:chaos_prism",
+      "energy": 60,
+      "ticks": 120,
+      "option": "solarion:chaos_essence"
+    }
   ]
 }

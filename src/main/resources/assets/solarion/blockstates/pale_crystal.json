@@ -1,0 +1,14 @@
+{
+  "variants": {
+    "tip=0": {
+      "model": "solarion:block/pale_crystal"
+    },
+    "tip=1": {
+      "model": "solarion:block/pale_crystal_tip"
+    },
+    "tip=2": {
+      "model": "solarion:block/pale_crystal_tip",
+      "x": 180
+    }
+  }
+}

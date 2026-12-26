@@ -103,8 +103,7 @@ final class AffinityScaling {
         if (baseDamage <= 0) return 0f;
         double factor = Encounters.factor(target, affinity);
         if (factor <= 0) return 0f;
-        double setBonus = (affinity == PlayerData.Affinity.CHAOS && CastleRewards.hasFullTokoyamiArmor(caster))
-                ? 1.0 + CastleMobs.CFG.tokoyami().fullSetChaosDamageBonus() : 1.0;
+        double setBonus = CastleRewards.chaosSetDamageMultiplier(caster);
         return (float) (baseDamage * power(Solarion.get(caster), affinity) * factor * Passives.power(caster) * setBonus);
     }
 }

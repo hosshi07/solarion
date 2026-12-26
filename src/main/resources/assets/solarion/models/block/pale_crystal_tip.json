@@ -1,0 +1,6 @@
+{
+  "parent": "solarion:block/crystal_tip",
+  "textures": {
+    "crystal": "solarion:block/pale_crystal"
+  }
+}

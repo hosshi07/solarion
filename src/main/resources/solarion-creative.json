@@ -6,7 +6,7 @@
       "butterfly_wand", "agra_staff",
       "demon_grimoire", "violet_lightning_grimoire",
       "silver_bullet", "voltaic_censer", "red_crystal", "satarat_bell", "bell_of_memories",
-      "red_flower_blade", "silver_knife", "fang_claws", "dark_knight_sword", "guapal_scythe", "demon_heart_greatsword", "kurenai", "demon_lord_spear"
+      "red_flower_blade", "silver_knife", "fang_claws", "dark_knight_sword", "guapal_scythe", "demon_heart_greatsword", "kurenai", "demon_lord_spear", "crimson_wing_fan"
     ]
   },
   {
@@ -15,19 +15,21 @@
     "items": [
       "heretic_helmet", "heretic_chestplate", "heretic_leggings", "heretic_boots",
       "tokoyami_crown", "tokoyami_coat", "tokoyami_greaves", "tokoyami_boots",
+      "nocturne_veil", "nocturne_coat", "nocturne_slacks", "nocturne_boots", "nightwing_mantle",
       "holy_cross", "fang_chalice",
-      "star_mantle", "noble_blood", "crimson_elixir"
+      "star_mantle", "noble_blood", "queens_rose", "crimson_elixir"
     ]
   },
   {
     "id": "exploration",
     "icon": "guiding_petal",
     "items": [
-      "guiding_petal", "elisabeth_invitation", "guardian_seed", "flower_box", "magic_workbench",
+      "guiding_petal", "elisabeth_invitation", "queens_return", "guardian_seed", "flower_box", "magic_workbench",
       "travel_crystal",
       "small_skill_crystal", "large_skill_crystal", "guardian_core",
       "voltaic_bolt", "silvered_fang", "crimson_vial", "grave_ash", "silver_ingot", "crimson_gem",
-      "vampire_fang", "torn_grimoire", "nosferatu_orb", "luxurious_wings", "elisabeth_heart"
+      "vampire_fang", "torn_grimoire", "nosferatu_orb", "luxurious_wings", "elisabeth_heart",
+      "mana_core", "crystal_shell", "pure_crystal", "luminous_matrix", "mana_concentrate", "aether_bottle", "aether_bucket", "nature_essence", "nature_prism", "space_essence", "space_prism", "order_essence", "order_prism", "chaos_essence", "chaos_prism"
     ]
   },
   {
@@ -40,7 +42,8 @@
       "crimson_marble_tile", "blood_slate_roof", "bloodmoon_stained_glass", "crimson_lumina", "blood_velvet_block",
       "crimson_velvet_carpet", "crimson_carpet_stairs", "vampire_banner", "elisabeth_throne_crest",
       "iron_fence", "castle_balustrade", "gravestone", "stone_cross",
-      "arcane_bookshelf", "royal_pedestal", "gothic_lantern", "bloodflame_lantern", "bloodflame_brazier", "gothic_chandelier"
+      "arcane_bookshelf", "royal_pedestal", "gothic_lantern", "bloodflame_lantern", "bloodflame_brazier", "gothic_chandelier",
+      "pearl_shale", "banded_shale", "shale_scree", "pale_crystal", "azure_crystal", "violet_crystal"
     ]
   },
   {
@@ -50,7 +53,8 @@
       "debug_wand", "debug_core",
       "frankenstein_spawn_egg", "werewolf_spawn_egg", "ghoul_spawn_egg", "vampire_spawn_egg", "elder_vampire_spawn_egg",
       "dark_knight_spawn_egg", "eima_spawn_egg", "arcane_tome_spawn_egg",
-      "agra_spawn_egg", "satarat_spawn_egg", "guapal_spawn_egg", "abyssal_demon_spawn_egg", "elisabeth_spawn_egg"
+      "agra_spawn_egg", "satarat_spawn_egg", "guapal_spawn_egg", "abyssal_demon_spawn_egg", "elisabeth_spawn_egg",
+      "nature_elemental_spawn_egg", "space_elemental_spawn_egg", "order_elemental_spawn_egg", "chaos_elemental_spawn_egg", "shard_beetle_spawn_egg", "crystal_golem_spawn_egg"
     ]
   }
 ]

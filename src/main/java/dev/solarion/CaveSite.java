@@ -19,6 +19,7 @@ final class CaveSite extends SavedData {
     private BlockPos candidate;
     private long started;
     private boolean requested;
+    private java.util.List<BlockPos> sites;
 
     static CaveSite get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(CaveSite::new,()->new CaveSite(new CompoundTag()),"solarion_cave");
@@ -44,12 +45,9 @@ final class CaveSite extends SavedData {
         if (!requested || entrance!=null || failed()) return;
         var chunks=w.getChunkSource();
         if (candidate==null) {
-            var spawn=w.getSharedSpawnPos();
-            double angle=(w.getSeed()&65535)*.001+attempt*2.399963+round*1.73;
-            double radius=DATA.searchMin()+(DATA.searchMax()-DATA.searchMin())*(attempt+.5)/DATA.attempts();
-            int x=spawn.getX()+(int)(Math.cos(angle)*radius);
-            int z=spawn.getZ()+(int)(Math.sin(angle)*radius);
-            candidate=new BlockPos((x&~15)+8,0,(z&~15)+8);
+            if(sites==null) sites=Cavern.sites(w.getSeed(),w.getSharedSpawnPos(),DATA.searchMin(),DATA.searchMax());
+            if(sites.isEmpty()){attempt=DATA.attempts();setDirty();return;}
+            candidate=sites.get(Math.floorMod(round*DATA.attempts()+attempt,sites.size()));
             if (w.getWorldBorder().getDistanceToBorder(candidate.getX(),candidate.getZ())<8) { candidate=null; attempt++; setDirty(); return; }
             started=w.getGameTime();
             chunks.addRegionTicket(TicketType.PORTAL,new ChunkPos(candidate),2,candidate);
@@ -60,10 +58,10 @@ final class CaveSite extends SavedData {
         if (chunk==null && w.getGameTime()-started<DATA.chunkWait()) return;
         if (chunk!=null && chunk.getInhabitedTime()==0 && chunk.getAllReferences().values().stream().allMatch(java.util.Set::isEmpty)
                 && chunk.getBlockEntities().isEmpty()) {
-            outer: for (int dx:new int[]{0,-3,3}) for (int dz:new int[]{0,-3,3}) {
+            outer: for (int dx:new int[]{0,-3,3}) for (int dz:new int[]{0,3}) {
                 var base=w.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,candidate.offset(dx,0,dz));
                 while (base.getY()>w.getMinBuildHeight() && w.getBlockState(base.below()).is(BlockTags.LOGS)) base=base.below();
-                if (suitable(w,base)) {
+                if (w.getBiome(base.atY(Cavern.CFG.landing())).is(Cavern.KEY) && suitable(w,base)) {
                     build(w,base);
                     entrance=base;
                     break outer;
@@ -83,7 +81,7 @@ final class CaveSite extends SavedData {
     }
 
     private static boolean suitable(ServerLevel w,BlockPos b) {
-        if (b.getY()-6<=w.getMinBuildHeight() || b.getY()+10>=w.getMaxBuildHeight()) return false;
+        if (b.getY()<Cavern.CFG.landing()+10 || b.getY()-6<=w.getMinBuildHeight() || b.getY()+10>=w.getMaxBuildHeight()) return false;
         for (var p:BlockPos.betweenClosed(b.offset(-4,-6,-5),b.offset(4,10,4))) {
             var s=w.getBlockState(p);
             int y=p.getY()-b.getY();
@@ -130,6 +128,31 @@ final class CaveSite extends SavedData {
         for (int x=-1;x<=1;x++) w.setBlock(b.offset(x,7-Math.abs(x),0),Blocks.AMETHYST_BLOCK.defaultBlockState(),2);
         w.setBlock(b.above(8),Blocks.SEA_LANTERN.defaultBlockState(),2);
         w.setBlock(b.above(9),Blocks.AMETHYST_CLUSTER.defaultBlockState(),2);
+        // Continue the existing steps down a lined shaft to an open gallery.
+        int balcony=Cavern.CFG.landing();
+        var shaft=b.offset(0,-4,-5);
+        int ground=balcony-1;
+        while(ground>Cavern.CFG.floor()-4 && !w.getBlockState(shaft.atY(ground)).isSolid()) ground--;
+        for(int x=-1;x<=1;x++) for(int dy=1;dy<=4;dy++)
+            w.setBlock(shaft.offset(x,dy,-1),Math.abs(x)==1 && dy==3 ? StoneCave.GEMS.get(1).get().defaultBlockState()
+                    :StoneCave.VEIN.get().defaultBlockState(),2);
+        var stone=StoneCave.SHALE.get().defaultBlockState();
+        var ladder=Blocks.LADDER.defaultBlockState().setValue(net.minecraft.world.level.block.LadderBlock.FACING,net.minecraft.core.Direction.SOUTH);
+        for(int y=ground+1;y<=shaft.getY();y++){
+            for(int x=-1;x<=1;x++) for(int z=-1;z<=1;z++){
+                var p=shaft.atY(y).offset(x,0,z);
+                boolean wall=z==-1 || (y>balcony+3 && (x!=0 || z==1 && y<shaft.getY()-1));
+                var lining=(z==-1 && y%8==0) ? StoneCave.GEMS.get(0).get().defaultBlockState():stone;
+                w.setBlock(p,wall ? lining:Blocks.AIR.defaultBlockState(),2);
+            }
+            w.setBlock(shaft.atY(y),ladder,2);
+        }
+        for(int x=-3;x<=3;x++) for(int z=-2;z<=2;z++){
+            if(x==0 && z==0) continue;
+            var p=shaft.atY(balcony).offset(x,0,z);
+            w.setBlock(p,Math.abs(x)==3 && z==-2?StoneCave.GEMS.get(0).get().defaultBlockState():stone,2);
+            for(int y=1;y<=3;y++) if(z!=-1 || Math.abs(x)>1) w.setBlock(p.above(y),Blocks.AIR.defaultBlockState(),2);
+        }
         w.setBlock(b.offset(0,0,2),Meadow.WARP.get().defaultBlockState(),3);
     }
 

@@ -39,6 +39,7 @@ final class CastleProjectile extends ThrowableProjectile {
     static final int KIND_RED_DEVIL_SPEAR = 7;
     static final int KIND_VAMPIRE_SWORD = 8;
     static final int KIND_DEMON_LORD_SPEAR = 9;
+    static final int KIND_FEATHER_BLADE = 10;
 
     private static final EntityDataAccessor<Integer> KIND =
             SynchedEntityData.defineId(CastleProjectile.class, EntityDataSerializers.INT);
@@ -151,6 +152,13 @@ final class CastleProjectile extends ThrowableProjectile {
     static void fireRedDevilSpear(ServerLevel level, LivingEntity shooter, Vec3 start, Vec3 dir,
                                   float damage, double speed, int maxTicks, double maxRange,
                                   double blastRadius, double visualWaveRadius) {
+        fireRedDevilSpear(level, shooter, start, dir, damage, speed, maxTicks, maxRange,
+                blastRadius, visualWaveRadius, false);
+    }
+
+    static void fireRedDevilSpear(ServerLevel level, LivingEntity shooter, Vec3 start, Vec3 dir,
+                                  float damage, double speed, int maxTicks, double maxRange,
+                                  double blastRadius, double visualWaveRadius, boolean playerOwned) {
         var proj = CastleMobs.PROJECTILE.get().create(level);
         if (proj == null) return;
         proj.setOwner(shooter);
@@ -161,7 +169,7 @@ final class CastleProjectile extends ThrowableProjectile {
         proj.noPhysics = true;
         proj.maxTicks = maxTicks;
         proj.debuffTicks = 0;
-        proj.playerOwned = false;
+        proj.playerOwned = playerOwned;
         proj.maxRange = maxRange;
         proj.aoeRadius = blastRadius;
         proj.waveRadius = visualWaveRadius;
@@ -231,6 +239,55 @@ final class CastleProjectile extends ThrowableProjectile {
             tickDemonLordSpear();
             return;
         }
+        if (kind() == KIND_FEATHER_BLADE) {
+            baseTick();
+            Vec3 oldPos = position();
+            Vec3 vel = getDeltaMovement();
+            Vec3 newPos = oldPos.add(vel);
+            if (level().isClientSide) {
+                setPos(newPos);
+                level().addParticle(VAMPIRE_SWORD_TRAIL, getX(), getY(), getZ(), 0, 0.01, 0);
+                if (tickCount % 2 == 0) level().addParticle(HereticForest.CRIMSON_GLYPH.get(), getX(), getY(), getZ(), 0, 0.02, 0);
+                return;
+            }
+            var hitBlock = level().clip(new net.minecraft.world.level.ClipContext(
+                    oldPos, newPos, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                    net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+            Vec3 endPos = hitBlock.getType() != net.minecraft.world.phys.HitResult.Type.MISS
+                    ? hitBlock.getLocation() : newPos;
+            if (level() instanceof ServerLevel server) {
+                var box = new net.minecraft.world.phys.AABB(oldPos, endPos).inflate(0.65, 0.55, 0.65);
+                var spOwner = (playerOwned && getOwner() instanceof net.minecraft.server.level.ServerPlayer sp) ? sp : null;
+                DamageSource src = spOwner != null
+                        ? bypassCooldownMagic(spOwner)
+                        : (getOwner() instanceof LivingEntity lo ? damageSources().indirectMagic(this, lo) : damageSources().magic());
+                for (LivingEntity target : server.getEntitiesOfClass(LivingEntity.class, box, this::canHitEntity)) {
+                    if (!pierced.add(target.getUUID())) continue;
+                    float dmg = spOwner != null
+                            ? AffinityScaling.damage(spOwner, target, PlayerData.Affinity.CHAOS, entityData.get(DAMAGE))
+                            : entityData.get(DAMAGE);
+                    if (dmg > 0f && target.hurt(src, dmg)) {
+                        if (spOwner != null) {
+                            var rw = CastleMobs.CFG.rewards();
+                            CastleRewards.applyCrimsonBleed(target, spOwner, (float) rw.crimsonFanBleedDamage(),
+                                    rw.crimsonFanBleedTicks(), rw.crimsonFanBleedIntervalTicks());
+                        }
+                        server.sendParticles(VAMPIRE_SWORD_TRAIL, target.getX(), target.getY() + target.getBbHeight() * 0.5,
+                                target.getZ(), 10, 0.3, 0.3, 0.3, 0.06);
+                    }
+                }
+                if (hitBlock.getType() != net.minecraft.world.phys.HitResult.Type.MISS) {
+                    server.sendParticles(VAMPIRE_SWORD_TRAIL, endPos.x, endPos.y, endPos.z, 8, 0.2, 0.2, 0.2, 0.05);
+                    discard();
+                    return;
+                }
+            }
+            setPos(endPos);
+            traveled += vel.length();
+            double limit = maxRange > 0 ? maxRange : 30.0;
+            if (traveled >= limit || tickCount >= maxTicks) discard();
+            return;
+        }
         if (kind() == KIND_BLOOD_ORB) {
             baseTick();
             Vec3 oldPos = position();
@@ -252,10 +309,23 @@ final class CastleProjectile extends ThrowableProjectile {
                 var hits = server.getEntitiesOfClass(LivingEntity.class, box, this::canHitEntity);
                 if (!hits.isEmpty()) {
                     var target = hits.get(0);
-                    DamageSource src = getOwner() instanceof LivingEntity lo
-                            ? damageSources().indirectMagic(this, lo)
-                            : damageSources().magic();
-                    target.hurt(src, entityData.get(DAMAGE));
+                    float dmg = entityData.get(DAMAGE);
+                    DamageSource src;
+                    if (playerOwned && getOwner() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        dmg *= (float) (Encounters.factor(target, PlayerData.Affinity.CHAOS) * Passives.power(sp));
+                        src = bypassCooldownMagic(sp);
+                    } else {
+                        src = getOwner() instanceof LivingEntity lo
+                                ? damageSources().indirectMagic(this, lo)
+                                : damageSources().magic();
+                    }
+                    if (dmg > 0f) {
+                        float before = target.getHealth() + target.getAbsorptionAmount();
+                        if (target.hurt(src, dmg) && playerOwned && getOwner() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                            float dealt = Math.max(0f, before - (target.getHealth() + target.getAbsorptionAmount()));
+                            QueensRoseForm.onQueenHit(sp, target, dealt);
+                        }
+                    }
                     server.sendParticles(BLOOD_ORB_TRAIL, target.getX(), target.getY() + target.getBbHeight() * 0.5,
                             target.getZ(), 16, 0.35, 0.35, 0.35, 0.08);
                     server.sendParticles(HereticForest.CRIMSON_GLYPH.get(), target.getX(), target.getY() + target.getBbHeight() * 0.5,
@@ -301,10 +371,23 @@ final class CastleProjectile extends ThrowableProjectile {
                 var hits = server.getEntitiesOfClass(LivingEntity.class, box, this::canHitEntity);
                 if (!hits.isEmpty()) {
                     var target = hits.get(0);
-                    DamageSource src = getOwner() instanceof LivingEntity lo
-                            ? damageSources().indirectMagic(this, lo)
-                            : damageSources().magic();
-                    target.hurt(src, entityData.get(DAMAGE));
+                    float dmg = entityData.get(DAMAGE);
+                    DamageSource src;
+                    if (playerOwned && getOwner() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        dmg *= (float) (Encounters.factor(target, PlayerData.Affinity.CHAOS) * Passives.power(sp));
+                        src = bypassCooldownMagic(sp);
+                    } else {
+                        src = getOwner() instanceof LivingEntity lo
+                                ? damageSources().indirectMagic(this, lo)
+                                : damageSources().magic();
+                    }
+                    if (dmg > 0f) {
+                        float before = target.getHealth() + target.getAbsorptionAmount();
+                        if (target.hurt(src, dmg) && playerOwned && getOwner() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                            float dealt = Math.max(0f, before - (target.getHealth() + target.getAbsorptionAmount()));
+                            QueensRoseForm.onQueenHit(sp, target, dealt);
+                        }
+                    }
                     server.sendParticles(VAMPIRE_SWORD_TRAIL, target.getX(), target.getY() + target.getBbHeight() * 0.5,
                             target.getZ(), 18, 0.4, 0.4, 0.4, 0.10);
                     server.sendParticles(HereticForest.CRIMSON_GLYPH.get(), target.getX(), target.getY() + target.getBbHeight() * 0.5,
@@ -683,17 +766,29 @@ final class CastleProjectile extends ThrowableProjectile {
         double r = aoeRadius > 0 ? aoeRadius : cfg.redDevilBlastRadius();
         double wr = waveRadius > 0 ? waveRadius : cfg.redDevilWaveRadius();
         double rSq = r * r;
-        float dmg = entityData.get(DAMAGE);
+        float baseDmg = entityData.get(DAMAGE);
         var owner = getOwner();
-        DamageSource src = owner instanceof LivingEntity lo
-                ? damageSources().indirectMagic(this, lo)
-                : damageSources().magic();
+        net.minecraft.server.level.ServerPlayer spOwner = (playerOwned && owner instanceof net.minecraft.server.level.ServerPlayer sp) ? sp : null;
+        DamageSource src = spOwner != null
+                ? bypassCooldownMagic(spOwner)
+                : (owner instanceof LivingEntity lo
+                        ? damageSources().indirectMagic(this, lo)
+                        : damageSources().magic());
         var box = new net.minecraft.world.phys.AABB(
                 center.x - r, center.y - r, center.z - r,
                 center.x + r, center.y + r, center.z + r);
         for (LivingEntity target : server.getEntitiesOfClass(LivingEntity.class, box,
                 e -> canHitEntity(e) && e.getBoundingBox().getCenter().distanceToSqr(center) <= rSq)) {
+            float dmg = spOwner != null
+                    ? baseDmg * (float) (Encounters.factor(target, PlayerData.Affinity.CHAOS) * Passives.power(spOwner))
+                    : baseDmg;
+            if (dmg <= 0f) continue;
+            float before = target.getHealth() + target.getAbsorptionAmount();
             if (target.hurt(src, dmg)) {
+                if (spOwner != null) {
+                    float dealt = Math.max(0f, before - (target.getHealth() + target.getAbsorptionAmount()));
+                    QueensRoseForm.onQueenHit(spOwner, target, dealt);
+                }
                 Vec3 push = target.position().subtract(center).multiply(1, 0, 1);
                 if (push.lengthSqr() > 1e-4) {
                     push = push.normalize();
@@ -708,7 +803,8 @@ final class CastleProjectile extends ThrowableProjectile {
         server.sendParticles(ParticleTypes.LAVA, center.x, center.y, center.z, 22, r * 0.30, r * 0.25, r * 0.30, 0.10);
         float vol = Math.max(1.8f, MagicConfig.EFFECT_VOLUME.get().floatValue() * 2.0f);
         server.playSound(null, center.x, center.y, center.z, CastleMobs.sound("elisabeth_red_devil_impact"),
-                net.minecraft.sounds.SoundSource.HOSTILE, vol, 0.96f);
+                spOwner != null ? net.minecraft.sounds.SoundSource.PLAYERS : net.minecraft.sounds.SoundSource.HOSTILE,
+                vol, 0.96f);
     }
 
     private void detonateBloodArrow(ServerLevel server, Vec3 center) {

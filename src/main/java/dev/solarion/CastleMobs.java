@@ -155,6 +155,24 @@ final class CastleMobs {
                     net.minecraft.world.item.Rarity.EPIC));
     static final RegistryObject<Item> DEMON_LORD_SPEAR = ITEMS.register("demon_lord_spear",
             CastleRewards.DemonLordSpearItem::new);
+    static final RegistryObject<Item> QUEENS_ROSE = ITEMS.register("queens_rose",
+            QueensRoseForm.QueensRoseItem::new);
+
+    // Evolved Gothic Winged Attire (夜翼礼装) — Tokoyami Evolution using Luxurious Wings
+    static final RegistryObject<Item> NOCTURNE_VEIL = ITEMS.register("nocturne_veil",
+            () -> new CastleRewards.NocturneArmorItem(net.minecraft.world.item.ArmorItem.Type.HELMET));
+    static final RegistryObject<Item> NOCTURNE_COAT = ITEMS.register("nocturne_coat",
+            () -> new CastleRewards.NocturneArmorItem(net.minecraft.world.item.ArmorItem.Type.CHESTPLATE));
+    static final RegistryObject<Item> NOCTURNE_SLACKS = ITEMS.register("nocturne_slacks",
+            () -> new CastleRewards.NocturneArmorItem(net.minecraft.world.item.ArmorItem.Type.LEGGINGS));
+    static final RegistryObject<Item> NOCTURNE_BOOTS = ITEMS.register("nocturne_boots",
+            () -> new CastleRewards.NocturneArmorItem(net.minecraft.world.item.ArmorItem.Type.BOOTS));
+
+    // Additional Luxurious Wings Rewards
+    static final RegistryObject<Item> NIGHTWING_MANTLE = ITEMS.register("nightwing_mantle",
+            CastleRewards.NightwingMantleItem::new);
+    static final RegistryObject<Item> CRIMSON_WING_FAN = ITEMS.register("crimson_wing_fan",
+            CastleRewards.CrimsonWingFanItem::new);
 
     static SoundEvent sound(String name) {
         return SOUND_MAP.get(name).get();
@@ -195,7 +213,7 @@ final class CastleMobs {
         bus.addListener(CastleMobs::attributes);
     }
 
-    /** One-time content-side population for Elisabeth's Castle. Never overwrites existing chests or spawns duplicates. */
+    /** Persistent castle cycle shared by all visitors to this dimension. */
     @Mod.EventBusSubscriber(modid = Solarion.ID)
     public static final class CastleContents extends SavedData {
         private static final ResourceLocation GALLERY_LOOT = HereticForest.id("chests/elisabeth_castle_gallery");
@@ -207,6 +225,78 @@ final class CastleMobs {
 
         private static Layout cachedLayout;
         private boolean populated;
+        private boolean defeated, legacy;
+        private int cycle;
+        private static final String CYCLE="solarion_castle_cycle";
+
+        static CastleContents state(ServerLevel level){
+            return level.getDataStorage().computeIfAbsent(CastleContents::new, CastleContents::new, "solarion_castle_stage2");
+        }
+
+        @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+        public static void death(net.minecraftforge.event.entity.living.LivingDeathEvent event){
+            if(event.getEntity() instanceof CastleStage3.Elisabeth queen && queen.level() instanceof ServerLevel level
+                    && level.dimension()==Castle.KEY){
+                var data=state(level);
+                data.legacy=false;
+                data.defeated=true;
+                data.setDirty();
+            }
+        }
+
+        @SubscribeEvent public static void drops(net.minecraftforge.event.entity.living.LivingDropsEvent event){
+            var mob=event.getEntity();
+            if(mob.level() instanceof ServerLevel level && level.dimension()==Castle.KEY && isRegularCastleMob(mob)
+                    && level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBLOOT)
+                    && state(level).defeated && level.random.nextDouble()<Castle.CFG.returnChance()){
+                event.getDrops().add(new net.minecraft.world.entity.item.ItemEntity(level,mob.getX(),mob.getY(),mob.getZ(),
+                        Castle.RETURN_SEAL.get().getDefaultInstance()));
+            }
+        }
+
+        private static boolean resident(Entity e){
+            return isRegularCastleMob(e) || e instanceof CastleMobEntities.Agra || e instanceof CastleMobEntities.Satarat
+                    || e instanceof CastleMobEntities.Guapal || e instanceof CastleMobEntities.AbyssalDemon
+                    || e instanceof CastleStage3.Elisabeth || e instanceof CastleStage3.CastleGreatDoor;
+        }
+
+        // Previously unloaded patrols and lieutenants must not reappear beside a fresh population.
+        @SubscribeEvent public static void join(net.minecraftforge.event.entity.EntityJoinLevelEvent event){
+            if(!(event.getLevel() instanceof ServerLevel level) || level.dimension()!=Castle.KEY || !resident(event.getEntity())) return;
+            int cycle=state(level).cycle;
+            var tag=event.getEntity().getPersistentData();
+            if(event.loadedFromDisk() && tag.getInt(CYCLE)!=cycle) event.setCanceled(true);
+            else tag.putInt(CYCLE,cycle);
+        }
+
+        static boolean rebuild(ServerLevel level){
+            if(level.dimension()!=Castle.KEY) return false;
+            var data=state(level);
+            if(!data.populated || !data.defeated) return false;
+            var entrance=Castle.CFG.entrance();
+            if(!level.getEntitiesOfClass(CastleStage3.Elisabeth.class,
+                    new net.minecraft.world.phys.AABB(-48,60,-10,48,135,112),Entity::isAlive).isEmpty()) return false;
+            for(var player:level.players()) player.closeContainer();
+            if(!Castle.Built.place(level)) return false;
+            CastleStage3.resetCastleEffects();
+            data.defeated=false;
+            data.cycle++;
+            data.needsRegularReset=false;
+            data.setDirty();
+            var old=new java.util.ArrayList<Entity>();
+            for(var e:level.getAllEntities()) if(resident(e) || e instanceof CastleProjectile) old.add(e);
+            old.forEach(Entity::discard);
+            for(var player:level.players()){
+                player.stopRiding();
+                player.teleportTo(entrance.getX()+.5,entrance.getY(),entrance.getZ()+.5);
+                player.fallDistance=0;
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.solarion.queen_returned"),true);
+            }
+            populate(level);
+            ensureStage3DoorAndQueen(level);
+            return true;
+        }
+
         private boolean occupied;
         private boolean needsRegularReset;
         private boolean stage3DoorAndQueenPlaced;
@@ -218,6 +308,9 @@ final class CastleMobs {
 
         CastleContents() {}
         CastleContents(CompoundTag tag) {
+            legacy=!tag.contains("queenDefeated") && tag.getBoolean("stage3DoorAndQueenPlaced");
+            defeated=tag.getBoolean("queenDefeated");
+            cycle=tag.getInt("cycle");
             populated = tag.getBoolean("populated");
             occupied = tag.getBoolean("occupied");
             needsRegularReset = tag.getBoolean("needsRegularReset");
@@ -225,6 +318,8 @@ final class CastleMobs {
         }
 
         @Override public CompoundTag save(CompoundTag tag) {
+            if(!legacy || defeated) tag.putBoolean("queenDefeated",defeated);
+            tag.putInt("cycle",cycle);
             tag.putBoolean("populated", populated);
             tag.putBoolean("occupied", occupied);
             tag.putBoolean("needsRegularReset", needsRegularReset);
@@ -273,6 +368,16 @@ final class CastleMobs {
             // Wait until Castle.Built has placed the castle floor at arrival column (0, 64, 0)
             if (level.isEmptyBlock(new BlockPos(0, 64, 0))) return;
             var data = level.getDataStorage().computeIfAbsent(CastleContents::new, CastleContents::new, "solarion_castle_stage2");
+            // Old saves predate the castle flag. Only migrate with both a kill record
+            // and a loaded throne room, never infer a victory from an unloaded boss.
+            if(data.legacy && level.getGameTime()%20==0 && level.isPositionEntityTicking(new BlockPos(0,95,94))
+                    && level.players().stream().anyMatch(player->player.getStats().getValue(
+                        net.minecraft.stats.Stats.ENTITY_KILLED.get(ELISABETH.get()))>0)){
+                data.legacy=false;
+                if(level.getEntitiesOfClass(CastleStage3.Elisabeth.class,new net.minecraft.world.phys.AABB(
+                        -48,60,-10,48,135,112),Entity::isAlive).isEmpty()) data.defeated=true;
+                data.setDirty();
+            }
             if (!data.populated) {
                 populate(level);
                 ensureStage3DoorAndQueen(level);
@@ -460,7 +565,9 @@ final class CastleMobs {
                 if (level.getBlockEntity(chestPos) instanceof ChestBlockEntity be) {
                     boolean sanctum = c.room().equals("staff_scriptorium") || c.room().equals("feline_menagerie")
                             || c.room().equals("reaper_ossuary") || c.room().equals("demon_crucible");
+                    be.clearContent();
                     be.setLootTable(sanctum ? SANCTUM_LOOT : GALLERY_LOOT, level.random.nextLong());
+                    be.setChanged();
                 }
             }
 

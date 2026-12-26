@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " H ",
+    "OBO",
+    "GOG"
+  ],
+  "key": {
+    "H": { "item": "solarion:elisabeth_heart" },
+    "O": { "item": "solarion:nosferatu_orb" },
+    "B": { "item": "solarion:noble_blood" },
+    "G": { "item": "solarion:crimson_gem" }
+  },
+  "result": {
+    "item": "solarion:queens_rose",
+    "count": 1
+  }
+}

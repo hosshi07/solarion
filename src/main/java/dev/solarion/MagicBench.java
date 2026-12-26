@@ -21,7 +21,7 @@ import net.minecraftforge.registries.*;
 
 final class MagicBench extends Block implements EntityBlock {
     static final String ID="magic_workbench";
-    static final BenchRules RULES=BenchRules.load();
+    static final BenchRules RULES=BenchRules.DATA;
     private static final DeferredRegister<BlockEntityType<?>> TYPES=DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES,Solarion.ID);
     private static final DeferredRegister<MenuType<?>> MENUS=DeferredRegister.create(ForgeRegistries.MENU_TYPES,Solarion.ID);
     static final RegistryObject<BlockEntityType<Station>> TYPE=TYPES.register(ID,

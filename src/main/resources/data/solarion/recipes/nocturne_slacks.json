@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "FWF",
+    "OCO",
+    "G G"
+  ],
+  "key": {
+    "F": { "item": "solarion:vampire_fang" },
+    "W": { "item": "solarion:luxurious_wings" },
+    "O": { "item": "solarion:nosferatu_orb" },
+    "C": { "item": "solarion:tokoyami_greaves" },
+    "G": { "item": "solarion:crimson_gem" }
+  },
+  "result": { "item": "solarion:nocturne_slacks", "count": 1 }
+}

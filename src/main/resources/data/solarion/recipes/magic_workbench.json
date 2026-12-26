@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PCP",
+    "SMS",
+    "SSS"
+  ],
+  "key": {
+    "P": {
+      "item": "solarion:pale_crystal"
+    },
+    "C": {
+      "item": "solarion:crystal_shell"
+    },
+    "S": {
+      "item": "solarion:pearl_shale"
+    },
+    "M": {
+      "item": "solarion:mana_core"
+    }
+  },
+  "result": {
+    "item": "solarion:magic_workbench"
+  }
+}

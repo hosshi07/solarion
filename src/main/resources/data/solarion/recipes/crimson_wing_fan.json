@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "FWF",
+    "VOV",
+    "G G"
+  ],
+  "key": {
+    "F": { "item": "solarion:vampire_fang" },
+    "W": { "item": "solarion:luxurious_wings" },
+    "V": { "item": "solarion:crimson_vial" },
+    "O": { "item": "solarion:nosferatu_orb" },
+    "G": { "item": "minecraft:gold_ingot" }
+  },
+  "result": { "item": "solarion:crimson_wing_fan", "count": 1 }
+}

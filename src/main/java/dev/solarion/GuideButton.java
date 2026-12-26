@@ -31,6 +31,7 @@ final class GuideButton extends Button {
         g.fill(x+7,y+9,x+9,y+14,tint);
         g.fill(x+6,y+3,x+7,y+6,0xfffff4cf);
     }
+    ItemStack material = ItemStack.EMPTY;
     ItemStack stack = ItemStack.EMPTY;
     BestiaryFace face;
     private Component hint;
@@ -111,6 +112,13 @@ final class GuideButton extends Button {
         if (face != null || !stack.isEmpty()) {
             if (face != null) face.draw(g, x, y, w);
             else g.renderItem(stack, x + (w - 16)/2, cy - 8);
+            if (!material.isEmpty()) {
+                g.pose().pushPose();
+                g.pose().translate(x+1,y+h-11,200);
+                g.pose().scale(.625f,.625f,1);
+                g.renderItem(material,0,0);
+                g.pose().popPose();
+            }
             if (fresh || pinned) {
                 g.pose().pushPose();
                 g.pose().translate(0,0,400);

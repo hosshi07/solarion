@@ -239,6 +239,11 @@ final class CastleStage3 {
         }
     }
 
+    static void resetCastleEffects(){
+        ACTIVE_BLOOD_SEAS.removeIf(zone->zone.dimension==Castle.KEY);
+        ACTIVE_APOCALYPSE_PILLARS.removeIf(pillar->pillar.dimension==Castle.KEY);
+    }
+
     @SubscribeEvent public static void onServerStopped(ServerStoppedEvent event) {
         ACTIVE_BLOOD_SEAS.clear();
         ACTIVE_APOCALYPSE_PILLARS.clear();

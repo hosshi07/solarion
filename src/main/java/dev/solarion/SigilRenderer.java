@@ -194,7 +194,9 @@ final class SigilRenderer {
                 var parts = distance > art.simplifyAt() ? show.pattern.far() : show.pattern.near();
                 var palette = show.pattern.palette();
                 boolean multiTone = "satarat_summon_circle".equals(p.definition())
-                        || "apocalypse_sky_sigil".equals(p.definition());
+                        || "apocalypse_sky_sigil".equals(p.definition())
+                        || "demon_grimoire_sigil".equals(p.definition())
+                        || "red_devil_gate".equals(p.definition());
                 double seed = (p.seed() & 15) * TAU / 16;
                 double activeAge = Math.max(0.0, age - lock);
                 double minWidth = art.minPixels() * pixel * distance;

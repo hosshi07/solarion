@@ -1,8 +1,9 @@
 {
   "neutral": [1.0, 1.0, 1.0, 1.0],
   "resistances": {},
-  "bosses": ["solarion:flower_guardian", "minecraft:wither", "minecraft:ender_dragon"],
+  "bosses": ["solarion:crystal_golem", "solarion:flower_guardian", "minecraft:wither", "minecraft:ender_dragon"],
   "tactics": {
+    "solarion:crystal_golem": "crystal_golem",
     "solarion:flower_guardian": "guardian",
     "solarion:sprout": "sprout",
     "solarion:briar": "briar",
@@ -34,6 +35,8 @@
   },
   "additionalDrops": {"solarion:flower_guardian":["solarion:guardian_core","solarion:guiding_petal","solarion:flower_box","minecraft:emerald"],"minecraft:wither": ["minecraft:nether_star"]},
   "recipes": [
+    {"item":"solarion:magic_workbench","materials":{"solarion:pale_crystal":2,"solarion:crystal_shell":1,"solarion:pearl_shale":5,"solarion:mana_core":1}},
+    {"item":"solarion:aether_bottle","materials":{"solarion:aether_bucket":1,"minecraft:glass_bottle":1}},
     {"item":"solarion:red_flower_blade","materials":{"solarion:guardian_core":1}},
     {"item":"solarion:guardian_seed", "materials":{"solarion:light_bloom":2, "minecraft:amethyst_shard":1, "minecraft:wheat_seeds":1}},
     {"item":"solarion:star_mantle", "materials":{"solarion:light_bloom":1, "minecraft:amethyst_shard":1, "minecraft:gold_ingot":1}},
@@ -57,6 +60,13 @@
     {"item":"solarion:tokoyami_greaves", "materials":{"solarion:vampire_fang":2, "solarion:crimson_gem":1, "solarion:silver_ingot":4}},
     {"item":"solarion:tokoyami_boots", "materials":{"solarion:vampire_fang":2, "solarion:crimson_gem":1, "solarion:silver_ingot":2}},
     {"item":"solarion:violet_lightning_grimoire", "materials":{"solarion:vampire_fang":2, "solarion:torn_grimoire":4, "solarion:voltaic_bolt":3}},
-    {"item":"solarion:fang_chalice", "materials":{"solarion:vampire_fang":2, "solarion:nosferatu_orb":1, "minecraft:gold_ingot":4}}
+    {"item":"solarion:fang_chalice", "materials":{"solarion:vampire_fang":2, "solarion:nosferatu_orb":1, "minecraft:gold_ingot":4}},
+    {"item":"solarion:queens_rose", "materials":{"solarion:elisabeth_heart":1, "solarion:nosferatu_orb":3, "solarion:noble_blood":1, "solarion:crimson_gem":2}},
+    {"item":"solarion:nocturne_veil", "materials":{"solarion:luxurious_wings":1, "solarion:tokoyami_crown":1, "solarion:nosferatu_orb":2, "solarion:crimson_gem":2, "solarion:crimson_vial":2}},
+    {"item":"solarion:nocturne_coat", "materials":{"solarion:luxurious_wings":2, "solarion:tokoyami_coat":1, "solarion:nosferatu_orb":1, "solarion:crimson_gem":2, "solarion:vampire_fang":2, "solarion:crimson_vial":1}},
+    {"item":"solarion:nocturne_slacks", "materials":{"solarion:luxurious_wings":1, "solarion:tokoyami_greaves":1, "solarion:nosferatu_orb":2, "solarion:vampire_fang":2, "solarion:crimson_gem":2}},
+    {"item":"solarion:nocturne_boots", "materials":{"solarion:luxurious_wings":1, "solarion:tokoyami_boots":1, "solarion:nosferatu_orb":2, "solarion:vampire_fang":2}},
+    {"item":"solarion:nightwing_mantle", "materials":{"solarion:luxurious_wings":2, "solarion:crimson_gem":2, "minecraft:leather":2, "solarion:nosferatu_orb":1, "minecraft:string":2}},
+    {"item":"solarion:crimson_wing_fan", "materials":{"solarion:vampire_fang":2, "solarion:luxurious_wings":1, "solarion:crimson_vial":2, "solarion:nosferatu_orb":1, "minecraft:gold_ingot":2}}
   ]
 }

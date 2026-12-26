@@ -8,7 +8,9 @@ import net.minecraft.world.item.ItemStack;
 final class BenchMenu extends AbstractContainerMenu {
     final ContainerData data;
     private final MagicBench.Station bench;
-    static final int[] X={18,66,102,160};
+    // Keep the inventory indices stable for existing stations, quick moves and network sync.
+    static final int[] X={31,68,109,150};
+    static final int[] Y={38,26,62,26};
 
     BenchMenu(int id,Inventory inventory){this(id,inventory,null);}
     BenchMenu(int id,Inventory inventory,MagicBench.Station station){
@@ -31,7 +33,7 @@ final class BenchMenu extends AbstractContainerMenu {
         addDataSlots(data);
         for(int i=0;i<4;i++){
             final int index=i;
-            addSlot(new Slot(items,i,X[i],35){
+            addSlot(new Slot(items,i,X[i],Y[i]){
                 @Override public boolean mayPlace(ItemStack stack){
                     return index!=3 && (index!=0 || (!stack.isEmpty() && MagicBench.RULES.fuels().containsKey(MagicBench.id(stack))));
                 }

@@ -8,7 +8,7 @@ import static org.junit.Assert.*;
 
 public class BossBarsTest {
     @Test public void themesHaveAllLayers() throws IOException {
-        for(String id:new String[]{"solarion:flower_guardian","solarion:elisabeth"}){
+        for(String id:new String[]{"solarion:flower_guardian","solarion:elisabeth","solarion:crystal_golem"}){
             var theme=BossBars.DATA.themes().get(ResourceLocation.tryParse(id));
             assertNotNull(theme);
             assertTrue(theme.waveTicks()>0);

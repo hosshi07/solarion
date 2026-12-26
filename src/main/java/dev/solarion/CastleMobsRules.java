@@ -122,7 +122,20 @@ final class CastleMobsRules {
                       double demonLordSpearImpactDamage, double demonLordSpearDotDamage,
                       double demonLordSpearFinalDamage, int demonLordSpearDotIntervalTicks,
                       double demonLordSpearHealRatio, int demonLordSpearDebuffTicks,
-                      double demonLordSpearArmorReduction, double demonLordSpearDamageTakenMultiplier) {
+                      double demonLordSpearArmorReduction, double demonLordSpearDamageTakenMultiplier,
+                      int nightwingMantleMana, int nightwingMantleCooldownTicks,
+                      double nightwingMantleDashSpeed, double nightwingMantleUpwardBoost,
+                      int nightwingMantleGlideTicks, double nightwingMantleDamage,
+                      double nightwingMantleRadius, double nightwingMantleKnockback,
+                      double crimsonFanMeleeDamage, double crimsonFanSpeed,
+                      double crimsonFanSweepReach, double crimsonFanSweepDegrees,
+                      int crimsonFanMana, int crimsonFanCooldownTicks,
+                      double crimsonFanGustDamage, double crimsonFanGustRange,
+                      double crimsonFanGustKnockback, int crimsonFanFeatherCount,
+                      double crimsonFanFeatherDamage, double crimsonFanFeatherSpeed,
+                      double crimsonFanFeatherRange, double crimsonFanBleedDamage,
+                      int crimsonFanBleedTicks, int crimsonFanBleedIntervalTicks,
+                      double crimsonFanBackstepSpeed, double crimsonFanBackstepUp) {
         RewardSpec {
             if (agraStaffMana < 0 || agraStaffCooldownTicks < 0 || agraStaffDamage < 0 || agraStaffRange <= 1 || agraStaffRadius <= 0.5
                     || sataratBellMana < 0 || sataratBellCooldownTicks < 0 || sataratBellDashSpeed <= 0
@@ -176,7 +189,19 @@ final class CastleMobsRules {
                     || demonLordSpearDotIntervalTicks < 4 || demonLordSpearHealRatio < 0
                     || demonLordSpearDebuffTicks < 20
                     || demonLordSpearArmorReduction < 0 || demonLordSpearArmorReduction > 0.95
-                    || demonLordSpearDamageTakenMultiplier < 1.0)
+                    || demonLordSpearDamageTakenMultiplier < 1.0
+                    || nightwingMantleMana < 0 || nightwingMantleCooldownTicks < 0
+                    || nightwingMantleDashSpeed <= 0 || nightwingMantleUpwardBoost < 0
+                    || nightwingMantleGlideTicks < 0 || nightwingMantleDamage < 0
+                    || nightwingMantleRadius <= 0.5 || nightwingMantleKnockback < 0
+                    || crimsonFanMeleeDamage <= 0 || crimsonFanSpeed <= 0
+                    || crimsonFanSweepReach <= 1.0 || crimsonFanSweepDegrees <= 0 || crimsonFanSweepDegrees > 360
+                    || crimsonFanMana < 0 || crimsonFanCooldownTicks < 0
+                    || crimsonFanGustDamage < 0 || crimsonFanGustRange <= 1.0 || crimsonFanGustKnockback < 0
+                    || crimsonFanFeatherCount < 1 || crimsonFanFeatherCount > 15
+                    || crimsonFanFeatherDamage < 0 || crimsonFanFeatherSpeed <= 0.3 || crimsonFanFeatherRange <= 2.0
+                    || crimsonFanBleedDamage < 0 || crimsonFanBleedTicks < 0 || crimsonFanBleedIntervalTicks < 2
+                    || crimsonFanBackstepSpeed < 0 || crimsonFanBackstepUp < 0)
                 throw new IllegalArgumentException("Invalid castle reward spec");
         }
     }
@@ -200,6 +225,30 @@ final class CastleMobsRules {
                     || bootsSpeedBonus < 0 || bootsFallReduction < 0 || bootsFallReduction > 1.0
                     || fullSetChaosDamageBonus < 0 || fullSetKillHeal < 0 || fullSetKillMana < 0)
                 throw new IllegalArgumentException("Invalid tokoyami armor spec");
+        }
+    }
+
+    record NocturneSpec(int durabilityMultiplier, int veilDefense, int coatDefense, int slacksDefense,
+                        int bootsDefense, float toughness, int enchantability,
+                        double veilManaRegenMultiplier, int veilCleanseIntervalTicks,
+                        double coatBonusHp, double coatChaosResistance,
+                        double coatCounterDamage, double coatCounterHeal, int coatCounterCooldownTicks,
+                        double coatFlightSpeed,
+                        double slacksKnockbackResistance, double slacksRangedResistance,
+                        double bootsSpeedBonus, double bootsFallReduction,
+                        double fullSetChaosDamageBonus, double fullSetKillHeal, int fullSetKillMana) {
+        NocturneSpec {
+            if (durabilityMultiplier < 0 || veilDefense < 0 || coatDefense < 0 || slacksDefense < 0 || bootsDefense < 0
+                    || toughness < 0 || enchantability < 0
+                    || veilManaRegenMultiplier < 1.0 || veilCleanseIntervalTicks < 1
+                    || coatBonusHp < 0 || coatChaosResistance < 0 || coatChaosResistance > 2.0
+                    || coatCounterDamage < 0 || coatCounterHeal < 0 || coatCounterCooldownTicks < 0
+                    || coatFlightSpeed <= 0.0 || coatFlightSpeed > 2.0
+                    || slacksKnockbackResistance < 0 || slacksKnockbackResistance > 1.0
+                    || slacksRangedResistance < 0 || slacksRangedResistance > 2.0
+                    || bootsSpeedBonus < 0 || bootsFallReduction < 0 || bootsFallReduction > 1.0
+                    || fullSetChaosDamageBonus < 0 || fullSetKillHeal < 0 || fullSetKillMana < 0)
+                throw new IllegalArgumentException("Invalid nocturne armor spec");
         }
     }
 
@@ -258,11 +307,11 @@ final class CastleMobsRules {
 
     record Settings(Map<String, RegularSpec> regular, AgraSpec agra, SataratSpec satarat,
                     GuapalSpec guapal, DemonSpec abyssalDemon, ElisabethSpec elisabeth,
-                    RewardSpec rewards, TokoyamiSpec tokoyami, RespawnSpec respawn) {
+                    RewardSpec rewards, TokoyamiSpec tokoyami, NocturneSpec nocturne, RespawnSpec respawn) {
         Settings {
             if (regular == null || regular.isEmpty() || agra == null || satarat == null
                     || guapal == null || abyssalDemon == null || elisabeth == null
-                    || rewards == null || tokoyami == null || respawn == null)
+                    || rewards == null || tokoyami == null || nocturne == null || respawn == null)
                 throw new IllegalArgumentException("Invalid castle mob settings");
             regular = Map.copyOf(regular);
         }

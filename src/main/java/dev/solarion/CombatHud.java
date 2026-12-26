@@ -58,7 +58,8 @@ public final class CombatHud {
         long now = mc.level.getGameTime();
         switch (key) {
             case "message.solarion.switched" -> flashEnd = now + setting("switchTicks");
-            case "message.solarion.roots", "message.solarion.vines", "message.solarion.pollen" -> {
+            case "message.solarion.golem_slam", "message.solarion.golem_eruption", "message.solarion.golem_omen",
+                    "message.solarion.roots", "message.solarion.vines", "message.solarion.pollen" -> {
                 warning = event.getMessage();
                 warningEnd = now + setting("warningTicks");
             }

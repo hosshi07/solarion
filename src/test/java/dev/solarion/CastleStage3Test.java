@@ -143,11 +143,12 @@ public class CastleStage3Test {
             assertEquals(4, swordGate.style().planes().size());
             assertTrue(swordGate.style().scale() >= 1.2);
             var apoc = art.compile("apocalypse_sky_sigil");
-            assertEquals(6, apoc.style().planes().size());
+            assertEquals(4, apoc.style().planes().size());
             assertTrue(apoc.style().scale() >= 12.0);
-            assertTrue(apoc.style().depth() <= 0.12);
+            assertTrue(apoc.style().depth() >= 0.45 && apoc.style().depth() <= 0.65);
             var grimoire = art.compile("demon_grimoire_sigil");
-            assertTrue(grimoire.style().depth() <= 0.30);
+            assertEquals(6, grimoire.style().planes().size());
+            assertTrue(grimoire.style().depth() >= 0.65 && grimoire.style().depth() <= 1.00);
         }
 
         // Creative tab ordering verification for Elisabeth rewards
@@ -157,5 +158,246 @@ public class CastleStage3Test {
         assertTrue(weaponsTab.items().contains("demon_lord_spear"));
         assertTrue(exploreTab.items().contains("luxurious_wings"));
         assertTrue(exploreTab.items().contains("elisabeth_heart"));
+    }
+
+    @Test public void queensRoseFormAndRecipeAreValid() throws Exception {
+        var spec = QueensRoseForm.loadSpec();
+        assertEquals("solarion:elisabeth_queen", spec.id());
+        assertEquals(-1, spec.duration());
+        assertTrue(spec.removable());
+        assertFalse(spec.theme().supplies());
+        assertEquals(5, spec.skills().size());
+        assertNotNull(spec.normal());
+        assertEquals(18.0, spec.normal().damage(), 0.001);
+        assertEquals(0, spec.normal().mana());
+
+        var s0 = spec.skills().get(0);
+        assertEquals("form.solarion.queen_blood_sea", s0.label());
+        assertEquals(33.0, s0.damage(), 0.001);
+        assertEquals(40, s0.mana());
+        assertEquals(120, s0.delay());
+
+        var s1 = spec.skills().get(1);
+        assertEquals("form.solarion.queen_vampire_sword", s1.label());
+        assertEquals(20.0, s1.damage(), 0.001);
+        assertEquals(60, s1.mana());
+        assertEquals(80, s1.delay());
+        assertEquals(5, s1.count());
+
+        var s2 = spec.skills().get(2);
+        assertEquals("form.solarion.queen_red_mist", s2.label());
+        assertEquals(100, s2.mana());
+        assertEquals(400, s2.delay());
+        assertEquals(10, s2.count());
+
+        var s3 = spec.skills().get(3);
+        assertEquals("form.solarion.queen_red_devil", s3.label());
+        assertEquals(100.0, s3.damage(), 0.001);
+        assertEquals(100, s3.mana());
+        assertEquals(300, s3.delay());
+        assertEquals(5, s3.count());
+
+        var s4 = spec.skills().get(4);
+        assertEquals("form.solarion.queen_apocalypse", s4.label());
+        assertEquals(120.0, s4.damage(), 0.001);
+        assertEquals(150, s4.mana());
+        assertEquals(400, s4.delay());
+        assertEquals(13, s4.count());
+
+        assertEquals(144, spec.theme().atlasWidth());
+        assertEquals(5, spec.theme().emblem());
+
+        // Actually build FormDefinitions.Skill / Gauge / Theme so runtime bounds are enforced in unit tests
+        assertNotNull(spec.gauge());
+        assertNotNull(spec.theme());
+        assertNotNull(spec.normal().build(java.util.Map.of()));
+        for (var sk : spec.skills()) {
+            assertNotNull(sk.build(java.util.Map.of()));
+        }
+
+        // Recipe verification (exact 3x3 shaped pattern)
+        var recipe = FormDefinitions.read("/data/solarion/recipes/queens_rose.json", JsonObject.class);
+        assertEquals("minecraft:crafting_shaped", recipe.get("type").getAsString());
+        var pat = recipe.getAsJsonArray("pattern");
+        assertEquals(" H ", pat.get(0).getAsString());
+        assertEquals("OBO", pat.get(1).getAsString());
+        assertEquals("GOG", pat.get(2).getAsString());
+        var key = recipe.getAsJsonObject("key");
+        assertEquals("solarion:elisabeth_heart", key.getAsJsonObject("H").get("item").getAsString());
+        assertEquals("solarion:nosferatu_orb", key.getAsJsonObject("O").get("item").getAsString());
+        assertEquals("solarion:noble_blood", key.getAsJsonObject("B").get("item").getAsString());
+        assertEquals("solarion:crimson_gem", key.getAsJsonObject("G").get("item").getAsString());
+
+        // Craft guide verification
+        var guide = FormDefinitions.read("/solarion-guide.json", JsonObject.class);
+        String guideStr = guide.getAsJsonArray("recipes").toString();
+        assertTrue(guideStr.contains("solarion:queens_rose"));
+        assertTrue(guideStr.contains("solarion:elisabeth_heart"));
+
+        // Creative tab verification
+        var equipTab = CreativeCatalog.load().stream()
+                .filter(t -> t.id().equals("equipment")).findFirst().orElseThrow();
+        assertTrue(equipTab.items().contains("queens_rose"));
+
+        // Item texture, mcmeta, model, HUD atlas & motif
+        for (String res : List.of(
+                "/assets/solarion/textures/item/queens_rose.png",
+                "/assets/solarion/textures/item/queens_rose.png.mcmeta",
+                "/assets/solarion/models/item/queens_rose.json",
+                "/assets/solarion/textures/gui/queens_rose_abilities.png",
+                "/assets/solarion/textures/gui/queens_rose_motif.png")) {
+            try (var in = getClass().getResourceAsStream(res)) {
+                assertNotNull("Missing Queen's Rose asset: " + res, in);
+            }
+        }
+        try (var in = getClass().getResourceAsStream("/assets/solarion/textures/item/queens_rose.png")) {
+            var img = ImageIO.read(in);
+            assertEquals(32, img.getWidth());
+            assertEquals(256, img.getHeight());
+        }
+        try (var in = getClass().getResourceAsStream("/assets/solarion/textures/gui/queens_rose_abilities.png")) {
+            var img = ImageIO.read(in);
+            assertEquals(144, img.getWidth());
+            assertEquals(24, img.getHeight());
+        }
+
+        // Strict tooltip & lang keys
+        var jp = FormDefinitions.read("/assets/solarion/lang/ja_jp.json", JsonObject.class);
+        var en = FormDefinitions.read("/assets/solarion/lang/en_us.json", JsonObject.class);
+        assertEquals("復活の時…", jp.get("tooltip.solarion.queens_rose").getAsString());
+        assertEquals("女王のバラ", jp.get("item.solarion.queens_rose").getAsString());
+        for (String k : List.of(
+                "item.solarion.queens_rose", "tooltip.solarion.queens_rose",
+                "form.solarion.queen_blood_orb", "form.solarion.queen_blood_sea",
+                "form.solarion.queen_vampire_sword", "form.solarion.queen_red_mist",
+                "form.solarion.queen_red_devil", "form.solarion.queen_apocalypse")) {
+            assertTrue("Missing lang key: " + k, jp.has(k) && en.has(k));
+        }
+
+        // Pure helper math verification
+        assertEquals(0f, QueensRoseForm.computeBloodSeaHealRatio(0, 0.12, 1.0), 0.0001f);
+        assertEquals(0.36f, QueensRoseForm.computeBloodSeaHealRatio(3, 0.12, 1.0), 0.0001f);
+        assertTrue(QueensRoseForm.computeBloodSeaHealRatio(3, 0.12, 1.5)
+                > QueensRoseForm.computeBloodSeaHealRatio(3, 0.12, 1.0));
+
+        double spd = 0.42;
+        for (int i = 0; i < 100; i++) {
+            spd = QueensRoseForm.stepFlightSpeed(spd, 0.42, 2.25, 0.024, 2.0, 8.0);
+        }
+        assertTrue("Accelerating flight should exceed firework Elytra (>1.8 blk/t)", spd > 1.8);
+        assertEquals(2.25, spd, 0.0001);
+        assertEquals(0.42, QueensRoseForm.stepFlightSpeed(spd, 0.42, 2.25, 0.024, 25.0, 25.0), 0.0001);
+        assertEquals(0.42, QueensRoseForm.stepFlightSpeed(spd, 0.42, 2.25, 0.024, 10.0, 55.0), 0.0001);
+
+        assertEquals(0, QueensRoseForm.computeMpAbsorb(0f, 0.18, 2, 12));
+        assertEquals(2, QueensRoseForm.computeMpAbsorb(4f, 0.18, 2, 12));
+        assertEquals(6, QueensRoseForm.computeMpAbsorb(33f, 0.18, 2, 12));
+        assertEquals(12, QueensRoseForm.computeMpAbsorb(120f, 0.18, 2, 12));
+    }
+
+    @Test public void nocturneArmorEvolutionIsValid() throws Exception {
+        var rules = CastleMobsRules.load();
+        var tk = rules.tokoyami();
+        var nc = rules.nocturne();
+        assertNotNull(nc);
+        assertEquals(0, nc.durabilityMultiplier());
+        assertTrue(nc.veilDefense() > tk.crownDefense());
+        assertTrue(nc.coatDefense() > tk.coatDefense());
+        assertTrue(nc.slacksDefense() > tk.greavesDefense());
+        assertTrue(nc.bootsDefense() > tk.bootsDefense());
+        assertTrue(nc.toughness() > tk.toughness());
+        assertTrue(nc.veilManaRegenMultiplier() > tk.crownManaRegenMultiplier());
+        assertTrue(nc.coatBonusHp() > tk.coatBonusHp());
+        assertTrue(nc.coatChaosResistance() < tk.coatChaosResistance());
+        assertTrue(nc.slacksKnockbackResistance() > tk.greavesKnockbackResistance());
+        assertTrue(nc.slacksRangedResistance() < tk.greavesRangedResistance());
+        assertTrue(nc.bootsSpeedBonus() > tk.bootsSpeedBonus());
+        assertTrue(nc.bootsFallReduction() > tk.bootsFallReduction());
+        assertTrue(nc.fullSetChaosDamageBonus() > tk.fullSetChaosDamageBonus());
+        assertTrue(nc.coatFlightSpeed() >= 0.40 && nc.coatFlightSpeed() <= 0.85);
+        assertEquals(nc.coatFlightSpeed(), QueensRoseForm.computeCoatFlightSpeed(nc.coatFlightSpeed()), 0.0001);
+
+        for (String tex : List.of("nocturne_armor_3d.png", "nocturne_armor_3d_glow.png")) {
+            try (var in = getClass().getResourceAsStream("/assets/solarion/textures/models/armor/" + tex)) {
+                assertNotNull("Missing armor texture: " + tex, in);
+                var img = ImageIO.read(in);
+                assertEquals(512, img.getWidth());
+                assertEquals(512, img.getHeight());
+            }
+        }
+
+        var equipTab = CreativeCatalog.load().stream()
+                .filter(t -> t.id().equals("equipment")).findFirst().orElseThrow();
+        var guideStr = FormDefinitions.read("/solarion-guide.json", JsonObject.class)
+                .getAsJsonArray("recipes").toString();
+        var jp = FormDefinitions.read("/assets/solarion/lang/ja_jp.json", JsonObject.class);
+        var en = FormDefinitions.read("/assets/solarion/lang/en_us.json", JsonObject.class);
+
+        for (var entry : List.of(
+                new String[]{"nocturne_veil", "tokoyami_crown"},
+                new String[]{"nocturne_coat", "tokoyami_coat"},
+                new String[]{"nocturne_slacks", "tokoyami_greaves"},
+                new String[]{"nocturne_boots", "tokoyami_boots"})) {
+            String name = entry[0], base = entry[1];
+            assertTrue(equipTab.items().contains(name));
+            assertTrue(guideStr.contains("solarion:" + name));
+            assertTrue("Missing lang: " + name, jp.has("item.solarion." + name) && en.has("item.solarion." + name));
+            try (var in = getClass().getResourceAsStream("/assets/solarion/textures/item/" + name + ".png")) {
+                assertNotNull("Missing item icon: " + name, in);
+            }
+            try (var in = getClass().getResourceAsStream("/assets/solarion/models/item/" + name + ".json")) {
+                assertNotNull("Missing item model: " + name, in);
+            }
+            var recipe = FormDefinitions.read("/data/solarion/recipes/" + name + ".json", JsonObject.class);
+            String rStr = recipe.toString();
+            assertTrue(rStr.contains("solarion:luxurious_wings"));
+            assertTrue(rStr.contains("solarion:" + base));
+            assertTrue(rStr.contains("solarion:nosferatu_orb"));
+        }
+    }
+
+    @Test public void luxuriousWingsRecipesAreValid() throws Exception {
+        var rw = CastleMobsRules.load().rewards();
+        assertTrue(rw.nightwingMantleMana() > 0 && rw.nightwingMantleCooldownTicks() > 0);
+        assertTrue(rw.nightwingMantleDashSpeed() > 1.0 && rw.nightwingMantleGlideTicks() > 0);
+        assertTrue(rw.crimsonFanMeleeDamage() > 0 && rw.crimsonFanFeatherCount() == 5);
+        assertTrue(rw.crimsonFanBleedDamage() > 0 && rw.crimsonFanBackstepSpeed() > 0);
+
+        float[] angles = CastleRewards.computeFeatherSpreadAngles(5, 44f);
+        assertEquals(5, angles.length);
+        assertEquals(-22f, angles[0], 0.001f);
+        assertEquals(0f, angles[2], 0.001f);
+        assertEquals(22f, angles[4], 0.001f);
+        assertEquals(-0.09, CastleRewards.clampGlideVelocityY(-0.8, false), 0.0001);
+        assertEquals(-0.8, CastleRewards.clampGlideVelocityY(-0.8, true), 0.0001);
+
+        try (var in = getClass().getResourceAsStream("/assets/solarion/textures/item/nightwing_mantle.png")) {
+            var img = ImageIO.read(in);
+            assertEquals(32, img.getWidth());
+            assertEquals(256, img.getHeight());
+        }
+        try (var in = getClass().getResourceAsStream("/assets/solarion/textures/item/crimson_wing_fan.png")) {
+            var img = ImageIO.read(in);
+            assertEquals(128, img.getWidth());
+            assertEquals(128, img.getHeight());
+        }
+        var fanModel = FormDefinitions.read("/assets/solarion/models/item/crimson_wing_fan.json", JsonObject.class);
+        assertTrue(fanModel.getAsJsonArray("elements").size() >= 25);
+
+        var weaponsTab = CreativeCatalog.load().stream().filter(t -> t.id().equals("solarion")).findFirst().orElseThrow();
+        var equipTab = CreativeCatalog.load().stream().filter(t -> t.id().equals("equipment")).findFirst().orElseThrow();
+        assertTrue(equipTab.items().contains("nightwing_mantle"));
+        assertTrue(weaponsTab.items().contains("crimson_wing_fan"));
+
+        var guideStr = FormDefinitions.read("/solarion-guide.json", JsonObject.class).getAsJsonArray("recipes").toString();
+        var jp = FormDefinitions.read("/assets/solarion/lang/ja_jp.json", JsonObject.class);
+        var en = FormDefinitions.read("/assets/solarion/lang/en_us.json", JsonObject.class);
+        for (String id : List.of("nightwing_mantle", "crimson_wing_fan")) {
+            assertTrue(guideStr.contains("solarion:" + id));
+            assertTrue(jp.has("item.solarion." + id) && en.has("item.solarion." + id));
+            var rec = FormDefinitions.read("/data/solarion/recipes/" + id + ".json", JsonObject.class);
+            assertTrue(rec.toString().contains("solarion:luxurious_wings"));
+            assertTrue(rec.toString().contains("solarion:nosferatu_orb"));
+        }
     }
 }

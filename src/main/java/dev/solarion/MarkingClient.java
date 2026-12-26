@@ -1,6 +1,12 @@
 package dev.solarion;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import java.util.ArrayList;
+import java.util.Comparator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
@@ -31,19 +37,43 @@ public final class MarkingClient {
         return BossBars.theme(mob)!=null || target()==mob || Exploration.boss(mob) || GuideData.DATA.bosses().contains(EntityType.getKey(mob.getType()).toString());
     }
 
-    // Draw in the entity's world pose so the marker follows movement and terrain occludes it.
+    // Save the world pose before Forge changes stacks. Draw only after the translucent
+    // terrain and particle passes, keeping the normal depth test against solid walls.
+    private record Marker(LivingEntity mob,PoseStack pose,boolean boss,boolean companion,double distance) {}
+    private static final ArrayList<Marker> markers=new ArrayList<>();
+    private static final MultiBufferSource.BufferSource labels=MultiBufferSource.immediate(new BufferBuilder(16384));
+
+    @SubscribeEvent public static void finishMarkers(RenderLevelStageEvent event){
+        if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_SOLID_BLOCKS) markers.clear();
+        if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_LEVEL || markers.isEmpty()) return;
+        markers.sort(Comparator.comparingDouble(Marker::distance).reversed());
+        for(var marker:markers) drawMarker(marker);
+        labels.endBatch();
+        markers.clear();
+    }
+
     @SubscribeEvent public static void overhead(RenderLivingEvent.Post<?,?> e) {
         var mob = e.getEntity();
         var mc = Minecraft.getInstance();
         if (mc.player==null || mc.level==null || mc.options.hideGui || !mob.isAlive()
                 || mc.level.getEntity(mob.getId())!=mob || mob.isInvisibleTo(mc.player)) return;
-        var data = ClientPlayerData.current().orElse(null);
         boolean companion = mob instanceof FormSummon || mob instanceof CastleMobEntities.SataratAlly;
         boolean boss = !companion && isBoss(mob);
         // A persistent area scan never substitutes for this viewer's live Anna mark.
         if (boss && target()!=mob) return;
         if (!boss && !companion && !Exploration.scanned(mob)) return;
-        var pose = e.getPoseStack();
+        var pose=new PoseStack();
+        pose.last().pose().set(e.getPoseStack().last().pose());
+        pose.last().normal().set(e.getPoseStack().last().normal());
+        markers.add(new Marker(mob,pose,boss,companion,mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(mob.position())));
+    }
+
+    private static void drawMarker(Marker marker){
+        var mob=marker.mob();
+        var mc=Minecraft.getInstance();
+        var data=ClientPlayerData.current().orElse(null);
+        boolean boss=marker.boss(), companion=marker.companion();
+        var pose=marker.pose();
         pose.pushPose();
         pose.translate(0,mob.getBbHeight()+MagicConfig.MARK_HEIGHT.get()+(mob.hasCustomName() ? .42 : 0),0);
         pose.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
@@ -63,15 +93,15 @@ public final class MarkingClient {
             float size=Math.min(1.08f,106f/Math.max(1,mc.font.width(label)));
             pose.scale(size,-size,1);
             int half=(mc.font.width(label)+1)/2;
-            var plate=e.getMultiBufferSource().getBuffer(RenderType.entityTranslucentEmissive(AnnaRenderer.SOLID));
-            rect(plate,pose.last().pose(),-half-3,-11,half+3,1,0x60000000);
+            var plate=labels.getBuffer(RenderType.entityTranslucentEmissive(AnnaRenderer.SOLID));
+            rect(plate,pose.last().pose(),-half-3,-11,half+3,1,0x99070814);
             pose.translate(0,0,.5);
             mc.font.drawInBatch(label,-mc.font.width(label)/2f,-9,0xffffffff,true,pose.last().pose(),
-                    e.getMultiBufferSource(),net.minecraft.client.gui.Font.DisplayMode.NORMAL,0,LightTexture.FULL_BRIGHT);
+                    labels,net.minecraft.client.gui.Font.DisplayMode.NORMAL,0,LightTexture.FULL_BRIGHT);
             pose.popPose();
         }
         if(showBar) {
-            var buffer = e.getMultiBufferSource().getBuffer(RenderType.entityTranslucentEmissive(AnnaRenderer.SOLID));
+            var buffer = labels.getBuffer(RenderType.entityTranslucentEmissive(AnnaRenderer.SOLID));
             int rim = color("gold");
             int ink = color("ink");
             int end = -29+Mth.ceil(58*ratio(mob));
@@ -96,8 +126,11 @@ public final class MarkingClient {
                 };
                 pose.pushPose();
                 pose.scale(1,-1,1);
+                int half=(mc.font.width(label)+1)/2;
+                rect(buffer,pose.last().pose(),-half-2,-16,half+2,-5,0x99070814);
+                pose.translate(0,0,.5);
                 mc.font.drawInBatch(label,-mc.font.width(label)/2f,-15,color("paper"),true,pose.last().pose(),
-                        e.getMultiBufferSource(),net.minecraft.client.gui.Font.DisplayMode.NORMAL,0,LightTexture.FULL_BRIGHT);
+                        labels,net.minecraft.client.gui.Font.DisplayMode.NORMAL,0,LightTexture.FULL_BRIGHT);
                 pose.popPose();
             }
         }
@@ -109,7 +142,7 @@ public final class MarkingClient {
             int y=(showBar?38:21)+row*18;
             var item=items.get(i);
             boolean rare=item.rare() && Growth.Node.FORECAST.value(data)>=3;
-            var buffer=e.getMultiBufferSource().getBuffer(RenderType.entityTranslucentEmissive(AnnaRenderer.SOLID));
+            var buffer=labels.getBuffer(RenderType.entityTranslucentEmissive(AnnaRenderer.SOLID));
             rect(buffer,m,x-8,y-8,x+8,y+8,color(rare?"gold":"rim"));
             pose.pushPose();
             pose.translate(x,y,.5);
@@ -119,10 +152,10 @@ public final class MarkingClient {
                 pose.translate(0,0,3);
                 pose.scale(-15,15,2);
                 mc.getItemRenderer().renderStatic(item.stack(),net.minecraft.world.item.ItemDisplayContext.GUI,
-                        LightTexture.FULL_BRIGHT,OverlayTexture.NO_OVERLAY,pose,e.getMultiBufferSource(),mc.level,0);
+                        LightTexture.FULL_BRIGHT,OverlayTexture.NO_OVERLAY,pose,labels,mc.level,0);
             } else {
                 var sprite=model.getParticleIcon();
-                var quad=e.getMultiBufferSource().getBuffer(RenderType.entityTranslucentEmissive(sprite.atlasLocation()));
+                var quad=labels.getBuffer(RenderType.entityTranslucentEmissive(sprite.atlasLocation()));
                 int tint=mc.getItemColors().getColor(item.stack(),0)|0xff000000;
                 for (int j=0;j<4;j++) {
                     boolean left=j==0 || j==3, top=j>=2;

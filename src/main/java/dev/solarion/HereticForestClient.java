@@ -59,6 +59,7 @@ public final class HereticForestClient {
         @SubscribeEvent public static void setup(FMLClientSetupEvent event) {
             event.enqueueWork(() -> {
                 NobleBloodClient.setup();
+                QueensRoseClient.setup();
                 CastleMobsClient.setupClient();
             });
         }
@@ -70,6 +71,7 @@ public final class HereticForestClient {
         @SubscribeEvent public static void addLayers(EntityRenderersEvent.AddLayers event) {
             HereticArmorClient.addGlowLayers(event);
             TokoyamiArmorClient.addGlowLayers(event);
+            NocturneArmorClient.addGlowLayers(event);
             CastleMobsClient.addKurenaiOffhandLayer(event);
         }
 

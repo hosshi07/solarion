@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GWG",
+    "OCO",
+    "V V"
+  ],
+  "key": {
+    "G": { "item": "solarion:crimson_gem" },
+    "W": { "item": "solarion:luxurious_wings" },
+    "O": { "item": "solarion:nosferatu_orb" },
+    "C": { "item": "solarion:tokoyami_crown" },
+    "V": { "item": "solarion:crimson_vial" }
+  },
+  "result": { "item": "solarion:nocturne_veil", "count": 1 }
+}

@@ -104,7 +104,10 @@ final class CastleStage3Client {
     /** Volumetric swirling crimson mist cloud enveloping Elisabeth's moving body (NO floor glow ring). */
     private static void renderElisabethMistBody(PoseStack stack, MultiBufferSource buffers,
                                                 CastleStage3.Elisabeth entity, float partial) {
-        float age = entity.tickCount + partial;
+        renderMistBody(stack, buffers, entity.tickCount + partial);
+    }
+
+    static void renderMistBody(PoseStack stack, MultiBufferSource buffers, float age) {
         VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucentEmissive(MIST_TEX));
         stack.pushPose();
         stack.translate(0.0, 1.38, 0.0);
@@ -819,6 +822,171 @@ final class CastleStage3Client {
                 rightLeg.xRot = w * 0.38f;
                 leftLeg.xRot = -w * 0.38f;
             }
+        }
+
+        void renderForPlayer(net.minecraftforge.client.event.RenderPlayerEvent.Pre event,
+                             ResourceLocation texture, boolean wingFlying, float flightSpeedRatio,
+                             int castAction, float castProgress) {
+            var p = event.getEntity();
+            float partial = event.getPartialTick();
+            float age = p.tickCount + partial;
+            float bodyYaw = Mth.rotLerp(partial, p.yBodyRotO, p.yBodyRot);
+            float headYaw = Mth.wrapDegrees(Mth.rotLerp(partial, p.yHeadRotO, p.yHeadRot) - bodyYaw);
+            float headPitch = p.getViewXRot(partial);
+            float swing = p.walkAnimation.position(partial);
+            float speed = p.walkAnimation.speed(partial);
+            float attack = Mth.sin(p.getAttackAnim(partial) * Mth.PI);
+
+            float clampedYaw = Mth.clamp(headYaw, -48.0f, 48.0f) * Mth.DEG_TO_RAD;
+            float clampedPitch = Mth.clamp(headPitch, -32.0f, 36.0f) * Mth.DEG_TO_RAD;
+            float w = Mth.cos(swing * 0.62f) * speed;
+            float breath = Mth.sin(age * 0.055f);
+            float flapFreq = wingFlying ? (0.14f + flightSpeedRatio * 0.20f) : 0.072f;
+            float flap = Mth.sin(age * flapFreq);
+            float forearmLag = Mth.sin(age * flapFreq - 0.75f);
+            float fingerLag = Mth.sin(age * flapFreq - 1.35f);
+            float walkTrail = wingFlying ? (0.48f + flightSpeedRatio * 0.55f) : (speed * 0.24f);
+
+            body.y = 5.0f + (wingFlying ? -1.4f : breath * 0.22f + Math.abs(w) * 0.16f);
+            body.yRot = clampedYaw * 0.14f - attack * 0.24f;
+            body.xRot = wingFlying ? (0.28f + flightSpeedRatio * 0.42f) : (speed * 0.08f + breath * 0.015f);
+            head.yRot = clampedYaw * 0.86f;
+            head.xRot = clampedPitch - (wingFlying ? body.xRot * 0.55f : breath * 0.018f);
+
+            sideHairRight.xRot = -0.04f + walkTrail * 0.48f + Mth.sin(age * 0.088f + 0.4f) * 0.025f;
+            sideHairRightTip.xRot = 0.06f + Mth.sin(age * 0.088f - 0.5f) * 0.035f;
+            sideHairLeft.xRot = -0.04f + walkTrail * 0.50f + Mth.sin(age * 0.082f + 1.4f) * 0.025f;
+            sideHairLeftTip.xRot = 0.06f + Mth.sin(age * 0.082f + 0.5f) * 0.04f;
+            ornamentChain.zRot = -0.10f + Mth.sin(age * 0.105f + 0.8f) * 0.07f;
+            ornamentChain.xRot = -0.04f + walkTrail * 0.55f;
+
+            hairBackCenter.xRot = 0.14f + walkTrail * 0.78f + Mth.sin(age * 0.078f) * 0.03f;
+            hairBackCenterMid.xRot = 0.08f + walkTrail * 0.35f;
+            hairBackCenterTip.xRot = 0.08f + Mth.sin(age * 0.078f - 1.4f) * 0.06f;
+            hairBackInnerR.xRot = 0.12f + walkTrail * 0.70f;
+            hairBackInnerRTip.xRot = 0.08f;
+            hairBackInnerL.xRot = 0.12f + walkTrail * 0.70f;
+            hairBackInnerLTip.xRot = 0.08f;
+            hairBackOuterR.xRot = 0.10f + walkTrail * 0.62f;
+            hairBackOuterRTip.xRot = 0.08f;
+            hairBackOuterL.xRot = 0.10f + walkTrail * 0.62f;
+            hairBackOuterLTip.xRot = 0.08f;
+
+            skirtFrontR.xRot = -0.11f - (wingFlying ? -0.18f : Math.max(0.0f, -w) * 0.38f);
+            skirtFrontL.xRot = -0.11f - (wingFlying ? -0.18f : Math.max(0.0f, w) * 0.38f);
+            skirtSideR.zRot = 0.20f + walkTrail * 0.12f;
+            skirtSideL.zRot = -0.20f - walkTrail * 0.12f;
+            skirtBackUpper.xRot = 0.18f + walkTrail * 0.68f;
+            skirtTrain.xRot = 0.16f + walkTrail * 0.42f;
+            ribbonR.xRot = 0.24f + walkTrail * 0.85f;
+            ribbonL.xRot = 0.24f + walkTrail * 0.85f;
+
+            float targetSpread = wingFlying ? Mth.lerp(flightSpeedRatio, 0.84f, 1.0f) : Mth.clamp(speed * 0.18f, 0.05f, 0.25f);
+            if (castAction == CastleStage3.Elisabeth.ACTION_RED_DEVIL_CHARGE) {
+                targetSpread = Math.max(targetSpread, Mth.lerp(Mth.clamp(castProgress * 2.2f, 0f, 1f), 0.15f, 1.0f));
+            } else if (castAction == CastleStage3.Elisabeth.ACTION_RED_DEVIL_THROW) {
+                targetSpread = Math.max(targetSpread, 1.0f - castProgress * 0.6f);
+            } else if (castAction == CastleStage3.Elisabeth.ACTION_BLOOD_SEA) {
+                targetSpread = Math.max(targetSpread, Mth.lerp(Mth.sin(castProgress * Mth.PI), 0.2f, 0.72f));
+            } else if (castAction == CastleStage3.Elisabeth.ACTION_VAMPIRE_SWORD) {
+                targetSpread = Math.max(targetSpread, Mth.lerp(Mth.sin(castProgress * Mth.PI), 0.2f, 0.82f));
+            } else if (castAction == CastleStage3.Elisabeth.ACTION_APOCALYPSE_DEPLOY) {
+                targetSpread = 1.0f;
+            }
+            applyWingPose(targetSpread, flap, forearmLag, fingerLag);
+            redDevilSpear.visible = (castAction == CastleStage3.Elisabeth.ACTION_RED_DEVIL_CHARGE);
+            if (redDevilSpear.visible) {
+                float pulse = 0.94f + 0.08f * Mth.sin(age * 0.55f);
+                redDevilSpear.xScale = pulse;
+                redDevilSpear.yScale = pulse;
+                redDevilSpear.zScale = Mth.lerp(Mth.clamp(castProgress * 2.5f, 0f, 1f), 0.55f, 1.06f);
+            }
+
+            if (castAction == CastleStage3.Elisabeth.ACTION_RED_DEVIL_CHARGE) {
+                float pull = Mth.clamp(castProgress * 1.35f, 0f, 1f);
+                body.yRot = clampedYaw * 0.14f + pull * 0.24f;
+                head.yRot = clampedYaw * 0.86f - pull * 0.20f;
+                rightArm.xRot = -1.85f * pull - 0.18f;
+                rightArm.zRot = 0.34f + pull * 0.16f;
+                rightForearm.xRot = 0.24f * pull;
+                leftArm.xRot = -1.32f * pull;
+                leftArm.zRot = -0.22f;
+                leftForearm.xRot = -0.18f;
+            } else if (castAction == CastleStage3.Elisabeth.ACTION_RED_DEVIL_THROW) {
+                float thrust = 1f - (1f - castProgress) * (1f - castProgress);
+                body.yRot = clampedYaw * 0.14f + Mth.lerp(thrust, 0.24f, -0.32f);
+                rightArm.xRot = Mth.lerp(thrust, -2.03f, -0.95f);
+                rightArm.zRot = Mth.lerp(thrust, 0.50f, 0.08f);
+                rightForearm.xRot = Mth.lerp(thrust, 0.24f, -0.15f);
+                leftArm.xRot = Mth.lerp(thrust, -1.32f, -0.25f);
+                leftArm.zRot = -0.28f;
+                leftForearm.xRot = -0.28f;
+            } else if (castAction == CastleStage3.Elisabeth.ACTION_BLOOD_ORB || attack > 0.05f) {
+                float c = castAction == CastleStage3.Elisabeth.ACTION_BLOOD_ORB ? Mth.sin(castProgress * Mth.PI) : attack;
+                rightArm.xRot = -1.25f * c;
+                rightArm.zRot = 0.16f + c * 0.14f;
+                rightForearm.xRot = -0.35f + c * 0.25f;
+                leftArm.xRot = -0.18f;
+                leftArm.zRot = -0.22f;
+                leftForearm.xRot = -0.32f;
+            } else if (castAction == CastleStage3.Elisabeth.ACTION_BLOOD_SEA) {
+                float wave = Mth.sin(castProgress * Mth.PI);
+                rightArm.xRot = -0.78f * wave;
+                rightArm.zRot = 0.48f * wave + 0.14f;
+                rightForearm.xRot = -0.35f;
+                leftArm.xRot = -0.78f * wave;
+                leftArm.zRot = -0.48f * wave - 0.14f;
+                leftForearm.xRot = -0.35f;
+            } else if (castAction == CastleStage3.Elisabeth.ACTION_VAMPIRE_SWORD) {
+                float lift = Mth.sin(Mth.clamp(castProgress * 1.4f, 0f, 1f) * Mth.HALF_PI);
+                rightArm.xRot = -1.78f * lift;
+                rightArm.zRot = 0.26f;
+                rightForearm.xRot = -0.18f;
+                leftArm.xRot = -0.58f * lift;
+                leftArm.zRot = -0.36f;
+                leftForearm.xRot = -0.32f;
+            } else if (castAction == CastleStage3.Elisabeth.ACTION_APOCALYPSE_DEPLOY) {
+                float env = Mth.sin(castProgress * Mth.PI);
+                rightArm.xRot = -2.15f * env;
+                rightArm.zRot = 0.58f * env + 0.14f;
+                rightForearm.xRot = -0.22f;
+                leftArm.xRot = -2.15f * env;
+                leftArm.zRot = -0.58f * env - 0.14f;
+                leftForearm.xRot = -0.22f;
+            } else if (wingFlying) {
+                rightArm.xRot = 0.35f + flightSpeedRatio * 0.25f;
+                rightArm.zRot = 0.28f;
+                rightForearm.xRot = -0.18f;
+                leftArm.xRot = 0.35f + flightSpeedRatio * 0.25f;
+                leftArm.zRot = -0.28f;
+                leftForearm.xRot = -0.18f;
+            } else {
+                rightArm.xRot = -0.06f - w * 0.22f;
+                rightArm.zRot = 0.14f + breath * 0.025f;
+                rightForearm.xRot = -0.28f - speed * 0.06f;
+                leftArm.xRot = -0.06f + w * 0.22f;
+                leftArm.zRot = -0.14f - breath * 0.025f;
+                leftForearm.xRot = -0.28f - speed * 0.06f;
+            }
+
+            if (wingFlying) {
+                rightLeg.xRot = 0.26f + flightSpeedRatio * 0.35f;
+                leftLeg.xRot = 0.18f + flightSpeedRatio * 0.35f;
+            } else {
+                rightLeg.xRot = w * 0.38f;
+                leftLeg.xRot = -w * 0.38f;
+            }
+
+            var pose = event.getPoseStack();
+            pose.pushPose();
+            pose.mulPose(Axis.YP.rotationDegrees(180f - bodyYaw));
+            pose.scale(-0.98f, -0.98f, 0.98f);
+            pose.translate(0f, -1.5f, 0f);
+            root.render(pose, event.getMultiBufferSource().getBuffer(RenderType.entityCutoutNoCull(texture)),
+                    event.getPackedLight(), OverlayTexture.NO_OVERLAY);
+            root.render(pose, event.getMultiBufferSource().getBuffer(RenderType.eyes(ELISABETH_GLOW)),
+                    net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+            pose.popPose();
         }
     }
 }

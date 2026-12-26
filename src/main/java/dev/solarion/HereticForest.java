@@ -272,9 +272,13 @@ final class HereticForest {
         FEATURES.register(bus);
         CastleBlocks.register(bus);
         CastleMobs.register(bus);
+        QueensRoseForm.registerNetwork();
         bus.addListener(HereticForest::attributes);
         bus.addListener(HereticForest::spawns);
-        bus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(NobleBloodForm::registerDefinitions));
+        bus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(() -> {
+            NobleBloodForm.registerDefinitions();
+            QueensRoseForm.registerDefinitions();
+        }));
         MinecraftForge.EVENT_BUS.addListener(HereticForest::install);
     }
 

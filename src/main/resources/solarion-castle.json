@@ -1,4 +1,5 @@
 {
+  "returnChance": 0.02,
   "durationTicks": 300,
   "cooldownTicks": 40,
   "preloadRadius": 2,
