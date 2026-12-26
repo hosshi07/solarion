@@ -955,6 +955,8 @@ final class CastleMobsClient {
     static final int MOTION_STAFF_CAST = 5;
     static final int MOTION_FAN_SWEEP = 6;
     static final int MOTION_FAN_GUST = 7;
+    static final int MOTION_GAUNTLET_PUNCH = 8;
+    static final int MOTION_GAUNTLET_SLAM = 9;
 
     private static int activeMotion = MOTION_NONE;
     private static long motionStartTick = -1000;
@@ -995,6 +997,7 @@ final class CastleMobsClient {
                 boolean isSword = item.is(CastleMobs.DEMON_HEART_GREATSWORD.get());
                 boolean isStaff = item.is(CastleMobs.AGRA_STAFF.get());
                 boolean isFan = item.is(CastleMobs.CRIMSON_WING_FAN.get());
+                boolean isGauntlet = item.is(StoneCave.CRYSTAL_GOLEM_GAUNTLET.get());
 
                 if (isScythe && activeMotion == MOTION_SCYTHE_CLEAVE) {
                     // Horizontal 3D reaper cleave: grounded hilt pivot, angled arc sweeping right -> left
@@ -1066,6 +1069,39 @@ final class CastleMobsClient {
                     stack.translate(side * (-0.18f * env), 0.20f * env, -0.24f * env);
                     stack.mulPose(Axis.XP.rotationDegrees(-34f * env));
                     stack.mulPose(Axis.YP.rotationDegrees(side * (42f * env)));
+                } else if (isGauntlet && activeMotion == MOTION_GAUNTLET_PUNCH) {
+                    // Heavy colossal crystal fist jab: brief pullback -> explosive forward punch -> smooth return
+                    float thrust = t < 0.25f ? -(t / 0.25f) * 0.45f
+                            : (t < 0.52f ? Mth.lerp((t - 0.25f) / 0.27f, -0.45f, 1.0f)
+                            : Mth.lerp((t - 0.52f) / 0.48f, 1.0f, 0.0f));
+                    float twist = Math.max(0f, thrust);
+                    stack.translate(side * (-0.14f * twist), 0.04f * twist, -0.34f * thrust);
+                    stack.mulPose(Axis.XP.rotationDegrees(-18f * thrust));
+                    stack.mulPose(Axis.ZP.rotationDegrees(side * (26f * twist)));
+                    stack.mulPose(Axis.YP.rotationDegrees(side * (16f * twist)));
+                } else if (isGauntlet && activeMotion == MOTION_GAUNTLET_SLAM) {
+                    // High windup overhead -> crushing ground slam with impact tremor
+                    if (t < 0.30f) {
+                        float u = t / 0.30f;
+                        float e = u * u;
+                        stack.translate(side * (-0.06f * e), 0.32f * e, 0.08f * e);
+                        stack.mulPose(Axis.XP.rotationDegrees(38f * e));
+                        stack.mulPose(Axis.ZP.rotationDegrees(side * (16f * e)));
+                    } else if (t < 0.54f) {
+                        float u = (t - 0.30f) / 0.24f;
+                        float e = u * u;
+                        stack.translate(side * (-0.14f * e), Mth.lerp(e, 0.32f, -0.30f), Mth.lerp(e, 0.08f, -0.28f));
+                        stack.mulPose(Axis.XP.rotationDegrees(Mth.lerp(e, 38f, -76f)));
+                    } else if (t < 0.72f) {
+                        float shake = Mth.sin((t - 0.54f) * 70f) * 0.022f;
+                        stack.translate(side * -0.14f + shake, -0.30f + shake * 0.5f, -0.28f);
+                        stack.mulPose(Axis.XP.rotationDegrees(-76f));
+                    } else {
+                        float u = (t - 0.72f) / 0.28f;
+                        float e = 1f - (1f - u) * (1f - u);
+                        stack.translate(side * (-0.14f * (1f - e)), Mth.lerp(e, -0.30f, 0f), Mth.lerp(e, -0.28f, 0f));
+                        stack.mulPose(Axis.XP.rotationDegrees(Mth.lerp(e, -76f, 0f)));
+                    }
                 }
                 return true;
             }

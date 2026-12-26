@@ -4,5 +4,29 @@
   "health": 480, "armor": 9, "speed": 0.24, "reach": 36,
   "slam": {"windup": 30, "radius": 6.5, "damage": 13, "rest": 43},
   "eruption": {"windup": 40, "radius": 3.8, "damage": 10, "rest": 52},
+  "sweep": {"windup": 18, "radius": 5.6, "arcDegrees": 145, "damage": 11, "knockback": 1.05, "rest": 28},
+  "charge": {"windup": 24, "rushTicks": 18, "minRange": 5.5, "maxRange": 17.5, "speed": 1.08, "hitWidth": 1.45, "damage": 15, "knockback": 1.45, "rest": 48},
+  "rewards": {
+    "participateByAttack": true,
+    "participateByInjury": true,
+    "boostRepeatCrystal": false,
+    "emeraldsMin": 8,
+    "emeraldsMax": 14,
+    "coreChance": 0.60,
+    "gauntletChance": 0.25
+  },
+  "gauntlet": {
+    "damage": 16,
+    "speed": 1.15,
+    "reach": 4.2,
+    "sweepDegrees": 110,
+    "knockback": 0.95,
+    "slamDamage": 32,
+    "slamRadius": 6.0,
+    "slamKnockback": 1.35,
+    "slamSlowTicks": 60,
+    "mana": 35,
+    "cooldownTicks": 120
+  },
   "vertical": 4, "knockback": 0.85
 }

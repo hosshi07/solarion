@@ -104,6 +104,8 @@ public final class StoneCave {
     static final RegistryObject<EntityType<CrystalGolem>> GOLEM=TYPES.register("crystal_golem",()->
             EntityType.Builder.of(CrystalGolem::new,MobCategory.MONSTER).sized(3.2f,5.6f)
                     .clientTrackingRange(10).build(Meadow.id("crystal_golem").toString()));
+    static final RegistryObject<Item> RADIANT_VIOLET_CORE=ITEMS.register("radiant_violet_core",RadiantVioletCoreItem::new);
+    static final RegistryObject<Item> CRYSTAL_GOLEM_GAUNTLET=ITEMS.register("crystal_golem_gauntlet",CrystalGolemGauntletItem::new);
     static final Map<String,RegistryObject<EntityType<Resident>>> MOBS=new LinkedHashMap<>();
     static void register(IEventBus bus){
         PARTICLES.register(bus);
@@ -140,14 +142,226 @@ public final class StoneCave {
                 SpawnPlacementRegisterEvent.Operation.REPLACE));
     }
     static final class Resident extends Monster {
-        Resident(EntityType<? extends Monster> type,Level level){super(type,level);}
-        @Override protected void registerGoals(){
-            goalSelector.addGoal(0,new FloatGoal(this));
-            goalSelector.addGoal(1,new MeleeAttackGoal(this,1.1,false));
-            goalSelector.addGoal(2,new WaterAvoidingRandomStrollGoal(this,1));
-            goalSelector.addGoal(3,new LookAtPlayerGoal(this,Player.class,8));
-            targetSelector.addGoal(1,new HurtByTargetGoal(this));
-            targetSelector.addGoal(2,new NearestAttackableTargetGoal<>(this,Player.class,true));
+        private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> CAST_TICKS =
+                net.minecraft.network.syncher.SynchedEntityData.defineId(Resident.class,
+                        net.minecraft.network.syncher.EntityDataSerializers.INT);
+        private static final net.minecraft.core.particles.DustParticleOptions[] MOTIF_DUST = {
+                new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.95f, 0.14f, 0.30f), 0.95f), // 0: Chaos
+                new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.42f, 0.85f, 1.00f), 0.95f), // 1: Space
+                new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.36f, 0.95f, 0.44f), 0.95f), // 2: Nature
+                new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(1.00f, 0.88f, 0.34f), 0.95f)  // 3: Order
+        };
+
+        private int orbCooldown = 40;
+        private int cachedElemIdx = -2;
+
+        Resident(EntityType<? extends Monster> type, Level level) {
+            super(type, level);
+            this.orbCooldown = 40 + this.random.nextInt(40);
+        }
+
+        int elementIndex() {
+            if (cachedElemIdx == -2) {
+                var key = EntityType.getKey(getType());
+                String path = key != null ? key.getPath() : "";
+                cachedElemIdx = switch (path) {
+                    case "chaos_elemental" -> 0;
+                    case "space_elemental" -> 1;
+                    case "nature_elemental" -> 2;
+                    case "order_elemental" -> 3;
+                    default -> -1;
+                };
+            }
+            return cachedElemIdx;
+        }
+
+        int castTicks() {
+            return entityData.get(CAST_TICKS);
+        }
+
+        @Override protected void defineSynchedData() {
+            super.defineSynchedData();
+            entityData.define(CAST_TICKS, 0);
+        }
+
+        @Override protected void registerGoals() {
+            goalSelector.addGoal(0, new FloatGoal(this));
+            goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.1, false));
+            goalSelector.addGoal(2, new WaterAvoidingRandomStrollGoal(this, 1));
+            goalSelector.addGoal(3, new LookAtPlayerGoal(this, Player.class, 8));
+            targetSelector.addGoal(1, new HurtByTargetGoal(this));
+            targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        }
+
+        @Override protected void customServerAiStep() {
+            super.customServerAiStep();
+            int elem = elementIndex();
+            if (elem < 0) return;
+
+            int ct = castTicks();
+            if (ct > 0) {
+                ct--;
+                entityData.set(CAST_TICKS, ct);
+                var target = getTarget();
+                if (target != null && target.isAlive()) {
+                    getLookControl().setLookAt(target, 30f, 30f);
+                    if (ct == 5 && level() instanceof net.minecraft.server.level.ServerLevel sl) {
+                        var start = getEyePosition().add(0, -0.15, 0);
+                        var aim = target.getBoundingBox().getCenter().subtract(start);
+                        if (aim.lengthSqr() > 1e-4) {
+                            CastleProjectile.fire(sl, this, CastleProjectile.KIND_ARCANE_ORB, elem,
+                                    start, aim.normalize(), (float) Math.max(4.0, CFG.damage() * 0.9),
+                                    1.05, 55, 0, false);
+                            sl.playSound(null, start.x, start.y, start.z,
+                                    CastleMobs.sound("arcane_tome_cast"),
+                                    net.minecraft.sounds.SoundSource.HOSTILE, 0.72f, 0.92f + elem * 0.08f);
+                        }
+                    }
+                }
+                return;
+            }
+
+            if (orbCooldown > 0) {
+                orbCooldown--;
+                return;
+            }
+            var target = getTarget();
+            if (target != null && target.isAlive() && hasLineOfSight(target)) {
+                double distSq = distanceToSqr(target);
+                if (distSq >= 3.5 * 3.5 && distSq <= 18.0 * 18.0) {
+                    entityData.set(CAST_TICKS, 14);
+                    orbCooldown = 75 + random.nextInt(36);
+                }
+            }
+        }
+
+        @Override public void aiStep() {
+            super.aiStep();
+            if (level().isClientSide) {
+                int elem = elementIndex();
+                if (elem >= 0 && tickCount % 5 == 0) {
+                    double px = getX() + (random.nextDouble() - 0.5) * 0.95;
+                    double py = getY() + 0.35 + random.nextDouble() * 1.15;
+                    double pz = getZ() + (random.nextDouble() - 0.5) * 0.95;
+                    level().addParticle(MOTIF_DUST[elem], px, py, pz, 0, 0.025, 0);
+                    if (random.nextFloat() < 0.32f) {
+                        var extra = switch (elem) {
+                            case 2 -> net.minecraft.core.particles.ParticleTypes.SPORE_BLOSSOM_AIR;
+                            case 1 -> net.minecraft.core.particles.ParticleTypes.PORTAL;
+                            case 3 -> net.minecraft.core.particles.ParticleTypes.END_ROD;
+                            default -> net.minecraft.core.particles.ParticleTypes.SMOKE;
+                        };
+                        level().addParticle(extra, px, py, pz, 0, 0.02, 0);
+                    }
+                }
+            }
+        }
+    }
+
+    static final class RadiantVioletCoreItem extends Item {
+        RadiantVioletCoreItem() {
+            super(new Properties().rarity(Rarity.RARE));
+        }
+
+        @Override public void appendHoverText(ItemStack stack, Level level, List<net.minecraft.network.chat.Component> lines, TooltipFlag flag) {
+            lines.add(net.minecraft.network.chat.Component.translatable("tooltip.solarion.radiant_violet_core"));
+        }
+    }
+
+    static final class CrystalGolemGauntletItem extends Item implements DebugItems.AbilityItem {
+        private final com.google.common.collect.Multimap<net.minecraft.world.entity.ai.attributes.Attribute,
+                net.minecraft.world.entity.ai.attributes.AttributeModifier> modifiers;
+
+        CrystalGolemGauntletItem() {
+            super(new Properties().stacksTo(1).rarity(Rarity.EPIC));
+            var cfg = GolemRules.DATA.gauntlet();
+            double baseAttack = Player.createAttributes().build().getBaseValue(Attributes.ATTACK_DAMAGE);
+            modifiers = com.google.common.collect.ImmutableMultimap.of(
+                    Attributes.ATTACK_DAMAGE, new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                            BASE_ATTACK_DAMAGE_UUID, "Crystal golem gauntlet damage",
+                            cfg.damage() - baseAttack, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION),
+                    Attributes.ATTACK_SPEED, new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                            BASE_ATTACK_SPEED_UUID, "Crystal golem gauntlet speed",
+                            cfg.speed() - Attributes.ATTACK_SPEED.getDefaultValue(),
+                            net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION));
+        }
+
+        @Override public com.google.common.collect.Multimap<net.minecraft.world.entity.ai.attributes.Attribute,
+                net.minecraft.world.entity.ai.attributes.AttributeModifier> getDefaultAttributeModifiers(EquipmentSlot slot) {
+            return slot == EquipmentSlot.MAINHAND ? modifiers : super.getDefaultAttributeModifiers(slot);
+        }
+
+        @Override public void initializeClient(Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
+            CastleRewards.wireHandClient(consumer);
+        }
+
+        @Override public net.minecraft.world.InteractionResultHolder<ItemStack> use(Level level, Player player, net.minecraft.world.InteractionHand hand) {
+            var stack = player.getItemInHand(hand);
+            if (player.getCooldowns().isOnCooldown(this)) return net.minecraft.world.InteractionResultHolder.fail(stack);
+            if (!level.isClientSide && player instanceof net.minecraft.server.level.ServerPlayer caster
+                    && level instanceof net.minecraft.server.level.ServerLevel server) {
+                if (!caster.isAlive() || caster.isSpectator() || Form.active(caster)) {
+                    return net.minecraft.world.InteractionResultHolder.fail(stack);
+                }
+                var cfg = GolemRules.DATA.gauntlet();
+                var data = Solarion.get(caster);
+                var magic = MagicState.get(caster);
+                var price = AffinityScaling.price(caster, PlayerData.Affinity.SPACE, cfg.mana());
+                if (magic.mana() < price.cost()) {
+                    caster.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.solarion.mana"), true);
+                    return net.minecraft.world.InteractionResultHolder.fail(stack);
+                }
+                var forward = net.minecraft.world.phys.Vec3.directionFromRotation(0, caster.getYRot()).normalize();
+                var center = caster.position().add(forward.scale(2.4));
+                double radius = cfg.slamRadius() * AffinityScaling.range(data, PlayerData.Affinity.SPACE);
+                for (LivingEntity target : server.getEntitiesOfClass(LivingEntity.class,
+                        new net.minecraft.world.phys.AABB(center.x - radius, center.y - 2.0, center.z - radius,
+                                center.x + radius, center.y + 3.0, center.z + radius),
+                        e -> FormBehaviors.validTarget(caster, e))) {
+                    var delta = target.position().subtract(center);
+                    if (delta.horizontalDistanceSqr() > radius * radius) continue;
+                    float dmg = AffinityScaling.damage(caster, target, PlayerData.Affinity.SPACE, cfg.slamDamage());
+                    if (dmg > 0f && target.hurt(caster.damageSources().playerAttack(caster), dmg)) {
+                        var push = delta.multiply(1, 0, 1);
+                        var dir = push.lengthSqr() > 1e-4 ? push.normalize() : forward;
+                        target.knockback(cfg.slamKnockback(), -dir.x, -dir.z);
+                        target.setDeltaMovement(target.getDeltaMovement().add(0, 0.42, 0));
+                        if (cfg.slamSlowTicks() > 0) {
+                            target.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                                    net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, cfg.slamSlowTicks(), 1));
+                        }
+                    }
+                }
+                server.sendParticles(RESONANCE.get(), center.x, center.y + 0.35, center.z, 0, radius * 0.55, 0, 1, 1);
+                server.sendParticles(RESONANCE.get(), center.x, center.y + 0.3, center.z, 0, radius, 0.4, 1, 1);
+                server.sendParticles(net.minecraft.core.particles.ParticleTypes.FLASH, center.x, center.y + 1.0, center.z, 1, 0, 0, 0, 0);
+                server.playSound(null, center.x, center.y, center.z, net.minecraft.sounds.SoundEvents.IRON_GOLEM_ATTACK,
+                        net.minecraft.sounds.SoundSource.PLAYERS, 1.8f, 0.65f);
+                server.playSound(null, center.x, center.y, center.z, net.minecraft.sounds.SoundEvents.AMETHYST_CLUSTER_BREAK,
+                        net.minecraft.sounds.SoundSource.PLAYERS, 1.8f, 0.8f);
+                price.apply(caster);
+                magic.spendForm(price.cost()).commit(caster);
+                if (!DebugItems.unlimited(player)) {
+                    player.getCooldowns().addCooldown(this,
+                            AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.SPACE, cfg.cooldownTicks()));
+                }
+            }
+            if (level.isClientSide) {
+                net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT, () -> () ->
+                        CastleMobsClient.triggerMotion(CastleMobsClient.MOTION_GAUNTLET_SLAM, 14));
+            }
+            player.swing(hand, true);
+            return net.minecraft.world.InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        }
+
+        @Override public void appendHoverText(ItemStack stack, Level level, List<net.minecraft.network.chat.Component> lines, TooltipFlag flag) {
+            var cfg = GolemRules.DATA.gauntlet();
+            lines.add(net.minecraft.network.chat.Component.translatable("tooltip.solarion.crystal_golem_gauntlet",
+                    (int) Math.round(cfg.slamDamage()),
+                    (int) Math.round(cfg.slamRadius()),
+                    cfg.mana(),
+                    cfg.cooldownTicks() / 20));
+            lines.add(net.minecraft.network.chat.Component.translatable("tooltip.solarion.heretic_unbreakable"));
         }
     }
 }

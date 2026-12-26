@@ -58,7 +58,7 @@ abstract class JournalGrid<T> {
             half = Math.min(93, w/3);
             right = x+w-half;
         }
-        back = new GuideButton(text("list"),14,x,y,half,22,b -> { selected = null; refresh(); });
+        back = new GuideButton(text("list"),14,x,y,half,22,b -> goBack());
         pin = new GuideButton(text(enemies ? "pin_enemy" : "pin"),-3,right,y,half,22,b -> mark(
                 flags().getBoolean("pin") ? CraftJournal.Action.UNPIN : CraftJournal.Action.PIN));
         List.of(all,pins,prev,next,back,pin).forEach(add);
@@ -90,7 +90,14 @@ abstract class JournalGrid<T> {
         move(0);
     }
 
-    private void open(T entry, Component name) {
+    void goBack() {
+        selected = null;
+        refresh();
+    }
+
+    Component backLabel() { return text("list"); }
+
+    final void open(T entry, Component name) {
         title = name;
         selected = entry;
         scroll = 0;
@@ -156,6 +163,7 @@ abstract class JournalGrid<T> {
             }
             return false;
         }
+        back.setMessage(backLabel());
         pin.selected = flags().getBoolean("pin");
         pin.setMessage(text(pin.selected ? "unpin" : enemies ? "pin_enemy" : "pin"));
         if (enemies) {

@@ -33,7 +33,7 @@
     "minecraft:wither": "wither",
     "minecraft:ender_dragon": "dragon"
   },
-  "additionalDrops": {"solarion:flower_guardian":["solarion:guardian_core","solarion:guiding_petal","solarion:flower_box","minecraft:emerald"],"minecraft:wither": ["minecraft:nether_star"]},
+  "additionalDrops": {"solarion:crystal_golem":["solarion:radiant_violet_core","solarion:crystal_golem_gauntlet","minecraft:emerald"],"solarion:flower_guardian":["solarion:guardian_core","solarion:guiding_petal","solarion:flower_box","minecraft:emerald"],"minecraft:wither": ["minecraft:nether_star"]},
   "recipes": [
     {"item":"solarion:magic_workbench","materials":{"solarion:pale_crystal":2,"solarion:crystal_shell":1,"solarion:pearl_shale":5,"solarion:mana_core":1}},
     {"item":"solarion:aether_bottle","materials":{"solarion:aether_bucket":1,"minecraft:glass_bottle":1}},

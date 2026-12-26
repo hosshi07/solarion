@@ -118,6 +118,7 @@ final class GuideScreen extends Screen {
     }
 
     @Override public boolean mouseClicked(double mx, double my, int button) {
+        if (tab==4 && button==0 && craft.follow(mx,my)) return true;
         if (tab==6 && button==0 && navigation.openMap(mx,my)) return true;
         if (tab == 1 && button == 1 && growth.toggle(mx,my)) return true;
         if (tab == 3 && button == 0 && bestiary.startDrag(mx, my)) return true;

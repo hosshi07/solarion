@@ -253,6 +253,19 @@ final class CastleStage3 {
         return 11 - Math.max(0, Math.abs(x) - 2);
     }
 
+    static boolean isElisabethBossBarVisible(LivingEntity mob) {
+        if (!(mob instanceof Elisabeth)) return true;
+        var level = mob.level();
+        if (level.dimension() != Castle.KEY) return true;
+        var doors = level.getEntitiesOfClass(CastleGreatDoor.class,
+                new AABB(-10, DOOR_BASE_Y - 6, DOOR_Z - 6, 10, DOOR_BASE_Y + 16, DOOR_Z + 6));
+        if (doors.isEmpty()) return true;
+        for (var door : doors) {
+            if (door.doorState() != CastleGreatDoor.STATE_CLOSED) return true;
+        }
+        return false;
+    }
+
     static void clearArchToAir(ServerLevel level) {
         for (int x = -DOOR_HALF_W; x <= DOOR_HALF_W; x++) {
             int top = archTop(x);

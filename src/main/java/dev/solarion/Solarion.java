@@ -61,6 +61,7 @@ public final class Solarion {
             Navigation.welcome(player);
             if (!(event instanceof PlayerEvent.PlayerChangedDimensionEvent)) CraftJournal.join(player);
             GuardianRewards.join(player);
+            GolemRewards.join(player);
             Evolution.sync(player);
         }
     }

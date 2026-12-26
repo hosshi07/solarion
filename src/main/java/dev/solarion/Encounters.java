@@ -185,6 +185,7 @@ public final class Encounters extends SimpleJsonResourceReloadListener {
         var target = event.getEntity();
         var player = credited(event.getSource(), target);
         if (target instanceof FlowerGuardian boss) GuardianRewards.finish(boss,player);
+        if (target instanceof CrystalGolem golem) GolemRewards.finish(golem,player);
         if (player == null) return;
         String id = EntityType.getKey(target.getType()).toString();
         var reward = boss(target);
@@ -223,6 +224,10 @@ public final class Encounters extends SimpleJsonResourceReloadListener {
         var player = credited(event.getSource(),mob);
         if (mob instanceof FlowerGuardian guardian) {
             GuardianRewards.drops(guardian,event,player);
+            return;
+        }
+        if (mob instanceof CrystalGolem golem) {
+            GolemRewards.drops(golem,event,player);
             return;
         }
         if (player == null || !mob.level().getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) return;

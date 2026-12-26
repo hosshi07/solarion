@@ -104,19 +104,86 @@ public final class CrystalGolemClient {
         @Override public ModelPart root(){return root;}
         @Override public void setupAnim(CrystalGolem mob,float step,float amount,float age,float yaw,float pitch){
             var chest=root.getChild("chest");
+            var head=chest.getChild("head");
+            var core=chest.getChild("core");
+            int act=mob.action();
+            float p=mob.actionProgress();
             float lift=Mth.sin(mob.raise()*Mth.HALF_PI);
             float strike=Mth.sin(attackTime*Mth.PI);
+
             chest.y=-16+Mth.sin(age*.09f)*.7f+strike*3-lift*2;
             chest.xRot=.09f+strike*.35f-lift*.18f;
-            chest.getChild("head").yRot=yaw*Mth.DEG_TO_RAD*.55f;
-            chest.getChild("head").xRot=pitch*Mth.DEG_TO_RAD*.5f;
-            chest.getChild("core").yRot=age*.06f+lift*1.5f;
+            chest.yRot=0f;
+            chest.zRot=0f;
+            head.yRot=yaw*Mth.DEG_TO_RAD*.55f;
+            head.xRot=pitch*Mth.DEG_TO_RAD*.5f;
+            core.yRot=age*.06f+lift*1.5f;
+
             for(int side:new int[]{-1,1}){
                 float stride=Mth.cos(step*.5f)*amount*side;
-                root.getChild("leg"+side).xRot=stride;
+                var leg=root.getChild("leg"+side);
+                leg.xRot=stride;
                 var arm=chest.getChild("arm"+side);
                 arm.xRot=-stride*.6f-lift*2.55f-strike*.7f;
+                arm.yRot=0f;
                 arm.zRot=-side*(.14f+lift*.15f);
+            }
+
+            if(act==CrystalGolem.ACTION_SWEEP){
+                int s=mob.actionSide();
+                float ease;
+                float snap;
+                if(p<0.82f){
+                    float u=p/0.82f;
+                    ease=u*u*(3f-2f*u);
+                    snap=0f;
+                }else{
+                    ease=1f;
+                    float u=(p-0.82f)/0.18f;
+                    snap=u*u;
+                }
+                float post=Mth.sin(attackTime*Mth.PI);
+                float whip=Math.max(snap,post);
+                chest.y=-16+ease*1.2f+whip*1.8f;
+                chest.yRot=s*(-0.65f*ease+1.35f*whip);
+                chest.xRot=0.14f+0.26f*whip;
+                chest.zRot=s*(0.08f*ease-0.14f*whip);
+                head.yRot-=chest.yRot*0.65f;
+                core.yRot=age*0.18f+p*2.8f;
+
+                var sweepArm=chest.getChild("arm"+s);
+                sweepArm.xRot=-0.35f-1.55f*ease+0.85f*whip;
+                sweepArm.yRot=s*(-0.75f*ease+1.25f*whip);
+                sweepArm.zRot=s*(0.25f+1.05f*ease-0.45f*whip);
+
+                var offArm=chest.getChild("arm"+(-s));
+                offArm.xRot=-0.45f*ease+0.35f*whip;
+                offArm.zRot=-s*(0.22f+0.20f*ease);
+            }else if(act==CrystalGolem.ACTION_CHARGE_WINDUP){
+                float e=p*p*(3f-2f*p);
+                chest.y=-13f+3f*e;
+                chest.xRot=0.09f+0.48f*e;
+                head.xRot=-0.35f*e;
+                core.yRot=age*0.25f;
+                root.getChild("leg1").xRot=-0.35f*e;
+                root.getChild("leg-1").xRot=0.35f*e;
+                for(int side:new int[]{-1,1}){
+                    var arm=chest.getChild("arm"+side);
+                    arm.xRot=0.85f*e;
+                    arm.zRot=side*0.38f*e;
+                }
+            }else if(act==CrystalGolem.ACTION_CHARGE_RUSH){
+                chest.y=-11.5f+Math.abs(Mth.sin(age*0.9f))*2.2f;
+                chest.xRot=0.56f;
+                chest.zRot=Mth.sin(age*0.9f)*0.06f;
+                head.xRot=-0.38f;
+                core.yRot=age*0.45f;
+                for(int side:new int[]{-1,1}){
+                    root.getChild("leg"+side).xRot=Mth.sin(age*1.15f)*0.95f*side;
+                    var arm=chest.getChild("arm"+side);
+                    arm.xRot=0.95f;
+                    arm.zRot=side*0.45f;
+                }
             }
         }
     }

@@ -41,7 +41,8 @@ final class BossHud {
         for(var bar:tracked.values()){
             var mob=bar.mob;
             boolean near=mob==marked || mob.distanceToSqr(mc.player)<=(double)DATA.range()*DATA.range();
-            if(mob.isAlive() && near && mob.level()==mc.level && mc.level.getEntity(mob.getId())==mob)
+            if(mob.isAlive() && near && mob.level()==mc.level && mc.level.getEntity(mob.getId())==mob
+                    && CastleStage3.isElisabethBossBarVisible(mob))
                 candidates.add(bar);
             else bar.shown=false;
         }

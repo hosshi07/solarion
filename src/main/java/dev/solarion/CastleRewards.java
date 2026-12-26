@@ -106,7 +106,8 @@ public final class CastleRewards {
     static boolean isCustomSwing(ItemStack stack) {
         return stack.is(CastleMobs.GUAPAL_SCYTHE.get())
                 || stack.is(CastleMobs.DEMON_HEART_GREATSWORD.get())
-                || stack.is(CastleMobs.CRIMSON_WING_FAN.get());
+                || stack.is(CastleMobs.CRIMSON_WING_FAN.get())
+                || stack.is(StoneCave.CRYSTAL_GOLEM_GAUNTLET.get());
     }
 
     @SubscribeEvent public static void onAttackEntity(AttackEntityEvent event) {
@@ -791,7 +792,43 @@ public final class CastleRewards {
             p.resetAttackStrengthTicker();
             p.swing(InteractionHand.MAIN_HAND, true);
             crimsonFanSweep(p, cfg);
+        } else if (main.is(StoneCave.CRYSTAL_GOLEM_GAUNTLET.get())) {
+            var gcfg = GolemRules.DATA.gauntlet();
+            SWINGS.put(p, now + (long) Math.ceil(20.0 / gcfg.speed()));
+            p.resetAttackStrengthTicker();
+            p.swing(InteractionHand.MAIN_HAND, true);
+            gauntletPunch(p, gcfg);
         }
+    }
+
+    private static void gauntletPunch(ServerPlayer p, GolemRules.GauntletSpec cfg) {
+        double reachScale = AffinityScaling.range(Solarion.get(p), PlayerData.Affinity.SPACE);
+        double reach = cfg.reach() * reachScale;
+        double minDot = Math.cos(Math.toRadians(cfg.sweepDegrees() * 0.5));
+        Vec3 forward = Vec3.directionFromRotation(0, p.getYRot()).normalize();
+        Vec3 eye = p.getEyePosition();
+        ServerLevel server = p.serverLevel();
+        for (LivingEntity mob : server.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(reach),
+                e -> FormBehaviors.validTarget(p, e)
+                        && e.getBoundingBox().distanceToSqr(eye) <= reach * reach
+                        && p.hasLineOfSight(e))) {
+            Vec3 delta = mob.position().subtract(p.position()).multiply(1, 0, 1);
+            if (delta.lengthSqr() > 1e-4 && delta.normalize().dot(forward) < minDot) continue;
+            float dmg = AffinityScaling.damage(p, mob, PlayerData.Affinity.SPACE, cfg.damage());
+            if (dmg > 0f && mob.hurt(p.damageSources().playerAttack(p), dmg)) {
+                Vec3 push = delta.lengthSqr() > 1e-4 ? delta.normalize() : forward;
+                mob.knockback(cfg.knockback(), -push.x, -push.z);
+                mob.setDeltaMovement(mob.getDeltaMovement().add(0, 0.22, 0));
+            }
+        }
+        Vec3 impact = p.position().add(forward.scale(2.1));
+        server.sendParticles(StoneCave.RESONANCE.get(), impact.x, impact.y + 1.0, impact.z, 0, 1.85, 0, 1, 1);
+        server.sendParticles(ParticleTypes.SWEEP_ATTACK, impact.x, impact.y + 1.1, impact.z, 1, 0, 0, 0, 0);
+        server.sendParticles(ParticleTypes.FLASH, impact.x, impact.y + 1.1, impact.z, 1, 0, 0, 0, 0);
+        server.playSound(null, impact.x, impact.y, impact.z, net.minecraft.sounds.SoundEvents.IRON_GOLEM_ATTACK,
+                net.minecraft.sounds.SoundSource.PLAYERS, 1.4f, 0.9f);
+        server.playSound(null, impact.x, impact.y, impact.z, net.minecraft.sounds.SoundEvents.AMETHYST_CLUSTER_BREAK,
+                net.minecraft.sounds.SoundSource.PLAYERS, 1.3f, 1.05f);
     }
 
     private static void crimsonFanSweep(ServerPlayer p, CastleMobsRules.RewardSpec cfg) {
@@ -872,7 +909,7 @@ public final class CastleRewards {
         CastleMobs.playSound(p, "demon_slam");
     }
 
-    private static void wireHandClient(Consumer<IClientItemExtensions> consumer) {
+    static void wireHandClient(Consumer<IClientItemExtensions> consumer) {
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
                 consumer.accept((IClientItemExtensions) CastleMobsClient.createWeaponHandExtension()));
     }

@@ -5,6 +5,10 @@
     "solarion:flower_guardian": {
       "cap": 30,
       "chance": 0.02
+    },
+    "solarion:crystal_golem": {
+      "cap": 40,
+      "chance": 0.03
     }
   }
 }

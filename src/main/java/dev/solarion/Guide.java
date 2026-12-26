@@ -125,7 +125,34 @@ public final class Guide {
                     || key.equals(Meadow.LARGE.getId().toString())) boostable.putBoolean(key,true);
         entry.put("boostable",boostable);
         if (target instanceof FlowerGuardian) guardianDrops(entry,id);
+        else if (target instanceof CrystalGolem) golemDrops(entry,id);
         return entry;
+    }
+
+    private static void golemDrops(CompoundTag entry,String id) {
+        String large=Meadow.LARGE.getId().toString();
+        String core=StoneCave.RADIANT_VIOLET_CORE.getId().toString();
+        String gauntlet=StoneCave.CRYSTAL_GOLEM_GAUNTLET.getId().toString();
+        var drops=entry.getList("drops",net.minecraft.nbt.Tag.TAG_STRING);
+        var rewards=new TreeSet<>(DATA.additionalDrops().getOrDefault(id,List.of()));
+        rewards.add(large);
+        rewards.add(core);
+        rewards.add(gauntlet);
+        for (var item:rewards) {
+            var name=StringTag.valueOf(item);
+            if (!drops.contains(name)) drops.add(name);
+        }
+        var rates=entry.getCompound("rates");
+        Encounters.crystalRates(id,rates);
+        rates.putDouble(core,GolemRules.DATA.rewards().coreChance());
+        rates.putDouble(gauntlet,GolemRules.DATA.rewards().gauntletChance());
+        rates.putDouble("minecraft:emerald",GolemRules.DATA.rewards().emeraldsMax()>0?1:0);
+        var boostable=entry.getCompound("boostable");
+        boostable.putBoolean(large,GolemRules.DATA.rewards().boostRepeatCrystal());
+        entry.put("boostable",boostable);
+        entry.put("rates",rates);
+        entry.put("drops",drops);
+        entry.putBoolean("golem",true);
     }
 
     private static void guardianDrops(CompoundTag entry,String id) {

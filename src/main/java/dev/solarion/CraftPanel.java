@@ -4,11 +4,16 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.*;
 import net.minecraftforge.registries.ForgeRegistries;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 import static dev.solarion.GuideButton.*;
@@ -17,13 +22,23 @@ import static dev.solarion.MagicClient.color;
 
 
 final class CraftPanel extends JournalGrid<GuideData.Recipe> {
-    private final GuideButton layout, supplies;
+    private record Page(GuideData.Recipe recipe, boolean materials, int scroll) {}
+    private record Link(int x, int y, int size, GuideData.Recipe recipe) {}
+    private final ArrayDeque<Page> history = new ArrayDeque<>();
+    private final List<Link> links = new ArrayList<>();
+    private final Map<Item,List<GuideData.Recipe>> routes = new HashMap<>();
+    private final GuideButton layout, supplies, alternative;
     private boolean materials;
 
     CraftPanel(CompoundTag book, int x, int y, int w, int h, Consumer<GuideButton> add) {
         super(false,book,x,y,w,h,add);
         layout = new GuideButton(text("recipe"),20,x,y+29,w/2-2,20,b -> materials = false);
         supplies = new GuideButton(text("supplies"),21,x+w/2+2,y+29,w/2-2,20,b -> materials = true);
+        alternative = new GuideButton(text("other_recipe"),15,x+w-89,y+51,89,20,b -> {
+            var choices = routes.get(stack(selected.item()).getItem());
+            openRecipe(choices.get((choices.indexOf(selected)+1)%choices.size()));
+        });
+        add.accept(alternative);
         add.accept(layout);
         add.accept(supplies);
         list(false);
@@ -31,14 +46,80 @@ final class CraftPanel extends JournalGrid<GuideData.Recipe> {
 
     @Override List<GuideData.Recipe> available() {
         var known = book.getCompound(CraftJournal.RECIPES);
-        return CraftJournal.ALL.stream().filter(r -> known.contains(r.journalKey()))
-                .filter(r -> r.process()!=null || !benchOnly && mc.level.getRecipeManager().byKey(ResourceLocation.tryParse(r.item())).orElse(null)
+        // Index all unlocked routes, even when the list shows only pins or bench recipes.
+        routes.clear();
+        var all = CraftJournal.ALL.stream().filter(r -> known.contains(r.journalKey()))
+                .filter(r -> r.process()!=null || mc.level.getRecipeManager().byKey(ResourceLocation.tryParse(r.item())).orElse(null)
                         instanceof CraftingRecipe craft && craft.getResultItem(mc.level.registryAccess()).is(stack(r.item()).getItem()))
+                .filter(r -> !stack(r.item()).isEmpty())
                 .toList();
+        for (var r : all) routes.computeIfAbsent(stack(r.item()).getItem(), k -> new ArrayList<>()).add(r);
+        return benchOnly ? all.stream().filter(r -> r.process()!=null).toList() : all;
     }
 
     @Override String id(GuideData.Recipe entry) { return entry.journalKey(); }
-    @Override void opened(GuideData.Recipe entry) { materials = false; }
+    @Override void opened(GuideData.Recipe entry) {
+        links.clear();
+        materials = false;
+    }
+
+    @Override void list(boolean pinned) {
+        history.clear();
+        links.clear();
+        super.list(pinned);
+    }
+
+    @Override Component backLabel() {
+        return text(history.isEmpty() ? "list" : "previous_recipe");
+    }
+
+    @Override void goBack() {
+        links.clear();
+        if (history.isEmpty()) {
+            super.goBack();
+            return;
+        }
+        var page = history.pop();
+        selected = page.recipe();
+        materials = page.materials();
+        scroll = page.scroll();
+    }
+
+    private void openRecipe(GuideData.Recipe recipe) {
+        open(recipe,stack(recipe.item()).getHoverName());
+    }
+
+    boolean follow(double mx, double my) {
+        if (selected==null) return false;
+        for (var link : links) {
+            if (!inside((int)mx,(int)my,link.x(),link.y(),link.size())) continue;
+            history.push(new Page(selected,materials,scroll));
+            openRecipe(link.recipe());
+            return true;
+        }
+        return false;
+    }
+
+    // Record the exact icon drawn, including rotating ingredient alternatives.
+    boolean link(GuiGraphics g, ItemStack item, int left, int top, int size) {
+        var choices = routes.get(item.getItem());
+        if (choices==null || selected.item().equals(choices.get(0).item())) return false;
+        links.add(new Link(left,top,size,choices.get(0)));
+        g.pose().pushPose();
+        g.pose().translate(0,0,220);
+        diamond(g,left+size-2,top+2,color("mana"));
+        g.pose().popPose();
+        return true;
+    }
+
+    private void ingredientTooltip(GuiGraphics g,ItemStack item,int mx,int my) {
+        if (links.stream().anyMatch(link -> inside(mx,my,link.x(),link.y(),link.size()))) {
+            var lines = new ArrayList<>(net.minecraft.client.gui.screens.Screen.getTooltipFromItem(mc,item));
+            lines.add(text("open_recipe").copy().withStyle(net.minecraft.ChatFormatting.AQUA));
+            g.renderComponentTooltip(mc.font,lines,mx,my);
+        } else g.renderTooltip(mc.font,item,mx,my);
+    }
+
     @Override void bind(GuideButton button, GuideData.Recipe entry) {
         button.material = entry.process()==null ? ItemStack.EMPTY : stack(entry.process().input());
         button.stack = stack(entry.item());
@@ -57,6 +138,8 @@ final class CraftPanel extends JournalGrid<GuideData.Recipe> {
     }
 
     void render(GuiGraphics g, boolean show, int mx, int my) {
+        links.clear();
+        alternative.visible = false;
         layout.visible = supplies.visible = detail(g,show);
         if (!layout.visible) return;
         layout.selected = supplies.active = !materials;
@@ -65,13 +148,14 @@ final class CraftPanel extends JournalGrid<GuideData.Recipe> {
         var id = ResourceLocation.tryParse(entry.item());
         var output = stack(entry.item());
         g.renderItem(output,x+2,y+54);
-        fit(g, output.getHoverName(), x+24, y+59, w-26, color("current"));
+        alternative.visible = routes.getOrDefault(output.getItem(),List.of()).size()>1;
+        fit(g, output.getHoverName(), x+24, y+59, w-(alternative.visible ? 116 : 26), color("current"));
         if (materials) {
             supplies(g, entry, mx, my);
             return;
         }
         if (entry.process()!=null) {
-            BenchGuide.detail(g,entry.process(),x,y+74,w,h-74,mx,my);
+            BenchGuide.detail(g,entry.process(),x,y+74,w,h-74,mx,my,this);
             return;
         }
         var recipe = mc.level.getRecipeManager().byKey(id).orElse(null);
@@ -93,6 +177,7 @@ final class CraftPanel extends JournalGrid<GuideData.Recipe> {
             var ingredient = ingredient(craft,i,mc.level.getGameTime());
             if (ingredient.isEmpty()) continue;
             g.renderItem(ingredient, left+(size-16)/2, ty+(size-16)/2);
+            link(g,ingredient,left,ty,size);
             if (inside(mx,my,left,ty,size)) hover = ingredient;
         }
         int left = x+3*size+24, cy = top+size*3/2;
@@ -125,7 +210,7 @@ final class CraftPanel extends JournalGrid<GuideData.Recipe> {
             fit(g, text(missing>0 ? "need_items" : "all_ready", missing), info+18, baseline, x+w-info-18,
                     color(missing>0 ? "rose" : "mana"));
         }
-        if (!hover.isEmpty()) g.renderTooltip(mc.font, hover, mx, my);
+        if (!hover.isEmpty()) ingredientTooltip(g,hover,mx,my);
     }
 
     private static boolean inside(int mx, int my, int x, int y, int size) {
@@ -158,7 +243,9 @@ final class CraftPanel extends JournalGrid<GuideData.Recipe> {
             g.drawString(mc.font, amount, x+w-5-mc.font.width(amount), top+row/2-12, color(missing>0 ? "rose" : "mana"));
             var source = text("source."+ResourceLocation.tryParse(material.getKey()).getPath());
             fit(g, source, x+25, top+row/2+1, w-30, color("neighbor"));
-            if (inside(mx,my,x+3,top+3,20)) g.renderTooltip(mc.font, ingredient, mx, my);
+            int iconY = top+(row-18)/2-2;
+            link(g,ingredient,x+2,iconY,20);
+            if (inside(mx,my,x+2,iconY,20)) ingredientTooltip(g,ingredient,mx,my);
             else if (mc.font.width(source)>w-30 && mx>=x && mx<x+w && my>=top && my<top+row)
                 g.renderTooltip(mc.font, source, mx, my);
         }

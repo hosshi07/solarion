@@ -45,4 +45,45 @@ public class CavernTest {
     @Test public void castleSealChance() throws IOException {
         assertEquals(.02,resource("solarion-castle").get("returnChance").getAsDouble(),0);
     }
+
+    @Test public void cavernVisualOverhaulAndRenamesAreValid() throws IOException {
+        for (String name : List.of("nature_elemental", "space_elemental", "order_elemental", "chaos_elemental")) {
+            for (String suffix : List.of("", "_glow")) {
+                try (var in = CavernTest.class.getResourceAsStream("/assets/solarion/textures/entity/" + name + suffix + ".png")) {
+                    assertNotNull("Missing elemental texture: " + name + suffix, in);
+                    var img = javax.imageio.ImageIO.read(in);
+                    assertEquals(256, img.getWidth());
+                    assertEquals(256, img.getHeight());
+                }
+            }
+        }
+        for (String fluid : List.of("aether_still", "aether_flow")) {
+            try (var in = CavernTest.class.getResourceAsStream("/assets/solarion/textures/block/" + fluid + ".png")) {
+                assertNotNull("Missing fluid texture: " + fluid, in);
+                var img = javax.imageio.ImageIO.read(in);
+                assertEquals(32, img.getWidth());
+                assertEquals(512, img.getHeight());
+            }
+            assertNotNull(CavernTest.class.getResourceAsStream("/assets/solarion/textures/block/" + fluid + ".png.mcmeta"));
+        }
+        for (String item : List.of(
+                "crystal_shell", "luminous_matrix", "aether_bottle", "aether_bucket",
+                "mana_core", "pure_crystal", "mana_concentrate",
+                "nature_essence", "space_essence", "order_essence", "chaos_essence",
+                "nature_prism", "space_prism", "order_prism", "chaos_prism")) {
+            try (var in = CavernTest.class.getResourceAsStream("/assets/solarion/textures/item/" + item + ".png")) {
+                assertNotNull("Missing item icon: " + item, in);
+                var img = javax.imageio.ImageIO.read(in);
+                assertEquals(32, img.getWidth());
+                assertTrue(img.getHeight() >= 32);
+            }
+        }
+        var jp = resource("assets/solarion/lang/ja_jp");
+        assertEquals("高濃度ガラス", jp.get("item.solarion.luminous_matrix").getAsString());
+        assertEquals("エーテル", jp.get("fluid_type.solarion.aether").getAsString());
+        assertEquals("エーテル", jp.get("block.solarion.aether").getAsString());
+        assertEquals("エーテルの瓶", jp.get("item.solarion.aether_bottle").getAsString());
+        assertEquals("エーテル入りバケツ", jp.get("item.solarion.aether_bucket").getAsString());
+        assertTrue(CastleStage3.isElisabethBossBarVisible(null));
+    }
 }

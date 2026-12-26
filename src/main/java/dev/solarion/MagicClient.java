@@ -134,6 +134,8 @@ public final class MagicClient {
                     CastleMobsClient.triggerMotion(CastleMobsClient.MOTION_SWORD_SLAM, 14);
                 } else if (mc.player.getMainHandItem().is(CastleMobs.CRIMSON_WING_FAN.get())) {
                     CastleMobsClient.triggerMotion(CastleMobsClient.MOTION_FAN_SWEEP, 8);
+                } else if (mc.player.getMainHandItem().is(StoneCave.CRYSTAL_GOLEM_GAUNTLET.get())) {
+                    CastleMobsClient.triggerMotion(CastleMobsClient.MOTION_GAUNTLET_PUNCH, 10);
                 }
                 PlayerSync.slash();
             }
