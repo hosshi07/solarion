@@ -199,23 +199,42 @@ final class CastleMobsRules {
     record ElisabethSpec(double hp, double damage, double armor, double knockbackResistance,
                          double speed, double follow, float width, float height, float eyeHeight,
                          int bloodOrbCooldownTicks, double bloodOrbDamage, double bloodOrbSpeed, double bloodOrbRange,
-                         int mistCooldownTicks, int mistVanishTicks, int mistHazardDurationTicks,
-                         double mistHazardRadius, double mistHazardDamage, int mistHazardIntervalTicks,
+                         int mistCooldownTicks, int mistTravelTicks, double mistBodyRadius,
+                         double mistTouchDamage, int mistDamageIntervalTicks,
                          double mistTeleportMinDist, double mistTeleportMaxDist,
                          int redDevilCooldownTicks, int redDevilChargeTicks, int redDevilGateCount,
                          double redDevilSpearSpeed, double redDevilRange, double redDevilDamage,
-                         double redDevilBlastRadius, double redDevilWaveRadius, double redDevilCameraShake) {
+                         double redDevilBlastRadius, double redDevilWaveRadius, double redDevilCameraShake,
+                         int bloodSeaCooldownTicks, int bloodSeaWindupTicks, int bloodSeaDurationTicks,
+                         double bloodSeaRadius, double bloodSeaDamage, int bloodSeaIntervalTicks, double bloodSeaHealRatio,
+                         int vampireSwordCooldownTicks, int vampireSwordWindupTicks, int vampireSwordCount,
+                         int vampireSwordCircleIntervalTicks, int vampireSwordDeployDelayTicks,
+                         double vampireSwordDamage, double vampireSwordSpeed, double vampireSwordRange,
+                         double apocalypseHpThreshold, int apocalypseCooldownTicks, int apocalypseDeployTicks,
+                         int apocalypseDurationTicks, double apocalypseSkyHeight, double apocalypseAreaRadius,
+                         int apocalypsePillarIntervalTicks, int apocalypsePillarWarningTicks,
+                         double apocalypsePillarRadius, double apocalypsePillarDamage) {
         ElisabethSpec {
             if (hp <= 0 || damage < 0 || armor < 0 || knockbackResistance < 0 || knockbackResistance > 1
                     || speed <= 0 || follow <= 0 || width <= 0 || height <= 0
                     || eyeHeight <= 0 || eyeHeight >= height
                     || bloodOrbCooldownTicks < 10 || bloodOrbDamage < 0 || bloodOrbSpeed <= 0.1 || bloodOrbRange <= 1.0
-                    || mistCooldownTicks < 20 || mistVanishTicks < 6 || mistHazardDurationTicks < 10
-                    || mistHazardRadius <= 0.5 || mistHazardDamage < 0 || mistHazardIntervalTicks < 2
+                    || mistCooldownTicks < 20 || mistTravelTicks < 8 || mistBodyRadius <= 0.5
+                    || mistTouchDamage < 0 || mistDamageIntervalTicks < 2
                     || mistTeleportMinDist < 1.0 || mistTeleportMaxDist <= mistTeleportMinDist
                     || redDevilCooldownTicks < 40 || redDevilChargeTicks < 15 || redDevilGateCount < 1 || redDevilGateCount > 10
                     || redDevilSpearSpeed <= 0.3 || redDevilRange <= 4.0 || redDevilDamage < 0
-                    || redDevilBlastRadius <= 1.0 || redDevilWaveRadius <= redDevilBlastRadius || redDevilCameraShake < 0)
+                    || redDevilBlastRadius <= 1.0 || redDevilWaveRadius <= redDevilBlastRadius || redDevilCameraShake < 0
+                    || bloodSeaCooldownTicks < 40 || bloodSeaWindupTicks < 6 || bloodSeaDurationTicks < 20
+                    || bloodSeaRadius <= 1.5 || bloodSeaDamage < 0 || bloodSeaIntervalTicks < 2 || bloodSeaHealRatio < 0
+                    || vampireSwordCooldownTicks < 40 || vampireSwordWindupTicks < 6 || vampireSwordCount < 1 || vampireSwordCount > 10
+                    || vampireSwordCircleIntervalTicks < 2 || vampireSwordDeployDelayTicks < 4
+                    || vampireSwordDamage < 0 || vampireSwordSpeed <= 0.3 || vampireSwordRange <= 4.0
+                    || apocalypseHpThreshold <= 0.05 || apocalypseHpThreshold >= 1.0
+                    || apocalypseCooldownTicks < 120 || apocalypseDeployTicks < 16 || apocalypseDurationTicks < 40
+                    || apocalypseSkyHeight < 2.0 || apocalypseAreaRadius < 4.0
+                    || apocalypsePillarIntervalTicks < 2 || apocalypsePillarWarningTicks < 4
+                    || apocalypsePillarRadius < 0.3 || apocalypsePillarDamage < 0)
                 throw new IllegalArgumentException("Invalid Elisabeth spec");
         }
     }

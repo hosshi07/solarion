@@ -1130,6 +1130,47 @@ final class CastleMobsClient {
                             255, 42, 72, 165, 255, 196, 208, 225);
                     stack.popPose();
                 }
+            } else if (k == CastleProjectile.KIND_VAMPIRE_SWORD) {
+                // Sleek glowing crimson-light 3D Gothic sword launching from overhead magic circles
+                var vel = e.getDeltaMovement();
+                float hLen = (float) vel.horizontalDistance();
+                float rotY = (float) Math.toDegrees(Math.atan2(vel.x, vel.z));
+                float rotX = (float) Math.toDegrees(Math.atan2(vel.y, hLen));
+                stack.mulPose(Axis.YP.rotationDegrees(rotY));
+                stack.mulPose(Axis.XP.rotationDegrees(-rotX));
+                stack.mulPose(Axis.ZP.rotationDegrees(age * 4.5f));
+                var vc = buffer.getBuffer(RenderType.entityTranslucentEmissive(VFX_TEX));
+                var m = stack.last().pose();
+                var n = stack.last().normal();
+                // 1) Radiant translucent scarlet outer aura blade (-0.65 .. +1.55)
+                triQuad(vc, m, n, -0.18f, 0f, -0.55f, 0.18f, 0f, -0.55f, 0.08f, 0f, 1.15f, -0.08f, 0f, 1.15f,
+                        235, 16, 48, 205, 255, 62, 92, 220);
+                triQuad(vc, m, n, -0.08f, 0f, 1.15f, 0.08f, 0f, 1.15f, 0f, 0f, 1.62f, 0f, 0f, 1.62f,
+                        255, 62, 92, 220, 255, 232, 238, 255);
+                triQuad(vc, m, n, 0f, -0.13f, -0.55f, 0f, 0.13f, -0.55f, 0f, 0.05f, 1.15f, 0f, -0.05f, 1.15f,
+                        215, 14, 44, 185, 255, 86, 112, 210);
+                triQuad(vc, m, n, 0f, -0.05f, 1.15f, 0f, 0.05f, 1.15f, 0f, 0f, 1.62f, 0f, 0f, 1.62f,
+                        255, 86, 112, 210, 255, 240, 244, 255);
+                // 2) Crisp white-pink luminous inner diamond spine
+                triQuad(vc, m, n, -0.055f, 0f, -0.52f, 0.055f, 0f, -0.52f, 0f, 0f, 1.56f, 0f, 0f, 1.56f,
+                        255, 168, 184, 255, 255, 248, 250, 255);
+                triQuad(vc, m, n, 0f, -0.045f, -0.52f, 0f, 0.045f, -0.52f, 0f, 0f, 1.56f, 0f, 0f, 1.56f,
+                        255, 186, 198, 255, 255, 252, 254, 255);
+                // 3) Gothic bat-wing swept crimson-gold crossguard (-0.58 .. -0.35)
+                for (float side : new float[]{-1f, 1f}) {
+                    triQuad(vc, m, n, 0f, 0f, -0.56f, side * 0.42f, 0f, -0.44f, side * 0.48f, 0f, -0.26f, side * 0.12f, 0f, -0.38f,
+                            245, 200, 128, 250, 255, 42, 74, 238);
+                }
+                // 4) Glowing hilt & ruby pommel (-1.05 .. -0.55)
+                triQuad(vc, m, n, -0.04f, 0f, -1.02f, 0.04f, 0f, -1.02f, 0.04f, 0f, -0.54f, -0.04f, 0f, -0.54f,
+                        148, 12, 34, 240, 255, 182, 118, 255);
+                stack.pushPose();
+                stack.translate(0f, 0f, -1.04f);
+                drawProjCube(vc, stack.last().pose(), stack.last().normal(), 0.085f, 255, 62, 92, 250);
+                stack.popPose();
+                // 5) Trailing crimson energy ribbon behind pommel
+                triQuad(vc, m, n, -0.07f, 0f, -1.85f, 0.07f, 0f, -1.85f, 0.02f, 0f, -0.60f, -0.02f, 0f, -0.60f,
+                        255, 14, 44, 25, 255, 88, 114, 185);
             } else if (k == CastleProjectile.KIND_REAPER_SCYTHE) {
                 // Horizontal spinning 3D Reaper's Scythe model + glowing purple crescent energy ring!
                 stack.mulPose(Axis.YP.rotationDegrees(age * (e.wallPiercing() ? 44f : 36f)));

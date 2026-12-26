@@ -1,0 +1,32 @@
+[
+  {
+    "prompt": "One ominous surging dark crimson blood tide erupting upward from cathedral stone floor with thick boiling liquid waves, wet churning roar, and deep gothic arcane bass swell. Immediate onset, isolated dark fantasy boss spell sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 3.2,
+    "seed": 96401,
+    "out": "build/elisabeth_skills_audio/elisabeth_blood_sea.wav"
+  },
+  {
+    "prompt": "One crisp gothic crystalline arcane magic circle chime conjuring a glowing crimson blade overhead with sharp ruby glass resonance and short velvet shimmer. Immediate onset, isolated short dark fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.2,
+    "seed": 96402,
+    "out": "build/elisabeth_skills_audio/elisabeth_vampire_sword_cast.wav"
+  },
+  {
+    "prompt": "One razor sharp supernatural crimson energy sword slicing through air at high speed with metallic ring, bright plasma whoosh, and crisp lance launch snap. Immediate onset, isolated short dark fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.4,
+    "seed": 96403,
+    "out": "build/elisabeth_skills_audio/elisabeth_vampire_sword_fire.wav"
+  },
+  {
+    "prompt": "One colossal dark gothic cathedral arcane resonance as a giant sky magic circle unfolds overhead with sweeping celestial hum, deep sub bass boom, and ominous metallic chimes. Immediate onset, isolated dark fantasy boss ultimate sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 3.8,
+    "seed": 96404,
+    "out": "build/elisabeth_skills_audio/elisabeth_apocalypse_deploy.wav"
+  },
+  {
+    "prompt": "One piercing sky to earth crimson light pillar beam striking stone floor with blinding energy zap, sharp crystalline crack, and tight thunderous impact. Immediate onset, isolated short dark fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.6,
+    "seed": 96405,
+    "out": "build/elisabeth_skills_audio/elisabeth_apocalypse_pillar.wav"
+  }
+]

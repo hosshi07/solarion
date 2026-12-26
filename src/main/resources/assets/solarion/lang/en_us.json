@@ -1,4 +1,9 @@
 {
+  "itemGroup.solarion.solarion": "Solarion / Weapons & Magic",
+  "itemGroup.solarion.equipment": "Solarion / Armor & Forms",
+  "itemGroup.solarion.exploration": "Solarion / Exploration & Materials",
+  "itemGroup.solarion.building": "Solarion / Building & Decor",
+  "itemGroup.solarion.testing": "Solarion / Spawn Eggs & Debug",
   "item.solarion.debug_wand": "Debug Duel Wand",
   "item.solarion.debug_core": "Infinite Mana Debug Core",
   "debug.solarion.added": "Added %s to the battle",
@@ -681,5 +686,5 @@
   "subtitle.solarion.elisabeth_mist_appear": "Elisabeth emerges from crimson mist",
   "subtitle.solarion.elisabeth_red_devil_charge": "Red Devil gathers dark energy",
   "subtitle.solarion.elisabeth_red_devil_throw": "Red Devil pierces the air",
-  "subtitle.solarion.elisabeth_red_devil_impact": "Red Devil detonates"
+  "subtitle.solarion.elisabeth_red_devil_impact": "Red Devil detonates", "subtitle.solarion.elisabeth_blood_sea": "A surging Blood Sea erupts", "subtitle.solarion.elisabeth_vampire_sword_cast": "Vampire Sword circle unfolds", "subtitle.solarion.elisabeth_vampire_sword_fire": "Vampire Sword launches", "subtitle.solarion.elisabeth_apocalypse_deploy": "Apocalypse sky circle unfolds", "subtitle.solarion.elisabeth_apocalypse_pillar": "Crimson pillar strikes"
 }

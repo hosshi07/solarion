@@ -44,7 +44,9 @@ final class CastleMobs {
             "agra_cast", "satarat_slash", "satarat_mirage",
             "guapal_scythe", "guapal_curse", "demon_slam", "castle_lieutenant_death",
             "elisabeth_blood_orb", "elisabeth_mist_vanish", "elisabeth_mist_appear",
-            "elisabeth_red_devil_charge", "elisabeth_red_devil_throw", "elisabeth_red_devil_impact"
+            "elisabeth_red_devil_charge", "elisabeth_red_devil_throw", "elisabeth_red_devil_impact",
+            "elisabeth_blood_sea", "elisabeth_vampire_sword_cast", "elisabeth_vampire_sword_fire",
+            "elisabeth_apocalypse_deploy", "elisabeth_apocalypse_pillar"
     };
 
     // Regular Castle Mobs
@@ -95,6 +97,7 @@ final class CastleMobs {
             EntityType.Builder.of(CastleStage3.Elisabeth::new, MobCategory.MONSTER)
                     .sized(CFG.elisabeth().width(), CFG.elisabeth().height())
                     .clientTrackingRange(96)
+                    .updateInterval(1)
                     .build(HereticForest.id("elisabeth").toString()));
 
     // Castle Projectile

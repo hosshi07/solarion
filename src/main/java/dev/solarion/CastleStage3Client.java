@@ -41,6 +41,7 @@ final class CastleStage3Client {
     private static final ResourceLocation DOOR_GLOW = HereticForest.id("textures/entity/castle_great_door_glow.png");
     private static final ResourceLocation ELISABETH_TEX = HereticForest.id("textures/entity/elisabeth.png");
     private static final ResourceLocation ELISABETH_GLOW = HereticForest.id("textures/entity/elisabeth_glow.png");
+    private static final ResourceLocation MIST_TEX = HereticForest.id("textures/entity/vfx_glow.png");
 
     private static float shakeTrauma;
     private static float shakeAge;
@@ -81,8 +82,9 @@ final class CastleStage3Client {
                 }
                 @Override public void render(CastleStage3.Elisabeth entity, float yaw, float partial,
                                              PoseStack stack, MultiBufferSource buffers, int light) {
-                    if (entity.isVanishedInMist()) {
+                    if (entity.isInMistForm()) {
                         this.shadowRadius = 0f;
+                        renderElisabethMistBody(stack, buffers, entity, partial);
                         return;
                     }
                     this.shadowRadius = 0.85f;
@@ -97,6 +99,79 @@ final class CastleStage3Client {
             });
             return renderer;
         });
+    }
+
+    /** Volumetric swirling crimson mist cloud enveloping Elisabeth's moving body (NO floor glow ring). */
+    private static void renderElisabethMistBody(PoseStack stack, MultiBufferSource buffers,
+                                                CastleStage3.Elisabeth entity, float partial) {
+        float age = entity.tickCount + partial;
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucentEmissive(MIST_TEX));
+        stack.pushPose();
+        stack.translate(0.0, 1.38, 0.0);
+
+        // 1) Multi-layer dark-crimson billowing ovoid body shells (2.75m tall silhouette)
+        drawMistOvoid(vc, stack.last(), 0.72f, 1.36f, 12, 8, 138, 8, 24, 152, age * 0.14f);
+        drawMistOvoid(vc, stack.last(), 0.50f, 1.08f, 10, 7, 226, 22, 48, 185, -age * 0.22f);
+        drawMistOvoid(vc, stack.last(), 0.26f, 0.62f, 8, 5, 255, 118, 136, 175, age * 0.31f);
+
+        // 2) 6 counter-spiraling 3D mist ribbons wrapping around her traveling silhouette
+        for (int i = 0; i < 6; i++) {
+            float baseAng = i * Mth.TWO_PI / 6f + age * (i % 2 == 0 ? 0.24f : -0.20f);
+            float dir = i % 2 == 0 ? 1f : -1f;
+            int steps = 10;
+            for (int s = 0; s < steps; s++) {
+                float u0 = s / (float) steps;
+                float u1 = (s + 1) / (float) steps;
+                float y0 = Mth.lerp(u0, -1.25f, 1.25f);
+                float y1 = Mth.lerp(u1, -1.25f, 1.25f);
+                float r0 = (0.48f + 0.34f * Mth.sin(u0 * Mth.PI)) + 0.08f * Mth.sin(age * 0.3f + i);
+                float r1 = (0.48f + 0.34f * Mth.sin(u1 * Mth.PI)) + 0.08f * Mth.sin(age * 0.3f + i);
+                float a0 = baseAng + u0 * 3.8f * dir;
+                float a1 = baseAng + u1 * 3.8f * dir;
+                int a = (int) (185 * Mth.sin(u0 * Mth.PI));
+                HereticVfxClient.quad(vc, stack.last(),
+                        Mth.cos(a0) * r0, y0 - 0.16f, Mth.sin(a0) * r0,
+                        Mth.cos(a1) * r1, y1 - 0.16f, Mth.sin(a1) * r1,
+                        Mth.cos(a1) * r1, y1 + 0.16f, Mth.sin(a1) * r1,
+                        Mth.cos(a0) * r0, y0 + 0.16f, Mth.sin(a0) * r0,
+                        i % 2 == 0 ? 220 : 122, i % 2 == 0 ? 26 : 8, i % 2 == 0 ? 52 : 22, a);
+            }
+        }
+
+        // 3) 8 orbiting turbulent dark-crimson mist puffs
+        for (int i = 0; i < 8; i++) {
+            double ang = age * (0.18 + (i % 3) * 0.05) + i * (Math.PI * 2 / 8);
+            double rad = 0.52 + 0.24 * Math.sin(age * 0.24 + i * 1.1);
+            float py = -1.05f + (i / 7.0f) * 2.15f + 0.16f * Mth.sin(age * 0.28f + i);
+            stack.pushPose();
+            stack.translate(Math.cos(ang) * rad, py, Math.sin(ang) * rad);
+            drawMistOvoid(vc, stack.last(), 0.28f, 0.34f, 6, 4,
+                    i % 2 == 0 ? 156 : 84, i % 2 == 0 ? 12 : 4, i % 2 == 0 ? 32 : 16, 130, 0f);
+            stack.popPose();
+        }
+        stack.popPose();
+    }
+
+    private static void drawMistOvoid(VertexConsumer vc, PoseStack.Pose pose, float rx, float ry,
+                                      int slices, int stacks, int r, int g, int b, int a, float twist) {
+        for (int j = 0; j < stacks; j++) {
+            float p0 = (float) (-Math.PI * 0.5 + Math.PI * j / stacks);
+            float p1 = (float) (-Math.PI * 0.5 + Math.PI * (j + 1) / stacks);
+            float y0 = Mth.sin(p0) * ry, c0 = Mth.cos(p0) * rx;
+            float y1 = Mth.sin(p1) * ry, c1 = Mth.cos(p1) * rx;
+            for (int i = 0; i < slices; i++) {
+                float t0 = (float) (Math.PI * 2 * i / slices) + twist * p0;
+                float t1 = (float) (Math.PI * 2 * (i + 1) / slices) + twist * p0;
+                float u0 = (float) (Math.PI * 2 * i / slices) + twist * p1;
+                float u1 = (float) (Math.PI * 2 * (i + 1) / slices) + twist * p1;
+                HereticVfxClient.quad(vc, pose,
+                        Mth.cos(t0) * c0, y0, Mth.sin(t0) * c0,
+                        Mth.cos(t1) * c0, y0, Mth.sin(t1) * c0,
+                        Mth.cos(u1) * c1, y1, Mth.sin(u1) * c1,
+                        Mth.cos(u0) * c1, y1, Mth.sin(u0) * c1,
+                        r, g, b, a);
+            }
+        }
     }
 
     // -----------------------------------------------------------------------
@@ -647,6 +722,18 @@ final class CastleStage3Client {
             } else if (act == CastleStage3.Elisabeth.ACTION_RED_DEVIL_THROW) {
                 targetSpread = 1.0f - actProg * 0.65f;
                 hoverLift = -2.2f * (1f - actProg);
+            } else if (act == CastleStage3.Elisabeth.ACTION_BLOOD_SEA) {
+                float env = Mth.sin(actProg * Mth.PI);
+                targetSpread = Mth.lerp(env, 0.15f, 0.68f);
+                hoverLift = -1.1f * env;
+            } else if (act == CastleStage3.Elisabeth.ACTION_VAMPIRE_SWORD) {
+                float env = Mth.sin(Mth.clamp(actProg * 1.25f, 0f, 1f) * Mth.PI);
+                targetSpread = Mth.lerp(env, 0.20f, 0.78f);
+                hoverLift = -1.5f * env;
+            } else if (act == CastleStage3.Elisabeth.ACTION_APOCALYPSE_DEPLOY
+                    || act == CastleStage3.Elisabeth.ACTION_APOCALYPSE_RAIN) {
+                targetSpread = 1.0f;
+                hoverLift = -1.6f + Mth.sin(age * 0.08f) * 0.55f;
             }
 
             body.y = 5.0f + hoverLift + breath * 0.22f + Math.abs(w) * 0.18f;
@@ -687,6 +774,33 @@ final class CastleStage3Client {
                 leftArm.xRot = Mth.lerp(thrust, -1.32f, -0.25f);
                 leftArm.zRot = -0.28f;
                 leftForearm.xRot = -0.28f;
+            } else if (act == CastleStage3.Elisabeth.ACTION_BLOOD_SEA) {
+                float wave = Mth.sin(actProg * Mth.PI);
+                body.xRot = 0.08f * wave;
+                rightArm.xRot = -0.78f * wave;
+                rightArm.zRot = 0.48f * wave + 0.14f;
+                rightForearm.xRot = -0.35f;
+                leftArm.xRot = -0.78f * wave;
+                leftArm.zRot = -0.48f * wave - 0.14f;
+                leftForearm.xRot = -0.35f;
+            } else if (act == CastleStage3.Elisabeth.ACTION_VAMPIRE_SWORD) {
+                float lift = Mth.sin(Mth.clamp(actProg * 1.4f, 0f, 1f) * Mth.HALF_PI);
+                rightArm.xRot = -1.78f * lift;
+                rightArm.zRot = 0.26f + 0.10f * Mth.sin(age * 0.25f);
+                rightForearm.xRot = -0.18f;
+                leftArm.xRot = -0.58f * lift;
+                leftArm.zRot = -0.36f;
+                leftForearm.xRot = -0.32f;
+            } else if (act == CastleStage3.Elisabeth.ACTION_APOCALYPSE_DEPLOY
+                    || act == CastleStage3.Elisabeth.ACTION_APOCALYPSE_RAIN) {
+                float sway = Mth.sin(age * 0.09f) * 0.08f;
+                body.xRot = -0.10f + sway * 0.4f;
+                rightArm.xRot = -2.25f + sway;
+                rightArm.zRot = 0.62f;
+                rightForearm.xRot = -0.22f;
+                leftArm.xRot = -2.25f - sway;
+                leftArm.zRot = -0.62f;
+                leftForearm.xRot = -0.22f;
             } else {
                 // Regal slender arms
                 rightArm.xRot = -0.06f - w * 0.22f;
@@ -697,8 +811,14 @@ final class CastleStage3Client {
                 leftForearm.xRot = -0.28f - a * 0.06f;
             }
 
-            rightLeg.xRot = w * 0.38f;
-            leftLeg.xRot = -w * 0.38f;
+            if (act == CastleStage3.Elisabeth.ACTION_APOCALYPSE_DEPLOY
+                    || act == CastleStage3.Elisabeth.ACTION_APOCALYPSE_RAIN) {
+                rightLeg.xRot = 0.26f + Mth.sin(age * 0.09f) * 0.06f;
+                leftLeg.xRot = 0.12f - Mth.sin(age * 0.09f) * 0.06f;
+            } else {
+                rightLeg.xRot = w * 0.38f;
+                leftLeg.xRot = -w * 0.38f;
+            }
         }
     }
 }

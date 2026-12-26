@@ -37,6 +37,7 @@ final class CastleProjectile extends ThrowableProjectile {
     static final int KIND_BLOOD_ARROW = 5;
     static final int KIND_BLOOD_ORB = 6;
     static final int KIND_RED_DEVIL_SPEAR = 7;
+    static final int KIND_VAMPIRE_SWORD = 8;
 
     private static final EntityDataAccessor<Integer> KIND =
             SynchedEntityData.defineId(CastleProjectile.class, EntityDataSerializers.INT);
@@ -61,6 +62,8 @@ final class CastleProjectile extends ThrowableProjectile {
             new DustParticleOptions(new Vector3f(0.86f, 0.06f, 0.16f), 1.15f);
     private static final DustParticleOptions BLOOD_ORB_TRAIL =
             new DustParticleOptions(new Vector3f(0.92f, 0.06f, 0.18f), 1.45f);
+    private static final DustParticleOptions VAMPIRE_SWORD_TRAIL =
+            new DustParticleOptions(new Vector3f(1.00f, 0.14f, 0.28f), 1.35f);
     private static final DustParticleOptions RED_DEVIL_TRAIL =
             new DustParticleOptions(new Vector3f(1.00f, 0.16f, 0.30f), 1.9f);
     private static final DustParticleOptions DEMON_TRAIL =
@@ -193,6 +196,55 @@ final class CastleProjectile extends ThrowableProjectile {
             setPos(endPos);
             traveled += vel.length();
             double limit = maxRange > 0 ? maxRange : 34.0;
+            if (traveled >= limit || tickCount >= maxTicks) discard();
+            return;
+        }
+        if (kind() == KIND_VAMPIRE_SWORD) {
+            baseTick();
+            Vec3 oldPos = position();
+            Vec3 vel = getDeltaMovement();
+            Vec3 newPos = oldPos.add(vel);
+            if (level().isClientSide) {
+                setPos(newPos);
+                for (int i = 0; i < 2; i++) {
+                    Vec3 p = oldPos.lerp(newPos, i * 0.5);
+                    level().addParticle(VAMPIRE_SWORD_TRAIL, p.x, p.y, p.z, 0, 0.01, 0);
+                }
+                if (tickCount % 2 == 0) {
+                    level().addParticle(HereticForest.CRIMSON_GLYPH.get(), getX(), getY(), getZ(), 0, 0.02, 0);
+                }
+                return;
+            }
+            var hitBlock = level().clip(new net.minecraft.world.level.ClipContext(
+                    oldPos, newPos, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                    net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+            Vec3 endPos = hitBlock.getType() != net.minecraft.world.phys.HitResult.Type.MISS
+                    ? hitBlock.getLocation() : newPos;
+            if (level() instanceof ServerLevel server) {
+                var box = new net.minecraft.world.phys.AABB(oldPos, endPos).inflate(0.62);
+                var hits = server.getEntitiesOfClass(LivingEntity.class, box, this::canHitEntity);
+                if (!hits.isEmpty()) {
+                    var target = hits.get(0);
+                    DamageSource src = getOwner() instanceof LivingEntity lo
+                            ? damageSources().indirectMagic(this, lo)
+                            : damageSources().magic();
+                    target.hurt(src, entityData.get(DAMAGE));
+                    server.sendParticles(VAMPIRE_SWORD_TRAIL, target.getX(), target.getY() + target.getBbHeight() * 0.5,
+                            target.getZ(), 18, 0.4, 0.4, 0.4, 0.10);
+                    server.sendParticles(HereticForest.CRIMSON_GLYPH.get(), target.getX(), target.getY() + target.getBbHeight() * 0.5,
+                            target.getZ(), 12, 0.35, 0.35, 0.35, 0.08);
+                    discard();
+                    return;
+                }
+                if (hitBlock.getType() != net.minecraft.world.phys.HitResult.Type.MISS) {
+                    server.sendParticles(VAMPIRE_SWORD_TRAIL, endPos.x, endPos.y, endPos.z, 12, 0.28, 0.28, 0.28, 0.08);
+                    discard();
+                    return;
+                }
+            }
+            setPos(endPos);
+            traveled += vel.length();
+            double limit = maxRange > 0 ? maxRange : 42.0;
             if (traveled >= limit || tickCount >= maxTicks) discard();
             return;
         }

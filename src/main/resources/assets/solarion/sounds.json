@@ -345,5 +345,25 @@
   "elisabeth_red_devil_impact": {
     "subtitle": "subtitle.solarion.elisabeth_red_devil_impact",
     "sounds": ["solarion:elisabeth_red_devil_impact"]
+  },
+  "elisabeth_blood_sea": {
+    "subtitle": "subtitle.solarion.elisabeth_blood_sea",
+    "sounds": ["solarion:elisabeth_blood_sea"]
+  },
+  "elisabeth_vampire_sword_cast": {
+    "subtitle": "subtitle.solarion.elisabeth_vampire_sword_cast",
+    "sounds": ["solarion:elisabeth_vampire_sword_cast"]
+  },
+  "elisabeth_vampire_sword_fire": {
+    "subtitle": "subtitle.solarion.elisabeth_vampire_sword_fire",
+    "sounds": ["solarion:elisabeth_vampire_sword_fire"]
+  },
+  "elisabeth_apocalypse_deploy": {
+    "subtitle": "subtitle.solarion.elisabeth_apocalypse_deploy",
+    "sounds": ["solarion:elisabeth_apocalypse_deploy"]
+  },
+  "elisabeth_apocalypse_pillar": {
+    "subtitle": "subtitle.solarion.elisabeth_apocalypse_pillar",
+    "sounds": ["solarion:elisabeth_apocalypse_pillar"]
   }
 }

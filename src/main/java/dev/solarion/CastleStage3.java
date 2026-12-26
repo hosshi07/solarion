@@ -64,24 +64,28 @@ final class CastleStage3 {
     static final int DOOR_HALF_W = 4;
 
     private static final DustParticleOptions MIST_DUST =
-            new DustParticleOptions(new Vector3f(0.72f, 0.04f, 0.14f), 2.1f);
+            new DustParticleOptions(new Vector3f(0.72f, 0.04f, 0.14f), 2.3f);
+    private static final DustParticleOptions MIST_DARK_DUST =
+            new DustParticleOptions(new Vector3f(0.28f, 0.02f, 0.06f), 2.6f);
     private static final DustParticleOptions CHARGE_DUST =
             new DustParticleOptions(new Vector3f(1.00f, 0.14f, 0.28f), 1.6f);
 
-    private static final List<MistHazard> ACTIVE_MISTS = new ArrayList<>();
+    private static final List<BloodSeaZone> ACTIVE_BLOOD_SEAS = new ArrayList<>();
+    private static final List<PendingApocalypsePillar> ACTIVE_APOCALYPSE_PILLARS = new ArrayList<>();
 
-    private static final class MistHazard {
+    private static final class BloodSeaZone {
         final ResourceKey<Level> dimension;
         final UUID ownerId;
         final Vec3 center;
         final double radius;
         final float damage;
         final int intervalTicks;
+        final float healRatio;
         int remainingTicks;
         int age;
 
-        MistHazard(ResourceKey<Level> dimension, UUID ownerId, Vec3 center,
-                   double radius, float damage, int durationTicks, int intervalTicks) {
+        BloodSeaZone(ResourceKey<Level> dimension, UUID ownerId, Vec3 center,
+                     double radius, float damage, int durationTicks, int intervalTicks, float healRatio) {
             this.dimension = dimension;
             this.ownerId = ownerId;
             this.center = center;
@@ -89,73 +93,155 @@ final class CastleStage3 {
             this.damage = damage;
             this.remainingTicks = durationTicks;
             this.intervalTicks = Math.max(2, intervalTicks);
+            this.healRatio = healRatio;
         }
     }
 
-    static void spawnMistHazard(ServerLevel level, LivingEntity owner, Vec3 center,
-                                double radius, float damage, int durationTicks, int intervalTicks) {
-        ACTIVE_MISTS.add(new MistHazard(level.dimension(), owner.getUUID(), center,
-                radius, damage, durationTicks, intervalTicks));
-        HereticVfxEntity.spawnCrimsonMist(level, center, (float) radius, durationTicks);
+    private static final class PendingApocalypsePillar {
+        final ResourceKey<Level> dimension;
+        final UUID ownerId;
+        final Vec3 groundPos;
+        final double radius;
+        final double height;
+        final float damage;
+        final int warningTicks;
+        int age;
+
+        PendingApocalypsePillar(ResourceKey<Level> dimension, UUID ownerId, Vec3 groundPos,
+                                double radius, double height, float damage, int warningTicks) {
+            this.dimension = dimension;
+            this.ownerId = ownerId;
+            this.groundPos = groundPos;
+            this.radius = radius;
+            this.height = height;
+            this.damage = damage;
+            this.warningTicks = Math.max(4, warningTicks);
+        }
+    }
+
+    private static boolean isValidQueenTarget(Entity ownerEnt, LivingEntity target, UUID ownerId) {
+        if (!target.isAlive() || target.getUUID().equals(ownerId)) return false;
+        if (DebugItems.hostile(ownerEnt, target)) return true;
+        if (target instanceof Player p) return !p.isSpectator() && !p.isCreative();
+        return target instanceof CastleMobEntities.SataratAlly;
+    }
+
+    static void spawnBloodSeaZone(ServerLevel level, LivingEntity owner, Vec3 center,
+                                  double radius, float damage, int durationTicks, int intervalTicks, float healRatio) {
+        ACTIVE_BLOOD_SEAS.add(new BloodSeaZone(level.dimension(), owner.getUUID(), center,
+                radius, damage, durationTicks, intervalTicks, healRatio));
+        HereticVfxEntity.spawnBloodSea(level, center, (float) radius, durationTicks);
+    }
+
+    static void spawnApocalypseStrike(ServerLevel level, LivingEntity owner, Vec3 groundPos,
+                                      double radius, double height, float damage, int warningTicks) {
+        ACTIVE_APOCALYPSE_PILLARS.add(new PendingApocalypsePillar(level.dimension(), owner.getUUID(),
+                groundPos, radius, height, damage, warningTicks));
+        HereticVfxEntity.spawnApocalypsePillar(level, groundPos, (float) radius, (float) height, warningTicks);
     }
 
     @SubscribeEvent public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || ACTIVE_MISTS.isEmpty()) return;
+        if (event.phase != TickEvent.Phase.END) return;
         var server = event.getServer();
-        var it = ACTIVE_MISTS.iterator();
-        while (it.hasNext()) {
-            var h = it.next();
-            var level = server.getLevel(h.dimension);
-            if (level == null || h.remainingTicks <= 0) {
-                it.remove();
-                continue;
-            }
-            h.age++;
-            h.remainingTicks--;
-            if (h.age % 2 == 0) {
-                for (int i = 0; i < 4; i++) {
-                    double a = level.random.nextDouble() * Math.PI * 2;
-                    double d = h.radius * Math.sqrt(level.random.nextDouble());
-                    double px = h.center.x + Math.cos(a) * d;
-                    double pz = h.center.z + Math.sin(a) * d;
-                    double py = h.center.y + 0.25 + level.random.nextDouble() * 2.1;
-                    level.sendParticles(MIST_DUST, px, py, pz, 1, 0.12, 0.08, 0.12, 0.01);
-                    if (i == 0) {
-                        level.sendParticles(HereticForest.CRIMSON_GLYPH.get(), px, py, pz, 1, 0.08, 0.08, 0.08, 0.02);
+
+        if (!ACTIVE_BLOOD_SEAS.isEmpty()) {
+            var it = ACTIVE_BLOOD_SEAS.iterator();
+            while (it.hasNext()) {
+                var z = it.next();
+                var level = server.getLevel(z.dimension);
+                if (level == null || z.remainingTicks <= 0) {
+                    it.remove();
+                    continue;
+                }
+                z.age++;
+                z.remainingTicks--;
+                if (z.age % z.intervalTicks == 0) {
+                    Entity ownerEnt = level.getEntity(z.ownerId);
+                    DamageSource src = ownerEnt instanceof LivingEntity lo
+                            ? level.damageSources().indirectMagic(lo, lo)
+                            : level.damageSources().magic();
+                    double rSq = z.radius * z.radius;
+                    float totalDealt = 0f;
+                    var box = new AABB(
+                            z.center.x - z.radius, z.center.y - 1.5, z.center.z - z.radius,
+                            z.center.x + z.radius, z.center.y + 3.0, z.center.z + z.radius);
+                    for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box,
+                            e -> isValidQueenTarget(ownerEnt, e, z.ownerId))) {
+                        double dx = target.getX() - z.center.x;
+                        double dz = target.getZ() - z.center.z;
+                        double dy = target.getY() - z.center.y;
+                        if (dx * dx + dz * dz <= rSq && dy >= -1.5 && dy <= 2.6) {
+                            float before = target.getHealth() + target.getAbsorptionAmount();
+                            if (target.hurt(src, z.damage)) {
+                                float after = target.getHealth() + target.getAbsorptionAmount();
+                                float dealt = Math.max(0f, before - after);
+                                totalDealt += dealt;
+                                level.sendParticles(MIST_DUST,
+                                        target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
+                                        6, 0.25, 0.35, 0.25, 0.05);
+                                if (ownerEnt instanceof LivingEntity lo && lo.isAlive() && dealt > 0f) {
+                                    Vec3 from = target.getBoundingBox().getCenter();
+                                    Vec3 to = lo.getBoundingBox().getCenter();
+                                    for (int s = 1; s <= 4; s++) {
+                                        Vec3 p = from.lerp(to, s / 5.0);
+                                        level.sendParticles(HereticForest.CRIMSON_GLYPH.get(),
+                                                p.x, p.y, p.z, 1, 0.08, 0.08, 0.08, 0.02);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (totalDealt > 0f && ownerEnt instanceof LivingEntity lo && lo.isAlive()) {
+                        lo.heal(totalDealt * z.healRatio);
                     }
                 }
             }
-            if (h.age % h.intervalTicks == 0) {
-                Entity ownerEnt = level.getEntity(h.ownerId);
+        }
+
+        if (!ACTIVE_APOCALYPSE_PILLARS.isEmpty()) {
+            var it = ACTIVE_APOCALYPSE_PILLARS.iterator();
+            while (it.hasNext()) {
+                var p = it.next();
+                var level = server.getLevel(p.dimension);
+                if (level == null) {
+                    it.remove();
+                    continue;
+                }
+                p.age++;
+                if (p.age < p.warningTicks) continue;
+
+                Entity ownerEnt = level.getEntity(p.ownerId);
                 DamageSource src = ownerEnt instanceof LivingEntity lo
                         ? level.damageSources().indirectMagic(lo, lo)
                         : level.damageSources().magic();
-                double rSq = h.radius * h.radius;
+                double hitR = p.radius + 0.35;
+                double hitRSq = hitR * hitR;
                 var box = new AABB(
-                        h.center.x - h.radius, h.center.y - 1.2, h.center.z - h.radius,
-                        h.center.x + h.radius, h.center.y + 3.2, h.center.z + h.radius);
-                for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box, e -> {
-                    if (!e.isAlive() || e.getUUID().equals(h.ownerId)) return false;
-                    if (DebugItems.hostile(ownerEnt,e)) return true;
-                    if (e instanceof Player p) return !p.isSpectator() && !p.isCreative();
-                    return e instanceof CastleMobEntities.SataratAlly;
-                })) {
-                    double dx = target.getX() - h.center.x;
-                    double dz = target.getZ() - h.center.z;
-                    double dy = Math.abs(target.getY() - h.center.y);
-                    if (dx * dx + dz * dz <= rSq && dy <= 2.6) {
-                        target.hurt(src, h.damage);
-                        level.sendParticles(HereticForest.CRIMSON_GLYPH.get(),
-                                target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
-                                5, 0.25, 0.3, 0.25, 0.04);
+                        p.groundPos.x - hitR, p.groundPos.y - 1.0, p.groundPos.z - hitR,
+                        p.groundPos.x + hitR, p.groundPos.y + p.height + 1.0, p.groundPos.z + hitR);
+                for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box,
+                        e -> isValidQueenTarget(ownerEnt, e, p.ownerId))) {
+                    double dx = target.getX() - p.groundPos.x;
+                    double dz = target.getZ() - p.groundPos.z;
+                    double dy = target.getY() - p.groundPos.y;
+                    if (dx * dx + dz * dz <= hitRSq && dy >= -1.0 && dy <= p.height + 1.0) {
+                        target.hurt(src, p.damage);
                     }
                 }
+                level.sendParticles(CHARGE_DUST, p.groundPos.x, p.groundPos.y + 0.6, p.groundPos.z,
+                        8, 0.35, 0.8, 0.35, 0.08);
+                float vol = Math.max(0.75f, MagicConfig.EFFECT_VOLUME.get().floatValue() * 0.85f);
+                level.playSound(null, p.groundPos.x, p.groundPos.y + 1.0, p.groundPos.z,
+                        CastleMobs.sound("elisabeth_apocalypse_pillar"),
+                        SoundSource.HOSTILE, vol, 0.90f + level.random.nextFloat() * 0.22f);
+                it.remove();
             }
         }
     }
 
     @SubscribeEvent public static void onServerStopped(ServerStoppedEvent event) {
-        ACTIVE_MISTS.clear();
+        ACTIVE_BLOOD_SEAS.clear();
+        ACTIVE_APOCALYPSE_PILLARS.clear();
     }
 
     static int archTop(int x) {
@@ -430,16 +516,27 @@ final class CastleStage3 {
     }
 
     /**
-     * Queen Elisabeth — Blood Orb normal attack, Crimson Mist invulnerable teleport (with lingering DoT mist),
-     * and Red Devil ultimate spear (charge + sequential upright red magic circles + giant sphere explosion
-     * + wider circular shockwave + camera shake).
+     * Queen Elisabeth — Blood Orb normal attack, travelling Crimson Mist form (invulnerable gliding mist
+     * body with touch DoT, zero ground glow ring), Red Devil ultimate spear, Blood Sea (undulating AoE
+     * lifesteal), Vampire Sword (5 sequential overhead gates firing glowing crimson blades), and Phase-2
+     * Apocalypse (<=50% HP: mist-glides aloft near the Throne, unfolds massive multi-layer sky sigil,
+     * and rains ~1-block-wide crimson pillars for 13 seconds).
      */
     static final class Elisabeth extends Monster {
         static final int ACTION_IDLE = 0;
         static final int ACTION_BLOOD_ORB = 1;
-        static final int ACTION_MIST_VANISH = 2;
+        static final int ACTION_MIST_TRAVEL = 2;
+        static final int ACTION_MIST_VANISH = ACTION_MIST_TRAVEL;
         static final int ACTION_RED_DEVIL_CHARGE = 3;
         static final int ACTION_RED_DEVIL_THROW = 4;
+        static final int ACTION_BLOOD_SEA = 5;
+        static final int ACTION_VAMPIRE_SWORD = 6;
+        static final int ACTION_APOCALYPSE_DEPLOY = 7;
+        static final int ACTION_APOCALYPSE_RAIN = 8;
+
+        private static final int FOLLOW_NONE = 0;
+        private static final int FOLLOW_APOCALYPSE = 1;
+        private static final int FOLLOW_LAND = 2;
 
         private static final EntityDataAccessor<Integer> ACTION =
                 SynchedEntityData.defineId(Elisabeth.class, EntityDataSerializers.INT);
@@ -451,10 +548,32 @@ final class CastleStage3 {
         private int bloodOrbCd = 24;
         private int mistCd = 85;
         private int redDevilCd = 120;
-        private Vec3 teleportDest;
+        private int bloodSeaCd = 105;
+        private int vampireSwordCd = 80;
+        private int apocalypseCd = 0;
+        private boolean apocalypseTriggered;
+
+        private Vec3 mistStartPos;
+        private Vec3 mistEndPos;
+        private int mistFollowUp = FOLLOW_NONE;
+
         private Vec3 redDevilDir = new Vec3(0, 0, -1);
         private int gatesSpawned;
         private float maxGateDist;
+
+        private static final class PendingSword {
+            final Vec3 origin;
+            int countdown;
+            PendingSword(Vec3 origin, int countdown) {
+                this.origin = origin;
+                this.countdown = countdown;
+            }
+        }
+        private final List<PendingSword> pendingSwords = new ArrayList<>();
+        private int swordsConjured;
+
+        private Vec3 apocalypseSigilCenter;
+        private double apocalypseGroundY;
 
         Elisabeth(EntityType<? extends Elisabeth> type, Level level) {
             super(type, level);
@@ -472,7 +591,8 @@ final class CastleStage3 {
         int actionTicks() { return entityData.get(ACTION_TICKS); }
         int actionDuration() { return Math.max(1, entityData.get(ACTION_DURATION)); }
         float actionProgress() { return Mth.clamp(actionTicks() / (float) actionDuration(), 0f, 1f); }
-        boolean isVanishedInMist() { return action() == ACTION_MIST_VANISH; }
+        boolean isInMistForm() { return action() == ACTION_MIST_TRAVEL; }
+        boolean isVanishedInMist() { return isInMistForm(); }
 
         private void startAction(int act, int duration) {
             entityData.set(ACTION, act);
@@ -506,21 +626,42 @@ final class CastleStage3 {
         }
 
         @Override public boolean isInvulnerableTo(DamageSource source) {
-            if (isVanishedInMist() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            if (isInMistForm() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
                 return true;
             }
             return super.isInvulnerableTo(source);
         }
 
         @Override public boolean hurt(DamageSource source, float amount) {
-            if (isVanishedInMist() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            if (isInMistForm() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
                 return false;
             }
             return super.hurt(source, amount);
         }
 
         @Override public boolean isPickable() {
-            return !isVanishedInMist() && super.isPickable();
+            return !isInMistForm() && super.isPickable();
+        }
+
+        @Override public void die(DamageSource source) {
+            this.noPhysics = false;
+            this.setNoGravity(false);
+            this.pendingSwords.clear();
+            super.die(source);
+        }
+
+        @Override public void addAdditionalSaveData(CompoundTag tag) {
+            super.addAdditionalSaveData(tag);
+            tag.putBoolean("apocalypseTriggered", apocalypseTriggered);
+        }
+
+        @Override public void readAdditionalSaveData(CompoundTag tag) {
+            super.readAdditionalSaveData(tag);
+            apocalypseTriggered = tag.getBoolean("apocalypseTriggered");
+            this.noPhysics = false;
+            this.setNoGravity(false);
+            this.pendingSwords.clear();
+            if (isInMistForm()) startAction(ACTION_IDLE, 1);
         }
 
         @Override protected void customServerAiStep() {
@@ -531,49 +672,109 @@ final class CastleStage3 {
             if (bloodOrbCd > 0) bloodOrbCd--;
             if (mistCd > 0) mistCd--;
             if (redDevilCd > 0) redDevilCd--;
+            if (bloodSeaCd > 0) bloodSeaCd--;
+            if (vampireSwordCd > 0) vampireSwordCd--;
+            if (apocalypseCd > 0) apocalypseCd--;
+
+            var target = getTarget();
+            // Advance any queued Vampire Swords even if Elisabeth switches state
+            if (!pendingSwords.isEmpty()) {
+                var sit = pendingSwords.iterator();
+                while (sit.hasNext()) {
+                    var ps = sit.next();
+                    ps.countdown--;
+                    if (ps.countdown <= 0) {
+                        fireVampireSwordFrom(sl, ps.origin, target, cfg);
+                        sit.remove();
+                    }
+                }
+            }
 
             int curAction = action();
             if (curAction != ACTION_IDLE) {
                 int t = actionTicks() + 1;
                 entityData.set(ACTION_TICKS, t);
                 getNavigation().stop();
-                setDeltaMovement(0, Math.min(0, getDeltaMovement().y), 0);
 
-                var target = getTarget();
+                if (curAction == ACTION_MIST_TRAVEL) {
+                    handleMistTravelTick(sl, target, t, cfg);
+                    return;
+                }
+                if (curAction == ACTION_APOCALYPSE_DEPLOY) {
+                    setDeltaMovement(Vec3.ZERO);
+                    if (target != null && target.isAlive()) faceTarget(target);
+                    if (t >= actionDuration()) {
+                        startAction(ACTION_APOCALYPSE_RAIN, cfg.apocalypseDurationTicks());
+                    }
+                    return;
+                }
+                if (curAction == ACTION_APOCALYPSE_RAIN) {
+                    setDeltaMovement(Vec3.ZERO);
+                    handleApocalypseRainTick(sl, target, t, cfg);
+                    return;
+                }
+
+                setDeltaMovement(0, Math.min(0, getDeltaMovement().y), 0);
                 if (curAction == ACTION_BLOOD_ORB) {
                     if (target != null && target.isAlive()) faceTarget(target);
                     if (t == 6 && target != null && target.isAlive()) {
                         fireBloodOrb(sl, target, cfg);
                     }
                     if (t >= actionDuration()) startAction(ACTION_IDLE, 1);
-                } else if (curAction == ACTION_MIST_VANISH) {
-                    if (t >= actionDuration()) {
-                        finishMistTeleport(sl);
-                        startAction(ACTION_IDLE, 1);
-                    }
                 } else if (curAction == ACTION_RED_DEVIL_CHARGE) {
                     handleRedDevilChargeTick(sl, target, t, cfg);
                 } else if (curAction == ACTION_RED_DEVIL_THROW) {
                     if (t >= actionDuration()) startAction(ACTION_IDLE, 1);
+                } else if (curAction == ACTION_BLOOD_SEA) {
+                    if (target != null && target.isAlive()) faceTarget(target);
+                    if (t == cfg.bloodSeaWindupTicks()) {
+                        Vec3 center = new Vec3(getX(), getY(), getZ());
+                        spawnBloodSeaZone(sl, this, center, cfg.bloodSeaRadius(),
+                                (float) cfg.bloodSeaDamage(), cfg.bloodSeaDurationTicks(),
+                                cfg.bloodSeaIntervalTicks(), (float) cfg.bloodSeaHealRatio());
+                        float vol = Math.max(1.3f, MagicConfig.EFFECT_VOLUME.get().floatValue() * 1.45f);
+                        sl.playSound(null, center.x, center.y + 0.5, center.z,
+                                CastleMobs.sound("elisabeth_blood_sea"),
+                                SoundSource.HOSTILE, vol, 0.96f);
+                    }
+                    if (t >= actionDuration()) startAction(ACTION_IDLE, 1);
+                } else if (curAction == ACTION_VAMPIRE_SWORD) {
+                    handleVampireSwordTick(sl, target, t, cfg);
                 }
                 return;
             }
 
-            var target = getTarget();
             if (target == null || !target.isAlive()
-                    || (target instanceof Player p && !DebugItems.hostile(this,p) && (p.isCreative() || p.isSpectator()))) {
+                    || (target instanceof Player p && !DebugItems.hostile(this, p) && (p.isCreative() || p.isSpectator()))) {
                 return;
             }
             faceTarget(target);
             double dist = distanceTo(target);
             boolean canSee = hasLineOfSight(target);
 
+            // Phase 2 Ultimate: Apocalypse triggered at <= 50% HP!
+            if (getHealth() / Math.max(1f, getMaxHealth()) <= cfg.apocalypseHpThreshold()
+                    && (!apocalypseTriggered || apocalypseCd <= 0)) {
+                beginApocalypseMistAscent(sl, cfg);
+                return;
+            }
             if (redDevilCd <= 0 && canSee && dist >= 4.0 && dist <= cfg.redDevilRange() - 4.0) {
                 beginRedDevil(sl, target, cfg);
                 return;
             }
+            if (bloodSeaCd <= 0 && dist <= cfg.bloodSeaRadius() + 2.0) {
+                startAction(ACTION_BLOOD_SEA, cfg.bloodSeaWindupTicks() + 18);
+                bloodSeaCd = cfg.bloodSeaCooldownTicks();
+                return;
+            }
+            if (vampireSwordCd <= 0 && canSee && dist >= 4.0 && dist <= cfg.vampireSwordRange() - 4.0) {
+                beginVampireSword(cfg);
+                return;
+            }
             if (mistCd <= 0 && (dist < 6.5 || random.nextFloat() < 0.22f)) {
-                beginMistTeleport(sl, target, cfg);
+                Vec3 dest = pickSafeTeleportPos(sl, target, cfg);
+                beginMistTravel(sl, dest, FOLLOW_NONE, cfg);
+                mistCd = cfg.mistCooldownTicks();
                 return;
             }
             if (bloodOrbCd <= 0 && canSee && dist <= cfg.bloodOrbRange()) {
@@ -615,41 +816,99 @@ final class CastleStage3 {
             sl.sendParticles(CHARGE_DUST, start.x, start.y, start.z, 10, 0.22, 0.22, 0.22, 0.05);
         }
 
-        private void beginMistTeleport(ServerLevel sl, LivingEntity target, CastleMobsRules.ElisabethSpec cfg) {
-            Vec3 depart = position();
-            teleportDest = pickSafeTeleportPos(sl, target, cfg);
-            spawnMistHazard(sl, this, depart, cfg.mistHazardRadius(), (float) cfg.mistHazardDamage(),
-                    cfg.mistHazardDurationTicks(), cfg.mistHazardIntervalTicks());
-            sl.sendParticles(ParticleTypes.LARGE_SMOKE, depart.x, depart.y + 1.2, depart.z,
-                    22, 0.65, 0.85, 0.65, 0.03);
-            sl.sendParticles(HereticForest.CRIMSON_GLYPH.get(), depart.x, depart.y + 1.3, depart.z,
-                    24, 0.75, 0.95, 0.75, 0.07);
+        private void beginMistTravel(ServerLevel sl, Vec3 destination, int followUp, CastleMobsRules.ElisabethSpec cfg) {
+            mistStartPos = position();
+            mistEndPos = destination;
+            mistFollowUp = followUp;
+            this.noPhysics = true;
+            this.setNoGravity(true);
+            setDeltaMovement(Vec3.ZERO);
+            // Burst enveloping mist particles around body (NO floor glow ring!)
+            sl.sendParticles(MIST_DARK_DUST, getX(), getY() + 1.35, getZ(), 22, 0.55, 0.95, 0.55, 0.02);
+            sl.sendParticles(MIST_DUST, getX(), getY() + 1.35, getZ(), 18, 0.50, 0.85, 0.50, 0.03);
             float vol = Math.max(1.1f, MagicConfig.EFFECT_VOLUME.get().floatValue() * 1.25f);
-            sl.playSound(null, depart.x, depart.y + 1.2, depart.z, CastleMobs.sound("elisabeth_mist_vanish"),
+            sl.playSound(null, getX(), getY() + 1.2, getZ(), CastleMobs.sound("elisabeth_mist_vanish"),
                     SoundSource.HOSTILE, vol, 0.96f + sl.random.nextFloat() * 0.08f);
-            mistCd = cfg.mistCooldownTicks();
-            startAction(ACTION_MIST_VANISH, cfg.mistVanishTicks());
+            startAction(ACTION_MIST_TRAVEL, cfg.mistTravelTicks());
         }
 
-        private void finishMistTeleport(ServerLevel sl) {
-            Vec3 dest = teleportDest != null ? teleportDest : position();
-            teleportTo(dest.x, dest.y, dest.z);
-            teleportDest = null;
-            var target = getTarget();
-            if (target != null && target.isAlive()) {
-                double dx = target.getX() - getX();
-                double dz = target.getZ() - getZ();
-                float yaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0f;
-                setYRot(yaw);
-                setYBodyRot(yaw);
-                setYHeadRot(yaw);
+        private void handleMistTravelTick(ServerLevel sl, LivingEntity target, int t, CastleMobsRules.ElisabethSpec cfg) {
+            int dur = Math.max(1, actionDuration());
+            float u = Mth.clamp(t / (float) dur, 0f, 1f);
+            float smooth = u * u * (3f - 2f * u);
+            Vec3 from = mistStartPos != null ? mistStartPos : position();
+            Vec3 to = mistEndPos != null ? mistEndPos : position();
+            Vec3 next = from.lerp(to, smooth);
+            if (Math.abs(to.y - from.y) < 1.5) {
+                next = next.add(0, Math.sin(u * Math.PI) * 0.25, 0);
             }
-            sl.sendParticles(MIST_DUST, dest.x, dest.y + 1.3, dest.z, 28, 0.75, 0.95, 0.75, 0.05);
-            sl.sendParticles(HereticForest.CRIMSON_GLYPH.get(), dest.x, dest.y + 1.3, dest.z,
-                    24, 0.65, 0.95, 0.65, 0.07);
-            float vol = Math.max(1.1f, MagicConfig.EFFECT_VOLUME.get().floatValue() * 1.25f);
-            sl.playSound(null, dest.x, dest.y + 1.2, dest.z, CastleMobs.sound("elisabeth_mist_appear"),
-                    SoundSource.HOSTILE, vol, 0.98f + sl.random.nextFloat() * 0.08f);
+            setPos(next.x, next.y, next.z);
+            setDeltaMovement(Vec3.ZERO);
+
+            // Swirling crimson mist wake enveloping her moving silhouette
+            for (int i = 0; i < 4; i++) {
+                double ox = (sl.random.nextDouble() - 0.5) * 1.2;
+                double oy = 0.25 + sl.random.nextDouble() * 2.25;
+                double oz = (sl.random.nextDouble() - 0.5) * 1.2;
+                sl.sendParticles(i % 2 == 0 ? MIST_DUST : MIST_DARK_DUST,
+                        next.x + ox, next.y + oy, next.z + oz, 1, 0.14, 0.10, 0.14, 0.01);
+            }
+            if (t % 2 == 0) {
+                sl.sendParticles(HereticForest.CRIMSON_GLYPH.get(),
+                        next.x, next.y + 1.3, next.z, 2, 0.55, 0.85, 0.55, 0.03);
+            }
+
+            // Continuous Chaos damage to any player/ally inside the moving crimson mist body!
+            if (t % cfg.mistDamageIntervalTicks() == 0) {
+                double r = cfg.mistBodyRadius();
+                double rSq = r * r;
+                DamageSource src = sl.damageSources().indirectMagic(this, this);
+                var box = new AABB(next.x - r, next.y - 0.8, next.z - r, next.x + r, next.y + 2.9, next.z + r);
+                for (LivingEntity victim : sl.getEntitiesOfClass(LivingEntity.class, box,
+                        e -> isValidQueenTarget(this, e, getUUID()))) {
+                    double dx = victim.getX() - next.x;
+                    double dz = victim.getZ() - next.z;
+                    double dy = victim.getY() - next.y;
+                    if (dx * dx + dz * dz <= rSq && dy >= -0.8 && dy <= 2.9) {
+                        victim.hurt(src, (float) cfg.mistTouchDamage());
+                        sl.sendParticles(HereticForest.CRIMSON_GLYPH.get(),
+                                victim.getX(), victim.getY() + victim.getBbHeight() * 0.5, victim.getZ(),
+                                5, 0.25, 0.3, 0.25, 0.04);
+                    }
+                }
+            }
+
+            if (t >= dur) {
+                setPos(to.x, to.y, to.z);
+                mistStartPos = null;
+                mistEndPos = null;
+                if (target != null && target.isAlive()) {
+                    double dx = target.getX() - getX();
+                    double dz = target.getZ() - getZ();
+                    float yaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0f;
+                    setYRot(yaw);
+                    setYBodyRot(yaw);
+                    setYHeadRot(yaw);
+                }
+                sl.sendParticles(MIST_DUST, to.x, to.y + 1.35, to.z, 26, 0.65, 0.95, 0.65, 0.04);
+                sl.sendParticles(HereticForest.CRIMSON_GLYPH.get(), to.x, to.y + 1.35, to.z,
+                        20, 0.55, 0.85, 0.55, 0.06);
+                float vol = Math.max(1.1f, MagicConfig.EFFECT_VOLUME.get().floatValue() * 1.25f);
+                sl.playSound(null, to.x, to.y + 1.2, to.z, CastleMobs.sound("elisabeth_mist_appear"),
+                        SoundSource.HOSTILE, vol, 0.98f + sl.random.nextFloat() * 0.08f);
+
+                int nextStep = mistFollowUp;
+                mistFollowUp = FOLLOW_NONE;
+                if (nextStep == FOLLOW_APOCALYPSE) {
+                    this.noPhysics = false;
+                    this.setNoGravity(true);
+                    beginApocalypseDeploy(sl, cfg);
+                } else {
+                    this.noPhysics = false;
+                    this.setNoGravity(false);
+                    startAction(ACTION_IDLE, 1);
+                }
+            }
         }
 
         private Vec3 pickSafeTeleportPos(ServerLevel sl, LivingEntity target, CastleMobsRules.ElisabethSpec cfg) {
@@ -678,6 +937,152 @@ final class CastleStage3 {
                 }
             }
             return position();
+        }
+
+        private void beginVampireSword(CastleMobsRules.ElisabethSpec cfg) {
+            swordsConjured = 0;
+            vampireSwordCd = cfg.vampireSwordCooldownTicks();
+            int totalDur = cfg.vampireSwordWindupTicks()
+                    + cfg.vampireSwordCount() * cfg.vampireSwordCircleIntervalTicks()
+                    + cfg.vampireSwordDeployDelayTicks() + 10;
+            startAction(ACTION_VAMPIRE_SWORD, totalDur);
+        }
+
+        private void handleVampireSwordTick(ServerLevel sl, LivingEntity target, int t, CastleMobsRules.ElisabethSpec cfg) {
+            if (target != null && target.isAlive()) faceTarget(target);
+            int total = cfg.vampireSwordCount();
+            int startT = cfg.vampireSwordWindupTicks();
+            int step = cfg.vampireSwordCircleIntervalTicks();
+            if (swordsConjured < total && t >= startT + swordsConjured * step) {
+                int i = swordsConjured;
+                double rad = getYRot() * Mth.DEG_TO_RAD;
+                Vec3 right = new Vec3(-Math.cos(rad), 0, -Math.sin(rad));
+                Vec3 fwd = new Vec3(-Math.sin(rad), 0, Math.cos(rad));
+                float u = total <= 1 ? 0f : (i / (float) (total - 1)) * 2f - 1f;
+                double sideOffset = u * 3.1;
+                double heightOffset = 3.55 + (1.0 - u * u) * 1.15;
+                Vec3 circlePos = position().add(right.scale(sideOffset)).add(fwd.scale(0.85)).add(0, heightOffset, 0);
+                Vec3 aim = (target != null && target.isAlive())
+                        ? target.getBoundingBox().getCenter().subtract(circlePos)
+                        : fwd;
+                if (aim.lengthSqr() < 1e-4) aim = fwd;
+                aim = aim.normalize();
+                float aimYaw = (float) (Mth.atan2(aim.z, aim.x) * Mth.RAD_TO_DEG) - 90.0f;
+                float aimPitch = (float) (-Math.asin(Mth.clamp(aim.y, -1.0, 1.0)) * Mth.RAD_TO_DEG);
+                var pkt = new SigilStart("vampire_sword_gate", sl.getGameTime(), getId(),
+                        circlePos, aimYaw, aimPitch, sl.random.nextLong());
+                for (ServerPlayer sp : sl.players()) {
+                    if (sp.distanceToSqr(circlePos) <= 80.0 * 80.0) {
+                        PlayerSync.startCircle(sp, pkt);
+                    }
+                }
+                float vol = Math.max(0.95f, MagicConfig.EFFECT_VOLUME.get().floatValue() * 1.1f);
+                sl.playSound(null, circlePos.x, circlePos.y, circlePos.z,
+                        CastleMobs.sound("elisabeth_vampire_sword_cast"),
+                        SoundSource.HOSTILE, vol, 0.88f + i * 0.08f);
+                sl.sendParticles(HereticForest.CRIMSON_GLYPH.get(), circlePos.x, circlePos.y, circlePos.z,
+                        10, 0.45, 0.45, 0.45, 0.04);
+                pendingSwords.add(new PendingSword(circlePos, cfg.vampireSwordDeployDelayTicks()));
+                swordsConjured++;
+            }
+            if (t >= actionDuration()) startAction(ACTION_IDLE, 1);
+        }
+
+        private void fireVampireSwordFrom(ServerLevel sl, Vec3 origin, LivingEntity target, CastleMobsRules.ElisabethSpec cfg) {
+            Vec3 aim = (target != null && target.isAlive())
+                    ? target.getBoundingBox().getCenter().subtract(origin)
+                    : getLookAngle();
+            if (aim.lengthSqr() < 1e-4) aim = getLookAngle();
+            aim = aim.normalize();
+            CastleProjectile.fire(sl, this, CastleProjectile.KIND_VAMPIRE_SWORD, 0,
+                    origin, aim, (float) cfg.vampireSwordDamage(), cfg.vampireSwordSpeed(),
+                    Math.max(25, (int) Math.ceil(cfg.vampireSwordRange() / cfg.vampireSwordSpeed()) + 10),
+                    0, false, cfg.vampireSwordRange(), 0.0);
+            float vol = Math.max(1.1f, MagicConfig.EFFECT_VOLUME.get().floatValue() * 1.25f);
+            sl.playSound(null, origin.x, origin.y, origin.z,
+                    CastleMobs.sound("elisabeth_vampire_sword_fire"),
+                    SoundSource.HOSTILE, vol, 0.94f + sl.random.nextFloat() * 0.14f);
+            sl.sendParticles(CHARGE_DUST, origin.x, origin.y, origin.z, 12, 0.35, 0.35, 0.35, 0.08);
+        }
+
+        private void beginApocalypseMistAscent(ServerLevel sl, CastleMobsRules.ElisabethSpec cfg) {
+            apocalypseTriggered = true;
+            apocalypseCd = cfg.apocalypseCooldownTicks();
+            Vec3 hoverDest;
+            if (sl.dimension() == Castle.KEY) {
+                hoverDest = new Vec3(0.5, 99.5, 89.5);
+                apocalypseGroundY = 93.0;
+                apocalypseSigilCenter = new Vec3(0.5, 105.0, 81.5);
+            } else {
+                double safeY = getY() + cfg.apocalypseSkyHeight();
+                var base = BlockPos.containing(getX(), getY() + 2, getZ());
+                for (int dy = 2; dy <= Math.ceil(cfg.apocalypseSkyHeight()) + 1; dy++) {
+                    if (!sl.getBlockState(base.offset(0, dy, 0)).getCollisionShape(sl, base.offset(0, dy, 0)).isEmpty()) {
+                        safeY = Math.max(getY() + 2.5, base.getY() + dy - 2.6);
+                        break;
+                    }
+                }
+                hoverDest = new Vec3(getX(), safeY, getZ());
+                apocalypseGroundY = getY();
+                apocalypseSigilCenter = new Vec3(getX(), safeY + 5.2, getZ());
+            }
+            beginMistTravel(sl, hoverDest, FOLLOW_APOCALYPSE, cfg);
+        }
+
+        private void beginApocalypseDeploy(ServerLevel sl, CastleMobsRules.ElisabethSpec cfg) {
+            Vec3 sigilPos = apocalypseSigilCenter != null ? apocalypseSigilCenter : position().add(0, 5.2, 0);
+            var pkt = new SigilStart("apocalypse_sky_sigil", sl.getGameTime(), getId(),
+                    sigilPos, 0f, -90f, sl.random.nextLong());
+            for (ServerPlayer sp : sl.players()) {
+                if (sp.distanceToSqr(sigilPos) <= 120.0 * 120.0) {
+                    PlayerSync.startCircle(sp, pkt);
+                }
+            }
+            float vol = Math.max(1.5f, MagicConfig.EFFECT_VOLUME.get().floatValue() * 1.65f);
+            sl.playSound(null, sigilPos.x, sigilPos.y - 2.0, sigilPos.z,
+                    CastleMobs.sound("elisabeth_apocalypse_deploy"),
+                    SoundSource.HOSTILE, vol, 0.94f);
+            sl.sendParticles(CHARGE_DUST, sigilPos.x, sigilPos.y - 1.5, sigilPos.z, 36, 4.5, 0.8, 4.5, 0.10);
+            startAction(ACTION_APOCALYPSE_DEPLOY, cfg.apocalypseDeployTicks());
+        }
+
+        private void handleApocalypseRainTick(ServerLevel sl, LivingEntity target, int t, CastleMobsRules.ElisabethSpec cfg) {
+            if (target != null && target.isAlive()) faceTarget(target);
+            if (t % cfg.apocalypsePillarIntervalTicks() == 0) {
+                Vec3 center = apocalypseSigilCenter != null ? apocalypseSigilCenter : position().add(0, 5.2, 0);
+                double floorY = apocalypseGroundY;
+                double areaR = cfg.apocalypseAreaRadius();
+                double sx;
+                double sz;
+                boolean aimed = target != null && target.isAlive() && (t / cfg.apocalypsePillarIntervalTicks()) % 2 == 0;
+                if (aimed) {
+                    sx = target.getX() + (sl.random.nextDouble() - 0.5) * 3.0;
+                    sz = target.getZ() + (sl.random.nextDouble() - 0.5) * 3.0;
+                    floorY = sl.dimension() == Castle.KEY
+                            ? ((Math.abs(sx) <= 5.5 && sz >= 90.5) ? 95.0 : 93.0)
+                            : target.getY();
+                } else {
+                    double a = sl.random.nextDouble() * Math.PI * 2;
+                    double d = areaR * Math.sqrt(sl.random.nextDouble());
+                    sx = center.x + Math.cos(a) * d;
+                    sz = center.z + Math.sin(a) * d;
+                    if (sl.dimension() == Castle.KEY) {
+                        sx = Mth.clamp(sx, -13.5, 13.5);
+                        sz = Mth.clamp(sz, 64.5, 95.5);
+                        floorY = (Math.abs(sx) <= 5.5 && sz >= 90.5) ? 95.0 : 93.0;
+                    }
+                }
+                double height = Math.max(8.0, center.y - floorY);
+                spawnApocalypseStrike(sl, this, new Vec3(sx, floorY, sz),
+                        cfg.apocalypsePillarRadius(), height, (float) cfg.apocalypsePillarDamage(),
+                        cfg.apocalypsePillarWarningTicks());
+            }
+            if (t >= actionDuration()) {
+                Vec3 landPos = sl.dimension() == Castle.KEY
+                        ? new Vec3(0.5, 95.0, 93.5)
+                        : new Vec3(getX(), apocalypseGroundY, getZ());
+                beginMistTravel(sl, landPos, FOLLOW_LAND, cfg);
+            }
         }
 
         private void beginRedDevil(ServerLevel sl, LivingEntity target, CastleMobsRules.ElisabethSpec cfg) {

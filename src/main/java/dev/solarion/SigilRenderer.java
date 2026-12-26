@@ -169,11 +169,13 @@ final class SigilRenderer {
                 if ("red_crystal_domain".equals(p.definition()) && owner == mc.player) {
                     scale *= AffinityScaling.range(ClientPlayerData.current().orElse(null), PlayerData.Affinity.CHAOS);
                 }
-                boolean isUprightGate = "red_devil_gate".equals(p.definition());
-                boolean isOverhead = "demon_grimoire_sigil".equals(p.definition());
+                boolean isUprightGate = "red_devil_gate".equals(p.definition())
+                        || "vampire_sword_gate".equals(p.definition());
+                boolean isOverhead = "demon_grimoire_sigil".equals(p.definition())
+                        || "apocalypse_sky_sigil".equals(p.definition());
                 double lift = (isOverhead || isUprightGate) ? 0.0 : Math.max(0.0, -minDepth) * style.depth() * 0.72 * scale + 0.08;
                 Vec3 anchor = p.position().add(0, lift, 0);
-                double cullDist = Math.max(96.0, style.scale() * 4.0);
+                double cullDist = Math.max(96.0, style.scale() * 6.0);
                 if (anchor.distanceToSqr(eye) > cullDist * cullDist) continue;
                 Vec3 axis;
                 Vec3 right;
@@ -191,7 +193,8 @@ final class SigilRenderer {
                 double distance = center.length();
                 var parts = distance > art.simplifyAt() ? show.pattern.far() : show.pattern.near();
                 var palette = show.pattern.palette();
-                boolean multiTone = "satarat_summon_circle".equals(p.definition());
+                boolean multiTone = "satarat_summon_circle".equals(p.definition())
+                        || "apocalypse_sky_sigil".equals(p.definition());
                 double seed = (p.seed() & 15) * TAU / 16;
                 double activeAge = Math.max(0.0, age - lock);
                 double minWidth = art.minPixels() * pixel * distance;
@@ -307,7 +310,14 @@ final class SigilRenderer {
 
     private static double lifetime(Show show) {
         var s = show.spell;
-        if (s == null) return show.pattern.style().assemble() + show.pattern.style().fade();
+        if (s == null) {
+            if ("apocalypse_sky_sigil".equals(show.packet.definition())) {
+                return show.pattern.style().assemble()
+                        + CastleMobs.CFG.elisabeth().apocalypseDurationTicks()
+                        + show.pattern.style().fade();
+            }
+            return show.pattern.style().assemble() + show.pattern.style().fade();
+        }
         if (s.kind() == SpellBook.Kind.LASER) return s.duration() + show.pattern.style().fade();
         return ((long) s.circles() * s.shots() - 1) * s.interval() + show.pattern.style().fade();
     }

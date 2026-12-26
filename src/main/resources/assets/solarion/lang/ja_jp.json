@@ -1,4 +1,9 @@
 {
+  "itemGroup.solarion.solarion": "ソラリオン / 武器・魔法",
+  "itemGroup.solarion.equipment": "ソラリオン / 防具・変身",
+  "itemGroup.solarion.exploration": "ソラリオン / 探索・素材",
+  "itemGroup.solarion.building": "ソラリオン / 建築・装飾",
+  "itemGroup.solarion.testing": "ソラリオン / スポーン・デバッグ",
   "item.solarion.debug_wand": "敵対指定のデバッグ杖",
   "item.solarion.debug_core": "無限魔力のデバッグ核",
   "debug.solarion.added": "戦闘グループに %s を追加",
@@ -688,5 +693,5 @@
   "subtitle.solarion.elisabeth_mist_appear": "エリザベートが赤い霧から現れる",
   "subtitle.solarion.elisabeth_red_devil_charge": "レッドデビルが魔力を帯びる",
   "subtitle.solarion.elisabeth_red_devil_throw": "レッドデビルが放たれる",
-  "subtitle.solarion.elisabeth_red_devil_impact": "レッドデビルが炸裂する"
+  "subtitle.solarion.elisabeth_red_devil_impact": "レッドデビルが炸裂する", "subtitle.solarion.elisabeth_blood_sea": "血の海がうねり上がる", "subtitle.solarion.elisabeth_vampire_sword_cast": "紅剣の魔法陣が展開される", "subtitle.solarion.elisabeth_vampire_sword_fire": "ヴァンパイアソードが射出される", "subtitle.solarion.elisabeth_apocalypse_deploy": "アポカリプスの巨大陣が開く", "subtitle.solarion.elisabeth_apocalypse_pillar": "紅光の柱が降り注ぐ"
 }

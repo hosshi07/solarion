@@ -268,6 +268,8 @@ final class HereticVfxClient {
                 case HereticVfxEntity.TYPE_VIOLET_LIGHTNING -> renderVioletLightning(stack, vc, progress, radius, entity.angleYaw(), entity.angleRoll(), entity.getId(), entity.tickCount);
                 case HereticVfxEntity.TYPE_CRIMSON_MIST -> renderCrimsonMist(stack, vc, progress, radius, entity.tickCount + partial);
                 case HereticVfxEntity.TYPE_RED_DEVIL_EXPLOSION -> renderRedDevilExplosion(stack, vc, progress, radius, entity.angleRoll(), entity.tickCount + partial);
+                case HereticVfxEntity.TYPE_BLOOD_SEA -> renderBloodSea(stack, vc, progress, radius, entity.tickCount + partial);
+                case HereticVfxEntity.TYPE_APOCALYPSE_PILLAR -> renderApocalypsePillar(stack, vc, progress, radius, entity.angleYaw(), entity.angleRoll(), entity.tickCount + partial);
                 default -> renderPillar(stack, vc, progress, radius, entity.tickCount + partial);
             }
             stack.popPose();
@@ -749,6 +751,157 @@ final class HereticVfxClient {
                             .uv2(LightTexture.FULL_BRIGHT).normal(n, 0f, 1f, 0f).endVertex();
                 }
             }
+        }
+
+        private void renderBloodSea(PoseStack stack, VertexConsumer vc, float progress, float radius, float age) {
+            float grow = progress < 0.16f ? 1f - (float) Math.pow(1f - progress / 0.16f, 2.5) : 1f;
+            float fade = progress > 0.78f ? Mth.clamp((1f - progress) / 0.22f, 0f, 1f) : 1f;
+            float env = grow * fade;
+            if (env <= 0.01f) return;
+
+            float maxR = Math.max(1.0f, radius * grow);
+            int rings = 10;
+            int segs = 36;
+            PoseStack.Pose p = stack.last();
+            Matrix4f m = p.pose();
+            Matrix3f n = p.normal();
+
+            // 1) Polar-grid undulating 3D blood surface with sinusoidal wave interference
+            for (int ri = 0; ri < rings; ri++) {
+                float u0 = ri / (float) rings;
+                float u1 = (ri + 1) / (float) rings;
+                float r0 = Math.max(0.05f, maxR * u0);
+                float r1 = maxR * u1;
+                float edge0 = ri == rings - 1 ? 0.45f : 1.0f;
+                for (int si = 0; si < segs; si++) {
+                    float a0 = si * Mth.TWO_PI / segs;
+                    float a1 = (si + 1) * Mth.TWO_PI / segs;
+                    float h00 = bloodWaveHeight(r0, a0, age, maxR);
+                    float h10 = bloodWaveHeight(r1, a0, age, maxR);
+                    float h11 = bloodWaveHeight(r1, a1, age, maxR);
+                    float h01 = bloodWaveHeight(r0, a1, age, maxR);
+
+                    float c00 = Mth.clamp(h00 / 1.15f, 0f, 1f);
+                    float c11 = Mth.clamp(h11 / 1.15f, 0f, 1f);
+                    int rA = (int) Mth.lerp(c00, 96, 232);
+                    int gA = (int) Mth.lerp(c00, 4, 34);
+                    int bA = (int) Mth.lerp(c00, 18, 62);
+                    int rB = (int) Mth.lerp(c11, 108, 255);
+                    int gB = (int) Mth.lerp(c11, 6, 98);
+                    int bB = (int) Mth.lerp(c11, 22, 120);
+                    int aIn = (int) ((195 - u0 * 28) * fade);
+                    int aOut = (int) ((195 - u1 * 72 * edge0) * fade);
+
+                    float x00 = Mth.cos(a0) * r0, z00 = Mth.sin(a0) * r0;
+                    float x10 = Mth.cos(a0) * r1, z10 = Mth.sin(a0) * r1;
+                    float x11 = Mth.cos(a1) * r1, z11 = Mth.sin(a1) * r1;
+                    float x01 = Mth.cos(a1) * r0, z01 = Mth.sin(a1) * r0;
+
+                    vc.vertex(m, x00, h00, z00).color(rA, gA, bA, aIn).uv(0f, 0f).overlayCoords(OverlayTexture.NO_OVERLAY)
+                            .uv2(LightTexture.FULL_BRIGHT).normal(n, 0f, 1f, 0f).endVertex();
+                    vc.vertex(m, x10, h10, z10).color(rB, gB, bB, aOut).uv(1f, 0f).overlayCoords(OverlayTexture.NO_OVERLAY)
+                            .uv2(LightTexture.FULL_BRIGHT).normal(n, 0f, 1f, 0f).endVertex();
+                    vc.vertex(m, x11, h11, z11).color(rB, gB, bB, aOut).uv(1f, 1f).overlayCoords(OverlayTexture.NO_OVERLAY)
+                            .uv2(LightTexture.FULL_BRIGHT).normal(n, 0f, 1f, 0f).endVertex();
+                    vc.vertex(m, x01, h01, z01).color(rA, gA, bA, aIn).uv(0f, 1f).overlayCoords(OverlayTexture.NO_OVERLAY)
+                            .uv2(LightTexture.FULL_BRIGHT).normal(n, 0f, 1f, 0f).endVertex();
+                }
+            }
+
+            // 2) 3 concentric surging wave crests rippling outward from center
+            for (int w = 0; w < 3; w++) {
+                float phase = (age * 0.045f + w / 3.0f) % 1.0f;
+                float wr = maxR * (0.14f + 0.86f * phase);
+                float wh = (0.48f + 0.92f * Mth.sin(phase * Mth.PI)) * env;
+                int wa = (int) (220 * Mth.sin(phase * Mth.PI) * fade);
+                if (wa > 6) {
+                    ribbonRing(vc, p, Math.max(0.1f, wr - 0.55f), wr, 0.14f + wh * 0.25f, 36, 255, 68, 92, wa);
+                    wallRing(vc, p, wr, 0.04f, 0.08f + wh, 32, 224, 18, 44, wa, 0);
+                }
+            }
+
+            // 3) 16 leaping undulating blood-wave tendrils/splashes across the sea
+            for (int i = 0; i < 16; i++) {
+                float ang = i * Mth.TWO_PI / 16f + age * 0.025f;
+                float pulse = 0.5f + 0.5f * Mth.sin(age * 0.22f + i * 1.3f);
+                float rr = maxR * (0.28f + 0.62f * ((i * 7 % 16) / 16f));
+                float bh = (0.55f + 1.15f * pulse) * env;
+                float bw = 0.42f * (0.7f + 0.3f * pulse);
+                stack.pushPose();
+                stack.translate(Mth.cos(ang) * rr, 0.08f, Mth.sin(ang) * rr);
+                stack.mulPose(Axis.YP.rotation(-ang));
+                PoseStack.Pose lp = stack.last();
+                quad(vc, lp, -bw, 0f, 0f, bw, 0f, 0f, bw * 0.22f, bh, 0.35f, -bw * 0.22f, bh, 0.35f,
+                        215, 14, 42, (int) (210 * fade));
+                quad(vc, lp, 0f, 0f, -bw, 0f, 0f, bw, 0.35f, bh, bw * 0.22f, 0.35f, bh, -bw * 0.22f,
+                        255, 78, 102, (int) (200 * fade));
+                stack.popPose();
+            }
+        }
+
+        private static float bloodWaveHeight(float r, float angle, float age, float maxR) {
+            float norm = Mth.clamp(r / Math.max(0.5f, maxR), 0f, 1f);
+            float swell = Mth.sin(r * 1.05f - age * 0.34f) * 0.28f;
+            float cross = Mth.cos(angle * 4.0f + age * 0.21f) * 0.14f;
+            float centerLift = (1f - norm) * 0.22f;
+            return Math.max(0.03f, 0.14f + (swell + cross + 0.36f) * (1f - norm * 0.38f) + centerLift);
+        }
+
+        /** Crisp ~1-block-wide sky-to-earth Apocalypse crimson light pillar with lock-on warning phase. */
+        private void renderApocalypsePillar(PoseStack stack, VertexConsumer vc, float progress,
+                                            float radius, float warningTicks, float height, float age) {
+            int warn = Math.max(4, Math.round(warningTicks));
+            PoseStack.Pose p = stack.last();
+            if (age < warn) {
+                float u = Mth.clamp(age / warn, 0f, 1f);
+                float ringR = radius * (1.55f - 0.55f * u);
+                int aWarn = (int) (190 * (0.35f + 0.65f * u));
+                ribbonRing(vc, p, Math.max(0.08f, ringR - 0.18f), ringR, 0.06f, 20, 255, 24, 54, aWarn);
+                ribbonRing(vc, p, Math.max(0.04f, radius * 0.42f * u), radius * 0.58f * u + 0.06f, 0.07f, 16, 255, 196, 208, (int) (aWarn * 0.85f));
+                // Thin crimson laser sightline dropping from the overhead sky circle
+                wallRing(vc, p, 0.065f, 0.0f, height, 8, 255, 42, 74, (int) (150 * u), (int) (90 * u));
+                return;
+            }
+            float strikeAge = age - warn;
+            float strikeT = Mth.clamp(strikeAge / 16f, 0f, 1f);
+            float env = strikeT < 0.12f ? 1.0f : Mth.clamp((1f - strikeT) / 0.88f, 0f, 1f);
+            if (env <= 0.02f) return;
+            float beamScale = 0.90f + 0.35f * (1f - env);
+            float r = radius * beamScale;
+
+            // 1) Outer deep crimson glow cylinder
+            wallRing(vc, p, r * 1.18f, 0.0f, height + 1.0f, 16, 208, 12, 38, (int) (135 * env), (int) (72 * env));
+            // 2) Main vivid scarlet plasma column
+            wallRing(vc, p, r * 0.78f, 0.0f, height + 1.0f, 14, 255, 28, 58, (int) (235 * env), (int) (185 * env));
+            // 3) Blinding white-pink hot core
+            wallRing(vc, p, r * 0.34f, 0.0f, height + 1.0f, 10, 255, 232, 240, (int) (255 * env), (int) (230 * env));
+
+            // 2 spiraling energy ribbons racing down the column
+            for (int strand = 0; strand < 2; strand++) {
+                float baseAng = strand * Mth.PI - strikeAge * 0.55f;
+                int steps = 10;
+                for (int i = 0; i < steps; i++) {
+                    float t0 = i / (float) steps;
+                    float t1 = (i + 1) / (float) steps;
+                    float y0 = t0 * height;
+                    float y1 = t1 * height;
+                    float a0 = baseAng + t0 * 6.0f;
+                    float a1 = baseAng + t1 * 6.0f;
+                    float sr = r * 0.96f;
+                    quad(vc, p, Mth.cos(a0) * sr, y0 - 0.2f, Mth.sin(a0) * sr,
+                            Mth.cos(a1) * sr, y1 - 0.2f, Mth.sin(a1) * sr,
+                            Mth.cos(a1) * sr, y1 + 0.2f, Mth.sin(a1) * sr,
+                            Mth.cos(a0) * sr, y0 + 0.2f, Mth.sin(a0) * sr,
+                            255, 148, 168, (int) (215 * env));
+                }
+            }
+
+            // Compact crisp ground impact burst crown
+            float impR = radius * (1.0f + strikeT * 1.45f);
+            int ia = (int) (235 * (1f - strikeT));
+            ribbonRing(vc, p, Math.max(0.08f, impR - 0.36f), impR, 0.08f, 20, 255, 36, 68, ia);
+            ribbonRing(vc, p, Math.max(0.06f, impR - 0.16f), impR, 0.12f, 20, 255, 224, 232, ia);
+            wallRing(vc, p, impR * 0.92f, 0.0f, 1.35f * (1f - strikeT * 0.6f), 16, 255, 48, 82, (int) (185 * (1f - strikeT)), 0);
         }
 
         private void renderPillar(PoseStack stack, VertexConsumer vc, float progress, float radius, float age) {
