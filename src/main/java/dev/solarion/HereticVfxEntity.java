@@ -35,6 +35,8 @@ final class HereticVfxEntity extends Entity {
     static final int TYPE_RED_DEVIL_EXPLOSION = 18;
     static final int TYPE_BLOOD_SEA = 19;
     static final int TYPE_APOCALYPSE_PILLAR = 20;
+    static final int TYPE_SPEAR_FINAL_BURST = 21;
+    static final int TYPE_BLOOD_SIPHON = 22;
 
     private static final EntityDataAccessor<Integer> VFX_TYPE =
             SynchedEntityData.defineId(HereticVfxEntity.class, EntityDataSerializers.INT);
@@ -172,6 +174,17 @@ final class HereticVfxEntity extends Entity {
                 radius, (float) warningTicks, height);
     }
 
+    static void spawnSpearFinalBurst(ServerLevel level, Vec3 pos, float radius) {
+        spawn(level, pos, TYPE_SPEAR_FINAL_BURST, 26, radius, 0f, 0f);
+    }
+
+    static void spawnBloodSiphon(ServerLevel level, Vec3 from, Vec3 to) {
+        Vec3 delta = to.subtract(from);
+        spawn(level, from, TYPE_BLOOD_SIPHON, 10, Math.max(0.4f, (float) delta.length()),
+                (float) Math.toDegrees(Math.atan2(delta.x, delta.z)),
+                (float) Math.toDegrees(Math.atan2(delta.y, delta.horizontalDistance())));
+    }
+
     @Override protected void defineSynchedData() {
         entityData.define(VFX_TYPE, TYPE_SLASH_ARC);
         entityData.define(DURATION, 12);
@@ -256,6 +269,24 @@ final class HereticVfxEntity extends Entity {
                                 getZ() + Math.sin(a) * r, Math.cos(a) * 0.08, 0.14, Math.sin(a) * 0.08);
                     }
                 }
+            } else if (t == TYPE_SPEAR_FINAL_BURST) {
+                if (tickCount == 1) {
+                    DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+                            CastleStage3Client.triggerCameraShake(position(), 0.95f));
+                }
+                if (tickCount <= 10) {
+                    float r = radius() * (0.25f + 0.75f * tickCount / 10f);
+                    for (int i = 0; i < 5; i++) {
+                        double a = random.nextDouble() * Math.PI * 2;
+                        double e = (random.nextDouble() - 0.35) * Math.PI;
+                        double dist = r * (0.4 + random.nextDouble() * 0.6);
+                        level().addParticle(HereticForest.CRIMSON_GLYPH.get(),
+                                getX() + Math.cos(a) * Math.cos(e) * dist,
+                                getY() + Math.sin(e) * dist,
+                                getZ() + Math.sin(a) * Math.cos(e) * dist,
+                                Math.cos(a) * 0.12, 0.08, Math.sin(a) * 0.12);
+                    }
+                }
             } else if (t == TYPE_DEMON_PILLAR) {
                 if (tickCount == 1) {
                     DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> HereticVfxClient.playDemonPillarImpact(this));
@@ -309,6 +340,14 @@ final class HereticVfxEntity extends Entity {
         if (t == TYPE_APOCALYPSE_PILLAR) {
             float r = radius() + 2.0f;
             return getBoundingBox().inflate(r, Math.max(4f, angleRoll() + 3.0f), r);
+        }
+        if (t == TYPE_SPEAR_FINAL_BURST) {
+            float r = radius() + 2.5f;
+            return getBoundingBox().inflate(r, r + 1.5f, r);
+        }
+        if (t == TYPE_BLOOD_SIPHON) {
+            float r = Math.max(3.0f, radius() + 1.5f);
+            return getBoundingBox().inflate(r, r, r);
         }
         float h = (t == TYPE_BRIAR || t == TYPE_DEMON_PILLAR) ? angleRoll() : radius();
         return getBoundingBox().inflate(Math.max(2,radius()),Math.max(3,h),Math.max(2,radius()));

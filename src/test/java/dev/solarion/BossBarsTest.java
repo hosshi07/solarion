@@ -11,11 +11,11 @@ public class BossBarsTest {
         for(String id:new String[]{"solarion:flower_guardian","solarion:elisabeth"}){
             var theme=BossBars.DATA.themes().get(ResourceLocation.tryParse(id));
             assertNotNull(theme);
-            art(theme.frame(),260,40);
+            assertTrue(theme.waveTicks()>0);
             art(theme.ends(),80,40);
             art(theme.center(),28,13);
             art(theme.fill(),192,10);
-            art(theme.glow(),260,40);
+            assertTrue(theme.waves()>0);
         }
     }
     private static void art(ResourceLocation key,int w,int h) throws IOException {

@@ -1130,6 +1130,62 @@ final class CastleMobsClient {
                             255, 42, 72, 165, 255, 196, 208, 225);
                     stack.popPose();
                 }
+            } else if (k == CastleProjectile.KIND_DEMON_LORD_SPEAR) {
+                // Actual 3D Demon Lord's Spear model oriented straight along flight/impale axis
+                boolean embedded = e.embeddedTargetId() >= 0;
+                float rotY = e.spearYaw();
+                float rotX = e.spearPitch();
+                stack.mulPose(Axis.YP.rotationDegrees(rotY));
+                stack.mulPose(Axis.XP.rotationDegrees(-rotX));
+
+                stack.pushPose();
+                // Align item Y+ spear tip along forward +Z flight axis
+                stack.mulPose(Axis.XP.rotationDegrees(90f));
+                stack.translate(0.0, embedded ? 0.25 : 0.0, 0.0);
+                stack.scale(1.42f, 1.42f, 1.42f);
+                var mc = net.minecraft.client.Minecraft.getInstance();
+                mc.getItemRenderer().renderStatic(
+                        new net.minecraft.world.item.ItemStack(CastleMobs.DEMON_LORD_SPEAR.get()),
+                        net.minecraft.world.item.ItemDisplayContext.FIXED,
+                        LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+                        stack, buffer, e.level(), e.getId());
+                stack.popPose();
+
+                var vc = buffer.getBuffer(RenderType.entityTranslucentEmissive(VFX_TEX));
+                if (!embedded) {
+                    // Flying: blazing 8-fin crimson-gold supersonic shock cone + glowing comet tail
+                    for (int arm = 0; arm < 8; arm++) {
+                        stack.pushPose();
+                        stack.mulPose(Axis.ZP.rotationDegrees(arm * 45f + age * 28f));
+                        var rm = stack.last().pose();
+                        var rn = stack.last().normal();
+                        triQuad(vc, rm, rn, 0.16f, 0f, 1.25f, 0.68f, 0f, -0.35f, 0.36f, 0f, -0.58f, 0.12f, 0f, 0.95f,
+                                255, 38, 72, 165, 255, 214, 142, 235);
+                        stack.popPose();
+                    }
+                    var tm = stack.last().pose();
+                    var tn = stack.last().normal();
+                    triQuad(vc, tm, tn, -0.10f, 0f, -2.55f, 0.10f, 0f, -2.55f, 0.03f, 0f, -0.35f, -0.03f, 0f, -0.35f,
+                            255, 16, 44, 24, 255, 198, 128, 200);
+                } else {
+                    // Embedded: rotating crimson-gold blood seal pulsing harder with each tick (1..3)
+                    int pLevel = Math.min(3, e.embedPulse() + 1);
+                    float pulse = 0.85f + 0.22f * pLevel + 0.16f * Mth.sin(age * 0.45f);
+                    stack.pushPose();
+                    stack.translate(0.0, 0.0, -0.15);
+                    stack.mulPose(Axis.ZP.rotationDegrees(age * 16f));
+                    float rr = 0.72f * pulse;
+                    for (int i = 0; i < 6; i++) {
+                        stack.pushPose();
+                        stack.mulPose(Axis.ZP.rotationDegrees(i * 60f));
+                        var rm = stack.last().pose();
+                        var rn = stack.last().normal();
+                        triQuad(vc, rm, rn, -0.08f, rr, 0f, 0.08f, rr, 0f, 0.05f, rr * 1.25f, 0f, -0.05f, rr * 1.25f, 0f,
+                                255, 32, 62, 210, 255, 224, 148, 240);
+                        stack.popPose();
+                    }
+                    stack.popPose();
+                }
             } else if (k == CastleProjectile.KIND_VAMPIRE_SWORD) {
                 // Sleek glowing crimson-light 3D Gothic sword launching from overhead magic circles
                 var vel = e.getDeltaMovement();

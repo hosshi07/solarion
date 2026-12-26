@@ -1,0 +1,32 @@
+[
+  {
+    "prompt": "One ominous cursed demon lord spear drawing back and charging crimson dark energy with deep metallic hum, gothic arcane resonance, and tightening ruby crystal whine. Immediate onset, isolated dark fantasy weapon charge sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.6,
+    "seed": 97101,
+    "out": "build/demon_lord_spear_audio/demon_lord_spear_charge.wav"
+  },
+  {
+    "prompt": "One supersonic cursed crimson war spear hurled through air with thunderous whip crack, roaring plasma whoosh, and piercing metallic shriek. Immediate onset, isolated short dark fantasy weapon throw sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.4,
+    "seed": 97102,
+    "out": "build/demon_lord_spear_audio/demon_lord_spear_throw.wav"
+  },
+  {
+    "prompt": "One brutal heavy gothic spear impaling flesh and armor with deep iron crunch, dark crimson magic shockwave thud, and eerie echoing resonance. Immediate onset, isolated short dark fantasy impact sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.3,
+    "seed": 97103,
+    "out": "build/demon_lord_spear_audio/demon_lord_spear_impale.wav"
+  },
+  {
+    "prompt": "One sinister blood siphoning pulse surging upward with thick crimson energy hum, dark metallic shimmer, and sharp life drain chime. Immediate onset, isolated short dark fantasy magic sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.2,
+    "seed": 97104,
+    "out": "build/demon_lord_spear_audio/demon_lord_spear_drain.wav"
+  },
+  {
+    "prompt": "One devastating crimson-gold cursed spear detonation erupting from within with shattering dark crystal spikes, roaring shockwave blast, deep sub bass boom, and ominous curse bell tail. Immediate onset, isolated dark fantasy weapon ultimate burst sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 2.2,
+    "seed": 97105,
+    "out": "build/demon_lord_spear_audio/demon_lord_spear_burst.wav"
+  }
+]

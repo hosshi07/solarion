@@ -43,6 +43,9 @@ import java.util.function.Consumer;
 public final class CastleRewards {
     private static final WeakHashMap<ServerPlayer, Long> SWINGS = new WeakHashMap<>();
     private static final UUID RED_CRYSTAL_ARMOR_UUID = UUID.fromString("c7e4a8d2-5b1f-4e92-9c3a-7b8d2f4e6a19");
+    private static final UUID SPEAR_ARMOR_SHRED_UUID = UUID.fromString("d8f2a9c4-6c3e-4b71-8d4a-9e2f1a6b8c33");
+    private record SpearDebuffEntry(ServerLevel level, double dmgMult, long expiresTick) {}
+    private static final Map<UUID, SpearDebuffEntry> SPEAR_DEBUFFED_TARGETS = new HashMap<>();
 
     private record PendingHit(ServerLevel level, UUID attackerId, UUID targetId, float damage, long dueTick) {}
     private record PendingDomain(ServerLevel level, UUID casterId, Vec3 center, double radius,
@@ -252,6 +255,19 @@ public final class CastleRewards {
                 }
             }
         }
+
+        if (!SPEAR_DEBUFFED_TARGETS.isEmpty()) {
+            for (var id : new ArrayList<>(SPEAR_DEBUFFED_TARGETS.keySet())) {
+                var entry = SPEAR_DEBUFFED_TARGETS.get(id);
+                if (entry == null) continue;
+                var entity = entry.level.getEntity(id);
+                if (!(entity instanceof LivingEntity target) || !target.isAlive()
+                        || entry.level.getGameTime() >= entry.expiresTick) {
+                    if (entity instanceof LivingEntity living) removeSpearArmorShred(living);
+                    SPEAR_DEBUFFED_TARGETS.remove(id);
+                }
+            }
+        }
     }
 
     private static void detonateRedCrystalDomain(net.minecraft.server.MinecraftServer server, PendingDomain dom) {
@@ -301,6 +317,23 @@ public final class CastleRewards {
         if (attr != null) attr.removeModifier(RED_CRYSTAL_ARMOR_UUID);
     }
 
+    static void applySpearArmorShred(LivingEntity target, ServerLevel level,
+                                     double reduction, double dmgMult, int ticks) {
+        var attr = target.getAttribute(Attributes.ARMOR);
+        if (attr != null) {
+            attr.removeModifier(SPEAR_ARMOR_SHRED_UUID);
+            attr.addTransientModifier(new AttributeModifier(SPEAR_ARMOR_SHRED_UUID,
+                    "Demon Lord Spear armor shred", -reduction, AttributeModifier.Operation.MULTIPLY_TOTAL));
+        }
+        SPEAR_DEBUFFED_TARGETS.put(target.getUUID(),
+                new SpearDebuffEntry(level, dmgMult, level.getGameTime() + ticks));
+    }
+
+    private static void removeSpearArmorShred(LivingEntity target) {
+        var attr = target.getAttribute(Attributes.ARMOR);
+        if (attr != null) attr.removeModifier(SPEAR_ARMOR_SHRED_UUID);
+    }
+
     @SubscribeEvent public static void onLivingHurt(net.minecraftforge.event.entity.living.LivingHurtEvent event) {
         if (event.getEntity().level().isClientSide || event.getAmount() <= 0f) return;
         var victim = event.getEntity();
@@ -312,6 +345,22 @@ public final class CastleRewards {
         var info = FROZEN_TARGETS.get(victim.getUUID());
         if (info != null && !src.is(net.minecraft.tags.DamageTypeTags.BYPASSES_ARMOR)) {
             event.setAmount((float) (event.getAmount() * info.dmgMult));
+        }
+
+        // Demon Lord's Spear 13s defense reduction bonus
+        var spearDebuff = SPEAR_DEBUFFED_TARGETS.get(victim.getUUID());
+        if (spearDebuff != null && !src.is(net.minecraft.tags.DamageTypeTags.BYPASSES_ARMOR)) {
+            event.setAmount((float) (event.getAmount() * spearDebuff.dmgMult));
+        }
+
+        // Demon Lord's Spear direct left-click Chaos affinity scaling
+        if (src.getDirectEntity() instanceof ServerPlayer attacker
+                && src.getEntity() == attacker
+                && attacker.getMainHandItem().is(CastleMobs.DEMON_LORD_SPEAR.get())) {
+            double chaosPower = AffinityScaling.power(Solarion.get(attacker), PlayerData.Affinity.CHAOS);
+            double factor = Encounters.factor(victim, PlayerData.Affinity.CHAOS);
+            double setBonus = hasFullTokoyamiArmor(attacker) ? 1.0 + tk.fullSetChaosDamageBonus() : 1.0;
+            event.setAmount((float) (event.getAmount() * chaosPower * factor * setBonus));
         }
 
         // Tokoyami Coat: Chaos/magic/castle/undead resistance + crimson counter-drain
@@ -401,6 +450,7 @@ public final class CastleRewards {
 
     @SubscribeEvent public static void onLivingDeath(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
         if (FROZEN_TARGETS.remove(event.getEntity().getUUID()) != null) removeArmorShred(event.getEntity());
+        if (SPEAR_DEBUFFED_TARGETS.remove(event.getEntity().getUUID()) != null) removeSpearArmorShred(event.getEntity());
         SHOCKED_TARGETS.remove(event.getEntity().getUUID());
         if (!event.getEntity().level().isClientSide && event.getSource().getEntity() instanceof ServerPlayer killer
                 && hasFullTokoyamiArmor(killer)) {
@@ -422,6 +472,7 @@ public final class CastleRewards {
         PENDING_SUMMONS.clear();
         ACTIVE_SATARAT_ALLIES.clear();
         FROZEN_TARGETS.clear();
+        SPEAR_DEBUFFED_TARGETS.clear();
         SHOCKED_TARGETS.clear();
         COAT_COUNTER_COOLDOWN.clear();
         CHALICE_DRAIN_COOLDOWN.clear();
@@ -1438,6 +1489,139 @@ public final class CastleRewards {
                     String.format(java.util.Locale.ROOT, "%.1f", cfg.fangChaliceLifesteal()),
                     cfg.fangChaliceManaSteal(),
                     (int) Math.round(cfg.fangChaliceDamageReduction() * 100.0)));
+            lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // 14. 魔王の槍 (Demon Lord's Spear) — Unbreakable Chaos Spear (30 melee, 0 MP)
+    //     Hold Right-Click (Trident-style) -> Guaranteed wall-piercing homing impale,
+    //     3 embedded lifesteal DoT pulses, 3rd pulse final burst + 13s multi-debuffs!
+    // -----------------------------------------------------------------------
+    static final class DemonLordSpearItem extends Item implements DebugItems.AbilityItem {
+        private static final int MIN_CHARGE_TICKS = 10;
+        private final Multimap<Attribute, AttributeModifier> modifiers;
+
+        DemonLordSpearItem() {
+            super(new Properties().stacksTo(1).rarity(Rarity.EPIC));
+            var cfg = CastleMobs.CFG.rewards();
+            double baseAttack = Player.createAttributes().build().getBaseValue(Attributes.ATTACK_DAMAGE);
+            modifiers = ImmutableMultimap.of(
+                    Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_UUID,
+                            "Demon Lord Spear damage", cfg.demonLordSpearMeleeDamage() - baseAttack, AttributeModifier.Operation.ADDITION),
+                    Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_UUID,
+                            "Demon Lord Spear speed", cfg.demonLordSpearSpeed() - Attributes.ATTACK_SPEED.getDefaultValue(),
+                            AttributeModifier.Operation.ADDITION));
+        }
+
+        @Override public Multimap<Attribute, AttributeModifier> getDefaultAttributeModifiers(EquipmentSlot slot) {
+            return slot == EquipmentSlot.MAINHAND ? modifiers : super.getDefaultAttributeModifiers(slot);
+        }
+
+        @Override public net.minecraft.world.item.UseAnim getUseAnimation(ItemStack stack) {
+            return net.minecraft.world.item.UseAnim.SPEAR;
+        }
+
+        @Override public int getUseDuration(ItemStack stack) {
+            return 72000;
+        }
+
+        @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+            var stack = player.getItemInHand(hand);
+            if (player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
+            if (!level.isClientSide && player instanceof ServerPlayer sp && Form.active(sp)) {
+                return InteractionResultHolder.fail(stack);
+            }
+            if (level.isClientSide && FormClient.active()) return InteractionResultHolder.fail(stack);
+            player.startUsingItem(hand);
+            if (!level.isClientSide) {
+                CastleMobs.playSound(player, "demon_lord_spear_charge");
+            }
+            return InteractionResultHolder.consume(stack);
+        }
+
+        @Override public void onUseTick(Level level, LivingEntity living, ItemStack stack, int remainingTicks) {
+            if (!(living instanceof ServerPlayer sp)) return;
+            int used = getUseDuration(stack) - remainingTicks;
+            var server = sp.serverLevel();
+            if (used % 2 == 0) {
+                Vec3 p = sp.getEyePosition().add(sp.getLookAngle().scale(0.65)).add(0, -0.25, 0);
+                double a = used * 0.55;
+                double r = 0.55;
+                server.sendParticles(new net.minecraft.core.particles.DustParticleOptions(
+                                new org.joml.Vector3f(1.0f, 0.14f, 0.28f), 1.3f),
+                        p.x + Math.cos(a) * r, p.y + Math.sin(a * 0.7) * 0.25, p.z + Math.sin(a) * r,
+                        1, 0, 0.02, 0, 0.01);
+                if (used >= MIN_CHARGE_TICKS) {
+                    server.sendParticles(HereticForest.CRIMSON_GLYPH.get(),
+                            p.x, p.y, p.z, 1, 0.22, 0.22, 0.22, 0.03);
+                }
+            }
+            if (used == MIN_CHARGE_TICKS) {
+                server.playSound(null, sp.getX(), sp.getY() + 1.0, sp.getZ(),
+                        net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME,
+                        net.minecraft.sounds.SoundSource.PLAYERS, 0.9f, 1.45f);
+            }
+        }
+
+        @Override public void releaseUsing(ItemStack stack, Level level, LivingEntity living, int timeLeft) {
+            if (!(living instanceof ServerPlayer caster) || !(level instanceof ServerLevel server)) return;
+            int used = getUseDuration(stack) - timeLeft;
+            if (used < MIN_CHARGE_TICKS || !caster.isAlive() || caster.isSpectator() || Form.active(caster)) return;
+            if (caster.getCooldowns().isOnCooldown(this)) return;
+
+            var cfg = CastleMobs.CFG.rewards();
+            var data = Solarion.get(caster);
+            double range = cfg.demonLordSpearRange() * AffinityScaling.range(data, PlayerData.Affinity.CHAOS);
+            double minCos = Math.cos(Math.toRadians(cfg.demonLordSpearAimDegrees()));
+            Vec3 eye = caster.getEyePosition();
+            Vec3 look = caster.getLookAngle().normalize();
+
+            // Guaranteed wall-piercing homing: intentionally NO hasLineOfSight check!
+            var candidates = server.getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(range),
+                    e -> FormBehaviors.validTarget(caster, e) && e.getBoundingBox().getCenter().distanceToSqr(eye) <= range * range);
+            LivingEntity locked = candidates.stream()
+                    .filter(e -> e.getBoundingBox().getCenter().subtract(eye).normalize().dot(look) >= minCos)
+                    .max(java.util.Comparator.comparingDouble(e -> e.getBoundingBox().getCenter().subtract(eye).normalize().dot(look)))
+                    .orElseGet(() -> candidates.stream()
+                            .filter(e -> e.getBoundingBox().getCenter().subtract(eye).normalize().dot(look) >= 0.2)
+                            .min(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(caster)))
+                            .orElse(null));
+
+            Vec3 aimDir = locked != null
+                    ? locked.getBoundingBox().getCenter().subtract(eye).normalize()
+                    : look;
+            Vec3 start = eye.add(aimDir.scale(0.85));
+            CastleProjectile.fireDemonLordSpear(server, caster, start, aimDir,
+                    locked != null ? locked.getUUID() : null,
+                    (float) cfg.demonLordSpearImpactDamage(),
+                    (float) cfg.demonLordSpearDotDamage(),
+                    (float) cfg.demonLordSpearFinalDamage(),
+                    cfg.demonLordSpearDotIntervalTicks(),
+                    (float) cfg.demonLordSpearHealRatio(),
+                    cfg.demonLordSpearDebuffTicks(),
+                    cfg.demonLordSpearArmorReduction(),
+                    cfg.demonLordSpearDamageTakenMultiplier(),
+                    cfg.demonLordSpearThrowSpeed(),
+                    range);
+            if (!DebugItems.unlimited(caster)) {
+                caster.getCooldowns().addCooldown(this,
+                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.CHAOS, cfg.demonLordSpearCooldownTicks()));
+            }
+            float vol = Math.max(1.25f, MagicConfig.EFFECT_VOLUME.get().floatValue() * 1.4f);
+            server.playSound(null, start.x, start.y, start.z,
+                    CastleMobs.sound("demon_lord_spear_throw"),
+                    net.minecraft.sounds.SoundSource.PLAYERS, vol, 1.0f);
+            caster.swing(caster.getUsedItemHand(), true);
+        }
+
+        @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
+            var cfg = CastleMobs.CFG.rewards();
+            lines.add(Component.translatable("tooltip.solarion.demon_lord_spear",
+                    (int) Math.round(cfg.demonLordSpearImpactDamage()),
+                    (int) Math.round(cfg.demonLordSpearDotDamage()),
+                    (int) Math.round(cfg.demonLordSpearFinalDamage()),
+                    cfg.demonLordSpearDebuffTicks() / 20));
             lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
         }
     }

@@ -12,8 +12,8 @@ import net.minecraft.world.entity.LivingEntity;
 record BossBars(int width,int height,int top,int range,int maxBars,boolean prioritizeMark,
                 int appearTicks,int holdTicks,int drainTicks,float lowHealth,int pulseTicks,float glowAlpha,
                 Map<ResourceLocation,Theme> themes) {
-    record Theme(ResourceLocation frame,ResourceLocation ends,ResourceLocation center,ResourceLocation fill,
-                 ResourceLocation glow,int name,int number,int trail,int warning) {}
+    record Theme(ResourceLocation ends,ResourceLocation center,ResourceLocation fill,
+                 int name,int rim,int track,int trail,int shimmer,int waveTicks,int waves) {}
     static final BossBars DATA=load();
 
     private static BossBars load(){

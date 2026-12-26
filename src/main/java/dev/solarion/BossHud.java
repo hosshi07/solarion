@@ -3,8 +3,6 @@ package dev.solarion;
 import java.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.api.distmarker.Dist;
@@ -19,7 +17,7 @@ import static dev.solarion.BossBars.DATA;
 @Mod.EventBusSubscriber(modid=Solarion.ID,value=Dist.CLIENT)
 final class BossHud {
     private static final Map<LivingEntity,Bar> tracked=new IdentityHashMap<>();
-    private static final int WIDTH=260,HEIGHT=40,GAUGE=192;
+    private static final int TIP=14, GAUGE=192;
 
     @SubscribeEvent public static void join(EntityJoinLevelEvent event){
         if(!event.getLevel().isClientSide || !(event.getEntity() instanceof LivingEntity mob)) return;
@@ -35,9 +33,9 @@ final class BossHud {
         var mc=Minecraft.getInstance();
         if(tracked.isEmpty() || mc.player==null || mc.level==null) return previous;
         int free=width-2*(Atlas.miniSide(width,height)+15);
-        float scale=Math.min(DATA.width(),Math.max(1,free))/(float)WIDTH;
-        // Reserve enough vertical room for both native-size lines at the smallest GUI width.
-        float scaleY=Math.max(26,Math.round(DATA.height()*scale*WIDTH/DATA.width()))/(float)HEIGHT;
+        int span=Math.min(DATA.width(),free)-2*TIP;
+        if(span<1) return previous;
+        int row=mc.font.lineHeight+3+Math.max(TIP,DATA.height()+2);
         double now=mc.level.getGameTime()+(double)partial;
         var candidates=new ArrayList<Bar>();
         for(var bar:tracked.values()){
@@ -53,10 +51,9 @@ final class BossHud {
         for(int i=0;i<candidates.size();i++){
             var bar=candidates.get(i);
             int y=Math.max(DATA.top(),bottom);
-            if(i>=DATA.maxBars() || y+HEIGHT*scaleY>height/3f){bar.shown=false;continue;}
-            boolean scanned=bar.mob==marked;
-            bar.render(g,width,y,scale,scaleY,now,scanned,scanned && MarkingClient.warning());
-            bottom=y+Mth.ceil(HEIGHT*scaleY)+1;
+            if(i>=DATA.maxBars() || y+row>height/3f){bar.shown=false;continue;}
+            bar.render(g,width,y,span,now);
+            bottom=y+row+1;
         }
         return bottom;
     }
@@ -70,7 +67,7 @@ final class BossHud {
 
         Bar(LivingEntity mob,BossBars.Theme theme){this.mob=mob;this.theme=theme;}
 
-        void render(GuiGraphics g,int width,int y,float scale,float scaleY,double now,boolean scanned,boolean warning){
+        void render(GuiGraphics g,int width,int y,int span,double now){
             float hp=Mth.clamp(mob.getHealth()/Math.max(1,mob.getMaxHealth()),0,1);
             if(!shown || now<entered){
                 shown=true;
@@ -85,47 +82,44 @@ final class BossHud {
                 trail=Math.max(hp,from);
             }
             float t=DATA.appearTicks()<=0?1:Mth.clamp((float)(now-entered)/DATA.appearTicks(),0,1);
-            int slide=Math.round(13*(1-t)*(1-t));
-            int x=Math.round((width-WIDTH*scale)*.5f);
-            var pose=g.pose();
-            pose.pushPose();
-            pose.translate(x,y,0);
-            pose.scale(scale,scaleY,1);
-            sprite(g,theme.frame(),0,0,WIDTH,HEIGHT);
-            int end=Math.round(GAUGE*hp);
-            int tail=Math.round(GAUGE*trail);
-            if(tail>end) g.fill(34+end,17,34+tail,27,theme.trail());
-            if(end>0) g.blit(theme.fill(),34,17,0,0,end,10,GAUGE,10);
-            g.blit(theme.ends(),-slide,0,0,0,40,40,80,40);
-            g.blit(theme.ends(),220+slide,0,40,0,40,40,80,40);
-            sprite(g,theme.center(),116,27-slide/2,28,13);
-            if(warning || hp<=DATA.lowHealth() && DATA.pulseTicks()>0){
-                float pulse=warning?MarkingClient.pulse((float)(now-entered)):
-                        .5f+.5f*Mth.cos((float)((now-entered)%DATA.pulseTicks())*Mth.TWO_PI/DATA.pulseTicks());
-                g.setColor(1,1,1,Mth.clamp(DATA.glowAlpha()*(.25f+.75f*pulse),0,1));
-                sprite(g,theme.glow(),0,0,WIDTH,HEIGHT);
-                g.setColor(1,1,1,1);
-            }
-            pose.popPose();
-            // Keep labels at native GUI resolution on narrow windows.
             var font=Minecraft.getInstance().font;
-            int cx=width/2, row=y+Math.round(22*scaleY);
-            int span=Math.round(174*scale);
+            int cx=width/2, left=cx-span/2, right=left+span;
+            int h=DATA.height(), top=y+font.lineHeight+3+Math.max(0,(TIP-h)/2);
+            int mid=top+h/2;
             var name=font.substrByWidth(mob.getDisplayName(),span);
-            int nameY=row-Math.max(12,Math.round(18*scaleY));
-            int nameHalf=font.width(name)/2+3;
-            if(nameHalf>58*scale || scale<.86f)
-                g.fill(cx-nameHalf,nameY-1,cx+nameHalf,nameY+9,0xbb100d1d);
-            g.drawCenteredString(font,name.getString(),cx,nameY,warning?theme.warning():theme.name());
-            if(scanned){
-                var value=Component.translatable("hud.solarion.value",Mth.ceil(mob.getHealth()),Mth.ceil(mob.getMaxHealth()));
-                int half=font.width(value)/2+3;
-                g.fill(cx-half,row-5,cx+half,row+5,0x880b0715);
-                g.drawCenteredString(font,value,cx,row-4,theme.number());
+            g.drawCenteredString(font,name.getString(),cx,y,theme.name());
+
+            g.fill(left-1,top-1,right+1,top+h+1,theme.rim());
+            g.fill(left,top,right,top+h,theme.track());
+            int end=Math.round(span*hp), tail=Math.round(span*trail);
+            if(tail>end) g.fill(left+end,top,left+tail,top+h,theme.trail());
+            if(end>0){
+                var pose=g.pose();
+                pose.pushPose();
+                pose.translate(left,top,0);
+                pose.scale(span/(float)GAUGE,h/10f,1);
+                g.blit(theme.fill(),0,0,0,0,Math.round(GAUGE*hp),10,GAUGE,10);
+                pose.popPose();
+                shimmer(g,left,top,h,span,end,now-entered,hp);
             }
+            int slide=Math.round(TIP*.5f*(1-t)*(1-t));
+            g.blit(theme.ends(),left-TIP+2-slide,mid-TIP/2,TIP,TIP,0,0,40,40,80,40);
+            g.blit(theme.ends(),right-2+slide,mid-TIP/2,TIP,TIP,40,0,40,40,80,40);
+            g.blit(theme.center(),cx-6,top+h-1,12,5,0,0,28,13,28,13);
         }
-        private static void sprite(GuiGraphics g,ResourceLocation texture,int x,int y,int w,int h){
-            g.blit(texture,x,y,0,0,w,h,w,h);
+
+        private void shimmer(GuiGraphics g,int x,int y,int h,int span,int end,double age,float hp){
+            if(theme.waveTicks()<=0 || DATA.glowAlpha()<=0) return;
+            float phase=(float)(age%theme.waveTicks())/theme.waveTicks();
+            float strength=.23f;
+            if(hp<=DATA.lowHealth() && DATA.pulseTicks()>0)
+                strength+=.25f*(1+Mth.cos((float)(age%DATA.pulseTicks())*Mth.TWO_PI/DATA.pulseTicks()));
+            // Clip each crest to the live fill so the empty track never appears lit.
+            for(int i=0;i<end;i+=4){
+                float wave=.5f+.5f*Mth.cos((i*theme.waves()/(float)span-phase)*Mth.TWO_PI);
+                int alpha=Math.round(255*DATA.glowAlpha()*strength*wave*wave);
+                if(alpha>0) g.fill(x+i,y,x+Math.min(end,i+4),y+h,(alpha<<24)|(theme.shimmer()&0xffffff));
+            }
         }
     }
 }

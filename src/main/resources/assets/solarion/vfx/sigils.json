@@ -24,7 +24,7 @@
     "filigree": {
       "scale": 1.08,
       "viewOffset": 0.0,
-      "depth": 0.92,
+      "depth": 0.34,
       "assemble": 6.0,
       "fade": 3.5,
       "pulse": 2.2,
@@ -60,7 +60,7 @@
     "crimson_pillar": {
       "scale": 1.15,
       "viewOffset": 0.0,
-      "depth": 1.0,
+      "depth": 0.34,
       "assemble": 10.0,
       "fade": 6.0,
       "pulse": 2.4,
@@ -103,7 +103,7 @@
     "grand_sanctum": {
       "scale": 1.25,
       "viewOffset": 0.0,
-      "depth": 1.15,
+      "depth": 0.34,
       "assemble": 14.0,
       "fade": 8.0,
       "pulse": 2.6,
@@ -154,7 +154,7 @@
     "red_crystal_domain": {
       "scale": 12.0,
       "viewOffset": 0.0,
-      "depth": 0.08,
+      "depth": 0.035,
       "assemble": 20.0,
       "fade": 14.0,
       "pulse": 4.0,
@@ -203,7 +203,7 @@
     "demon_grimoire_sigil": {
       "scale": 3.6,
       "viewOffset": 0.0,
-      "depth": 1.45,
+      "depth": 0.22,
       "assemble": 40.0,
       "fade": 26.0,
       "pulse": 6.0,
@@ -259,7 +259,7 @@
     "red_devil_gate": {
       "scale": 2.35,
       "viewOffset": 0.0,
-      "depth": 0.42,
+      "depth": 0.16,
       "assemble": 10.0,
       "fade": 18.0,
       "pulse": 4.0,
@@ -301,7 +301,7 @@
     "vampire_sword_gate": {
       "scale": 1.55,
       "viewOffset": 0.0,
-      "depth": 0.30,
+      "depth": 0.14,
       "assemble": 11.0,
       "fade": 14.0,
       "pulse": 4.0,
@@ -342,7 +342,7 @@
     "apocalypse_sky_sigil": {
       "scale": 15.5,
       "viewOffset": 0.0,
-      "depth": 2.2,
+      "depth": 0.065,
       "assemble": 44.0,
       "fade": 26.0,
       "pulse": 8.0,
@@ -400,7 +400,7 @@
     "satarat_summon_circle": {
       "scale": 2.8,
       "viewOffset": 0.0,
-      "depth": 0.24,
+      "depth": 0.12,
       "assemble": 60.0,
       "fade": 24.0,
       "pulse": 6.0,

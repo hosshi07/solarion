@@ -365,5 +365,25 @@
   "elisabeth_apocalypse_pillar": {
     "subtitle": "subtitle.solarion.elisabeth_apocalypse_pillar",
     "sounds": ["solarion:elisabeth_apocalypse_pillar"]
+  },
+  "demon_lord_spear_charge": {
+    "subtitle": "subtitle.solarion.demon_lord_spear_charge",
+    "sounds": ["solarion:demon_lord_spear_charge"]
+  },
+  "demon_lord_spear_throw": {
+    "subtitle": "subtitle.solarion.demon_lord_spear_throw",
+    "sounds": ["solarion:demon_lord_spear_throw"]
+  },
+  "demon_lord_spear_impale": {
+    "subtitle": "subtitle.solarion.demon_lord_spear_impale",
+    "sounds": ["solarion:demon_lord_spear_impale"]
+  },
+  "demon_lord_spear_drain": {
+    "subtitle": "subtitle.solarion.demon_lord_spear_drain",
+    "sounds": ["solarion:demon_lord_spear_drain"]
+  },
+  "demon_lord_spear_burst": {
+    "subtitle": "subtitle.solarion.demon_lord_spear_burst",
+    "sounds": ["solarion:demon_lord_spear_burst"]
   }
 }

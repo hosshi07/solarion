@@ -270,6 +270,8 @@ final class HereticVfxClient {
                 case HereticVfxEntity.TYPE_RED_DEVIL_EXPLOSION -> renderRedDevilExplosion(stack, vc, progress, radius, entity.angleRoll(), entity.tickCount + partial);
                 case HereticVfxEntity.TYPE_BLOOD_SEA -> renderBloodSea(stack, vc, progress, radius, entity.tickCount + partial);
                 case HereticVfxEntity.TYPE_APOCALYPSE_PILLAR -> renderApocalypsePillar(stack, vc, progress, radius, entity.angleYaw(), entity.angleRoll(), entity.tickCount + partial);
+                case HereticVfxEntity.TYPE_SPEAR_FINAL_BURST -> renderSpearFinalBurst(stack, vc, progress, radius, entity.tickCount + partial);
+                case HereticVfxEntity.TYPE_BLOOD_SIPHON -> renderBloodSiphon(stack, vc, progress, radius, entity.angleYaw(), entity.angleRoll(), entity.tickCount + partial);
                 default -> renderPillar(stack, vc, progress, radius, entity.tickCount + partial);
             }
             stack.popPose();
@@ -902,6 +904,73 @@ final class HereticVfxClient {
             ribbonRing(vc, p, Math.max(0.08f, impR - 0.36f), impR, 0.08f, 20, 255, 36, 68, ia);
             ribbonRing(vc, p, Math.max(0.06f, impR - 0.16f), impR, 0.12f, 20, 255, 224, 232, ia);
             wallRing(vc, p, impR * 0.92f, 0.0f, 1.35f * (1f - strikeT * 0.6f), 16, 255, 48, 82, (int) (185 * (1f - strikeT)), 0);
+        }
+
+        /** Demon Lord's Spear 3rd-pulse curse burst: crimson-gold sphere, 12 jagged spikes, double shockwaves. */
+        private void renderSpearFinalBurst(PoseStack stack, VertexConsumer vc, float progress, float radius, float age) {
+            float sCurve = 1f - (float) Math.pow(1f - Mth.clamp(progress * 1.7f, 0f, 1f), 3);
+            float sphereAlpha = progress < 0.14f ? 1f : Math.max(0f, 1f - (progress - 0.14f) / 0.72f);
+            PoseStack.Pose p = stack.last();
+            if (sphereAlpha > 0.02f) {
+                drawSphereShell(vc, p, radius * 0.34f * sCurve, 12, 8,
+                        255, 232, 188, (int) (245 * sphereAlpha * sphereAlpha));
+                drawSphereShell(vc, p, radius * 0.66f * sCurve, 16, 10,
+                        255, 28, 62, (int) (215 * sphereAlpha));
+                drawSphereShell(vc, p, radius * 0.94f * sCurve, 16, 10,
+                        142, 8, 28, (int) (155 * sphereAlpha));
+                for (int i = 0; i < 12; i++) {
+                    stack.pushPose();
+                    stack.mulPose(Axis.YP.rotationDegrees(i * 30f + age * 3.8f));
+                    stack.mulPose(Axis.XP.rotationDegrees(((i % 3) - 1) * 34f));
+                    float len = radius * (0.75f + 0.85f * sCurve);
+                    float w = 0.24f * sphereAlpha;
+                    PoseStack.Pose lp = stack.last();
+                    quad(vc, lp, -w, 0f, radius * 0.2f * sCurve, w, 0f, radius * 0.2f * sCurve,
+                            0f, 0f, len, 0f, 0f, len, 255, 62, 92, (int) (225 * sphereAlpha));
+                    quad(vc, lp, 0f, -w, radius * 0.2f * sCurve, 0f, w, radius * 0.2f * sCurve,
+                            0f, 0f, len, 0f, 0f, len, 255, 214, 138, (int) (210 * sphereAlpha));
+                    stack.popPose();
+                }
+            }
+            float wCurve = 1f - (float) Math.pow(1f - progress, 2.4);
+            float wa = Math.max(0f, 1f - progress);
+            if (wa > 0.02f) {
+                float r1 = radius * (0.35f + 1.35f * wCurve);
+                ribbonRing(vc, p, Math.max(0.1f, r1 - 0.55f), r1, 0.0f, 36, 255, 42, 74, (int) (220 * wa));
+                ribbonRing(vc, p, Math.max(0.1f, r1 - 0.22f), r1, 0.04f, 36, 255, 224, 152, (int) (245 * wa));
+                float r2 = radius * (0.25f + 0.95f * wCurve);
+                ribbonRing(vc, p, Math.max(0.1f, r2 - 0.35f), r2, 0.12f, 28, 255, 118, 148, (int) (185 * wa));
+                wallRing(vc, p, r1, -0.25f * wa, 1.15f * wa, 32, 255, 36, 68, (int) (175 * wa), 0);
+            }
+        }
+
+        /** Curved luminous crimson-gold lifesteal ribbon connecting impaled target back to thrower. */
+        private void renderBloodSiphon(PoseStack stack, VertexConsumer vc, float progress, float length,
+                                       float yaw, float pitch, float age) {
+            float alphaEnv = Mth.sin(progress * Mth.PI);
+            if (alphaEnv <= 0.02f) return;
+            stack.mulPose(Axis.YP.rotationDegrees(yaw));
+            stack.mulPose(Axis.XP.rotationDegrees(-pitch));
+            int segs = 14;
+            int aOuter = (int) (170 * alphaEnv);
+            int aCore = (int) (240 * alphaEnv);
+            PoseStack.Pose p = stack.last();
+            for (int i = 0; i < segs; i++) {
+                float u0 = i / (float) segs;
+                float u1 = (i + 1) / (float) segs;
+                float y0 = Mth.sin(u0 * Mth.PI) * 0.55f + Mth.sin(u0 * 10f - age * 0.9f) * 0.08f;
+                float y1 = Mth.sin(u1 * Mth.PI) * 0.55f + Mth.sin(u1 * 10f - age * 0.9f) * 0.08f;
+                float x0 = Mth.cos(u0 * 8f - age * 0.8f) * 0.12f * Mth.sin(u0 * Mth.PI);
+                float x1 = Mth.cos(u1 * 8f - age * 0.8f) * 0.12f * Mth.sin(u1 * Mth.PI);
+                float z0 = length * u0;
+                float z1 = length * u1;
+                float w = 0.13f * (0.5f + 0.5f * Mth.sin(u0 * Mth.PI));
+                quad(vc, p, x0 - w, y0, z0, x0 + w, y0, z0, x1 + w, y1, z1, x1 - w, y1, z1,
+                        235, 18, 52, aOuter);
+                quad(vc, p, x0 - w * 0.4f, y0 + 0.01f, z0, x0 + w * 0.4f, y0 + 0.01f, z0,
+                        x1 + w * 0.4f, y1 + 0.01f, z1, x1 - w * 0.4f, y1 + 0.01f, z1,
+                        255, 212, 168, aCore);
+            }
         }
 
         private void renderPillar(PoseStack stack, VertexConsumer vc, float progress, float radius, float age) {

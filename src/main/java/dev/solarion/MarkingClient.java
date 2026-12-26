@@ -20,14 +20,12 @@ import net.minecraftforge.client.gui.overlay.ForgeGui;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-import static dev.solarion.GuideButton.*;
 import static dev.solarion.MagicClient.color;
 
 @Mod.EventBusSubscriber(modid = Solarion.ID, value = Dist.CLIENT)
 public final class MarkingClient {
     private static Marking.View view = Marking.View.NONE;
     private static int bossBottom, speechOffset;
-    private static boolean existingBar;
 
     static boolean isBoss(LivingEntity mob) {
         return BossBars.theme(mob)!=null || target()==mob || Exploration.boss(mob) || GuideData.DATA.bosses().contains(EntityType.getKey(mob.getType()).toString());
@@ -41,7 +39,10 @@ public final class MarkingClient {
                 || mc.level.getEntity(mob.getId())!=mob || mob.isInvisibleTo(mc.player)) return;
         var data = ClientPlayerData.current().orElse(null);
         boolean companion = mob instanceof FormSummon || mob instanceof CastleMobEntities.SataratAlly;
-        if (!companion && (!Exploration.scanned(mob) || isBoss(mob))) return;
+        boolean boss = !companion && isBoss(mob);
+        // A persistent area scan never substitutes for this viewer's live Anna mark.
+        if (boss && target()!=mob) return;
+        if (!boss && !companion && !Exploration.scanned(mob)) return;
         var pose = e.getPoseStack();
         pose.pushPose();
         pose.translate(0,mob.getBbHeight()+MagicConfig.MARK_HEIGHT.get()+(mob.hasCustomName() ? .42 : 0),0);
@@ -50,8 +51,8 @@ public final class MarkingClient {
         pose.scale(-scale,scale,scale); // camera-local X points left in the entity renderer.
         var m = pose.last().pose();
         int detail = Growth.Node.VITALS.value(data);
-        boolean showBar=companion || (Exploration.level(mob)>=0 && detail>0);
-        if (!companion) {
+        boolean showBar=boss || companion || (Exploration.level(mob)>=0 && detail>0);
+        if (!companion && !boss) {
             int level=Exploration.level(mob);
             var name=Component.literal(mob.getName().getString()).withStyle(net.minecraft.ChatFormatting.WHITE);
             var label=level>=0 && Growth.Node.SCAN.rank(data)>=2
@@ -86,9 +87,9 @@ public final class MarkingClient {
                 rect(buffer,m,side*30,-3,side*31,3,rim);
                 rect(buffer,m,side*31,-1,side*33,1,rim);
             }
-            if (detail>0) {
+            if (boss || detail>0) {
                 int hp = Mth.ceil(mob.getHealth()), max = Mth.ceil(mob.getMaxHealth());
-                var label = switch(detail) {
+                var label = boss ? Component.translatable("hud.solarion.value",hp,max) : switch(detail) {
                     case 1 -> Component.translatable("guide.solarion.percent",Math.round(100*ratio(mob)));
                     case 2 -> Component.translatable("guide.solarion.vital",hp,max,Math.round(100*ratio(mob)));
                     default -> Component.translatable("hud.solarion.value",hp,max);
@@ -100,7 +101,7 @@ public final class MarkingClient {
                 pose.popPose();
             }
         }
-        var items=companion?java.util.List.<Exploration.Drop>of():Exploration.drops(mob);
+        var items=boss || companion?java.util.List.<Exploration.Drop>of():Exploration.drops(mob);
         int cols=Math.min(6,items.size());
         for (int i=0;i<items.size();i++) {
             int row=i/cols;
@@ -174,7 +175,6 @@ public final class MarkingClient {
 
     @SubscribeEvent public static void frameStart(RenderGuiEvent.Pre e) {
         bossBottom = speechOffset = 0;
-        existingBar = false;
     }
 
     @SubscribeEvent public static void boss(CustomizeGuiOverlayEvent.BossEventProgress e) {
@@ -183,16 +183,8 @@ public final class MarkingClient {
             e.setIncrement(0);
             return;
         }
-        var enemy = target();
-        if (!existingBar && enemy!=null && BossBars.theme(enemy)==null && view.bossBar()==null
-                && e.getBossEvent().getName().getString().equals(enemy.getName().getString())) {
-            existingBar=true;
-            e.setCanceled(true);
-            e.setIncrement(0);
-            return;
-        }
         bossBottom = Math.max(bossBottom, e.getY()+e.getIncrement());
-        if (enemy != null) speechOffset = bossBottom;
+        if (target() != null) speechOffset = bossBottom;
     }
 
     static int overlayBottom() { return Math.max(bossBottom,speechOffset); }
@@ -205,29 +197,5 @@ public final class MarkingClient {
         gui.setupOverlayRenderState(true,false);
         int bottom=BossHud.draw(g,partial,width,height,bossBottom,target);
         if(bottom>bossBottom) bossBottom=speechOffset=bottom;
-        if(target==null || BossBars.theme(target)!=null) return;
-        int cx = width/2, x = cx-89, y = Math.max(6,bossBottom);
-        speechOffset = y+27;
-        boolean danger = warning();
-        int accent = color(danger ? (pulse(target.tickCount+partial)>.5f ? "rose" : "current") : "gold");
-        frame(g,x,y,178,24,accent,color(danger ? "chosenBase" : "well"),color("ink"));
-        anna(g,x+3,y+4,23);
-        var hp = Component.translatable("hud.solarion.value", Mth.ceil(target.getHealth()), Mth.ceil(target.getMaxHealth()));
-        int right = x+171;
-        int valueX = right-mc.font.width(hp);
-        g.drawString(mc.font,hp,valueX,y+4,color("current"));
-        int nameX = x+28;
-        if (danger) {
-            var alert = Component.translatable("hud.solarion.mark_warning");
-            g.drawString(mc.font,alert,nameX,y+4,accent);
-            nameX += mc.font.width(alert)+3;
-        }
-        fit(g,target.getName(),nameX,y+4,valueX-nameX-3,color("paper"));
-        int left = x+28;
-        g.fill(left,y+15,right,y+20,color("track"));
-        int end = left+Mth.ceil((right-left)*ratio(target));
-        g.fillGradient(left,y+15,end,y+20,color("healthLight"),color("healthFill"));
-        diamond(g,x,y+12,accent);
-        diamond(g,x+177,y+12,accent);
     }
 }

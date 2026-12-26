@@ -115,7 +115,14 @@ final class CastleMobsRules {
                       int violetLightningShockTicks, int violetLightningShockIntervalTicks,
                       double violetLightningShockDamage,
                       double fangChaliceLifesteal, int fangChaliceManaSteal,
-                      int fangChaliceDrainCooldownTicks, double fangChaliceDamageReduction) {
+                      int fangChaliceDrainCooldownTicks, double fangChaliceDamageReduction,
+                      double demonLordSpearMeleeDamage, double demonLordSpearSpeed,
+                      int demonLordSpearCooldownTicks, double demonLordSpearRange,
+                      double demonLordSpearAimDegrees, double demonLordSpearThrowSpeed,
+                      double demonLordSpearImpactDamage, double demonLordSpearDotDamage,
+                      double demonLordSpearFinalDamage, int demonLordSpearDotIntervalTicks,
+                      double demonLordSpearHealRatio, int demonLordSpearDebuffTicks,
+                      double demonLordSpearArmorReduction, double demonLordSpearDamageTakenMultiplier) {
         RewardSpec {
             if (agraStaffMana < 0 || agraStaffCooldownTicks < 0 || agraStaffDamage < 0 || agraStaffRange <= 1 || agraStaffRadius <= 0.5
                     || sataratBellMana < 0 || sataratBellCooldownTicks < 0 || sataratBellDashSpeed <= 0
@@ -159,7 +166,17 @@ final class CastleMobsRules {
                     || violetLightningShockDamage < 0
                     || fangChaliceLifesteal < 0 || fangChaliceManaSteal < 0
                     || fangChaliceDrainCooldownTicks < 0
-                    || fangChaliceDamageReduction < 0 || fangChaliceDamageReduction > 0.9)
+                    || fangChaliceDamageReduction < 0 || fangChaliceDamageReduction > 0.9
+                    || demonLordSpearMeleeDamage <= 0 || demonLordSpearSpeed <= 0
+                    || demonLordSpearCooldownTicks < 0 || demonLordSpearRange <= 4.0
+                    || demonLordSpearAimDegrees <= 0 || demonLordSpearAimDegrees > 90.0
+                    || demonLordSpearThrowSpeed <= 0.3
+                    || demonLordSpearImpactDamage <= demonLordSpearMeleeDamage
+                    || demonLordSpearDotDamage < 0 || demonLordSpearFinalDamage <= demonLordSpearDotDamage
+                    || demonLordSpearDotIntervalTicks < 4 || demonLordSpearHealRatio < 0
+                    || demonLordSpearDebuffTicks < 20
+                    || demonLordSpearArmorReduction < 0 || demonLordSpearArmorReduction > 0.95
+                    || demonLordSpearDamageTakenMultiplier < 1.0)
                 throw new IllegalArgumentException("Invalid castle reward spec");
         }
     }

@@ -1,39 +1,56 @@
 [
   {
-    "id": "solarion", "icon": "butterfly_wand",
+    "id": "solarion",
+    "icon": "butterfly_wand",
     "items": [
-      "butterfly_wand", "agra_staff", "silver_bullet", "voltaic_censer", "demon_grimoire", "violet_lightning_grimoire", "red_crystal", "satarat_bell", "bell_of_memories",
-      "red_flower_blade", "silver_knife", "fang_claws", "dark_knight_sword", "guapal_scythe", "demon_heart_greatsword", "kurenai"
+      "butterfly_wand", "agra_staff",
+      "demon_grimoire", "violet_lightning_grimoire",
+      "silver_bullet", "voltaic_censer", "red_crystal", "satarat_bell", "bell_of_memories",
+      "red_flower_blade", "silver_knife", "fang_claws", "dark_knight_sword", "guapal_scythe", "demon_heart_greatsword", "kurenai", "demon_lord_spear"
     ]
   },
   {
-    "id": "equipment", "icon": "tokoyami_crown",
+    "id": "equipment",
+    "icon": "tokoyami_crown",
     "items": [
-      "heretic_helmet", "heretic_chestplate", "heretic_leggings", "heretic_boots", "tokoyami_crown", "tokoyami_coat", "tokoyami_greaves", "tokoyami_boots", "holy_cross",
-      "star_mantle", "noble_blood", "crimson_elixir", "fang_chalice"
+      "heretic_helmet", "heretic_chestplate", "heretic_leggings", "heretic_boots",
+      "tokoyami_crown", "tokoyami_coat", "tokoyami_greaves", "tokoyami_boots",
+      "holy_cross", "fang_chalice",
+      "star_mantle", "noble_blood", "crimson_elixir"
     ]
   },
   {
-    "id": "exploration", "icon": "guiding_petal",
+    "id": "exploration",
+    "icon": "guiding_petal",
     "items": [
-      "guiding_petal", "travel_crystal", "elisabeth_invitation", "guardian_seed", "flower_box", "magic_workbench", "small_skill_crystal", "large_skill_crystal", "guardian_core",
-      "voltaic_bolt", "silvered_fang", "crimson_vial", "grave_ash", "silver_ingot", "crimson_gem", "vampire_fang", "torn_grimoire", "nosferatu_orb"
+      "guiding_petal", "elisabeth_invitation", "guardian_seed", "flower_box", "magic_workbench",
+      "travel_crystal",
+      "small_skill_crystal", "large_skill_crystal", "guardian_core",
+      "voltaic_bolt", "silvered_fang", "crimson_vial", "grave_ash", "silver_ingot", "crimson_gem",
+      "vampire_fang", "torn_grimoire", "nosferatu_orb", "luxurious_wings", "elisabeth_heart"
     ]
   },
   {
-    "id": "building", "icon": "gothic_lantern",
+    "id": "building",
+    "icon": "gothic_lantern",
     "items": [
-      "light_bloom", "pale_nightshade", "blood_briar", "withered_grass", "ashen_turf", "ashen_soil", "ashen_log", "ashen_planks", "ashen_leaves",
-      "gothic_cobble", "obsidian_ashlar", "obsidian_castle_stairs", "obsidian_pillar", "gilded_obsidian_trim", "crimson_marble_tile", "blood_slate_roof", "bloodmoon_stained_glass", "crimson_lumina",
-      "blood_velvet_block", "crimson_velvet_carpet", "crimson_carpet_stairs", "vampire_banner", "arcane_bookshelf", "royal_pedestal", "elisabeth_throne_crest", "iron_fence", "castle_balustrade",
-      "gothic_lantern", "bloodflame_lantern", "bloodflame_brazier", "gothic_chandelier", "gravestone", "stone_cross"
+      "light_bloom", "pale_nightshade", "blood_briar", "withered_grass",
+      "ashen_turf", "ashen_soil", "ashen_log", "ashen_planks", "ashen_leaves",
+      "gothic_cobble", "obsidian_ashlar", "obsidian_castle_stairs", "obsidian_pillar", "gilded_obsidian_trim",
+      "crimson_marble_tile", "blood_slate_roof", "bloodmoon_stained_glass", "crimson_lumina", "blood_velvet_block",
+      "crimson_velvet_carpet", "crimson_carpet_stairs", "vampire_banner", "elisabeth_throne_crest",
+      "iron_fence", "castle_balustrade", "gravestone", "stone_cross",
+      "arcane_bookshelf", "royal_pedestal", "gothic_lantern", "bloodflame_lantern", "bloodflame_brazier", "gothic_chandelier"
     ]
   },
   {
-    "id": "testing", "icon": "debug_wand",
+    "id": "testing",
+    "icon": "debug_wand",
     "items": [
-      "debug_wand", "debug_core", "frankenstein_spawn_egg", "werewolf_spawn_egg", "ghoul_spawn_egg", "vampire_spawn_egg", "elder_vampire_spawn_egg", "dark_knight_spawn_egg", "eima_spawn_egg",
-      "arcane_tome_spawn_egg", "agra_spawn_egg", "satarat_spawn_egg", "guapal_spawn_egg", "abyssal_demon_spawn_egg", "elisabeth_spawn_egg"
+      "debug_wand", "debug_core",
+      "frankenstein_spawn_egg", "werewolf_spawn_egg", "ghoul_spawn_egg", "vampire_spawn_egg", "elder_vampire_spawn_egg",
+      "dark_knight_spawn_egg", "eima_spawn_egg", "arcane_tome_spawn_egg",
+      "agra_spawn_egg", "satarat_spawn_egg", "guapal_spawn_egg", "abyssal_demon_spawn_egg", "elisabeth_spawn_egg"
     ]
   }
 ]

@@ -239,7 +239,21 @@
     "fangChaliceLifesteal": 1.5,
     "fangChaliceManaSteal": 3,
     "fangChaliceDrainCooldownTicks": 10,
-    "fangChaliceDamageReduction": 0.15
+    "fangChaliceDamageReduction": 0.15,
+    "demonLordSpearMeleeDamage": 30.0,
+    "demonLordSpearSpeed": 1.35,
+    "demonLordSpearCooldownTicks": 70,
+    "demonLordSpearRange": 48.0,
+    "demonLordSpearAimDegrees": 32.0,
+    "demonLordSpearThrowSpeed": 2.65,
+    "demonLordSpearImpactDamage": 48.0,
+    "demonLordSpearDotDamage": 14.0,
+    "demonLordSpearFinalDamage": 28.0,
+    "demonLordSpearDotIntervalTicks": 16,
+    "demonLordSpearHealRatio": 0.40,
+    "demonLordSpearDebuffTicks": 260,
+    "demonLordSpearArmorReduction": 0.45,
+    "demonLordSpearDamageTakenMultiplier": 1.25
   },
   "tokoyami": {
     "durabilityMultiplier": 0,

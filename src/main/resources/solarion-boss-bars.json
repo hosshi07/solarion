@@ -1,17 +1,17 @@
 {
-  "width": 260, "height": 32, "top": 5, "range": 48, "maxBars": 1, "prioritizeMark": true,
+  "width": 232, "height": 5, "top": 5, "range": 48, "maxBars": 1, "prioritizeMark": true,
   "appearTicks": 9, "holdTicks": 6, "drainTicks": 16,
   "lowHealth": 0.25, "pulseTicks": 22, "glowAlpha": 0.85,
   "themes": {
     "solarion:flower_guardian": {
-      "frame": "bloom/frame", "ends": "bloom/wings", "center": "bloom/flower",
-      "fill": "bloom/sap", "glow": "bloom/glow",
-      "name": "FFF1BA", "number": "FFFFFF", "trail": "FFE58D", "warning": "FF947B"
+      "ends": "bloom/wings", "center": "bloom/flower", "fill": "bloom/sap",
+      "name": "FFF1BA", "rim": "DEB967", "track": "172630", "trail": "FFE58D",
+      "shimmer": "FFE2EA", "waveTicks": 64, "waves": 3
     },
     "solarion:elisabeth": {
-      "frame": "queen/frame", "ends": "queen/wings", "center": "queen/moon",
-      "fill": "queen/blood", "glow": "queen/glow",
-      "name": "FFDBA4", "number": "FFF7E7", "trail": "FF947D", "warning": "FF3559"
+      "ends": "queen/wings", "center": "queen/moon", "fill": "queen/blood",
+      "name": "FFDBA4", "rim": "C69051", "track": "190C19", "trail": "FF947D",
+      "shimmer": "FF4867", "waveTicks": 42, "waves": 4
     }
   }
 }

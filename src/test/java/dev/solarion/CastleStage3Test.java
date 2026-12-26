@@ -47,7 +47,16 @@ public class CastleStage3Test {
             var json = com.google.gson.JsonParser.parseReader(
                     new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
             assertEquals("minecraft:entity", json.get("type").getAsString());
-            assertNotNull(json.getAsJsonArray("pools"));
+            var pools = json.getAsJsonArray("pools");
+            assertNotNull(pools);
+            assertEquals(5, pools.size());
+            String lootStr = json.toString();
+            assertTrue(lootStr.contains("solarion:large_skill_crystal"));
+            assertTrue(lootStr.contains("solarion:luxurious_wings"));
+            assertTrue(lootStr.contains("solarion:demon_lord_spear"));
+            assertTrue(lootStr.contains("solarion:elisabeth_heart"));
+            assertTrue(lootStr.contains("minecraft:emerald"));
+            assertTrue(lootStr.contains("0.3"));
         }
 
         var jp = FormDefinitions.read("/assets/solarion/lang/ja_jp.json", JsonObject.class);
@@ -56,8 +65,37 @@ public class CastleStage3Test {
                 "block.solarion.great_door_barrier",
                 "entity.solarion.castle_great_door",
                 "entity.solarion.elisabeth",
-                "item.solarion.elisabeth_spawn_egg")) {
+                "item.solarion.elisabeth_spawn_egg",
+                "item.solarion.luxurious_wings",
+                "item.solarion.elisabeth_heart",
+                "item.solarion.demon_lord_spear",
+                "tooltip.solarion.luxurious_wings",
+                "tooltip.solarion.elisabeth_heart",
+                "tooltip.solarion.demon_lord_spear")) {
             assertTrue("Missing lang key: " + key, jp.has(key) && en.has(key));
+        }
+
+        // Reward weapon config & assets (Demon Lord's Spear, Luxurious Wings, Elisabeth's Heart)
+        var rw = CastleMobsRules.load().rewards();
+        assertEquals(30.0, rw.demonLordSpearMeleeDamage(), 0.001);
+        assertTrue(rw.demonLordSpearImpactDamage() > rw.demonLordSpearMeleeDamage());
+        assertTrue(rw.demonLordSpearFinalDamage() > rw.demonLordSpearDotDamage());
+        assertEquals(260, rw.demonLordSpearDebuffTicks());
+        assertTrue(rw.demonLordSpearHealRatio() > 0.0);
+
+        for (String res : List.of(
+                "/assets/solarion/models/item/demon_lord_spear.json",
+                "/assets/solarion/models/item/luxurious_wings.json",
+                "/assets/solarion/models/item/elisabeth_heart.json",
+                "/assets/solarion/textures/item/demon_lord_spear.png",
+                "/assets/solarion/textures/item/demon_lord_spear_fx.png",
+                "/assets/solarion/textures/item/demon_lord_spear_fx.png.mcmeta",
+                "/assets/solarion/textures/item/luxurious_wings.png",
+                "/assets/solarion/textures/item/elisabeth_heart.png",
+                "/assets/solarion/textures/item/elisabeth_heart.png.mcmeta")) {
+            try (var in = getClass().getResourceAsStream(res)) {
+                assertNotNull("Missing reward asset: " + res, in);
+            }
         }
         assertEquals(9, CastleStage3.archTop(4));
         assertEquals(10, CastleStage3.archTop(3));
@@ -81,7 +119,9 @@ public class CastleStage3Test {
                 "elisabeth_blood_orb", "elisabeth_mist_vanish", "elisabeth_mist_appear",
                 "elisabeth_red_devil_charge", "elisabeth_red_devil_throw", "elisabeth_red_devil_impact",
                 "elisabeth_blood_sea", "elisabeth_vampire_sword_cast", "elisabeth_vampire_sword_fire",
-                "elisabeth_apocalypse_deploy", "elisabeth_apocalypse_pillar")) {
+                "elisabeth_apocalypse_deploy", "elisabeth_apocalypse_pillar",
+                "demon_lord_spear_charge", "demon_lord_spear_throw", "demon_lord_spear_impale",
+                "demon_lord_spear_drain", "demon_lord_spear_burst")) {
             var ev = sounds.getAsJsonObject(s);
             assertNotNull("Missing sound entry: " + s, ev);
             String subKey = ev.get("subtitle").getAsString();
@@ -105,6 +145,17 @@ public class CastleStage3Test {
             var apoc = art.compile("apocalypse_sky_sigil");
             assertEquals(6, apoc.style().planes().size());
             assertTrue(apoc.style().scale() >= 12.0);
+            assertTrue(apoc.style().depth() <= 0.12);
+            var grimoire = art.compile("demon_grimoire_sigil");
+            assertTrue(grimoire.style().depth() <= 0.30);
         }
+
+        // Creative tab ordering verification for Elisabeth rewards
+        var tabs = CreativeCatalog.load();
+        var weaponsTab = tabs.stream().filter(t -> t.id().equals("solarion")).findFirst().orElseThrow();
+        var exploreTab = tabs.stream().filter(t -> t.id().equals("exploration")).findFirst().orElseThrow();
+        assertTrue(weaponsTab.items().contains("demon_lord_spear"));
+        assertTrue(exploreTab.items().contains("luxurious_wings"));
+        assertTrue(exploreTab.items().contains("elisabeth_heart"));
     }
 }

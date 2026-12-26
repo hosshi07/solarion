@@ -38,6 +38,7 @@ final class CastleProjectile extends ThrowableProjectile {
     static final int KIND_BLOOD_ORB = 6;
     static final int KIND_RED_DEVIL_SPEAR = 7;
     static final int KIND_VAMPIRE_SWORD = 8;
+    static final int KIND_DEMON_LORD_SPEAR = 9;
 
     private static final EntityDataAccessor<Integer> KIND =
             SynchedEntityData.defineId(CastleProjectile.class, EntityDataSerializers.INT);
@@ -47,6 +48,14 @@ final class CastleProjectile extends ThrowableProjectile {
             SynchedEntityData.defineId(CastleProjectile.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> WALL_PIERCE =
             SynchedEntityData.defineId(CastleProjectile.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> EMBEDDED_TARGET_ID =
+            SynchedEntityData.defineId(CastleProjectile.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> EMBED_PULSE =
+            SynchedEntityData.defineId(CastleProjectile.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> SPEAR_YAW =
+            SynchedEntityData.defineId(CastleProjectile.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> SPEAR_PITCH =
+            SynchedEntityData.defineId(CastleProjectile.class, EntityDataSerializers.FLOAT);
 
     private static final DustParticleOptions[] ELEMENT_TRAILS = {
             new DustParticleOptions(new Vector3f(0.95f, 0.12f, 0.28f), 1.1f), // Chaos Crimson
@@ -78,6 +87,20 @@ final class CastleProjectile extends ThrowableProjectile {
     private double traveled;
     private final Set<UUID> pierced = new HashSet<>();
 
+    // Demon Lord's Spear homing & embedded lifesteal DoT state
+    private UUID lockedTargetId;
+    private float spearDotDamage;
+    private float spearFinalDamage;
+    private int spearIntervalTicks = 16;
+    private float spearHealRatio = 0.40f;
+    private double spearArmorReduction = 0.45;
+    private double spearDmgMult = 1.25;
+    private double spearSpeed = 2.65;
+    private int embedTicks;
+    private int pulsesDone;
+    private int deadLingerTicks;
+    private Vec3 embedOffset = Vec3.ZERO;
+
     CastleProjectile(EntityType<? extends CastleProjectile> type, Level level) {
         super(type, level);
     }
@@ -85,6 +108,10 @@ final class CastleProjectile extends ThrowableProjectile {
     int kind() { return entityData.get(KIND); }
     int element() { return entityData.get(ELEMENT); }
     boolean wallPiercing() { return entityData.get(WALL_PIERCE); }
+    int embeddedTargetId() { return entityData.get(EMBEDDED_TARGET_ID); }
+    int embedPulse() { return entityData.get(EMBED_PULSE); }
+    float spearYaw() { return entityData.get(SPEAR_YAW); }
+    float spearPitch() { return entityData.get(SPEAR_PITCH); }
 
     static void fire(ServerLevel level, LivingEntity shooter, int kind, int element,
                      Vec3 start, Vec3 dir, float damage, double speed, int maxTicks,
@@ -144,17 +171,66 @@ final class CastleProjectile extends ThrowableProjectile {
         level.addFreshEntity(proj);
     }
 
+    static void fireDemonLordSpear(ServerLevel level, LivingEntity shooter, Vec3 start, Vec3 dir,
+                                   UUID lockedTargetId, float impactDamage, float dotDamage, float finalDamage,
+                                   int intervalTicks, float healRatio, int debuffTicks,
+                                   double armorReduction, double dmgMult, double speed, double maxRange) {
+        var proj = CastleMobs.PROJECTILE.get().create(level);
+        if (proj == null) return;
+        proj.setOwner(shooter);
+        proj.entityData.set(KIND, KIND_DEMON_LORD_SPEAR);
+        proj.entityData.set(ELEMENT, 0);
+        proj.entityData.set(DAMAGE, impactDamage);
+        proj.entityData.set(WALL_PIERCE, true);
+        proj.entityData.set(EMBEDDED_TARGET_ID, -1);
+        proj.entityData.set(EMBED_PULSE, 0);
+        proj.noPhysics = true;
+        proj.playerOwned = true;
+        proj.lockedTargetId = lockedTargetId;
+        proj.spearDotDamage = dotDamage;
+        proj.spearFinalDamage = finalDamage;
+        proj.spearIntervalTicks = Math.max(4, intervalTicks);
+        proj.spearHealRatio = healRatio;
+        proj.debuffTicks = Math.max(20, debuffTicks);
+        proj.spearArmorReduction = armorReduction;
+        proj.spearDmgMult = dmgMult;
+        proj.spearSpeed = speed;
+        proj.maxRange = maxRange;
+        proj.maxTicks = Math.max(50, (int) Math.ceil(maxRange / Math.max(0.5, speed)) + 30);
+        proj.setPos(start);
+        Vec3 norm = dir.lengthSqr() > 1e-6 ? dir.normalize() : new Vec3(0, 0, 1);
+        proj.setSpearAngles(norm);
+        proj.shoot(norm.x, norm.y, norm.z, (float) speed, 0.0f);
+        level.addFreshEntity(proj);
+    }
+
+    private void setSpearAngles(Vec3 dir) {
+        float h = (float) dir.horizontalDistance();
+        float yaw = (float) Math.toDegrees(Math.atan2(dir.x, dir.z));
+        float pitch = (float) Math.toDegrees(Math.atan2(dir.y, h));
+        entityData.set(SPEAR_YAW, yaw);
+        entityData.set(SPEAR_PITCH, pitch);
+    }
+
     @Override protected void defineSynchedData() {
         entityData.define(KIND, KIND_ARCANE_ORB);
         entityData.define(ELEMENT, 0);
         entityData.define(DAMAGE, 12.0f);
         entityData.define(WALL_PIERCE, false);
+        entityData.define(EMBEDDED_TARGET_ID, -1);
+        entityData.define(EMBED_PULSE, 0);
+        entityData.define(SPEAR_YAW, 0f);
+        entityData.define(SPEAR_PITCH, 0f);
     }
 
     @Override public boolean isNoGravity() { return true; }
     @Override protected float getGravity() { return 0.0f; }
 
     @Override public void tick() {
+        if (kind() == KIND_DEMON_LORD_SPEAR) {
+            tickDemonLordSpear();
+            return;
+        }
         if (kind() == KIND_BLOOD_ORB) {
             baseTick();
             Vec3 oldPos = position();
@@ -426,6 +502,180 @@ final class CastleProjectile extends ThrowableProjectile {
             return;
         }
         if (tickCount >= maxTicks) discard();
+    }
+
+    private void tickDemonLordSpear() {
+        baseTick();
+        int embId = embeddedTargetId();
+        if (embId >= 0) {
+            var targetEnt = level().getEntity(embId);
+            if (level().isClientSide) {
+                if (targetEnt instanceof LivingEntity le && le.isAlive()) {
+                    setPos(le.getX(), le.getY() + le.getBbHeight() * 0.55, le.getZ());
+                    if (tickCount % 2 == 0) {
+                        level().addParticle(RED_DEVIL_TRAIL, getX(), getY(), getZ(), 0, 0.03, 0);
+                        level().addParticle(HereticForest.CRIMSON_GLYPH.get(),
+                                getX() + (random.nextDouble() - 0.5) * 0.8,
+                                getY() + (random.nextDouble() - 0.5) * 0.8,
+                                getZ() + (random.nextDouble() - 0.5) * 0.8, 0, 0.05, 0);
+                    }
+                }
+                return;
+            }
+            if (!(level() instanceof ServerLevel server)) return;
+            if (!(targetEnt instanceof LivingEntity target) || !target.isAlive()) {
+                deadLingerTicks++;
+                if (deadLingerTicks >= 6) discard();
+                return;
+            }
+            setPos(target.position().add(embedOffset));
+            embedTicks++;
+            if (embedTicks >= (pulsesDone + 1) * spearIntervalTicks) {
+                pulsesDone++;
+                entityData.set(EMBED_PULSE, pulsesDone);
+                boolean finalPulse = pulsesDone >= 3;
+                float baseDmg = finalPulse ? spearFinalDamage : spearDotDamage;
+                var owner = getOwner();
+                float dmg = baseDmg;
+                if (owner instanceof net.minecraft.server.level.ServerPlayer sp) {
+                    dmg = AffinityScaling.damage(sp, target, PlayerData.Affinity.CHAOS, baseDmg);
+                }
+                float dealt = 0f;
+                if (dmg > 0f) {
+                    float before = target.getHealth() + target.getAbsorptionAmount();
+                    var src = bypassCooldownMagic(owner);
+                    if (target.hurt(src, dmg)) {
+                        float after = target.getHealth() + target.getAbsorptionAmount();
+                        dealt = Math.max(0f, before - after);
+                    }
+                }
+                if (dealt > 0f && owner instanceof LivingEntity lo && lo.isAlive()) {
+                    lo.heal(dealt * spearHealRatio);
+                    HereticVfxEntity.spawnBloodSiphon(server, target.getBoundingBox().getCenter(),
+                            lo.getBoundingBox().getCenter());
+                }
+                float vol = Math.max(1.1f, MagicConfig.EFFECT_VOLUME.get().floatValue() * (finalPulse ? 1.55f : 1.15f));
+                if (finalPulse) {
+                    HereticVfxEntity.spawnSpearFinalBurst(server, target.getBoundingBox().getCenter(), 4.2f);
+                    server.sendParticles(RED_DEVIL_TRAIL, target.getX(), target.getY() + target.getBbHeight() * 0.55,
+                            target.getZ(), 28, 0.9, 0.8, 0.9, 0.14);
+                    server.sendParticles(HereticForest.CRIMSON_GLYPH.get(), target.getX(), target.getY() + target.getBbHeight() * 0.55,
+                            target.getZ(), 32, 1.0, 0.9, 1.0, 0.16);
+                    server.playSound(null, target.getX(), target.getY() + 1.0, target.getZ(),
+                            CastleMobs.sound("demon_lord_spear_burst"),
+                            net.minecraft.sounds.SoundSource.PLAYERS, vol, 0.98f);
+                    if (target.isAlive()) {
+                        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, debuffTicks, 1));
+                        target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, debuffTicks, 1));
+                        CastleRewards.applySpearArmorShred(target, server, spearArmorReduction, spearDmgMult, debuffTicks);
+                    }
+                    discard();
+                } else {
+                    HereticVfxEntity.spawnCrimsonNova(server, target.position().add(0, 0.35, 0), 2.3f, 10);
+                    server.sendParticles(RED_DEVIL_TRAIL, target.getX(), target.getY() + target.getBbHeight() * 0.55,
+                            target.getZ(), 14, 0.45, 0.45, 0.45, 0.08);
+                    server.playSound(null, target.getX(), target.getY() + 1.0, target.getZ(),
+                            CastleMobs.sound("demon_lord_spear_drain"),
+                            net.minecraft.sounds.SoundSource.PLAYERS, vol, 0.92f + pulsesDone * 0.10f);
+                }
+            }
+            return;
+        }
+
+        // Flying wall-piercing homing phase
+        Vec3 oldPos = position();
+        Vec3 vel = getDeltaMovement();
+        if (level().isClientSide) {
+            Vec3 newPos = oldPos.add(vel);
+            setPos(newPos);
+            for (int i = 0; i < 3; i++) {
+                Vec3 p = oldPos.lerp(newPos, i / 3.0);
+                level().addParticle(RED_DEVIL_TRAIL, p.x, p.y, p.z, 0, 0.015, 0);
+                if (i == 0) level().addParticle(HereticForest.CRIMSON_GLYPH.get(), p.x, p.y, p.z, 0, 0.025, 0);
+            }
+            return;
+        }
+        if (!(level() instanceof ServerLevel server)) return;
+
+        LivingEntity locked = null;
+        if (lockedTargetId != null) {
+            var ent = server.getEntity(lockedTargetId);
+            if (ent instanceof LivingEntity le && le.isAlive() && canHitEntity(le)) {
+                locked = le;
+            } else {
+                lockedTargetId = null;
+            }
+        }
+        if (locked == null) {
+            // Dynamically acquire nearest valid enemy within 6.5m of spear trajectory
+            var scanBox = getBoundingBox().inflate(6.5);
+            locked = server.getEntitiesOfClass(LivingEntity.class, scanBox, this::canHitEntity).stream()
+                    .min(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(this)))
+                    .orElse(null);
+            if (locked != null) lockedTargetId = locked.getUUID();
+        }
+        if (locked != null) {
+            Vec3 toTarget = locked.getBoundingBox().getCenter().subtract(oldPos);
+            double dist = toTarget.length();
+            if (dist <= spearSpeed + 1.05) {
+                impaleTarget(server, locked);
+                return;
+            }
+            Vec3 desiredDir = toTarget.normalize();
+            vel = desiredDir.scale(spearSpeed);
+            setDeltaMovement(vel);
+            setSpearAngles(desiredDir);
+        }
+
+        Vec3 newPos = oldPos.add(vel);
+        var hitBox = new net.minecraft.world.phys.AABB(oldPos, newPos).inflate(0.95);
+        var hits = server.getEntitiesOfClass(LivingEntity.class, hitBox, this::canHitEntity);
+        if (!hits.isEmpty()) {
+            impaleTarget(server, hits.get(0));
+            return;
+        }
+        setPos(newPos);
+        traveled += vel.length();
+        double limit = maxRange > 0 ? maxRange * 1.45 : 68.0;
+        if (traveled >= limit || tickCount >= maxTicks) discard();
+    }
+
+    private DamageSource bypassCooldownMagic(Entity owner) {
+        DamageSource base = owner instanceof LivingEntity lo
+                ? damageSources().indirectMagic(this, lo)
+                : damageSources().magic();
+        return new DamageSource(base.typeHolder(), this, owner) {
+            @Override public boolean is(net.minecraft.tags.TagKey<net.minecraft.world.damagesource.DamageType> tag) {
+                return tag == net.minecraft.tags.DamageTypeTags.BYPASSES_COOLDOWN || super.is(tag);
+            }
+        };
+    }
+
+    private void impaleTarget(ServerLevel server, LivingEntity target) {
+        Vec3 center = target.getBoundingBox().getCenter();
+        this.embedOffset = center.subtract(target.position());
+        setPos(center);
+        setDeltaMovement(Vec3.ZERO);
+        this.entityData.set(EMBEDDED_TARGET_ID, target.getId());
+        this.entityData.set(EMBED_PULSE, 0);
+        this.embedTicks = 0;
+        this.pulsesDone = 0;
+
+        var owner = getOwner();
+        float dmg = entityData.get(DAMAGE);
+        if (owner instanceof net.minecraft.server.level.ServerPlayer sp) {
+            dmg = AffinityScaling.damage(sp, target, PlayerData.Affinity.CHAOS, dmg);
+        }
+        if (dmg > 0f) {
+            target.hurt(bypassCooldownMagic(owner), dmg);
+        }
+        HereticVfxEntity.spawnCrimsonNova(server, target.position().add(0, 0.35, 0), 3.0f, 12);
+        server.sendParticles(RED_DEVIL_TRAIL, center.x, center.y, center.z, 22, 0.55, 0.55, 0.55, 0.12);
+        server.sendParticles(HereticForest.CRIMSON_GLYPH.get(), center.x, center.y, center.z, 18, 0.50, 0.50, 0.50, 0.10);
+        float vol = Math.max(1.25f, MagicConfig.EFFECT_VOLUME.get().floatValue() * 1.4f);
+        server.playSound(null, center.x, center.y, center.z,
+                CastleMobs.sound("demon_lord_spear_impale"),
+                net.minecraft.sounds.SoundSource.PLAYERS, vol, 0.96f);
     }
 
     private void detonateRedDevil(ServerLevel server, Vec3 center) {

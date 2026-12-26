@@ -46,7 +46,9 @@ final class CastleMobs {
             "elisabeth_blood_orb", "elisabeth_mist_vanish", "elisabeth_mist_appear",
             "elisabeth_red_devil_charge", "elisabeth_red_devil_throw", "elisabeth_red_devil_impact",
             "elisabeth_blood_sea", "elisabeth_vampire_sword_cast", "elisabeth_vampire_sword_fire",
-            "elisabeth_apocalypse_deploy", "elisabeth_apocalypse_pillar"
+            "elisabeth_apocalypse_deploy", "elisabeth_apocalypse_pillar",
+            "demon_lord_spear_charge", "demon_lord_spear_throw", "demon_lord_spear_impale",
+            "demon_lord_spear_drain", "demon_lord_spear_burst"
     };
 
     // Regular Castle Mobs
@@ -143,6 +145,16 @@ final class CastleMobs {
             CastleRewards.VioletLightningGrimoireItem::new);
     static final RegistryObject<Item> FANG_CHALICE = ITEMS.register("fang_chalice",
             CastleRewards.FangChaliceItem::new);
+
+    // Stage 3 Queen Elisabeth Boss Rewards
+    static final RegistryObject<Item> LUXURIOUS_WINGS = ITEMS.register("luxurious_wings",
+            () -> new CastleRewards.CastleMaterialItem("tooltip.solarion.luxurious_wings",
+                    net.minecraft.world.item.Rarity.EPIC));
+    static final RegistryObject<Item> ELISABETH_HEART = ITEMS.register("elisabeth_heart",
+            () -> new CastleRewards.CastleMaterialItem("tooltip.solarion.elisabeth_heart",
+                    net.minecraft.world.item.Rarity.EPIC));
+    static final RegistryObject<Item> DEMON_LORD_SPEAR = ITEMS.register("demon_lord_spear",
+            CastleRewards.DemonLordSpearItem::new);
 
     static SoundEvent sound(String name) {
         return SOUND_MAP.get(name).get();
