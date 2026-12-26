@@ -1,0 +1,26 @@
+{
+  "layout": {"width":110, "cell":32, "selected":40, "gap":2, "iconPercent":60},
+  "items": {
+    "solarion:agra_staff": {
+      "primary":"773E96", "shadow":"1B0E22", "light":"FFE1BC", "accent":"FF4663",
+      "cooldown":"BE94FF", "lowMana":"FF5E78",
+      "motif":"solarion:textures/gui/abilities/thorn.png",
+      "selected":"solarion:textures/gui/abilities/thorn_crown.png",
+      "icons":{
+        "barrage":"solarion:textures/gui/abilities/barrage.png",
+        "beam":"solarion:textures/gui/abilities/beam.png",
+        "ward":"solarion:textures/gui/abilities/ward.png"
+      }
+    },
+    "solarion:butterfly_wand": {
+      "primary":"627ADB", "shadow":"101630", "light":"FFF4C9", "accent":"67F9FF",
+      "cooldown":"AAC6FF", "lowMana":"FF8D9C",
+      "motif":"solarion:textures/gui/abilities/wing.png",
+      "selected":"solarion:textures/gui/abilities/wing_crown.png",
+      "icons":{
+        "arrow":"solarion:textures/gui/abilities/arrow.png",
+        "heal":"solarion:textures/gui/abilities/heal.png"
+      }
+    }
+  }
+}

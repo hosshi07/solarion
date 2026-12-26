@@ -23,8 +23,6 @@ import static dev.solarion.MagicClient.setting;
 public final class CombatHud {
     private static final ResourceLocation SKILLS = Meadow.id("textures/gui/abilities.png");
     private static final ResourceLocation SPIRIT = Meadow.id("textures/gui/spirit_wings.png");
-    private static final ResourceLocation WINGS = Meadow.id("textures/gui/spell_wings.png");
-    private static final int ARROW = 0, HEAL = 1, CLAW = 2, RAY = 3, MASK = 4;
     private static Component notice, warning;
     private static long noticeEnd, warningEnd, flashEnd;
 
@@ -147,73 +145,101 @@ public final class CombatHud {
         g.pose().popPose();
     }
 
-    private static int glyph(Ability ability) {
-        return switch (ability) {
-            case LIGHT_ARROW -> ARROW;
-            case POLLEN_HEAL -> HEAL;
-        };
-    }
+    private static AbilityUi ui;
 
-    private static void skill(GuiGraphics g, int index, int cx, int cy, int size, long remaining, int delay, boolean shortMana) {
-        int left = cx-size/2, top = cy-size/2;
-        g.blit(SKILLS, left, top, size, size, index*24f, 0f, 24, 24, 120, 24);
-        if (remaining>0) {
-            int mask = pixels(size,remaining,delay);
-            g.fill(left, top, left+size, top+mask, 0xb30a0b23);
-            g.fill(left, top+mask-1, left+size, top+mask, color("lavender"));
-        }
-        if (shortMana) {
-            g.fill(left, top, left+size, top+size, 0x48150925);
-            icon(g, 7, left+size-9, top+size-9, 10);
-            g.fill(left+size-9, top+size-2, left+size+1, top+size, color("rose"));
+    @Mod.EventBusSubscriber(modid=Solarion.ID, value=Dist.CLIENT, bus=Mod.EventBusSubscriber.Bus.MOD)
+    public static final class Assets {
+        @SubscribeEvent public static void register(RegisterClientReloadListenersEvent event) {
+            event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager -> {
+                try (var reader=manager.openAsReader(Meadow.id("ability_ui.json"))) {
+                    ui=AbilityUi.read(reader);
+                } catch (java.io.IOException | RuntimeException error) {
+                    com.mojang.logging.LogUtils.getLogger().error("Cannot load ability_ui.json",error);
+                }
+            });
         }
     }
 
-    private static void wand(GuiGraphics g, MagicState.Display data, long now, int x, int bottom, boolean small) {
+    private record Slot(String id,int glyph,int cost,int delay,long ready,Component title) {}
+
+    private static void wand(GuiGraphics g, MagicState.Display data, long now, int x, int bottom) {
         var wand=SpellWand.held(Minecraft.getInstance().player);
-        var playerData = ClientPlayerData.current().orElse(null);
-        record Slot(int glyph,int cost,int cooldown,long ready,Component title) {}
-        java.util.function.IntFunction<Slot> slot=side->{
-            if(wand!=null) {
-                var settings=wand.settings(SpellVisuals.state);
-                var s=wand.book.slot(settings.getInt("selected")+side);
-                return new Slot(s.glyph(),
-                        AffinityScaling.mana(playerData, s.affinity(), s.mana()),
-                        AffinityScaling.cooldownWithPassives(playerData, s.affinity(), s.cooldown()),
-                        settings.getLong(s.id()),SpellWand.title(s));
+        var item=wand==null ? Magic.WAND.get() : wand;
+        var theme=ui.items().get(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(item));
+        var playerData=ClientPlayerData.current().orElse(null);
+        var layout=ui.layout();
+        var settings=wand==null ? null : wand.settings(SpellVisuals.state);
+        var abilities=Ability.values();
+        int count=wand==null ? abilities.length : wand.book.skills().size();
+        if (count==0) return;
+        int selected=wand==null ? data.selected().ordinal() : Math.floorMod(settings.getInt("selected"),count);
+        var window=layout.window(count,selected);
+        int left=x+window.inset(), cy=bottom-34;
+        int rim=theme==null ? color("rim") : theme.primary();
+        int base=theme==null ? color("ink") : theme.shadow();
+        int accent=theme==null ? color("mana") : theme.accent();
+        int light=theme==null ? color("gold") : theme.light();
+        int highlight=now<flashEnd ? accent : light;
+        for (int i=window.first();i<window.first()+window.count();i++) {
+            Slot slot;
+            if (wand==null) {
+                var a=abilities[i];
+                slot=new Slot(a.id(),i,AffinityScaling.mana(playerData,a.affinity(),a.cost()),
+                        AffinityScaling.cooldownWithPassives(playerData,a.affinity(),a.cooldown()),data.ready(a),a.title());
+            } else {
+                var a=wand.book.slot(i);
+                slot=new Slot(a.id(),a.glyph(),AffinityScaling.mana(playerData,a.affinity(),a.mana()),
+                        AffinityScaling.cooldownWithPassives(playerData,a.affinity(),a.cooldown()),
+                        settings.getLong(a.id()),SpellWand.title(a));
             }
-            var s=side==0?data.selected():data.selected().cycle(side<0);
-            return new Slot(glyph(s),
-                    AffinityScaling.mana(playerData, s.affinity(), s.cost()),
-                    AffinityScaling.cooldownWithPassives(playerData, s.affinity(), s.cooldown()),
-                    data.ready(s),s.title());
-        };
-        var selected=slot.apply(0);
-        int half = small ? 29 : 55, cx = x+half, cy = bottom-33;
-        int offset = small ? 22 : 42;
-        int wing = small ? 50 : 70;
-        int size = small ? 26 : 36;
-        frame(g, cx-offset, cy-4, 2*offset, 9, color("rim"), color("button"), color("well"));
-        g.blit(WINGS, cx-wing/2, cy-wing/4, wing, wing/2, 0f, 0f, 70, 36, 70, 36);
-        for (int side : new int[]{-1,1}) {
-            var other = slot.apply(side);
-            int pos = cx+side*offset, ty = cy+(small ? 5 : 0);
-            int box = small ? 16 : 23;
-            frame(g, pos-box/2, ty-box/2, box, box, color("border"), color("button"), color("ink"));
-            skill(g, other.glyph(), pos, ty, box-4, other.ready()-now, other.cooldown(),
-                    data.mana()<data.cost(other.cost(),playerData));
-            g.fill(pos-6,ty-box/2-9,pos+6,ty-box/2,color("well"));
-            icon(g, side<0 ? 14 : 15, pos-5, ty-box/2-10, 10);
+            boolean active=i==selected;
+            int box=active ? layout.selected() : layout.cell();
+            int cx=left+box/2;
+            if (theme!=null) {
+                g.blit(active ? theme.selected() : theme.motif(),left,cy-box/2,box,box,0f,0f,40,40,40,40);
+            } else {
+                frame(g,left,cy-box/2,box,box,active ? highlight : rim,rim,base);
+            }
+            int size=box*layout.iconPercent()/100;
+            drawSkill(g,theme,slot,cx-size/2,cy-size/2,size,slot.ready()-now,
+                    data.mana()<data.cost(slot.cost(),playerData));
+            if (active) {
+                int width=layout.width(), center=x+width/2;
+                frame(g,x,bottom-14,width,14,rim,base,base);
+                g.fill(cx-5,bottom-14,cx+5,bottom-13,highlight);
+                g.fill(cx-2,bottom-13,cx+2,bottom-12,accent);
+                centered(g,slot.title(),center,bottom-11,width-14,highlight);
+                if (window.first()>0) centered(g,Component.literal("‹"),x+5,bottom-11,6,light);
+                if (window.first()+window.count()<count)
+                    centered(g,Component.literal("›"),x+width-5,bottom-11,6,light);
+            }
+            left+=box+layout.gap();
         }
-        frame(g, cx-size/2, cy-size/2, size, size, color(now<flashEnd ? "mana" : "gold"),
-                color(now<flashEnd ? "hover" : "chosenBase"), color("ink"));
-        g.blit(SEAL, cx-size/2, cy-size/2, size, size, 0f, 0f, 72, 72, 72, 72);
-        skill(g, selected.glyph(), cx, cy, size-8, selected.ready()-now, selected.cooldown(),
-                    data.mana()<data.cost(selected.cost(),playerData));
-        diamond(g, cx, cy-size/2, color("gold"));
-        int label = small ? 56 : 76;
-        frame(g, cx-label/2, bottom-14, label, 14, color("rim"), color("button"), color("ink"));
-        centered(g, selected.title(), cx, bottom-11, label-5, color(now<flashEnd ? "mana" : "current"));
+    }
+
+    private static void drawSkill(GuiGraphics g,AbilityUi.Theme theme,Slot slot,int x,int y,int size,
+                                  long remaining,boolean low) {
+        var icon=theme==null ? null : theme.icons().get(slot.id());
+        if (icon!=null) g.blit(icon,x,y,size,size,0f,0f,24,24,24,24);
+        else g.blit(SKILLS,x,y,size,size,slot.glyph()*24f,0f,24,24,120,24);
+        int shade=(theme==null ? color("ink") : theme.shadow()) & 0xffffff;
+        if (remaining>0) {
+            int mask=Math.max(1,pixels(size,remaining,Math.max(1,slot.delay())));
+            int edge=theme==null ? color("lavender") : theme.cooldown();
+            g.fill(x,y,x+size,y+mask,0x71000000 | shade);
+            for (int i=0;i<size;i+=4)
+                g.fill(x+i,y+mask-1,x+Math.min(size,i+3),y+mask,edge);
+        }
+        if (low) {
+            int tint=theme==null ? color("rose") : theme.lowMana();
+            g.fill(x,y,x+size,y+size,0x49000000 | shade);
+            int dx=x+size-2, dy=y+size-3;
+            g.fill(dx-3,dy-4,dx+4,dy+4,0xee000000 | shade);
+            g.fill(dx,dy-3,dx+1,dy+3,tint);
+            g.fill(dx-1,dy-1,dx+2,dy+3,tint);
+            g.fill(dx-2,dy,dx+3,dy+2,tint);
+            g.fill(dx-1,dy,dx,dy+1,0xffffffff);
+        }
     }
 
     static boolean showRefill() {
@@ -384,7 +410,16 @@ public final class CombatHud {
         }
         else {
             boolean wand = Magic.holding(Minecraft.getInstance().player) && ClientPlayerData.magic!=null;
-            if (wand) wand(g,ClientPlayerData.magic,now,x,bottom,compact(width));
+            if (wand && ui!=null) {
+                // Above the offhand, the limiting edge becomes the left end of the HP bar.
+                int available=width/2-(bottom>=height-setting("inset") ? 120 : 92)-x-2;
+                float scale=Math.min(1f,Math.max(1,available)/(float)ui.layout().width());
+                g.pose().pushPose();
+                g.pose().translate(x,bottom,0);
+                g.pose().scale(scale,scale,1);
+                wand(g,ClientPlayerData.magic,now,0,0);
+                g.pose().popPose();
+            }
             if (showCharge()) spirit(g,null,now,x,wand ? bottom-56 : bottom,compact(width));
         }
         int top = height-reserved(width);

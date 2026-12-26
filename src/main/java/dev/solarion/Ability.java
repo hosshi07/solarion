@@ -11,6 +11,8 @@ enum Ability {
         this.id = id;
     }
 
+    String id() { return id; }
+
     Component title() {
         return Component.translatable("ability.solarion." + id);
     }
