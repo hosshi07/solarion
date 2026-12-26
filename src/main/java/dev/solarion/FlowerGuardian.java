@@ -79,6 +79,8 @@ final class FlowerGuardian extends Monster {
 
     FlowerGuardian(EntityType<? extends Monster> type, Level level) {
         super(type, level);
+        // Keep the tracking set used by navigation without sending a second, vanilla bar.
+        if(BossBars.theme(this)!=null) bar.setVisible(false);
         setPersistenceRequired();
     }
 

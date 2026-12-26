@@ -61,6 +61,13 @@ final class Marking {
 
     private static boolean danger(LivingEntity enemy) {
         if (enemy instanceof FlowerGuardian boss) return boss.preparingAttack();
+        if (enemy instanceof CastleStage3.Elisabeth queen) {
+            return switch(queen.action()){
+                case CastleStage3.Elisabeth.ACTION_BLOOD_ORB -> queen.actionTicks()<6;
+                case CastleStage3.Elisabeth.ACTION_MIST_VANISH,CastleStage3.Elisabeth.ACTION_RED_DEVIL_CHARGE -> true;
+                default -> false;
+            };
+        }
         if (enemy instanceof net.minecraft.world.entity.boss.wither.WitherBoss wither && wither.getInvulnerableTicks()>0) return true;
         if (enemy instanceof Creeper creeper) return creeper.isIgnited() || creeper.getSwellDir() > 0;
         if (enemy instanceof Ghast ghast) return ghast.isCharging();

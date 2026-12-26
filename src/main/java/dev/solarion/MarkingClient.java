@@ -30,7 +30,7 @@ public final class MarkingClient {
     private static boolean existingBar;
 
     static boolean isBoss(LivingEntity mob) {
-        return target()==mob || Exploration.boss(mob) || GuideData.DATA.bosses().contains(EntityType.getKey(mob.getType()).toString());
+        return BossBars.theme(mob)!=null || target()==mob || Exploration.boss(mob) || GuideData.DATA.bosses().contains(EntityType.getKey(mob.getType()).toString());
     }
 
     // Draw in the entity's world pose so the marker follows movement and terrain occludes it.
@@ -184,7 +184,7 @@ public final class MarkingClient {
             return;
         }
         var enemy = target();
-        if (!existingBar && enemy!=null && view.bossBar()==null
+        if (!existingBar && enemy!=null && BossBars.theme(enemy)==null && view.bossBar()==null
                 && e.getBossEvent().getName().getString().equals(enemy.getName().getString())) {
             existingBar=true;
             e.setCanceled(true);
@@ -201,8 +201,11 @@ public final class MarkingClient {
     static void draw(ForgeGui gui, GuiGraphics g, float partial, int width, int height) {
         var mc = Minecraft.getInstance();
         var target = target();
-        if (target == null || mc.options.hideGui) return;
+        if (mc.options.hideGui) return;
         gui.setupOverlayRenderState(true,false);
+        int bottom=BossHud.draw(g,partial,width,height,bossBottom,target);
+        if(bottom>bossBottom) bossBottom=speechOffset=bottom;
+        if(target==null || BossBars.theme(target)!=null) return;
         int cx = width/2, x = cx-89, y = Math.max(6,bossBottom);
         speechOffset = y+27;
         boolean danger = warning();

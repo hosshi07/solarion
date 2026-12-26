@@ -38,7 +38,7 @@ public final class Survey {
     }
 
     static boolean boss(LivingEntity target) {
-        return target!=null && (Encounters.boss(target)!=null
+        return target!=null && (BossBars.theme(target)!=null || Encounters.boss(target)!=null
                 || GuideData.DATA.bosses().contains(EntityType.getKey(target.getType()).toString()));
     }
 
