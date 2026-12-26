@@ -206,7 +206,7 @@ final class ElderVampire extends Monster {
 
         double reach = cfg.meleeReach() + 0.6;
         for (LivingEntity hit : server.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(reach),
-                e -> e != this && e.isAlive() && !HereticGear.isUndead(e) && distanceTo(e) <= reach)) {
+                e -> e != this && e.isAlive() && (DebugItems.hostile(this,e) || !HereticGear.isUndead(e)) && distanceTo(e) <= reach)) {
             Vec3 delta = hit.position().subtract(position()).multiply(1, 0, 1).normalize();
             if (delta.dot(look.multiply(1, 0, 1).normalize()) >= 0.2) {
                 hit.hurt(damageSources().mobAttack(this), (float) cfg.damage());
@@ -250,7 +250,7 @@ final class ElderVampire extends Monster {
         double r = cfg.sigilRadius();
         AABB box = new AABB(pos.x - r, pos.y - 1.5, pos.z - r, pos.x + r, pos.y + 4.5, pos.z + r);
         for (LivingEntity hit : server.getEntitiesOfClass(LivingEntity.class, box,
-                e -> e != this && e.isAlive() && !HereticGear.isUndead(e)
+                e -> e != this && e.isAlive() && (DebugItems.hostile(this,e) || !HereticGear.isUndead(e))
                         && e.position().subtract(pos).horizontalDistance() <= r)) {
             if (hit.hurt(damageSources().indirectMagic(this, this), (float) cfg.sigilDamage())) {
                 hit.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 40, 0));
@@ -272,7 +272,7 @@ final class ElderVampire extends Monster {
 
         double r = cfg.novaRadius();
         for (LivingEntity hit : server.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r),
-                e -> e != this && e.isAlive() && !HereticGear.isUndead(e) && distanceTo(e) <= r)) {
+                e -> e != this && e.isAlive() && (DebugItems.hostile(this,e) || !HereticGear.isUndead(e)) && distanceTo(e) <= r)) {
             if (hit.hurt(damageSources().indirectMagic(this, this), (float) cfg.novaDamage())) {
                 Vec3 push = hit.position().subtract(position()).normalize();
                 hit.knockback(cfg.novaKnockback(), -push.x, -push.z);

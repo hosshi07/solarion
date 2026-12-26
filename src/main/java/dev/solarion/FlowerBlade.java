@@ -23,7 +23,7 @@ import java.util.WeakHashMap;
 import static dev.solarion.PetalRules.DATA;
 
 @Mod.EventBusSubscriber(modid=Solarion.ID)
-public final class FlowerBlade extends Item {
+public final class FlowerBlade extends Item implements DebugItems.AbilityItem {
     private final Multimap<Attribute,AttributeModifier> bonuses;
     private static final WeakHashMap<ServerPlayer,Long> swings=new WeakHashMap<>();
     private static final String ROOT="solarion_briar";
@@ -52,7 +52,7 @@ public final class FlowerBlade extends Item {
         var eye=p.getEyePosition();
         return p.level().getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(range),
                 e->e instanceof Mob && e.isAlive() && !e.isSpectator() && !e.isInvulnerable()
-                        && !p.isAlliedTo(e) && !e.isAlliedTo(p)
+                        && (DebugItems.hostile(p,e) || !p.isAlliedTo(e) && !e.isAlliedTo(p))
                         && e.getBoundingBox().distanceToSqr(eye)<=range*range && p.hasLineOfSight(e));
     }
 
@@ -116,7 +116,7 @@ public final class FlowerBlade extends Item {
         }
         price.apply(p);
         magic.spendForm(price.cost()).commit(p);
-        p.getCooldowns().addCooldown(this,AffinityScaling.cooldownWithPassives(data,PlayerData.Affinity.NATURE,DATA.cooldownTicks()));
+        if(!DebugItems.unlimited(p)) p.getCooldowns().addCooldown(this,AffinityScaling.cooldownWithPassives(data,PlayerData.Affinity.NATURE,DATA.cooldownTicks()));
         boolean boss=Survey.boss(mob);
         int ticks=DATA.duration(data.nature(),boss);
         Content.play(p,"blade_briar");

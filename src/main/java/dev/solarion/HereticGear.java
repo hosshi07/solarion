@@ -158,7 +158,7 @@ public final class HereticGear {
         }
     }
 
-    static final class SilverBulletItem extends Item {
+    static final class SilverBulletItem extends Item implements DebugItems.AbilityItem {
         SilverBulletItem() {
             super(new Properties().stacksTo(1));
         }
@@ -179,7 +179,7 @@ public final class HereticGear {
                 if (!HereticProjectile.fireSilverBullet(server, player)) return InteractionResultHolder.fail(stack);
                 price.apply(caster);
                 magic.spendForm(price.cost()).commit(caster);
-                player.getCooldowns().addCooldown(this,
+                if(!DebugItems.unlimited(player)) player.getCooldowns().addCooldown(this,
                         AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.ORDER, cfg.silverBulletCooldownTicks()));
                 HereticForest.playSound(player, "silver_bullet_fire");
                 var muzzle = player.getEyePosition().add(player.getLookAngle().scale(0.85));
@@ -324,7 +324,7 @@ public final class HereticGear {
         }
     }
 
-    static final class VoltaicCenserItem extends Item {
+    static final class VoltaicCenserItem extends Item implements DebugItems.AbilityItem {
         VoltaicCenserItem() {
             super(new Properties().stacksTo(1));
         }
@@ -344,7 +344,7 @@ public final class HereticGear {
                 }
                 price.apply(caster);
                 magic.spendForm(price.cost()).commit(caster);
-                player.getCooldowns().addCooldown(this,
+                if(!DebugItems.unlimited(player)) player.getCooldowns().addCooldown(this,
                         AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.NATURE, cfg.censerCooldownTicks()));
 
                 caster.removeEffect(MobEffects.WEAKNESS);

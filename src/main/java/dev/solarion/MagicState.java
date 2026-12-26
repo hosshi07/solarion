@@ -28,16 +28,27 @@ record MagicState(boolean guided, int mana, Ability selected, long arrowReady, l
     }
 
     static int capacity(ServerPlayer player) {
+        return DebugItems.unlimited(player) ? MagicConfig.DEBUG_MP.get() : ordinaryCapacity(player);
+    }
+
+    private static int ordinaryCapacity(ServerPlayer player) {
         var data = Solarion.get(player);
         long bonus = (long) data.mp() * GrowthConfig.MP.get() + Evolution.bonus(data, false);
         return (int) Math.min(Integer.MAX_VALUE, CAPACITY.get() + bonus);
     }
 
     static MagicState get(ServerPlayer player) {
-        return load(Solarion.persisted(player), capacity(player));
+        var state=load(Solarion.persisted(player), ordinaryCapacity(player));
+        return DebugItems.unlimited(player) ? new MagicState(state.guided,MagicConfig.DEBUG_MP.get(),state.selected,0,0) : state;
     }
 
     void commit(ServerPlayer player) {
+        if(DebugItems.unlimited(player)){
+            // Never store the temporary capacity or an out-of-bounds mana value.
+            new MagicState(guided,Math.min(MagicConfig.DEBUG_MP.get(),ordinaryCapacity(player)),selected,0,0).save(Solarion.persisted(player));
+            PlayerSync.sendMagic(player,new Display(selected,MagicConfig.DEBUG_MP.get(),MagicConfig.DEBUG_MP.get(),0,0,credit(player)));
+            return;
+        }
         save(Solarion.persisted(player));
         PlayerSync.sendMagic(player, new Display(selected, mana, capacity(player), arrowReady, healReady, credit(player)));
     }

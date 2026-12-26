@@ -1,4 +1,11 @@
 {
+  "item.solarion.debug_wand": "Debug Duel Wand",
+  "item.solarion.debug_core": "Infinite Mana Debug Core",
+  "debug.solarion.added": "Added %s to the battle",
+  "debug.solarion.removed": "Removed %s from the battle",
+  "debug.solarion.cleared": "Battle group cleared",
+  "debug.solarion.on": "Infinite mana on",
+  "debug.solarion.off": "Infinite mana off",
   "block.solarion.magic_workbench": "Magic Workbench",
   "bench.solarion.amount": "%1$s / %2$s",
   "bench.solarion.fuel": "Fuel",

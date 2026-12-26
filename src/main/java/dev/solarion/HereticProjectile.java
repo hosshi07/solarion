@@ -135,6 +135,7 @@ final class HereticProjectile extends ThrowableProjectile {
         if (!super.canHitEntity(target)) return false;
         Entity owner = getOwner();
         if (target == owner) return false;
+        if (DebugItems.hostile(owner,target)) return true;
         if (kind() == KIND_CRIMSON_LANCE && owner instanceof ElderVampire
                 && target instanceof LivingEntity living && HereticGear.isUndead(living)) {
             return false;

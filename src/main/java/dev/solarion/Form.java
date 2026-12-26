@@ -314,6 +314,7 @@ public final class Form {
 
     @SubscribeEvent(priority=EventPriority.HIGH) public static void friendlyFire(LivingAttackEvent e) {
         if(e.getEntity().level().isClientSide || !(e.getSource().getEntity() instanceof LivingEntity attacker)) return;
+        if(DebugItems.hostile(attacker,e.getEntity())) return;
         if(e.getEntity() instanceof FormSummon companion && companion.getOwner() instanceof Player owner
                 && (attacker==owner || owner.isAlliedTo(attacker) || attacker.isAlliedTo(owner))) e.setCanceled(true);
         if(attacker instanceof FormSummon companion && companion.getOwner() instanceof Player owner
@@ -323,6 +324,14 @@ public final class Form {
                     || (attacker instanceof CastleMobEntities.SataratAlly other && owner.getUUID().equals(other.getOwnerUUID())))) e.setCanceled(true);
         if(attacker instanceof CastleMobEntities.SataratAlly ally && ally.getOwner() instanceof Player owner
                 && (e.getEntity()==owner || owner.isAlliedTo(e.getEntity()) || e.getEntity().isAlliedTo(owner))) e.setCanceled(true);
+    }
+
+    static void clearDebugDelay(ServerPlayer player) {
+        var s=ACTIVE.get(player.getUUID());
+        if(s==null) return;
+        java.util.Arrays.fill(s.ready,0);
+        s.normalReady=0;
+        publish(s);
     }
 
     static void cast(ServerPlayer player, UUID token,int slot) {
@@ -353,7 +362,8 @@ public final class Form {
             magic.commit(player);
             return;
         }
-        if(normal) s.normalReady=now+stats.delay(); else s.ready[slot]=now+stats.delay();
+        long ready=DebugItems.unlimited(player)?0:now+stats.delay();
+        if(normal) s.normalReady=ready; else s.ready[slot]=ready;
         if(!normal) PlayerSync.castTitle(player,s.session,slot);
         s.fire(normal?Event.ATTACK:Event.CAST,null,0,skill);
         if(!skill.sound().isEmpty()) {

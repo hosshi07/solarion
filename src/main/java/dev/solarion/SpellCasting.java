@@ -115,7 +115,7 @@ final class SpellCasting {
         double best=Math.cos(Math.toRadians(s.cone()));
         LivingEntity selected=null;
         for(var mob:p.level().getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(range),
-                e->e instanceof Enemy && FormBehaviors.validTarget(p,e) && !e.isInvisibleTo(p)
+                e->(e instanceof Enemy || DebugItems.hostile(p,e)) && FormBehaviors.validTarget(p,e) && !e.isInvisibleTo(p)
                         && p.distanceToSqr(e)<=range*range && p.hasLineOfSight(e))) {
             double dot=mob.getBoundingBox().getCenter().subtract(p.getEyePosition()).normalize().dot(p.getLookAngle());
             if(dot>best){selected=mob;best=dot;}

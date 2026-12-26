@@ -678,7 +678,7 @@ public final class CastleRewards {
     // -----------------------------------------------------------------------
     // 2. サタラトの幻影鈴 (unchanged in Stage 2)
     // -----------------------------------------------------------------------
-    static final class SataratBellItem extends Item {
+    static final class SataratBellItem extends Item implements DebugItems.AbilityItem {
         SataratBellItem() {
             super(new Properties().stacksTo(1).rarity(Rarity.EPIC));
         }
@@ -698,7 +698,7 @@ public final class CastleRewards {
                 }
                 price.apply(caster);
                 magic.spendForm(price.cost()).commit(caster);
-                player.getCooldowns().addCooldown(this,
+                if(!DebugItems.unlimited(player)) player.getCooldowns().addCooldown(this,
                         AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.SPACE, cfg.sataratBellCooldownTicks()));
                 caster.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, cfg.sataratBellInvisTicks(), 0));
                 caster.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, cfg.sataratBellSpeedTicks(), 1));
@@ -731,7 +731,7 @@ public final class CastleRewards {
     // -----------------------------------------------------------------------
     // 3. 死神の鎌 (Chaos) — horizontal cleave + wall-piercing 3D spinning scythe
     // -----------------------------------------------------------------------
-    static final class GuapalScytheItem extends Item {
+    static final class GuapalScytheItem extends Item implements DebugItems.AbilityItem {
         private final Multimap<Attribute, AttributeModifier> modifiers;
 
         GuapalScytheItem() {
@@ -777,7 +777,7 @@ public final class CastleRewards {
                         maxTicks, cfg.guapalScytheDebuffTicks(), true, range);
                 price.apply(caster);
                 magic.spendForm(price.cost()).commit(caster);
-                player.getCooldowns().addCooldown(this,
+                if(!DebugItems.unlimited(player)) player.getCooldowns().addCooldown(this,
                         AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.CHAOS, cfg.guapalScytheCooldownTicks()));
                 CastleMobs.playSound(caster, "guapal_scythe");
             }
@@ -803,7 +803,7 @@ public final class CastleRewards {
     // -----------------------------------------------------------------------
     // 4. 地獄の豪剣 (Nature) — overhead 5-block wave + downward radial plunge (60 dmg)
     // -----------------------------------------------------------------------
-    static final class DemonGreatswordItem extends Item {
+    static final class DemonGreatswordItem extends Item implements DebugItems.AbilityItem {
         private final Multimap<Attribute, AttributeModifier> modifiers;
 
         DemonGreatswordItem() {
@@ -855,7 +855,7 @@ public final class CastleRewards {
                 HereticVfxEntity.hellfireRadial(server, caster.position(), (float) r);
                 price.apply(caster);
                 magic.spendForm(price.cost()).commit(caster);
-                player.getCooldowns().addCooldown(this,
+                if(!DebugItems.unlimited(player)) player.getCooldowns().addCooldown(this,
                         AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.NATURE, cfg.demonGreatswordCooldownTicks()));
                 CastleMobs.playSound(caster, "demon_slam");
             }
@@ -901,7 +901,7 @@ public final class CastleRewards {
     // -----------------------------------------------------------------------
     // 6. 黒騎士の剣 — Vanilla left-click sword (10 dmg, durability) + Right-click purple Chaos wave
     // -----------------------------------------------------------------------
-    static final class DarkKnightSwordItem extends net.minecraft.world.item.SwordItem {
+    static final class DarkKnightSwordItem extends net.minecraft.world.item.SwordItem implements DebugItems.AbilityItem {
         private static final net.minecraft.world.item.Tier TIER = new net.minecraft.world.item.Tier() {
             @Override public int getUses() { return CastleMobs.CFG.rewards().darkKnightSwordDurability(); }
             @Override public float getSpeed() { return 8.0f; }
@@ -943,7 +943,7 @@ public final class CastleRewards {
                         maxTicks, 0, true, range);
                 price.apply(caster);
                 magic.spendForm(price.cost()).commit(caster);
-                player.getCooldowns().addCooldown(this,
+                if(!DebugItems.unlimited(player)) player.getCooldowns().addCooldown(this,
                         AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.CHAOS, cfg.darkKnightSwordCooldownTicks()));
                 stack.hurtAndBreak(1, caster, p -> p.broadcastBreakEvent(hand));
                 CastleMobs.playSound(caster, "dark_knight_slash");
@@ -964,7 +964,7 @@ public final class CastleRewards {
     // -----------------------------------------------------------------------
     // 7. 紅 (Kurenai) — Unbreakable twin blood blades morphing into a blood greatbow
     // -----------------------------------------------------------------------
-    static final class KurenaiItem extends Item {
+    static final class KurenaiItem extends Item implements DebugItems.AbilityItem {
         private final Multimap<Attribute, AttributeModifier> modifiers;
 
         KurenaiItem() {
@@ -1027,7 +1027,7 @@ public final class CastleRewards {
                     maxTicks, 0, true, range, aoeRadius);
             price.apply(caster);
             magic.spendForm(price.cost()).commit(caster);
-            caster.getCooldowns().addCooldown(this,
+            if(!DebugItems.unlimited(caster)) caster.getCooldowns().addCooldown(this,
                     AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.CHAOS, cfg.kurenaiBowCooldownTicks()));
             HereticForest.playSound(caster, "vampire_knife_cast");
         }
@@ -1047,7 +1047,7 @@ public final class CastleRewards {
     // -----------------------------------------------------------------------
     // 8. レッドクリスタル — 12m ritual circle, 1s delay, 10 true dmg + 5s crystal freeze & armor shred
     // -----------------------------------------------------------------------
-    static final class RedCrystalItem extends Item {
+    static final class RedCrystalItem extends Item implements DebugItems.AbilityItem {
         RedCrystalItem() {
             super(new Properties().stacksTo(1).rarity(Rarity.EPIC));
         }
@@ -1067,7 +1067,7 @@ public final class CastleRewards {
                 }
                 price.apply(caster);
                 magic.spendForm(price.cost()).commit(caster);
-                caster.getCooldowns().addCooldown(this,
+                if(!DebugItems.unlimited(caster)) caster.getCooldowns().addCooldown(this,
                         AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.CHAOS, cfg.redCrystalCooldownTicks()));
                 long now = server.getGameTime();
                 double radius = cfg.redCrystalRadius() * AffinityScaling.range(data, PlayerData.Affinity.CHAOS);
@@ -1099,7 +1099,7 @@ public final class CastleRewards {
     // -----------------------------------------------------------------------
     // 9. 魔人の魔導書 (Demon Grimoire) — Chaos overhead 6-layer circle (2s) + crimson light pillar (90 dmg)
     // -----------------------------------------------------------------------
-    static final class DemonGrimoireItem extends Item {
+    static final class DemonGrimoireItem extends Item implements DebugItems.AbilityItem {
         DemonGrimoireItem() {
             super(new Properties().stacksTo(1).rarity(Rarity.EPIC));
         }
@@ -1135,7 +1135,7 @@ public final class CastleRewards {
                 }
                 price.apply(caster);
                 magic.spendForm(price.cost()).commit(caster);
-                caster.getCooldowns().addCooldown(this,
+                if(!DebugItems.unlimited(caster)) caster.getCooldowns().addCooldown(this,
                         AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.CHAOS, cfg.demonGrimoireCooldownTicks()));
 
                 long now = server.getGameTime();
@@ -1327,7 +1327,7 @@ public final class CastleRewards {
     // -----------------------------------------------------------------------
     // 12. 紫電の魔導書 (Violet Lightning Grimoire) — Nature chain lightning + Slowness + Shock DoT
     // -----------------------------------------------------------------------
-    static final class VioletLightningGrimoireItem extends Item {
+    static final class VioletLightningGrimoireItem extends Item implements DebugItems.AbilityItem {
         VioletLightningGrimoireItem() {
             super(new Properties().stacksTo(1).rarity(Rarity.EPIC));
         }
@@ -1364,7 +1364,7 @@ public final class CastleRewards {
                 }
                 price.apply(caster);
                 magic.spendForm(price.cost()).commit(caster);
-                caster.getCooldowns().addCooldown(this,
+                if(!DebugItems.unlimited(caster)) caster.getCooldowns().addCooldown(this,
                         AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.NATURE, cfg.violetLightningCooldownTicks()));
 
                 // Sky bolt onto primary target + greedy chain jumps up to maxTargets

@@ -1421,7 +1421,7 @@ final class CastleMobsClient {
                 var blade=mc.getModelManager().getModel(MAIN_BLADE);
                 blade(event,side,blade,swing,flow,false);
                 if (p.getOffhandItem().isEmpty())
-                    blade(event,-side,mc.getModelManager().getModel(KURENAI_OFFHAND_MODEL),swing,flow,true);
+                    blade(event,-side,blade,swing,flow,true);
             }
             if (flow>0 && flow<1) {
                 // Draw the two liquid streams into the riser before the string straightens.
@@ -1431,22 +1431,25 @@ final class CastleMobsClient {
                     if (arm<0 && !p.getOffhandItem().isEmpty()) continue;
                     for (int k=0;k<16;k++) {
                         float a=k/16f,b=(k+1)/16f;
-                        float start=arm*.4f*(1-flow);
-                        float x=side*Mth.lerp(a,start,.25f),z=side*Mth.lerp(b,start,.25f);
-                        float y=-.28f+.17f*flow+arm*.21f*Mth.sin(a*Mth.PI);
-                        float h=-.28f+.17f*flow+arm*.21f*Mth.sin(b*Mth.PI);
+                        float start=arm*.405f*(1-flow);
+                        float x=side*Mth.lerp(a,start,.44f),z=side*Mth.lerp(b,start,.44f);
+                        float y=-.335f+.21f*flow+arm*.21f*Mth.sin(a*Mth.PI);
+                        float h=-.335f+.21f*flow+arm*.21f*Mth.sin(b*Mth.PI);
                         float w=.027f*Mth.sin(flow*Mth.PI);
-                        HereticVfxClient.quad(v,poses.last(),x,y-w,-.82f,z,h-w,-.82f,z,h+w,-.82f,x,y+w,-.82f,
+                        float depth=-.79f-.26f*flow;
+                        HereticVfxClient.quad(v,poses.last(),x,y-w,depth,z,h-w,depth,z,h+w,depth,x,y+w,depth,
                                 255,12,47,220);
                     }
                 }
             }
             if (flow>0) {
                 poses.pushPose();
-                poses.translate(side*(.39-.055*flow),-.075-.23*(1-flow),-.96+.09*Math.min(1,pull/16));
-                poses.mulPose(Axis.ZP.rotationDegrees(-side*12));
-                poses.mulPose(Axis.YP.rotationDegrees(-side*13));
-                poses.scale(-side*.71f*flow,.86f*flow,.33f);
+                // The scythe's upright grip, with arrow depth along the viewing direction.
+                poses.translate(side*(.54-.075*flow),-.22-.18*(1-flow),-1.10+.065*Math.min(1,pull/16));
+                poses.mulPose(Axis.XP.rotationDegrees(-6));
+                poses.mulPose(Axis.YP.rotationDegrees(-side*84));
+                poses.mulPose(Axis.ZP.rotationDegrees(side*5));
+                poses.scale(-side*.69f*flow,1.32f*flow,.55f);
                 renderer.render(item,net.minecraft.world.item.ItemDisplayContext.NONE,false,poses,
                         event.getMultiBufferSource(),event.getPackedLight(),OverlayTexture.NO_OVERLAY,model);
                 poses.popPose();
@@ -1454,18 +1457,21 @@ final class CastleMobsClient {
         }
 
         private static void blade(net.minecraftforge.client.event.RenderHandEvent e,int side,
-                net.minecraft.client.resources.model.BakedModel model,float swing,float flow,boolean shortBlade) {
-            float phase=Mth.clamp((swing-(shortBlade?.32f:0))/(shortBlade?.68f:.76f),0,1);
+                net.minecraft.client.resources.model.BakedModel model,float swing,float flow,boolean secondary) {
+            float phase=Mth.clamp((swing-(secondary?.32f:0))/(secondary?.68f:.76f),0,1);
             float cut=Mth.sin(Mth.PI*phase);
             float lift=Mth.sin(2*Mth.PI*phase);
             var stack=e.getPoseStack();
             stack.pushPose();
-            stack.translate(side*(.40-.44*cut-.40*flow),-.28+.10*lift+.21*flow-.34*e.getEquipProgress(),
-                    -.82-.23*cut);
-            stack.mulPose(Axis.ZP.rotationDegrees(side*(38+80*cut-20*lift+35*flow)));
-            stack.mulPose(Axis.YP.rotationDegrees(side*(8-28*cut)));
-            float size=(shortBlade?.69f:.75f)*(1-flow);
-            stack.scale(side*size,size,.36f*(1-flow));
+            // Pivot at the grip, then roll the blade around its own long axis.
+            stack.translate(side*(.405-.085*cut-.40*flow),-.335+.035*lift+.21*flow-.34*e.getEquipProgress(),
+                    -.79-.095*cut);
+            stack.mulPose(Axis.ZP.rotationDegrees(side*(9+48*cut-9*lift+35*flow)));
+            stack.mulPose(Axis.XP.rotationDegrees(-28-22*cut));
+            stack.mulPose(Axis.YP.rotationDegrees(side*(31+6*cut)));
+            stack.scale(.73f,1.08f,.50f);
+            stack.mulPose(Axis.ZP.rotationDegrees(side*43));
+            stack.scale(side*(1-flow),1-flow,1-flow);
             stack.translate(.22,-.21,0);
             net.minecraft.client.Minecraft.getInstance().getItemRenderer().render(e.getItemStack(),
                     net.minecraft.world.item.ItemDisplayContext.NONE,false,stack,e.getMultiBufferSource(),

@@ -350,8 +350,8 @@ final class CastleMobEntities {
                 float r = (float) cfg.sigilRadius();
                 var box = new AABB(pendingSigilPos.x - r, pendingSigilPos.y - 1.5, pendingSigilPos.z - r,
                         pendingSigilPos.x + r, pendingSigilPos.y + 4.0, pendingSigilPos.z + r);
-                for (Player p : server.getEntitiesOfClass(Player.class, box,
-                        e -> e.isAlive() && !e.isSpectator() && e.position().subtract(pendingSigilPos).horizontalDistance() <= r)) {
+                for (var p : server.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, box,
+                        e -> (e instanceof Player || DebugItems.hostile(this,e)) && e.isAlive() && !e.isSpectator() && e.position().subtract(pendingSigilPos).horizontalDistance() <= r)) {
                     p.hurt(damageSources().indirectMagic(this, this), (float) cfg.sigilDamage());
                     switch (pendingSigilElement) {
                         case 1 -> p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 70, 1));
@@ -641,8 +641,8 @@ final class CastleMobEntities {
                 if (--curseCooldown <= 0 && dist <= 12.0) {
                     curseCooldown = 160;
                     CastleMobs.playSound(this, "guapal_curse");
-                    for (Player p : server.getEntitiesOfClass(Player.class, getBoundingBox().inflate(10.0),
-                            e -> e.isAlive() && !e.isSpectator())) {
+                    for (var p : server.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, getBoundingBox().inflate(10.0),
+                            e -> (e instanceof Player || DebugItems.hostile(this,e)) && e.isAlive() && !e.isSpectator())) {
                         p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, Math.max(40, cfg.debuffTicks() / 2), 0));
                         p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, Math.max(40, cfg.debuffTicks() / 2), 1));
                     }
@@ -699,8 +699,8 @@ final class CastleMobEntities {
                 startAction(2, 22);
                 CastleMobs.playSound(this, "demon_slam");
                 HereticVfxEntity.spawnCrimsonNova(server, position().add(0, 0.4, 0), (float) cfg.novaRadius(), 14);
-                for (Player p : server.getEntitiesOfClass(Player.class, getBoundingBox().inflate(cfg.novaRadius()),
-                        e -> e.isAlive() && !e.isSpectator())) {
+                for (var p : server.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, getBoundingBox().inflate(cfg.novaRadius()),
+                        e -> (e instanceof Player || DebugItems.hostile(this,e)) && e.isAlive() && !e.isSpectator())) {
                     p.hurt(damageSources().indirectMagic(this, this), (float) cfg.novaDamage());
                     Vec3 push = p.position().subtract(position()).multiply(1, 0, 1);
                     if (push.lengthSqr() > 1e-4) {
@@ -833,6 +833,7 @@ final class CastleMobEntities {
         }
 
         @Override public boolean canAttack(LivingEntity target) {
+            if(DebugItems.hostile(this,target)) return true;
             if (target == this) return false;
             var owner = getOwner();
             if (owner != null) {

@@ -1,4 +1,11 @@
 {
+  "item.solarion.debug_wand": "敵対指定のデバッグ杖",
+  "item.solarion.debug_core": "無限魔力のデバッグ核",
+  "debug.solarion.added": "戦闘グループに %s を追加",
+  "debug.solarion.removed": "戦闘グループから %s を除外",
+  "debug.solarion.cleared": "戦闘グループを全解除",
+  "debug.solarion.on": "無限魔力 ON",
+  "debug.solarion.off": "無限魔力 OFF",
   "block.solarion.magic_workbench": "魔法作業台",
   "bench.solarion.amount": "%1$s / %2$s",
   "bench.solarion.fuel": "燃料",

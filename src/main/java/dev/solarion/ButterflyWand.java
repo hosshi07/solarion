@@ -67,7 +67,7 @@ final class ButterflyWand extends Item {
         var bounds = player.getBoundingBox().expandTowards(end.subtract(start)).inflate(1);
         var hit = ProjectileUtil.getEntityHitResult(player, start, end, bounds,
                 entity -> entity instanceof LivingEntity && entity.isAlive() && entity.isPickable()
-                        && !entity.isSpectator() && (!(entity instanceof Player other) || player.canHarmPlayer(other)),
+                        && !entity.isSpectator() && (!(entity instanceof Player other) || DebugItems.hostile(player,other) || player.canHarmPlayer(other)),
                 start.distanceToSqr(end));
         if (hit != null) {
             end = hit.getLocation();

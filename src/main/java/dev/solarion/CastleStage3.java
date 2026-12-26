@@ -136,6 +136,7 @@ final class CastleStage3 {
                         h.center.x + h.radius, h.center.y + 3.2, h.center.z + h.radius);
                 for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box, e -> {
                     if (!e.isAlive() || e.getUUID().equals(h.ownerId)) return false;
+                    if (DebugItems.hostile(ownerEnt,e)) return true;
                     if (e instanceof Player p) return !p.isSpectator() && !p.isCreative();
                     return e instanceof CastleMobEntities.SataratAlly;
                 })) {
@@ -560,7 +561,7 @@ final class CastleStage3 {
 
             var target = getTarget();
             if (target == null || !target.isAlive()
-                    || (target instanceof Player p && (p.isCreative() || p.isSpectator()))) {
+                    || (target instanceof Player p && !DebugItems.hostile(this,p) && (p.isCreative() || p.isSpectator()))) {
                 return;
             }
             faceTarget(target);

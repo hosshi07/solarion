@@ -17,6 +17,7 @@ final class MagicConfig {
         }
     }
 
+    static final ForgeConfigSpec.IntValue DEBUG_MP = positive("debug.mana");
     static final ForgeConfigSpec.IntValue CAPACITY = positive("mana.capacity");
     static final ForgeConfigSpec.IntValue REGEN_AMOUNT = number("mana.regenAmount");
     static final ForgeConfigSpec.IntValue REGEN_TICKS = positive("mana.regenTicks");

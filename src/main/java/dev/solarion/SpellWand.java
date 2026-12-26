@@ -84,7 +84,7 @@ class SpellWand extends Item {
         }
         if(!SpellCasting.begin(p,s)) return false;
         price.apply(p);
-        tag.putLong(s.id(),now+AffinityScaling.cooldownWithPassives(data,s.affinity(),s.cooldown()));
+        tag.putLong(s.id(),DebugItems.unlimited(p)?0:now+AffinityScaling.cooldownWithPassives(data,s.affinity(),s.cooldown()));
         if(s!=book.normal()) tag.putBoolean("swift_"+s.id(),true);
         magic.spendForm(price.cost()).commit(p);
         PlayerSync.spells(p);

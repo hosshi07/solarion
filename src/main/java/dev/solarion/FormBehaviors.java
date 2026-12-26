@@ -84,6 +84,7 @@ final class FormBehaviors {
     }
 
     static boolean validTarget(ServerPlayer player, LivingEntity target) {
+        if(DebugItems.hostile(player,target)) return target.isPickable() && !target.isSpectator();
         if(target==player || !target.isAlive() || !target.isPickable() || target.isSpectator() || target.isInvulnerable()
                 || player.isAlliedTo(target) || target.isAlliedTo(player)) return false;
         if(target instanceof FormSummon summon && summon.isOwnedBy(player)) return false;

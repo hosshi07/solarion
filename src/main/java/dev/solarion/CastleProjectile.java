@@ -482,6 +482,7 @@ final class CastleProjectile extends ThrowableProjectile {
         if (playerOwned && getOwner() instanceof net.minecraft.server.level.ServerPlayer sp) {
             return FormBehaviors.validTarget(sp, living);
         }
+        if (DebugItems.hostile(getOwner(),target)) return true;
         if (getOwner() instanceof Enemy) {
             if (living instanceof Player p) return !p.isSpectator() && !p.isCreative();
             return living instanceof CastleMobEntities.SataratAlly;

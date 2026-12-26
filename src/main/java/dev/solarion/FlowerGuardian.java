@@ -98,8 +98,10 @@ final class FlowerGuardian extends Monster {
     }
     @Override public boolean isPushable() { return false; }
 
-    private boolean eligible(ServerPlayer player) {
-        return player.isAlive() && !player.isCreative() && !player.isSpectator()
+    private boolean eligible(net.minecraft.world.entity.LivingEntity player) {
+        if(DebugItems.hostile(this,player)) return distanceTo(player)<=RULES.reach() && hasLineOfSight(player);
+        if(!(player instanceof ServerPlayer)) return false;
+        return player.isAlive() && !((ServerPlayer)player).isCreative() && !player.isSpectator()
                 && distanceTo(player) <= RULES.reach() && hasLineOfSight(player);
     }
 
@@ -108,8 +110,10 @@ final class FlowerGuardian extends Monster {
         bar.setProgress(getHealth() / getMaxHealth());
         var world = (ServerLevel) level();
         if (rest > 0) { rest--; return; }
+        var candidates=java.util.stream.Stream.concat(DebugItems.opponents(this).stream(),world.players().stream())
+                .distinct().filter(this::eligible).toList();
         if (winding == 0) {
-            var target = world.players().stream().filter(this::eligible)
+            var target = candidates.stream()
                     .min(java.util.Comparator.comparingDouble(p -> distanceToSqr(p))).orElse(null);
             if (target == null) return;
             aim = target.position();
@@ -124,8 +128,7 @@ final class FlowerGuardian extends Monster {
         getLookControl().setLookAt(aim.x, aim.y, aim.z);
         if (winding % 5 == 0) outline(world);
         if (--winding > 0) return;
-        for (var p : world.players()) {
-            if (!eligible(p)) continue;
+        for (var p : candidates) {
             var delta = p.position().subtract(attack == Attack.ROOTS ? aim : position());
             if (Math.abs(delta.y) > RULES.vertical()) continue;
             double forward = delta.dot(direction);
