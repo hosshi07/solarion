@@ -6,9 +6,9 @@
     "minecraft:old_growth_pine_taiga",
     "minecraft:forest"
   ],
-  "biomeShare": 0.34,
+  "biomeShare": 0.03,
   "biomeHashSalt": 409913,
-  "climateCluster": "broad",
+  "climateCluster": "cell",
   "lanternLightLevel": 10,
   "nightshadeLightLevel": 5,
   "ashParticleChance": 0.035,

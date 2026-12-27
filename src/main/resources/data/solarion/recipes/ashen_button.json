@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "group": "wooden_button",
+  "ingredients": [
+    {
+      "item": "solarion:ashen_planks"
+    }
+  ],
+  "result": {
+    "item": "solarion:ashen_button",
+    "count": 1
+  }
+}

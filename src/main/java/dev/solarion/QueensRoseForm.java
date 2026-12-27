@@ -35,6 +35,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
@@ -81,7 +82,8 @@ public final class QueensRoseForm {
 
     record FlightStatePacket(boolean wingFlying, float speedRatio) {}
     record QueenVisualStatePacket(UUID playerId, boolean mistActive, boolean wingFlying,
-                                  float speedRatio, int castAction, int castDuration) {}
+                                  float speedRatio, int castAction, int castDuration,
+                                  int mistRemaining, int mistTotal) {}
     record CoatFlightPacket(boolean flying) {}
     record CoatFlightVisualPacket(UUID playerId, boolean flying) {}
 
@@ -89,6 +91,7 @@ public final class QueensRoseForm {
         boolean active;
         boolean mistActive;
         int mistRemaining;
+        int mistTotal;
         int mistInterval = 5;
         double mistRadius = 2.1;
         double mistDamage = 8.0;
@@ -284,6 +287,15 @@ public final class QueensRoseForm {
         return level != null && (level.isNight() || level.dimension().equals(Castle.KEY));
     }
 
+    static float mistGaugeRatio(float remainingTicks, int totalTicks) {
+        if (totalTicks <= 0) return 0f;
+        return Mth.clamp(remainingTicks / (float) totalTicks, 0f, 1f);
+    }
+
+    static String formatMistSeconds(float remainingTicks) {
+        return String.format(Locale.ROOT, "%.1fs", Math.max(0f, remainingTicks) / 20.0f);
+    }
+
     // -----------------------------------------------------------------------
     // Self-contained network channel
     // -----------------------------------------------------------------------
@@ -311,9 +323,12 @@ public final class QueensRoseForm {
                     buf.writeFloat(pkt.speedRatio());
                     buf.writeVarInt(pkt.castAction());
                     buf.writeVarInt(pkt.castDuration());
+                    buf.writeVarInt(pkt.mistRemaining());
+                    buf.writeVarInt(pkt.mistTotal());
                 })
                 .decoder(buf -> new QueenVisualStatePacket(buf.readUUID(), buf.readBoolean(),
-                        buf.readBoolean(), buf.readFloat(), buf.readVarInt(), buf.readVarInt()))
+                        buf.readBoolean(), buf.readFloat(), buf.readVarInt(), buf.readVarInt(),
+                        buf.readVarInt(), buf.readVarInt()))
                 .consumerMainThread((pkt, ctx) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                         () -> () -> QueensRoseClient.receiveVisualState(pkt)))
                 .add();
@@ -385,14 +400,14 @@ public final class QueensRoseForm {
     private static void broadcastVisual(ServerPlayer player, PlayerQueenState st, int castAction, int castDuration) {
         if (SYNC == null) return;
         var pkt = new QueenVisualStatePacket(player.getUUID(), st.mistActive, st.wingFlying,
-                st.speedRatio, castAction, castDuration);
+                st.speedRatio, castAction, castDuration, st.mistRemaining, st.mistTotal);
         SYNC.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), pkt);
     }
 
     private static void sendVisualToViewer(ServerPlayer viewer, ServerPlayer target, PlayerQueenState st) {
         if (SYNC == null) return;
         var pkt = new QueenVisualStatePacket(target.getUUID(), st.mistActive, st.wingFlying,
-                st.speedRatio, st.castAction, st.castDuration);
+                st.speedRatio, st.castAction, st.castDuration, st.mistRemaining, st.mistTotal);
         SYNC.send(PacketDistributor.PLAYER.with(() -> viewer), pkt);
     }
 
@@ -513,6 +528,7 @@ public final class QueensRoseForm {
             st.active = true;
             st.mistActive = false;
             st.mistRemaining = 0;
+            st.mistTotal = 0;
             st.wingFlying = false;
             st.speedRatio = 0f;
             st.castAction = 0;
@@ -542,11 +558,21 @@ public final class QueensRoseForm {
                     Math.max(1.0f, MagicConfig.EFFECT_VOLUME.get().floatValue() * 1.15f), 1.0f);
             var st = STATES.remove(p.getUUID());
             if (st != null) {
-                if (st.mistActive || st.wingFlying || st.abilitySaved) {
+                boolean wasMist = st.mistActive;
+                p.noPhysics = p.isSpectator();
+                if (wasMist) {
+                    Vec3 safe = findSafeExitPos(sl, p, p.position());
+                    if (safe.distanceToSqr(p.position()) > 1e-4) {
+                        p.teleportTo(sl, safe.x, safe.y, safe.z, p.getYRot(), p.getXRot());
+                    }
+                }
+                if (wasMist || st.wingFlying || st.abilitySaved) {
                     restoreAbilitiesAndSync(p, st);
                 }
                 st.active = false;
                 st.mistActive = false;
+                st.mistRemaining = 0;
+                st.mistTotal = 0;
                 st.wingFlying = false;
                 st.speedRatio = 0f;
                 broadcastVisual(p, st, 0, 0);
@@ -695,17 +721,24 @@ public final class QueensRoseForm {
             captureAbilities(p, st);
         }
         st.mistActive = true;
-        st.mistRemaining = Math.max(20, skill.count() * 20);
+        st.mistTotal = Math.max(20, skill.count() * 20);
+        st.mistRemaining = st.mistTotal;
         st.mistInterval = Math.max(2, (int) Math.round(skill.speed()));
         st.mistRadius = stats.range();
         st.mistDamage = stats.damage();
 
         p.setSprinting(false);
+        p.setOnGround(false);
+        p.noPhysics = true;
         p.getAbilities().mayfly = true;
         p.getAbilities().flying = true;
         p.getAbilities().setFlyingSpeed(0.065f);
         p.onUpdateAbilities();
         p.fallDistance = 0f;
+        if (p.getDeltaMovement().y <= 0.05) {
+            p.setDeltaMovement(p.getDeltaMovement().x, 0.18, p.getDeltaMovement().z);
+            p.hurtMarked = true;
+        }
 
         ServerLevel sl = p.serverLevel();
         sl.sendParticles(MIST_DARK_DUST, p.getX(), p.getY() + 1.2, p.getZ(), 24, 0.55, 0.85, 0.55, 0.03);
@@ -717,14 +750,44 @@ public final class QueensRoseForm {
         return true;
     }
 
+    private static Vec3 findSafeExitPos(ServerLevel level, ServerPlayer player, Vec3 current) {
+        var dims = player.getDimensions(player.getPose());
+        if (level.noCollision(player, dims.makeBoundingBox(current))) {
+            return current;
+        }
+        int bx = Mth.floor(current.x);
+        int by = Mth.floor(current.y);
+        int bz = Mth.floor(current.z);
+        int[] dyOrder = {0, 1, -1, 2, -2, 3, -3, 4, 5, 6};
+        for (int r = 0; r <= 6; r++) {
+            for (int dy : dyOrder) {
+                for (int dx = -r; dx <= r; dx++) {
+                    for (int dz = -r; dz <= r; dz++) {
+                        if (r > 0 && Math.abs(dx) != r && Math.abs(dz) != r) continue;
+                        Vec3 cand = new Vec3(bx + dx + 0.5, by + dy, bz + dz + 0.5);
+                        if (level.noCollision(player, dims.makeBoundingBox(cand))) {
+                            return cand;
+                        }
+                    }
+                }
+            }
+        }
+        return current;
+    }
+
     private static void tickPlayerMist(ServerPlayer p, PlayerQueenState st) {
         st.mistRemaining--;
         p.setSprinting(false);
+        p.setOnGround(false);
+        p.noPhysics = true;
         p.fallDistance = 0f;
-        if (!p.getAbilities().mayfly) {
+        if (!p.getAbilities().mayfly || !p.getAbilities().flying) {
             p.getAbilities().mayfly = true;
             p.getAbilities().flying = true;
             p.onUpdateAbilities();
+        }
+        if (st.mistRemaining > 0 && st.mistRemaining % 10 == 0) {
+            broadcastVisual(p, st, 0, 0);
         }
         ServerLevel sl = p.serverLevel();
         if (st.mistRemaining % 2 == 0) {
@@ -764,8 +827,14 @@ public final class QueensRoseForm {
     private static void exitMist(ServerPlayer p, PlayerQueenState st) {
         st.mistActive = false;
         st.mistRemaining = 0;
-        restoreAbilitiesAndSync(p, st);
+        st.mistTotal = 0;
+        p.noPhysics = p.isSpectator();
         ServerLevel sl = p.serverLevel();
+        Vec3 safe = findSafeExitPos(sl, p, p.position());
+        if (safe.distanceToSqr(p.position()) > 1e-4) {
+            p.teleportTo(sl, safe.x, safe.y, safe.z, p.getYRot(), p.getXRot());
+        }
+        restoreAbilitiesAndSync(p, st);
         sl.sendParticles(MIST_DUST, p.getX(), p.getY() + 1.2, p.getZ(), 24, 0.60, 0.85, 0.60, 0.04);
         sl.sendParticles(HereticForest.CRIMSON_GLYPH.get(), p.getX(), p.getY() + 1.2, p.getZ(), 18, 0.55, 0.8, 0.55, 0.05);
         float vol = Math.max(1.0f, MagicConfig.EFFECT_VOLUME.get().floatValue() * 1.2f);
@@ -1182,10 +1251,27 @@ public final class QueensRoseForm {
         }
     }
 
+    @SubscribeEvent public static void onLivingTick(LivingEvent.LivingTickEvent event) {
+        if (event.getEntity() instanceof ServerPlayer sp && isMistActive(sp)) {
+            sp.noPhysics = true;
+            sp.setOnGround(false);
+            sp.setSprinting(false);
+            sp.fallDistance = 0f;
+            sp.getAbilities().mayfly = true;
+            sp.getAbilities().flying = true;
+        }
+    }
+
     @SubscribeEvent public static void onPlayerTickCoatGuard(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer sp)) return;
         var queen = STATES.get(sp.getUUID());
         if (queen != null && queen.active && sp.isAlive() && !sp.isSpectator()) {
+            if (queen.mistActive) {
+                sp.noPhysics = true;
+                sp.setOnGround(false);
+                sp.getAbilities().mayfly = true;
+                sp.getAbilities().flying = true;
+            }
             // Hidden regeneration (no MobEffectInstance -> zero icon in HUD or inventory)
             queen.regenTicks++;
             int interval = regenIntervalTicks(isQueenNight(sp.serverLevel()), queen.regenDayInterval, queen.regenNightInterval);

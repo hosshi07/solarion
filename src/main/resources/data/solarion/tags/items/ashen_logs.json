@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "solarion:ashen_log",
+    "solarion:ashen_wood",
+    "solarion:stripped_ashen_log",
+    "solarion:stripped_ashen_wood"
+  ]
+}

@@ -293,6 +293,18 @@ public class CastleStage3Test {
         assertEquals(2, QueensRoseForm.computeMpAbsorb(4f, 0.18, 2, 12));
         assertEquals(6, QueensRoseForm.computeMpAbsorb(33f, 0.18, 2, 12));
         assertEquals(12, QueensRoseForm.computeMpAbsorb(120f, 0.18, 2, 12));
+
+        assertEquals(1.0f, QueensRoseForm.mistGaugeRatio(200f, 200), 0.0001f);
+        assertEquals(0.5f, QueensRoseForm.mistGaugeRatio(100f, 200), 0.0001f);
+        assertEquals(0.0f, QueensRoseForm.mistGaugeRatio(-10f, 200), 0.0001f);
+        assertEquals(1.0f, QueensRoseForm.mistGaugeRatio(250f, 200), 0.0001f);
+        assertEquals(0.0f, QueensRoseForm.mistGaugeRatio(50f, 0), 0.0001f);
+        assertEquals("10.0s", QueensRoseForm.formatMistSeconds(200f));
+        assertEquals("2.5s", QueensRoseForm.formatMistSeconds(50f));
+        assertEquals("0.0s", QueensRoseForm.formatMistSeconds(-5f));
+        var pkt = new QueensRoseForm.QueenVisualStatePacket(java.util.UUID.randomUUID(), true, false, 0f, 0, 0, 140, 200);
+        assertEquals(140, pkt.mistRemaining());
+        assertEquals(200, pkt.mistTotal());
     }
 
     @Test public void nocturneArmorEvolutionIsValid() throws Exception {

@@ -190,6 +190,19 @@ final class HereticForestRules {
 
     static final Settings DATA = load();
 
+    /** Returns true iff there are exactly 8 non-empty items and all match the predicate. */
+    static <T> boolean isAllAshen(java.util.List<T> items,
+                                  java.util.function.Predicate<T> isEmpty,
+                                  java.util.function.Predicate<T> isAshen) {
+        int count = 0;
+        for (T item : items) {
+            if (item == null || isEmpty.test(item)) continue;
+            if (!isAshen.test(item)) return false;
+            count++;
+        }
+        return count == 8;
+    }
+
     static Settings load() {
         try (var in = new InputStreamReader(HereticForestRules.class.getResourceAsStream("/solarion-heretic-forest.json"), StandardCharsets.UTF_8)) {
             return new Gson().fromJson(in, Settings.class);

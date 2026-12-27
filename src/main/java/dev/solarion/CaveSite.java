@@ -13,7 +13,26 @@ import net.minecraft.world.level.block.state.BlockState;
 import static dev.solarion.AtlasRules.DATA;
 
 /** One destination per overworld. Check one loaded chunk at a time, never a synchronous locate loop. */
-final class CaveSite extends SavedData {
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid=Solarion.ID)
+public final class CaveSite extends SavedData {
+    // Worldgen workers only read the grid chosen on the server thread.
+    private static final java.util.Map<ServerLevel,Integer> GRIDS =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    private int grid;
+
+    @net.minecraftforge.eventbus.api.SubscribeEvent
+    public static void load(net.minecraftforge.event.level.LevelEvent.Load event) {
+        if (!(event.getLevel() instanceof ServerLevel w) || w.dimension()!=net.minecraft.world.level.Level.OVERWORLD) return;
+        var site=get(w);
+        if (site.grid==0) {
+            site.grid=site.entrance!=null || site.attempt>0 || CrystalAwakening.hasHistory(w)
+                    ? Cavern.CFG.legacySpacing() : Cavern.CFG.spacing();
+            site.setDirty();
+        }
+        GRIDS.put(w,site.grid);
+    }
+    static int spacing(ServerLevel w) { return GRIDS.getOrDefault(w,Cavern.CFG.spacing()); }
+
     private BlockPos entrance;
     private int attempt,round;
     private BlockPos candidate;
@@ -26,11 +45,13 @@ final class CaveSite extends SavedData {
     }
     CaveSite(CompoundTag tag) {
         if (tag.contains("entrance")) entrance=BlockPos.of(tag.getLong("entrance"));
+        grid=tag.getInt("grid");
         attempt=tag.getInt("attempt");
         round=tag.getInt("round");
     }
     @Override public CompoundTag save(CompoundTag out) {
         if (entrance!=null) out.putLong("entrance",entrance.asLong());
+        out.putInt("grid",grid);
         out.putInt("attempt",attempt);
         out.putInt("round",round);
         return out;
@@ -45,7 +66,7 @@ final class CaveSite extends SavedData {
         if (!requested || entrance!=null || failed()) return;
         var chunks=w.getChunkSource();
         if (candidate==null) {
-            if(sites==null) sites=Cavern.sites(w.getSeed(),w.getSharedSpawnPos(),DATA.searchMin(),DATA.searchMax());
+            if(sites==null) sites=Cavern.sites(w.getSeed(),spacing(w),w.getSharedSpawnPos(),DATA.searchMin(),DATA.searchMax());
             if(sites.isEmpty()){attempt=DATA.attempts();setDirty();return;}
             candidate=sites.get(Math.floorMod(round*DATA.attempts()+attempt,sites.size()));
             if (w.getWorldBorder().getDistanceToBorder(candidate.getX(),candidate.getZ())<8) { candidate=null; attempt++; setDirty(); return; }

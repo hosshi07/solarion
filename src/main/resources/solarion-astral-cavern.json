@@ -1,18 +1,18 @@
 {
   "climate": {
     "temperatureMin": -1.0,
-    "temperatureMax": -0.32,
+    "temperatureMax": -0.48,
     "humidityMin": -1.0,
-    "humidityMax": -0.10,
+    "humidityMax": -0.27,
     "continentalnessMin": 0.03,
     "continentalnessMax": 0.58,
     "erosionMin": -0.2225,
     "erosionMax": 0.45,
-    "depthMin": 0.28,
-    "depthMax": 0.95,
+    "depthMin": 0.55,
+    "depthMax": 0.94,
     "weirdnessMin": -1.0,
     "weirdnessMax": 1.0,
-    "offset": 0.0
+    "offset": 0.41
   },
   "fog": {
     "nearDistance": 14.0,
@@ -40,6 +40,12 @@
     "clusterChance": 0.10,
     "orbChance": 0.18,
     "vineChance": 0.08
+  },
+  "gravityFactor": 0.38,
+  "portal": {
+    "intervalTicks": 300, "chance": 0.08, "lifetimeTicks": 2400,
+    "minRange": 5, "maxRange": 16, "verticalRange": 3,
+    "attempts": 36, "separation": 40, "accessRange": 5
   },
   "scenery": {
     "minY": -54,

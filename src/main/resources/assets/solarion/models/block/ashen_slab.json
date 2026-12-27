@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "solarion:block/ashen_planks",
+    "top": "solarion:block/ashen_planks",
+    "side": "solarion:block/ashen_planks"
+  }
+}

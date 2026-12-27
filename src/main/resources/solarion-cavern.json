@@ -1,5 +1,5 @@
 {
-  "spacing": 512, "radius": 94, "floor": -44, "height": 68, "landing": -12,
+  "spacing": 640, "legacySpacing": 512, "radius": 94, "floor": -44, "height": 68, "landing": -12,
   "poolRadius": 12, "spire": 31, "clusterRate": 0.063,
   "elementHealth": 24, "beastHealth": 32, "damage": 5, "speed": 0.26,
   "fogDistance": 112, "liquidLight": 12, "crystalLight": 10

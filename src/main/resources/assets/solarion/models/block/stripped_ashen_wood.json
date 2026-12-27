@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "solarion:block/stripped_ashen_log",
+    "side": "solarion:block/stripped_ashen_log"
+  }
+}

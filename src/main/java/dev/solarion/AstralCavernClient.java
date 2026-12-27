@@ -45,6 +45,7 @@ public final class AstralCavernClient {
 
         @SubscribeEvent
         public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+            event.registerEntityRenderer(AstralPortal.TYPE.get(), AstralPortalRenderer::new);
             event.registerBlockEntityRenderer(AstralCavern.STAR_RIFT_BE.get(), StarRiftRenderer::new);
         }
 

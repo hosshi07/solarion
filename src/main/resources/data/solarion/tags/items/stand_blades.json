@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:swords",
+    "solarion:kurenai",
+    "solarion:red_flower_blade",
+    "solarion:silver_knife",
+    "solarion:sword_of_light",
+    "solarion:angelic_lance",
+    "solarion:dark_knight_sword",
+    "solarion:demon_heart_greatsword",
+    "solarion:demon_lord_spear"
+  ]
+}

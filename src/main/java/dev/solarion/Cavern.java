@@ -13,10 +13,10 @@ import java.util.*;
 
 /** The navigator and the generation workers use the same seed grid. No cross-chunk writes. */
 final class Cavern extends Feature<NoneFeatureConfiguration> {
-    record Rules(int spacing,int radius,int floor,int height,int landing,int poolRadius,int spire,double clusterRate,
+    record Rules(int spacing,int legacySpacing,int radius,int floor,int height,int landing,int poolRadius,int spire,double clusterRate,
                  double elementHealth,double beastHealth,double damage,double speed,int fogDistance,int liquidLight,int crystalLight) {
         Rules {
-            if(spacing%16!=0 || spacing<radius*3 || radius<72 || floor< -55 || floor+height>42 ||
+            if(legacySpacing%16!=0 || legacySpacing<radius*3 || spacing%16!=0 || spacing<radius*3 || radius<72 || floor< -55 || floor+height>42 ||
                     landing<floor+18 || landing>floor+height-20 || spire>=height-10 || poolRadius<4 ||
                     clusterRate<0 || clusterRate>1) throw new IllegalArgumentException("Invalid cavern geometry");
         }
@@ -25,20 +25,18 @@ final class Cavern extends Feature<NoneFeatureConfiguration> {
     static final ResourceKey<Biome> KEY=ResourceKey.create(Registries.BIOME,Meadow.id("magic_stone_cave"));
     Cavern(){super(NoneFeatureConfiguration.CODEC);}
 
-    static BlockPos center(long seed,int gx,int gz){
-        int s=CFG.spacing();
+    static BlockPos center(long seed,int s,int gx,int gz){
         var random=new Random(seed ^ gx*341873128712L ^ gz*132897987541L);
         int jitter=(s/2-CFG.radius()-16)/16;
         return new BlockPos(gx*s+s/2+8+(random.nextInt(jitter*2+1)-jitter)*16,0,
                 gz*s+s/2+8+(random.nextInt(jitter*2+1)-jitter)*16);
     }
 
-    static List<BlockPos> sites(long seed,BlockPos spawn,int min,int max){
+    static List<BlockPos> sites(long seed,int s,BlockPos spawn,int min,int max){
         var out=new ArrayList<BlockPos>();
-        int s=CFG.spacing();
         for(int x=Math.floorDiv(spawn.getX()-max,s);x<=Math.floorDiv(spawn.getX()+max,s);x++)
             for(int z=Math.floorDiv(spawn.getZ()-max,s);z<=Math.floorDiv(spawn.getZ()+max,s);z++){
-                var center=center(seed,x,z).south(CFG.radius()*2/3/16*16);
+                var center=center(seed,s,x,z).south(CFG.radius()*2/3/16*16);
                 for(int dx:new int[]{0,-16,16,-32,32}){
                     var p=center.offset(dx,0,0);
                     double dist=Math.hypot(p.getX()-spawn.getX(),p.getZ()-spawn.getZ());
@@ -71,8 +69,8 @@ final class Cavern extends Feature<NoneFeatureConfiguration> {
         if(world.getLevel().dimension()!=Level.OVERWORLD || world.getMinBuildHeight()>CFG.floor()-5) return false;
         var origin=ctx.origin();
         int sx=origin.getX()&~15, sz=origin.getZ()&~15;
-        int s=CFG.spacing(),r=CFG.radius();
-        var c=center(world.getSeed(),Math.floorDiv(sx,s),Math.floorDiv(sz,s));
+        int s=CaveSite.spacing(world.getLevel()),r=CFG.radius();
+        var c=center(world.getSeed(),s,Math.floorDiv(sx,s),Math.floorDiv(sz,s));
         if(Math.hypot(sx+8-c.getX(),sz+8-c.getZ())>r+22) return false;
         var chunk=world.getChunk(origin);
         var biome=world.registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(KEY);

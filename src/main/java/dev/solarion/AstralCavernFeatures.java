@@ -45,7 +45,7 @@ final class AstralCavernFeatures {
 
             int baseX = ctx.origin().getX() & ~15;
             int baseZ = ctx.origin().getZ() & ~15;
-            if (AstralCavern.isInsideMagicStoneCave(level.getSeed(), baseX + 8, baseZ + 8)) return false;
+            if (AstralCavern.isInsideMagicStoneCave(level.getLevel(), baseX + 8, baseZ + 8)) return false;
             int minY = Math.max(level.getMinBuildHeight() + 2, cfg.minY());
             int maxY = Math.min(level.getMaxBuildHeight() - 2, cfg.maxY());
             if (maxY <= minY + 4) return false;

@@ -153,7 +153,8 @@ final class HereticForest {
     static final RegistryObject<Block> GOTHIC_COBBLE = BLOCKS.register("gothic_cobble", () ->
             new Block(BlockBehaviour.Properties.copy(Blocks.DEEPSLATE_BRICKS).mapColor(MapColor.DEEPSLATE)));
     static final RegistryObject<Block> ASHEN_LOG = BLOCKS.register("ashen_log", () ->
-            new RotatedPillarBlock(BlockBehaviour.Properties.copy(Blocks.DARK_OAK_LOG).mapColor(MapColor.COLOR_GRAY)));
+            new AshenWood.StrippableLogBlock(BlockBehaviour.Properties.copy(Blocks.DARK_OAK_LOG).mapColor(MapColor.COLOR_GRAY),
+                    AshenWood.STRIPPED_ASHEN_LOG));
     static final RegistryObject<Block> ASHEN_PLANKS = BLOCKS.register("ashen_planks", () ->
             new Block(BlockBehaviour.Properties.copy(Blocks.DARK_OAK_PLANKS).mapColor(MapColor.COLOR_LIGHT_GRAY)));
     static final RegistryObject<Block> ASHEN_LEAVES = BLOCKS.register("ashen_leaves", () ->
@@ -272,6 +273,7 @@ final class HereticForest {
         FEATURES.register(bus);
         CastleBlocks.register(bus);
         CastleMobs.register(bus);
+        AshenWood.register(bus);
         QueensRoseForm.registerNetwork();
         bus.addListener(HereticForest::attributes);
         bus.addListener(HereticForest::spawns);

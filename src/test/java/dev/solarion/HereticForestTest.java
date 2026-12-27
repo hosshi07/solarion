@@ -29,7 +29,7 @@ public class HereticForestTest {
         var s = HereticForestRules.load();
         assertFalse(s.sourceBiomes().isEmpty());
         assertTrue(s.biomeShare() > 0 && s.biomeShare() <= 1);
-        assertEquals("broad", s.climateCluster());
+        assertEquals("cell", s.climateCluster());
         assertTrue(s.lanternLightLevel() >= 0 && s.lanternLightLevel() <= 15);
         assertTrue(s.nightshadeLightLevel() >= 0 && s.nightshadeLightLevel() <= 15);
         assertTrue(s.fog().farDistance() > s.fog().nearDistance());
@@ -66,8 +66,27 @@ public class HereticForestTest {
         assertTrue(s.extraGear().elixirHeal() > 0 && s.extraGear().elixirMana() > 0);
     }
 
+    @Test public void defaultForestMixPreservesVanillaWithinOneClimateBand() {
+        var cfg = HereticForestRules.load();
+        int replaced = 0;
+        // Sample both signs and enough distinct cells to exercise rare replacements.
+        int samples = 2000;
+        for (int i = 0; i < samples; i++) {
+            float weirdness = 2f * i / samples - 1f;
+            var surface = Climate.parameters(0.3f, 0.4f, 0.1f, -0.5f, 0f, weirdness, 0f);
+            var below = Climate.parameters(0.3f, 0.4f, 0.1f, -0.5f, 1f, weirdness, 0f);
+            boolean selected = HereticForestRules.shouldReplaceClimate(surface, cfg);
+            assertEquals(selected, HereticForestRules.shouldReplaceClimate(below, cfg));
+            if (selected) replaced++;
+        }
+        assertTrue(replaced > 0 && replaced < samples / 10);
+    }
+
     @Test public void sourceBiomeMatchingAndBroadClustering() {
-        var base = HereticForestRules.load();
+        var gson = new Gson();
+        var settings = gson.toJsonTree(HereticForestRules.load()).getAsJsonObject();
+        settings.addProperty("climateCluster", "broad");
+        var base = gson.fromJson(settings, HereticForestRules.Settings.class);
         assertTrue(HereticForestRules.matchesSourceBiome(ResourceLocation.tryParse("minecraft:dark_forest"), base));
         assertTrue(HereticForestRules.matchesSourceBiome(ResourceLocation.tryParse("minecraft:forest"), base));
         assertFalse(HereticForestRules.matchesSourceBiome(ResourceLocation.tryParse("minecraft:plains"), base));

@@ -178,6 +178,9 @@ final class AstralCavern {
                 STAR_RIFT_BLOCK, STARLIGHT_CLUSTER, CELESTIAL_ORB_BLOCK, STARDUST_VINE)) {
             ITEMS.register(entry.getId().getPath(), () -> new BlockItem(entry.get(), new Item.Properties()));
         }
+        for (String id : List.of("stardust", "comet_shard", "nebula_pearl"))
+            ITEMS.register(id, () -> new Item(new Item.Properties()));
+        AstralPortal.TYPES.register(bus);
         PARTICLES.register(bus);
         BLOCKS.register(bus);
         ITEMS.register(bus);
@@ -187,14 +190,16 @@ final class AstralCavern {
         MinecraftForge.EVENT_BUS.addListener(AstralCavern::onCommand);
     }
 
-    static BlockPos nearestMagicStoneCave(long seed, BlockPos from) {
-        return AstralCavernRules.nearestCave(Cavern.CFG.spacing(), Cavern.CFG.landing(), from,
-                (gx, gz) -> Cavern.center(seed, gx, gz));
+    static BlockPos nearestMagicStoneCave(ServerLevel level, BlockPos from) {
+        int spacing = CaveSite.spacing(level);
+        return AstralCavernRules.nearestCave(spacing, Cavern.CFG.landing(), from,
+                (gx, gz) -> Cavern.center(level.getSeed(), spacing, gx, gz));
     }
 
-    static boolean isInsideMagicStoneCave(long seed, int x, int z) {
-        return AstralCavernRules.insideCave(Cavern.CFG.spacing(), Cavern.CFG.radius(), x, z,
-                (gx, gz) -> Cavern.center(seed, gx, gz));
+    static boolean isInsideMagicStoneCave(ServerLevel level, int x, int z) {
+        int spacing = CaveSite.spacing(level);
+        return AstralCavernRules.insideCave(spacing, Cavern.CFG.radius(), x, z,
+                (gx, gz) -> Cavern.center(level.getSeed(), spacing, gx, gz));
     }
 
     private static void onCommand(CommandEvent event) {
@@ -215,7 +220,7 @@ final class AstralCavern {
         }
         BlockPos origin = BlockPos.containing(source.getPosition());
         if ("solarion:magic_stone_cave".equals(targetId)) {
-            BlockPos found = nearestMagicStoneCave(level.getSeed(), origin);
+            BlockPos found = nearestMagicStoneCave(level, origin);
             sendLocateSuccess(source, targetId, origin, found);
             return;
         }
@@ -230,7 +235,6 @@ final class AstralCavern {
     private static BlockPos findNearestAstralCavern(ServerLevel level, BlockPos origin) {
         var biomeSource = level.getChunkSource().getGenerator().getBiomeSource();
         var sampler = level.getChunkSource().randomState().sampler();
-        long seed = level.getSeed();
         int step = 32;
         int maxRing = 200;
         int[] probeQys = {-6, -10, -2, 2};
@@ -240,7 +244,7 @@ final class AstralCavern {
                     if (ring > 0 && Math.abs(rx) != ring && Math.abs(rz) != ring) continue;
                     int x = origin.getX() + rx * step;
                     int z = origin.getZ() + rz * step;
-                    if (isInsideMagicStoneCave(seed, x, z)) continue;
+                    if (isInsideMagicStoneCave(level, x, z)) continue;
                     int qx = x >> 2;
                     int qz = z >> 2;
                     boolean hit = false;

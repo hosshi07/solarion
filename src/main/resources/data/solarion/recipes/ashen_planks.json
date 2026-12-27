@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "group": "planks",
+  "ingredients": [
+    {
+      "tag": "solarion:ashen_logs"
+    }
+  ],
+  "result": {
+    "item": "solarion:ashen_planks",
+    "count": 4
+  }
+}

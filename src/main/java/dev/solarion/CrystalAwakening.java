@@ -41,8 +41,11 @@ public final class CrystalAwakening extends SavedData {
     private static CrystalAwakening get(ServerLevel w){
         return w.getDataStorage().computeIfAbsent(CrystalAwakening::new,()->new CrystalAwakening(new CompoundTag()),KEY);
     }
-    private static String cave(BlockPos p){
-        int s=Cavern.CFG.spacing();
+    static boolean hasHistory(ServerLevel w){
+        return w.getDataStorage().get(CrystalAwakening::new,KEY)!=null;
+    }
+    private static String cave(ServerLevel w,BlockPos p){
+        int s=CaveSite.spacing(w);
         return Math.floorDiv(p.getX(),s)+","+Math.floorDiv(p.getZ(),s);
     }
     private static CompoundTag counts(ServerPlayer p){
@@ -62,9 +65,9 @@ public final class CrystalAwakening extends SavedData {
         var attacker=event.getSource().getEntity() instanceof ServerPlayer p?p:mob.getKillCredit();
         if(!(attacker instanceof ServerPlayer p) || !p.isAlive() || p.isSpectator() || p.level()!=w
                 || !inside(w,p.blockPosition()) || p.isAlliedTo(mob)) return;
-        String id=cave(mob.blockPosition());
+        String id=cave(w,mob.blockPosition());
         var state=get(w);
-        if(!id.equals(cave(p.blockPosition())) || state.active.hasUUID(id) || state.omens.containsKey(id)
+        if(!id.equals(cave(w,p.blockPosition())) || state.active.hasUUID(id) || state.omens.containsKey(id)
                 || state.recovery.getLong(id)>w.getGameTime()) return;
         var progress=counts(p);
         int old=progress.getInt(id);
@@ -87,13 +90,13 @@ public final class CrystalAwakening extends SavedData {
             var omen=entry.getValue();
             var p=w.getPlayerByUUID(omen.player());
             return p==null || !p.isAlive() || p.isSpectator() || !inside(w,p.blockPosition())
-                    || !entry.getKey().equals(cave(p.blockPosition()))
+                    || !entry.getKey().equals(cave(w,p.blockPosition()))
                     || !omen.pos().closerToCenterThan(p.position(),DATA.reach());
         });
         if(w.getDifficulty()==Difficulty.PEACEFUL){state.omens.clear();return;}
         for(var p:w.players()){
             if(!p.isAlive() || p.isSpectator() || !Solarion.persisted(p).contains(KEY)) continue;
-            String id=cave(p.blockPosition());
+            String id=cave(w,p.blockPosition());
             if(counts(p).getInt(id)<DATA.kills() || state.active.hasUUID(id) || !inside(w,p.blockPosition())
                     || state.recovery.getLong(id)>now) continue;
             var omen=state.omens.get(id);
@@ -138,7 +141,7 @@ public final class CrystalAwakening extends SavedData {
     }
 
     private static void notify(ServerLevel w,String id,String key){
-        for(var p:w.players()) if(id.equals(cave(p.blockPosition())) && inside(w,p.blockPosition()))
+        for(var p:w.players()) if(id.equals(cave(w,p.blockPosition())) && inside(w,p.blockPosition()))
             p.displayClientMessage(Component.translatable("message.solarion."+key),true);
     }
     private static void chime(ServerLevel w,BlockPos pos,float t){
@@ -163,7 +166,7 @@ public final class CrystalAwakening extends SavedData {
             double angle=start+2.399963*i;
             double radius=DATA.spawnMin()+w.random.nextDouble()*(DATA.spawnMax()-DATA.spawnMin());
             var origin=BlockPos.containing(p.getX()+Math.cos(angle)*radius,p.getY(),p.getZ()+Math.sin(angle)*radius);
-            if(!w.hasChunkAt(origin) || !cave(p.blockPosition()).equals(cave(origin))) continue;
+            if(!w.hasChunkAt(origin) || !cave(w,p.blockPosition()).equals(cave(w,origin))) continue;
             for(int dy=DATA.searchHeight();dy>=-DATA.searchHeight();dy--){
                 var pos=origin.above(dy);
                 if(!w.getBlockState(pos).isAir() || w.getBlockState(pos.below()).isAir() || !valid(w,pos)) continue;

@@ -77,10 +77,21 @@ final class AstralCavernRules {
         }
     }
 
-    record Settings(ClimateSettings climate, FogSettings fog, LightSettings lights,
+    record Portal(int intervalTicks, double chance, int lifetimeTicks, int minRange, int maxRange,
+                  int verticalRange, int attempts, int separation, double accessRange) {
+        Portal {
+            if (intervalTicks < 1 || !(chance >= 0 && chance <= 1) || lifetimeTicks < 1 ||
+                    minRange < 1 || maxRange <= minRange || maxRange > 64 || verticalRange < 0 ||
+                    verticalRange > 32 || attempts < 1 || attempts > 256 ||
+                    separation < maxRange * 2 || separation > 128 || !(accessRange > 0 && accessRange <= 8))
+                throw new IllegalArgumentException("Invalid wandering portal settings");
+        }
+    }
+
+    record Settings(double gravityFactor, Portal portal, ClimateSettings climate, FogSettings fog, LightSettings lights,
                     ParticleSettings particles, ScenerySettings scenery) {
         Settings {
-            if (climate == null || fog == null || lights == null || particles == null || scenery == null)
+            if (!(gravityFactor > 0 && gravityFactor <= 1) || portal == null || climate == null || fog == null || lights == null || particles == null || scenery == null)
                 throw new IllegalArgumentException("Invalid astral cavern settings");
         }
     }

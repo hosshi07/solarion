@@ -32,6 +32,25 @@ public class AstralCavernTest {
     }
 
     @Test
+    public void portalRulesAndRewardsAreAvailable() throws IOException {
+        var cfg = AstralCavernRules.load();
+        assertTrue(cfg.gravityFactor() > 0 && cfg.gravityFactor() < 1);
+        assertTrue(cfg.portal().separation() >= cfg.portal().maxRange()*2);
+        assertThrows(IllegalArgumentException.class, () ->
+                new AstralCavernRules.Portal(0, .5, 100, 3, 12, 2, 8, 24, 4));
+        var pools = JsonParser.parseString(readText("/data/solarion/loot_tables/chests/wandering_portal.json"))
+                .getAsJsonObject().getAsJsonArray("pools");
+        assertTrue(pools.toString().contains("minecraft:amethyst_shard"));
+        for (String item : List.of("stardust", "comet_shard", "nebula_pearl")) {
+            assertTrue(pools.toString().contains("solarion:"+item));
+            assertTrue(readText("/assets/solarion/models/item/"+item+".json").contains("solarion:item/"+item));
+            assertNotNull(getClass().getResource("/assets/solarion/textures/item/"+item+".png"));
+            for (String locale : List.of("ja_jp","en_us"))
+                assertTrue(readText("/assets/solarion/lang/"+locale+".json").contains("item.solarion."+item));
+        }
+    }
+
+    @Test
     public void configLoadsAndStaysUnderground() {
         var cfg = AstralCavernRules.load();
         assertTrue("Astral cavern must be underground-only (depthMin >= 0.25)", cfg.climate().depthMin() >= 0.25f);

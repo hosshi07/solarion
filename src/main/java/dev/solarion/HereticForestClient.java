@@ -57,11 +57,16 @@ public final class HereticForestClient {
                     });
             CastleMobsClient.registerRenderers(event);
             LawTempleClient.registerRenderers(event);
+            event.registerBlockEntityRenderer(AshenWood.ASHEN_CHEST_BE.get(), AshenWoodClient.AshenChestRenderer::new);
         }
 
         @SubscribeEvent public static void setup(FMLClientSetupEvent event) {
             if (!SETUP_QUEUED.compareAndSet(false, true)) return;
             event.enqueueWork(() -> {
+                net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(AshenWood.ASHEN_DOOR.get(), RenderType.cutout());
+                net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(AshenWood.ASHEN_TRAPDOOR.get(), RenderType.cutout());
+                net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(AshenWood.ASHEN_FENCE.get(), RenderType.cutout());
+                net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(AshenWood.ASHEN_FENCE_GATE.get(), RenderType.cutout());
                 NobleBloodClient.setup();
                 QueensRoseClient.setup();
                 CastleMobsClient.setupClient();

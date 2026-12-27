@@ -2,6 +2,18 @@
   "replace": false,
   "values": [
     "solarion:ashen_log",
-    "solarion:ashen_planks"
+    "solarion:ashen_planks",
+    "solarion:ashen_wood",
+    "solarion:stripped_ashen_log",
+    "solarion:stripped_ashen_wood",
+    "solarion:ashen_stairs",
+    "solarion:ashen_slab",
+    "solarion:ashen_fence",
+    "solarion:ashen_fence_gate",
+    "solarion:ashen_door",
+    "solarion:ashen_trapdoor",
+    "solarion:ashen_pressure_plate",
+    "solarion:ashen_button",
+    "solarion:ashen_chest"
   ]
 }

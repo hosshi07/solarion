@@ -26,10 +26,11 @@
     "icon": "guiding_petal",
     "items": [
       "guiding_petal", "ascension_beacon", "pocket_key", "elisabeth_invitation", "queens_return", "guardian_seed", "flower_box", "white_box", "purple_box", "magic_workbench",
-      "travel_crystal",
+      "travel_crystal", "weapon_stand",
       "small_skill_crystal", "large_skill_crystal", "guardian_core",
       "voltaic_bolt", "silvered_fang", "crimson_vial", "grave_ash", "silver_ingot", "crimson_gem",
       "vampire_fang", "torn_grimoire", "nosferatu_orb", "nosferatu_pure_blood", "luxurious_wings", "elisabeth_heart",
+      "stardust", "comet_shard", "nebula_pearl",
       "mana_core", "crystal_shell", "pure_crystal", "radiant_violet_core", "luminous_matrix", "mana_concentrate", "aether_bottle", "aether_bucket", "law_chalk_fragment", "angel_feather", "seal_of_law", "archangel_halo_fragment", "archangel_core", "nature_essence", "nature_prism", "space_essence", "space_prism", "order_essence", "order_prism", "chaos_essence", "chaos_prism"
     ]
   },
@@ -38,7 +39,7 @@
     "icon": "gothic_lantern",
     "items": [
       "light_bloom", "pale_nightshade", "blood_briar", "withered_grass",
-      "ashen_turf", "ashen_soil", "ashen_log", "ashen_planks", "ashen_leaves",
+      "ashen_turf", "ashen_soil", "ashen_log", "ashen_wood", "stripped_ashen_log", "stripped_ashen_wood", "ashen_planks", "ashen_stairs", "ashen_slab", "ashen_fence", "ashen_fence_gate", "ashen_door", "ashen_trapdoor", "ashen_pressure_plate", "ashen_button", "ashen_chest", "ashen_leaves",
       "gothic_cobble", "obsidian_ashlar", "obsidian_castle_stairs", "obsidian_pillar", "gilded_obsidian_trim",
       "crimson_marble_tile", "blood_slate_roof", "bloodmoon_stained_glass", "crimson_lumina", "blood_velvet_block",
       "crimson_velvet_carpet", "crimson_carpet_stairs", "vampire_banner", "elisabeth_throne_crest",

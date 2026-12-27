@@ -77,6 +77,7 @@
     {"item":"solarion:nocturne_boots", "materials":{"solarion:luxurious_wings":1, "solarion:tokoyami_boots":1, "solarion:nosferatu_orb":2, "solarion:vampire_fang":2}},
     {"item":"solarion:nightwing_mantle", "materials":{"solarion:luxurious_wings":2, "solarion:crimson_gem":2, "minecraft:leather":2, "solarion:nosferatu_orb":1, "minecraft:string":2}},
     {"item":"solarion:crimson_wing_fan", "materials":{"solarion:vampire_fang":2, "solarion:luxurious_wings":1, "solarion:crimson_vial":2, "solarion:nosferatu_orb":1, "minecraft:gold_ingot":2}},
+    {"item":"solarion:weapon_stand","materials":{"solarion:space_essence":1,"minecraft:cobblestone":5}},
     {"item":"solarion:travel_crystal", "materials":{"solarion:luminous_matrix":3, "solarion:space_prism":1, "minecraft:gold_ingot":3}},
     {"item":"solarion:mana_potion", "materials":{"solarion:luminous_matrix":3, "solarion:mana_concentrate":1}},
     {"item":"solarion:pocket_key","materials":{"minecraft:gold_ingot":4,"solarion:chaos_prism":1,"minecraft:diamond":1,"solarion:space_prism":1}},

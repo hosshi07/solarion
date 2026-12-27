@@ -1,13 +1,21 @@
 package dev.solarion;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.RenderBlockScreenEffectEvent;
+import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
+import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Vector3f;
@@ -26,9 +34,14 @@ final class QueensRoseClient {
             new DustParticleOptions(new Vector3f(0.14f, 0.02f, 0.08f), 1.35f);
     private static final DustParticleOptions CRIMSON_SLIPSTREAM =
             new DustParticleOptions(new Vector3f(0.95f, 0.12f, 0.28f), 1.45f);
+    private static final ResourceLocation ABILITY_ATLAS =
+            HereticForest.id("textures/gui/queens_rose_abilities.png");
 
     private static final class VisualState {
         boolean mistActive;
+        int mistRemaining;
+        int mistTotal;
+        long mistSyncTick;
         boolean wingFlying;
         float speedRatio;
         int castAction;
@@ -62,7 +75,11 @@ final class QueensRoseClient {
         var mc = Minecraft.getInstance();
         long now = mc.level != null ? mc.level.getGameTime() : 0L;
         var vs = VISUALS.computeIfAbsent(pkt.playerId(), k -> new VisualState());
+        boolean wasMist = vs.mistActive;
         vs.mistActive = pkt.mistActive();
+        vs.mistRemaining = pkt.mistRemaining();
+        vs.mistTotal = pkt.mistTotal();
+        vs.mistSyncTick = now;
         vs.wingFlying = pkt.wingFlying();
         vs.speedRatio = pkt.speedRatio();
         if (pkt.castAction() > 0 && pkt.castDuration() > 0) {
@@ -70,10 +87,141 @@ final class QueensRoseClient {
             vs.castDuration = pkt.castDuration();
             vs.castStartTick = now;
         }
-        if (mc.player != null && pkt.playerId().equals(mc.player.getUUID()) && pkt.mistActive()) {
-            wingFlying = false;
-            flightSpeed = 0.42;
-            prevLookDir = null;
+        if (mc.player != null && pkt.playerId().equals(mc.player.getUUID())) {
+            if (pkt.mistActive()) {
+                wingFlying = false;
+                flightSpeed = 0.42;
+                prevLookDir = null;
+                mc.player.noPhysics = true;
+                mc.player.setOnGround(false);
+                mc.player.setSprinting(false);
+                mc.player.getAbilities().mayfly = true;
+                mc.player.getAbilities().flying = true;
+                mc.player.getAbilities().setFlyingSpeed(0.065f);
+            } else if (wasMist) {
+                mc.player.noPhysics = mc.player.isSpectator();
+            }
+        }
+    }
+
+    private static boolean isLocalMistActive(LocalPlayer p) {
+        if (p == null) return false;
+        var vs = VISUALS.get(p.getUUID());
+        return vs != null && vs.mistActive;
+    }
+
+    @SubscribeEvent public static void onClientLivingTick(LivingEvent.LivingTickEvent event) {
+        if (!event.getEntity().level().isClientSide) return;
+        if (event.getEntity() instanceof LocalPlayer p && isLocalMistActive(p)) {
+            p.noPhysics = true;
+            p.setOnGround(false);
+            p.setSprinting(false);
+            p.getAbilities().mayfly = true;
+            p.getAbilities().flying = true;
+            p.getAbilities().setFlyingSpeed(0.065f);
+            p.fallDistance = 0f;
+        }
+    }
+
+    @SubscribeEvent public static void onClientPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !event.player.level().isClientSide) return;
+        if (event.player instanceof LocalPlayer p && isLocalMistActive(p)) {
+            p.noPhysics = true;
+            p.setOnGround(false);
+            p.getAbilities().mayfly = true;
+            p.getAbilities().flying = true;
+        }
+    }
+
+    @SubscribeEvent public static void onBlockOverlay(RenderBlockScreenEffectEvent event) {
+        if (event.getPlayer() instanceof LocalPlayer p && isLocalMistActive(p)) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent public static void onRenderHud(RenderGuiOverlayEvent.Post event) {
+        if (!event.getOverlay().id().equals(VanillaGuiOverlay.HOTBAR.id())) return;
+        var mc = Minecraft.getInstance();
+        if (mc.options.hideGui || mc.player == null || mc.level == null) return;
+        var vs = VISUALS.get(mc.player.getUUID());
+        if (vs == null || !vs.mistActive || vs.mistTotal <= 0) return;
+
+        float elapsed = Math.max(0f, (mc.level.getGameTime() - vs.mistSyncTick) + event.getPartialTick());
+        float rem = Math.max(0f, vs.mistRemaining - elapsed);
+        float ratio = QueensRoseForm.mistGaugeRatio(rem, vs.mistTotal);
+        boolean urgent = rem <= 50f;
+
+        GuiGraphics g = event.getGuiGraphics();
+        int screenW = event.getWindow().getGuiScaledWidth();
+        int screenH = event.getWindow().getGuiScaledHeight();
+        int panelW = 132;
+        int panelH = 34;
+        int x = screenW - 10 - panelW;
+        int y = screenH - 10 - panelH;
+
+        int edgeCol = 0xFF6A1724;
+        int baseCol = 0xE8120B12;
+        int lightCol = 0xFF381224;
+        int accentCol = 0xFFE10D38;
+        int textCol = 0xFFFFC4E8;
+        if (FormClient.active() && FormClient.definition() != null && FormClient.definition().theme() != null) {
+            var theme = FormClient.definition().theme();
+            edgeCol = theme.edge();
+            baseCol = (theme.base() & 0x00FFFFFF) | 0xE8000000;
+            lightCol = theme.light();
+            accentCol = theme.accent();
+            textCol = theme.text();
+        }
+        int pulseBright = urgent ? (0xFF000000 | (Mth.sin((mc.level.getGameTime() + event.getPartialTick()) * 0.55f) > 0f ? 0xFF4A62 : 0xB81834)) : accentCol;
+
+        // Outer gothic frame with corner gold-crimson brackets
+        g.fill(x, y, x + panelW, y + panelH, edgeCol);
+        g.fill(x + 1, y + 1, x + panelW - 1, y + panelH - 1, baseCol);
+        g.fill(x + 2, y + 2, x + panelW - 2, y + 3, lightCol);
+        g.fill(x, y, x + 5, y + 1, pulseBright);
+        g.fill(x, y, x + 1, y + 5, pulseBright);
+        g.fill(x + panelW - 5, y, x + panelW, y + 1, pulseBright);
+        g.fill(x + panelW - 1, y, x + panelW, y + 5, pulseBright);
+        g.fill(x, y + panelH - 1, x + 5, y + panelH, pulseBright);
+        g.fill(x, y + panelH - 5, x + 1, y + panelH, pulseBright);
+        g.fill(x + panelW - 5, y + panelH - 1, x + panelW, y + panelH, pulseBright);
+        g.fill(x + panelW - 1, y + panelH - 5, x + panelW, y + panelH, pulseBright);
+
+        // Red Mist icon box (u=48, v=0 in 144x24 atlas)
+        int ix = x + 6;
+        int iy = y + 7;
+        g.fill(ix - 1, iy - 1, ix + 19, iy + 19, edgeCol);
+        g.fill(ix, iy, ix + 18, iy + 18, 0xFF1A0710);
+        g.blit(ABILITY_ATLAS, ix, iy, 18, 18, 48f, 0f, 24, 24, 144, 24);
+
+        // Top row: skill title & remaining countdown
+        int tx = x + 28;
+        int barW = 98;
+        var font = mc.font;
+        g.drawString(font, Component.translatable("form.solarion.queen_red_mist"), tx, y + 7, textCol, true);
+        String secText = QueensRoseForm.formatMistSeconds(rem);
+        int sw = font.width(secText);
+        g.drawString(font, secText, tx + barW - sw, y + 7, urgent ? 0xFFFF7A8C : textCol, true);
+
+        // Bottom row: gothic draining gauge trench + gradient fill + quarter ticks
+        int by = y + 20;
+        int barH = 8;
+        g.fill(tx - 1, by - 1, tx + barW + 1, by + barH + 1, edgeCol);
+        g.fill(tx, by, tx + barW, by + barH, 0xFF0A0408);
+        int fillW = Math.round(barW * ratio);
+        if (fillW > 0) {
+            int topCol = urgent ? pulseBright : 0xFFE62045;
+            int botCol = urgent ? 0xFF7D0A22 : 0xFF7A0920;
+            g.fillGradient(tx, by, tx + fillW, by + barH, topCol, botCol);
+            // Bright specular leading edge & top gleam
+            g.fill(tx, by, tx + fillW, by + 1, 0xFFFF9DB0);
+            int leadX = Math.max(tx, tx + fillW - 2);
+            g.fill(leadX, by, tx + fillW, by + barH, 0xFFFFD8E0);
+        }
+        // Subtle 25 / 50 / 75% divider notches
+        for (int q = 1; q <= 3; q++) {
+            int nx = tx + (barW * q) / 4;
+            g.fill(nx, by + 1, nx + 1, by + barH - 1, 0x66000000);
         }
     }
 
@@ -155,6 +303,10 @@ final class QueensRoseClient {
         var vs = VISUALS.get(p.getUUID());
         if (vs != null && vs.mistActive) {
             p.setSprinting(false);
+            p.noPhysics = true;
+            p.setOnGround(false);
+            p.getAbilities().mayfly = true;
+            p.getAbilities().flying = true;
             if (wingFlying) {
                 wingFlying = false;
                 prevLookDir = null;
