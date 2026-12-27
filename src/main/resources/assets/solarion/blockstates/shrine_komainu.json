@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "solarion:block/shrine_komainu"
+    },
+    "facing=south": {
+      "model": "solarion:block/shrine_komainu",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "solarion:block/shrine_komainu",
+      "y": 90
+    },
+    "facing=west": {
+      "model": "solarion:block/shrine_komainu",
+      "y": 270
+    }
+  }
+}

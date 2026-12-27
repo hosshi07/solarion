@@ -53,7 +53,8 @@
       "arcane_bookshelf", "royal_pedestal", "gothic_lantern", "bloodflame_lantern", "bloodflame_brazier", "gothic_chandelier",
       "pearl_shale", "banded_shale", "shale_scree", "pale_crystal", "azure_crystal", "violet_crystal",
       "astral_voidstone", "starflow_stone", "nebula_crystal_block", "stardust_moss", "star_rift_block", "starlight_cluster", "celestial_orb_block", "stardust_vine",
-      "shrine_vermilion_pillar", "shrine_weathered_planks", "shrine_mossy_stone", "shrine_roof_tile", "shrine_stone_lantern", "shrine_shimenawa", "shrine_seal_barrier", "shrine_foxfire_brazier", "shrine_treasure_chest"
+      "shrine_vermilion_pillar", "shrine_weathered_planks", "shrine_mossy_stone", "shrine_roof_tile", "shrine_stone_lantern", "shrine_shimenawa", "shrine_seal_barrier", "shrine_foxfire_brazier", "shrine_treasure_chest",
+      "shrine_mossy_stairs", "shrine_mossy_slab", "shrine_roof_stairs", "shrine_roof_slab", "shrine_torii_beam", "shrine_ofuda_pillar", "shrine_cedar_lattice", "shrine_komainu", "shrine_offering_box", "shrine_ema_rack"
     ]
   },
   {

@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "solarion:block/shrine_roof_slab"
+    },
+    "type=top": {
+      "model": "solarion:block/shrine_roof_slab_top"
+    },
+    "type=double": {
+      "model": "solarion:block/shrine_roof_tile"
+    }
+  }
+}

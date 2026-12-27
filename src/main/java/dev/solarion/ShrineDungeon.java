@@ -18,7 +18,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -50,7 +52,7 @@ final class ShrineDungeon {
     }
 
     // -----------------------------------------------------------------------
-    // 9 Weathered Japanese Horror Shrine Blocks
+    // 19 Weathered Japanese Horror Shrine Blocks (32x32 textures & sculpted 3D)
     // -----------------------------------------------------------------------
     static final RegistryObject<Block> VERMILION_PILLAR = block("shrine_vermilion_pillar", () ->
             new RotatedPillarBlock(BlockBehaviour.Properties.of()
@@ -95,6 +97,46 @@ final class ShrineDungeon {
             new ShrineTreasureChestBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_RED).strength(-1.0f, 3600000.0f).noLootTable()
                     .noOcclusion().lightLevel(s -> 6).sound(SoundType.WOOD)));
+
+    static final RegistryObject<Block> MOSSY_STAIRS = block("shrine_mossy_stairs", () ->
+            new StairBlock(() -> MOSSY_STONE.get().defaultBlockState(), BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.STONE).strength(2.4f, 6.0f).requiresCorrectToolForDrops().sound(SoundType.STONE)));
+
+    static final RegistryObject<Block> MOSSY_SLAB = block("shrine_mossy_slab", () ->
+            new SlabBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.STONE).strength(2.4f, 6.0f).requiresCorrectToolForDrops().sound(SoundType.STONE)));
+
+    static final RegistryObject<Block> ROOF_STAIRS = block("shrine_roof_stairs", () ->
+            new StairBlock(() -> ROOF_TILE.get().defaultBlockState(), BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLUE).strength(2.5f, 6.5f).sound(SoundType.DEEPSLATE_TILES)));
+
+    static final RegistryObject<Block> ROOF_SLAB = block("shrine_roof_slab", () ->
+            new SlabBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLUE).strength(2.5f, 6.5f).sound(SoundType.DEEPSLATE_TILES)));
+
+    static final RegistryObject<Block> TORII_BEAM = block("shrine_torii_beam", () ->
+            new RotatedPillarBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_RED).strength(2.8f, 6.5f).sound(SoundType.WOOD)));
+
+    static final RegistryObject<Block> OFUDA_PILLAR = block("shrine_ofuda_pillar", () ->
+            new RotatedPillarBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_RED).strength(2.6f, 6.0f).lightLevel(s -> 4).sound(SoundType.WOOD)));
+
+    static final RegistryObject<Block> CEDAR_LATTICE = block("shrine_cedar_lattice", () ->
+            new ShrineCedarLatticeBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.PODZOL).strength(1.5f, 3.0f).noOcclusion().sound(SoundType.WOOD)));
+
+    static final RegistryObject<Block> KOMAINU = block("shrine_komainu", () ->
+            new ShrineKomainuBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.STONE).strength(3.0f, 8.0f).noOcclusion().lightLevel(s -> 4).sound(SoundType.STONE)));
+
+    static final RegistryObject<Block> OFFERING_BOX = block("shrine_offering_box", () ->
+            new ShrineOfferingBoxBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.PODZOL).strength(2.2f, 5.0f).noOcclusion().sound(SoundType.WOOD)));
+
+    static final RegistryObject<Block> EMA_RACK = block("shrine_ema_rack", () ->
+            new ShrineEmaRackBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.PODZOL).strength(1.8f, 3.5f).noOcclusion().sound(SoundType.WOOD)));
 
     private static <T extends Block> RegistryObject<T> block(String name, java.util.function.Supplier<T> sup) {
         RegistryObject<T> reg = BLOCKS.register(name, sup);
@@ -174,9 +216,6 @@ final class ShrineDungeon {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(id(name)));
     }
 
-    // -----------------------------------------------------------------------
-    // Registration Entry Point
-    // -----------------------------------------------------------------------
     static void register(IEventBus bus) {
         ITEMS.register("shrine_oni_spawn_egg", () -> new ForgeSpawnEggItem(ONI, 0x8E1E1E, 0xE6B836, new Item.Properties()));
         ITEMS.register("shrine_tengu_spawn_egg", () -> new ForgeSpawnEggItem(TENGU, 0xA81E1C, 0x1A1E36, new Item.Properties()));
@@ -216,9 +255,9 @@ final class ShrineDungeon {
     static final class ShrineStoneLanternBlock extends Block {
         static final IntegerProperty STATE = IntegerProperty.create("state", 0, 2);
         private static final VoxelShape SHAPE = Shapes.or(
-                Block.box(4, 0, 4, 12, 2, 12),
-                Block.box(5, 2, 5, 11, 12, 11),
-                Block.box(2, 12, 2, 14, 16, 14));
+                Block.box(2.5, 0, 2.5, 13.5, 3, 13.5),
+                Block.box(4.8, 3, 4.8, 11.2, 12, 11.2),
+                Block.box(1, 12, 1, 15, 16, 15));
 
         ShrineStoneLanternBlock(Properties props) {
             super(props);
@@ -236,8 +275,8 @@ final class ShrineDungeon {
 
     static final class ShrineShimenawaBlock extends HorizontalDirectionalBlock {
         static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
-        private static final VoxelShape NS = Block.box(0, 2, 6, 16, 14, 10);
-        private static final VoxelShape EW = Block.box(6, 2, 0, 10, 14, 16);
+        private static final VoxelShape NS = Block.box(0, 1, 5.5, 16, 15, 10.5);
+        private static final VoxelShape EW = Block.box(5.5, 1, 0, 10.5, 15, 16);
 
         ShrineShimenawaBlock(Properties props) {
             super(props);
@@ -267,8 +306,8 @@ final class ShrineDungeon {
 
     static final class ShrineFoxfireBrazierBlock extends Block {
         private static final VoxelShape SHAPE = Shapes.or(
-                Block.box(4, 0, 4, 12, 5, 12),
-                Block.box(3, 5, 3, 13, 8, 13));
+                Block.box(3.5, 0, 3.5, 12.5, 5, 12.5),
+                Block.box(2.2, 5, 2.2, 13.8, 8.2, 13.8));
 
         ShrineFoxfireBrazierBlock(Properties props) { super(props); }
 
@@ -279,7 +318,7 @@ final class ShrineDungeon {
 
     static final class ShrineTreasureChestBlock extends HorizontalDirectionalBlock {
         static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
-        private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 13, 15);
+        private static final VoxelShape SHAPE = Block.box(0.5, 0, 0.5, 15.5, 14, 15.5);
 
         ShrineTreasureChestBlock(Properties props) {
             super(props);
@@ -296,6 +335,99 @@ final class ShrineDungeon {
 
         @Override public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
             return SHAPE;
+        }
+    }
+
+    static final class ShrineCedarLatticeBlock extends HorizontalDirectionalBlock {
+        static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+        private static final VoxelShape NS = Block.box(0, 0, 6.5, 16, 16, 9.5);
+        private static final VoxelShape EW = Block.box(6.5, 0, 0, 9.5, 16, 16);
+
+        ShrineCedarLatticeBlock(Properties props) {
+            super(props);
+            registerDefaultState(stateDefinition.any().setValue(FACING, Direction.SOUTH));
+        }
+
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+            builder.add(FACING);
+        }
+
+        @Override public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+            return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite());
+        }
+
+        @Override public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
+            return s.getValue(FACING).getAxis() == Direction.Axis.X ? EW : NS;
+        }
+    }
+
+    static final class ShrineKomainuBlock extends HorizontalDirectionalBlock {
+        static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+        private static final VoxelShape SHAPE = Shapes.or(
+                Block.box(2, 0, 2, 14, 3, 14),
+                Block.box(4, 3, 2, 12, 16, 14));
+
+        ShrineKomainuBlock(Properties props) {
+            super(props);
+            registerDefaultState(stateDefinition.any().setValue(FACING, Direction.SOUTH));
+        }
+
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+            builder.add(FACING);
+        }
+
+        @Override public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+            return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite());
+        }
+
+        @Override public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
+            return SHAPE;
+        }
+    }
+
+    static final class ShrineOfferingBoxBlock extends HorizontalDirectionalBlock {
+        static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+        private static final VoxelShape NS = Block.box(1, 0, 2.5, 15, 12.5, 13.5);
+        private static final VoxelShape EW = Block.box(2.5, 0, 1, 13.5, 12.5, 15);
+
+        ShrineOfferingBoxBlock(Properties props) {
+            super(props);
+            registerDefaultState(stateDefinition.any().setValue(FACING, Direction.SOUTH));
+        }
+
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+            builder.add(FACING);
+        }
+
+        @Override public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+            return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite());
+        }
+
+        @Override public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
+            return s.getValue(FACING).getAxis() == Direction.Axis.X ? EW : NS;
+        }
+    }
+
+    static final class ShrineEmaRackBlock extends HorizontalDirectionalBlock {
+        static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+        private static final VoxelShape NS = Block.box(0, 0, 4.5, 16, 16, 11.5);
+        private static final VoxelShape EW = Block.box(4.5, 0, 0, 11.5, 16, 16);
+
+        ShrineEmaRackBlock(Properties props) {
+            super(props);
+            registerDefaultState(stateDefinition.any().setValue(FACING, Direction.SOUTH));
+        }
+
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+            builder.add(FACING);
+        }
+
+        @Override public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+            return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite());
+        }
+
+        @Override public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
+            return s.getValue(FACING).getAxis() == Direction.Axis.X ? EW : NS;
         }
     }
 

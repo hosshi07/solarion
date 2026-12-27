@@ -55,4 +55,24 @@ public class ShrineContentTest {
             assertEquals(3, art.compile("shrine_tail_sweep_sigil").style().planes().size());
         }
     }
+
+    @Test
+    public void allSpawnEggsHaveItemModelsAndValidEyeHeights() throws IOException {
+        for (var tab : CreativeCatalog.load()) {
+            for (String item : tab.items()) {
+                if (item.endsWith("_spawn_egg")) {
+                    String path = "/assets/solarion/models/item/" + item + ".json";
+                    assertNotNull("Missing spawn egg model: " + path, getClass().getResource(path));
+                }
+            }
+        }
+        var cfg = ShrineMobsRules.DATA;
+        assertTrue(cfg.oni().eyeHeight() >= 0.5f && cfg.oni().eyeHeight() < cfg.oni().height());
+        assertTrue(cfg.tengu().eyeHeight() >= 0.5f && cfg.tengu().eyeHeight() < cfg.tengu().height());
+        assertTrue(cfg.kappa().eyeHeight() >= 0.5f && cfg.kappa().eyeHeight() < cfg.kappa().height());
+        assertTrue(cfg.lantern().eyeHeight() >= 0.5f && cfg.lantern().eyeHeight() < cfg.lantern().height());
+        assertTrue(cfg.umbrella().eyeHeight() >= 0.5f && cfg.umbrella().eyeHeight() < cfg.umbrella().height());
+        assertTrue(cfg.oneEye().eyeHeight() >= 0.5f && cfg.oneEye().eyeHeight() < cfg.oneEye().height());
+        assertTrue(cfg.nineTails().eyeHeight() >= 0.5f && cfg.nineTails().eyeHeight() < cfg.nineTails().height());
+    }
 }

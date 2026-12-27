@@ -73,13 +73,12 @@ final class ShrineEntities {
         private static final EntityDataAccessor<Integer> ACTION_TICKS =
                 SynchedEntityData.defineId(ShrineYokaiBase.class, EntityDataSerializers.INT);
 
-        private final float eyeH;
-
-        protected ShrineYokaiBase(EntityType<? extends Monster> type, Level level, float eyeH, int xp) {
+        protected ShrineYokaiBase(EntityType<? extends Monster> type, Level level, int xp) {
             super(type, level);
-            this.eyeH = eyeH;
             this.xpReward = xp;
         }
+
+        protected abstract float shrineEyeHeight();
 
         @Override protected void defineSynchedData() {
             super.defineSynchedData();
@@ -96,7 +95,7 @@ final class ShrineEntities {
         }
 
         @Override public float getStandingEyeHeight(Pose pose, EntityDimensions dim) {
-            return eyeH;
+            return shrineEyeHeight();
         }
 
         @Override public void tick() {
@@ -148,7 +147,11 @@ final class ShrineEntities {
         private int slamWindup;
 
         ShrineOniEntity(EntityType<? extends Monster> type, Level level) {
-            super(type, level, ShrineMobsRules.DATA.oni().eyeHeight(), ShrineMobsRules.DATA.oni().xp());
+            super(type, level, ShrineMobsRules.DATA.oni().xp());
+        }
+
+        @Override protected float shrineEyeHeight() {
+            return ShrineMobsRules.DATA.oni().eyeHeight();
         }
 
         static AttributeSupplier attributes() {
@@ -204,8 +207,12 @@ final class ShrineEntities {
         private int swoopCd = 70;
 
         ShrineTenguEntity(EntityType<? extends Monster> type, Level level) {
-            super(type, level, ShrineMobsRules.DATA.tengu().eyeHeight(), ShrineMobsRules.DATA.tengu().xp());
+            super(type, level, ShrineMobsRules.DATA.tengu().xp());
             this.moveControl = new FlyingMoveControl(this, 18, true);
+        }
+
+        @Override protected float shrineEyeHeight() {
+            return ShrineMobsRules.DATA.tengu().eyeHeight();
         }
 
         @Override protected PathNavigation createNavigation(Level level) {
@@ -276,7 +283,11 @@ final class ShrineEntities {
         private int pullCd = 65;
 
         ShrineKappaEntity(EntityType<? extends Monster> type, Level level) {
-            super(type, level, ShrineMobsRules.DATA.kappa().eyeHeight(), ShrineMobsRules.DATA.kappa().xp());
+            super(type, level, ShrineMobsRules.DATA.kappa().xp());
+        }
+
+        @Override protected float shrineEyeHeight() {
+            return ShrineMobsRules.DATA.kappa().eyeHeight();
         }
 
         static AttributeSupplier attributes() {
@@ -329,8 +340,12 @@ final class ShrineEntities {
         private int fireCd = 45;
 
         ShrineLanternEntity(EntityType<? extends Monster> type, Level level) {
-            super(type, level, ShrineMobsRules.DATA.lantern().eyeHeight(), ShrineMobsRules.DATA.lantern().xp());
+            super(type, level, ShrineMobsRules.DATA.lantern().xp());
             this.moveControl = new FlyingMoveControl(this, 16, true);
+        }
+
+        @Override protected float shrineEyeHeight() {
+            return ShrineMobsRules.DATA.lantern().eyeHeight();
         }
 
         @Override protected PathNavigation createNavigation(Level level) {
@@ -376,7 +391,11 @@ final class ShrineEntities {
         private int hopCd = 20;
 
         ShrineUmbrellaEntity(EntityType<? extends Monster> type, Level level) {
-            super(type, level, ShrineMobsRules.DATA.umbrella().eyeHeight(), ShrineMobsRules.DATA.umbrella().xp());
+            super(type, level, ShrineMobsRules.DATA.umbrella().xp());
+        }
+
+        @Override protected float shrineEyeHeight() {
+            return ShrineMobsRules.DATA.umbrella().eyeHeight();
         }
 
         static AttributeSupplier attributes() {
@@ -408,7 +427,11 @@ final class ShrineEntities {
         private int dashCd = 35;
 
         ShrineOneEyeEntity(EntityType<? extends Monster> type, Level level) {
-            super(type, level, ShrineMobsRules.DATA.oneEye().eyeHeight(), ShrineMobsRules.DATA.oneEye().xp());
+            super(type, level, ShrineMobsRules.DATA.oneEye().xp());
+        }
+
+        @Override protected float shrineEyeHeight() {
+            return ShrineMobsRules.DATA.oneEye().eyeHeight();
         }
 
         static AttributeSupplier attributes() {
@@ -443,7 +466,11 @@ final class ShrineEntities {
         private final List<UUID> clones = new ArrayList<>();
 
         ShrineNineTailsEntity(EntityType<? extends Monster> type, Level level) {
-            super(type, level, ShrineMobsRules.DATA.nineTails().eyeHeight(), ShrineMobsRules.DATA.nineTails().xp());
+            super(type, level, ShrineMobsRules.DATA.nineTails().xp());
+        }
+
+        @Override protected float shrineEyeHeight() {
+            return ShrineMobsRules.DATA.nineTails().eyeHeight();
         }
 
         static AttributeSupplier attributes() {
@@ -592,7 +619,11 @@ final class ShrineEntities {
         private int lifeTicks = 240;
 
         ShrineFoxCloneEntity(EntityType<? extends Monster> type, Level level) {
-            super(type, level, 1.25f, 0);
+            super(type, level, 0);
+        }
+
+        @Override protected float shrineEyeHeight() {
+            return 1.25f;
         }
 
         void setup(UUID boss, int life) {

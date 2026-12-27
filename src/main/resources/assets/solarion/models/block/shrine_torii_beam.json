@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "solarion:block/shrine_torii_beam_top",
+    "side": "solarion:block/shrine_torii_beam"
+  }
+}

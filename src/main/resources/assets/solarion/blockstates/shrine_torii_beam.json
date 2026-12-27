@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "solarion:block/shrine_torii_beam",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "solarion:block/shrine_torii_beam"
+    },
+    "axis=z": {
+      "model": "solarion:block/shrine_torii_beam",
+      "x": 90
+    }
+  }
+}

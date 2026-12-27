@@ -63,6 +63,10 @@ final class ShrineClient {
             ItemBlockRenderTypes.setRenderLayer(ShrineDungeon.SEAL_BARRIER.get(), RenderType.translucent());
             ItemBlockRenderTypes.setRenderLayer(ShrineDungeon.FOXFIRE_BRAZIER.get(), RenderType.translucent());
             ItemBlockRenderTypes.setRenderLayer(ShrineDungeon.SHIMENAWA.get(), RenderType.cutout());
+            ItemBlockRenderTypes.setRenderLayer(ShrineDungeon.CEDAR_LATTICE.get(), RenderType.translucent());
+            ItemBlockRenderTypes.setRenderLayer(ShrineDungeon.EMA_RACK.get(), RenderType.cutout());
+            ItemBlockRenderTypes.setRenderLayer(ShrineDungeon.KOMAINU.get(), RenderType.cutout());
+            ItemBlockRenderTypes.setRenderLayer(ShrineDungeon.OFFERING_BOX.get(), RenderType.cutout());
 
             // Register Nine-Tailed Fox transformation renderer & aura onto existing FormClient!
             FormClient.registerRenderer("solarion:shrine_nine_tails", (pre, texture) -> {
@@ -238,10 +242,13 @@ final class ShrineClient {
                 } else if (st.is(ShrineDungeon.SEAL_BARRIER.get())) {
                     level.addParticle(ParticleTypes.WITCH, probe.getX() + 0.5, probe.getY() + level.random.nextDouble(),
                             probe.getZ() + 0.5, 0, 0.02, 0);
-                } else if (st.is(ShrineDungeon.STONE_LANTERN.get())) {
+                } else if (st.is(ShrineDungeon.STONE_LANTERN.get()) || st.is(ShrineDungeon.KOMAINU.get())) {
                     level.addParticle(MIST_DUST, probe.getX() + (level.random.nextDouble() - 0.5) * 2.5,
                             probe.getY() + 0.2, probe.getZ() + (level.random.nextDouble() - 0.5) * 2.5,
                             0.01, 0.0, 0.01);
+                } else if (st.is(ShrineDungeon.OFUDA_PILLAR.get())) {
+                    level.addParticle(ParticleTypes.SOUL_FIRE_FLAME, probe.getX() + 0.5, probe.getY() + 0.7,
+                            probe.getZ() + 0.5, 0, 0.02, 0);
                 }
             }
         }

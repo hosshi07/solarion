@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "solarion:block/shrine_roof_tile",
+    "top": "solarion:block/shrine_roof_tile",
+    "side": "solarion:block/shrine_roof_tile"
+  }
+}

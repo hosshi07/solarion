@@ -1,0 +1,41 @@
+{
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "lat": "solarion:block/shrine_cedar_lattice",
+    "particle": "solarion:block/shrine_cedar_lattice"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        6.8
+      ],
+      "to": [
+        16,
+        16,
+        9.2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#lat"
+        },
+        "south": {
+          "texture": "#lat"
+        },
+        "east": {
+          "texture": "#lat"
+        },
+        "west": {
+          "texture": "#lat"
+        },
+        "up": {
+          "texture": "#lat"
+        },
+        "down": {
+          "texture": "#lat"
+        }
+      }
+    }
+  ]
+}

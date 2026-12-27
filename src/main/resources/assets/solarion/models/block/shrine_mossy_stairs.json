@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "solarion:block/shrine_mossy_stone",
+    "top": "solarion:block/shrine_mossy_stone",
+    "side": "solarion:block/shrine_mossy_stone"
+  }
+}
