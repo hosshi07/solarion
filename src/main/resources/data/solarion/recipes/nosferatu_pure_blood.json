@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "VVV",
+    "GOG",
+    "VVV"
+  ],
+  "key": {
+    "V": {
+      "item": "solarion:crimson_vial"
+    },
+    "G": {
+      "item": "solarion:crimson_gem"
+    },
+    "O": {
+      "item": "solarion:order_prism"
+    }
+  },
+  "result": {
+    "item": "solarion:nosferatu_pure_blood",
+    "count": 1
+  }
+}

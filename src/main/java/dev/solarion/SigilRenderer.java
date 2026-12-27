@@ -211,6 +211,10 @@ final class SigilRenderer {
                 var parts = distance > art.simplifyAt() ? show.pattern.far() : show.pattern.near();
                 var palette = show.pattern.palette();
                 boolean multiTone = pocket || "satarat_summon_circle".equals(p.definition())
+                        || "abyssal_demon_summon_circle".equals(p.definition())
+                        || "guapal_summon_circle".equals(p.definition())
+                        || "agra_summon_circle".equals(p.definition())
+                        || "queens_coffin_summon_circle".equals(p.definition())
                         || "apocalypse_sky_sigil".equals(p.definition())
                         || "demon_grimoire_sigil".equals(p.definition())
                         || "red_devil_gate".equals(p.definition());

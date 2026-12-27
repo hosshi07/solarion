@@ -3,10 +3,10 @@
     "id": "solarion",
     "icon": "butterfly_wand",
     "items": [
-      "butterfly_wand", "agra_staff",
+      "butterfly_wand", "agra_staff", "judgment_bell", "angelic_staff",
       "demon_grimoire", "violet_lightning_grimoire",
-      "silver_bullet", "voltaic_censer", "red_crystal", "satarat_bell", "bell_of_memories",
-      "red_flower_blade", "silver_knife", "fang_claws", "sword_of_light", "nature_magic_sword", "space_magic_sword", "order_magic_sword", "chaos_magic_sword", "dark_knight_sword", "guapal_scythe", "demon_heart_greatsword", "kurenai", "demon_lord_spear", "crimson_wing_fan", "crystal_golem_gauntlet"
+      "silver_bullet", "voltaic_censer", "red_crystal", "satarat_bell", "bell_of_memories", "walpurgis_night", "queens_coffin",
+      "red_flower_blade", "silver_knife", "fang_claws", "sword_of_light", "angelic_lance", "chalk_aegis", "nature_magic_sword", "space_magic_sword", "order_magic_sword", "chaos_magic_sword", "dark_knight_sword", "guapal_scythe", "demon_heart_greatsword", "kurenai", "demon_lord_spear", "crimson_wing_fan", "crystal_golem_gauntlet"
     ]
   },
   {
@@ -17,8 +17,8 @@
       "tokoyami_crown", "tokoyami_coat", "tokoyami_greaves", "tokoyami_boots",
       "nocturne_veil", "nocturne_coat", "nocturne_slacks", "nocturne_boots", "nightwing_mantle",
       "chalk_helmet", "chalk_chestplate", "chalk_leggings", "chalk_boots",
-      "holy_cross", "fang_chalice",
-      "star_mantle", "noble_blood", "queens_rose", "crimson_elixir", "mana_potion", "abundant_blessing"
+      "holy_cross", "fang_chalice", "angel_feather_charm",
+      "star_mantle", "noble_blood", "queens_rose", "crimson_elixir", "mana_potion", "sanctuary_elixir", "abundant_blessing"
     ]
   },
   {
@@ -29,7 +29,7 @@
       "travel_crystal",
       "small_skill_crystal", "large_skill_crystal", "guardian_core",
       "voltaic_bolt", "silvered_fang", "crimson_vial", "grave_ash", "silver_ingot", "crimson_gem",
-      "vampire_fang", "torn_grimoire", "nosferatu_orb", "luxurious_wings", "elisabeth_heart",
+      "vampire_fang", "torn_grimoire", "nosferatu_orb", "nosferatu_pure_blood", "luxurious_wings", "elisabeth_heart",
       "mana_core", "crystal_shell", "pure_crystal", "radiant_violet_core", "luminous_matrix", "mana_concentrate", "aether_bottle", "aether_bucket", "law_chalk_fragment", "angel_feather", "seal_of_law", "archangel_halo_fragment", "archangel_core", "nature_essence", "nature_prism", "space_essence", "space_prism", "order_essence", "order_prism", "chaos_essence", "chaos_prism"
     ]
   },
@@ -44,7 +44,8 @@
       "crimson_velvet_carpet", "crimson_carpet_stairs", "vampire_banner", "elisabeth_throne_crest",
       "iron_fence", "castle_balustrade", "gravestone", "stone_cross",
       "arcane_bookshelf", "royal_pedestal", "gothic_lantern", "bloodflame_lantern", "bloodflame_brazier", "gothic_chandelier",
-      "pearl_shale", "banded_shale", "shale_scree", "pale_crystal", "azure_crystal", "violet_crystal"
+      "pearl_shale", "banded_shale", "shale_scree", "pale_crystal", "azure_crystal", "violet_crystal",
+      "astral_voidstone", "starflow_stone", "nebula_crystal_block", "stardust_moss", "star_rift_block", "starlight_cluster", "celestial_orb_block", "stardust_vine"
     ]
   },
   {

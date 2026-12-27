@@ -24,6 +24,8 @@ public final class HereticForestClient {
 
     @Mod.EventBusSubscriber(modid = Solarion.ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class ModBus {
+        private static final java.util.concurrent.atomic.AtomicBoolean SETUP_QUEUED = new java.util.concurrent.atomic.AtomicBoolean();
+
         @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
             HereticForest.MOBS.forEach((name, type) -> {
                 var spec = HereticForest.SETTINGS.foes().get(name);
@@ -58,6 +60,7 @@ public final class HereticForestClient {
         }
 
         @SubscribeEvent public static void setup(FMLClientSetupEvent event) {
+            if (!SETUP_QUEUED.compareAndSet(false, true)) return;
             event.enqueueWork(() -> {
                 NobleBloodClient.setup();
                 QueensRoseClient.setup();

@@ -1,0 +1,61 @@
+{
+  "climate": {
+    "temperatureMin": -1.0,
+    "temperatureMax": -0.32,
+    "humidityMin": -1.0,
+    "humidityMax": -0.10,
+    "continentalnessMin": 0.03,
+    "continentalnessMax": 0.58,
+    "erosionMin": -0.2225,
+    "erosionMax": 0.45,
+    "depthMin": 0.28,
+    "depthMax": 0.95,
+    "weirdnessMin": -1.0,
+    "weirdnessMax": 1.0,
+    "offset": 0.0
+  },
+  "fog": {
+    "nearDistance": 14.0,
+    "farDistance": 76.0,
+    "blendSpeed": 0.055,
+    "red": 0.035,
+    "green": 0.043,
+    "blue": 0.118
+  },
+  "lights": {
+    "voidstone": 5,
+    "starflow": 9,
+    "nebulaCrystal": 12,
+    "stardustMoss": 6,
+    "starRift": 14,
+    "starlightCluster": 14,
+    "celestialOrb": 15,
+    "stardustVine": 10
+  },
+  "particles": {
+    "voidstoneChance": 0.035,
+    "starflowChance": 0.075,
+    "mossChance": 0.055,
+    "riftChance": 0.14,
+    "clusterChance": 0.10,
+    "orbChance": 0.18,
+    "vineChance": 0.08
+  },
+  "scenery": {
+    "minY": -54,
+    "maxY": 38,
+    "starflowThreshold": 0.56,
+    "nebulaVeinChance": 0.055,
+    "starRiftChance": 0.022,
+    "mossChance": 0.68,
+    "clusterChance": 0.048,
+    "vineChance": 0.095,
+    "vineMinLen": 2,
+    "vineMaxLen": 7,
+    "floatingRingChance": 0.28,
+    "pillarChance": 0.18,
+    "poolChance": 0.22,
+    "grottoFallbackChance": 0.55,
+    "grottoAirThreshold": 40
+  }
+}

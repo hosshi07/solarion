@@ -22,5 +22,24 @@
         "overflow":true, "replace":false, "colors":["BB85FF"]
       }
     ]
+  },
+  "judgment_bell": {
+    "normal": {
+      "id":"bell_chime", "visual":"law_spark", "kind":"BOLT", "affinity":"ORDER", "damage":7, "mana":0, "cooldown":12,
+      "range":28, "speed":1.75, "width":0.22, "homing":false, "colors":["FFF6CE"]
+    },
+    "skills":[
+      {
+        "id":"seraph_orbs", "visual":"law_spark", "circle":"law_prayer_sigil", "kind":"CIRCLES", "glyph":0, "affinity":"ORDER",
+        "damage":12, "mana":35, "cooldown":100, "range":34, "speed":1.35, "width":0.35, "homing":false,
+        "circles":1, "shots":7, "interval":1, "orbit":0.9, "radius":0.4, "repeat":true,
+        "colors":["FFE27A","FFFDF0","9EEBFF"]
+      },
+      {
+        "id":"sacred_pillars", "visual":"law_judgment_strike", "circle":"law_judgment_pillar", "kind":"BOLT", "glyph":1, "affinity":"ORDER",
+        "damage":23, "mana":75, "cooldown":180, "range":32, "speed":1.0, "width":2.4, "homing":false,
+        "colors":["FFE07A","FFFFFF","9BEBFF"]
+      }
+    ]
   }
 }

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "tip=false": {
+      "model": "solarion:block/stardust_vine"
+    },
+    "tip=true": {
+      "model": "solarion:block/stardust_vine_tip"
+    }
+  }
+}

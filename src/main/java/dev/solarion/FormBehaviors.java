@@ -88,7 +88,7 @@ final class FormBehaviors {
         if(target==player || !target.isAlive() || !target.isPickable() || target.isSpectator() || target.isInvulnerable()
                 || player.isAlliedTo(target) || target.isAlliedTo(player)) return false;
         if(target instanceof FormSummon summon && summon.isOwnedBy(player)) return false;
-        if(target instanceof CastleMobEntities.SataratAlly ally && ally.isOwnedBy(player)) return false;
+        if(CastleMobEntities.isRetainerAlly(target) && player.getUUID().equals(CastleMobEntities.retainerOwner(target))) return false;
         return !(target instanceof Player other) || player.canHarmPlayer(other);
     }
 

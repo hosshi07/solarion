@@ -49,7 +49,9 @@
     "sigilRadius": 3.4,
     "sigilWarningTicks": 22,
     "orbDamage": 13.0,
-    "orbSpeed": 1.25
+    "orbSpeed": 1.25,
+    "barrageCooldownTicks": 86,
+    "sigilCooldownTicks": 110
   },
   "satarat": {
     "hp": 265.0,
@@ -65,7 +67,9 @@
     "cloneDamage": 7.0,
     "maxClones": 3,
     "illusionCooldownTicks": 120,
-    "slashCooldownTicks": 18
+    "slashCooldownTicks": 18,
+    "pounceCooldownTicks": 75,
+    "pounceDamage": 22.0
   },
   "guapal": {
     "hp": 325.0,
@@ -81,7 +85,9 @@
     "scytheCooldownTicks": 68,
     "scytheDamage": 16.0,
     "scytheSpeed": 1.18,
-    "debuffTicks": 100
+    "debuffTicks": 100,
+    "blinkCooldownTicks": 115,
+    "boomerangOutTicks": 14
   },
   "abyssalDemon": {
     "hp": 380.0,
@@ -98,7 +104,10 @@
     "novaDamage": 20.0,
     "novaRadius": 6.5,
     "orbDamage": 16.0,
-    "orbSpeed": 1.15
+    "orbSpeed": 1.15,
+    "fissureCooldownTicks": 72,
+    "fissureDamage": 22.0,
+    "fissureLength": 11.5
   },
   "elisabeth": {
     "hp": 1200.0,
@@ -223,6 +232,13 @@
     "demonGrimoirePillarRadius": 3.2,
     "bellOfMemoriesMana": 120,
     "bellOfMemoriesDelayTicks": 60,
+    "walpurgisMana": 120,
+    "walpurgisDelayTicks": 60,
+    "walpurgisRingRadius": 3.3,
+    "queensCoffinMana": 150,
+    "queensCoffinDelayTicks": 40,
+    "queensCoffinSkyHeight": 6.4,
+    "queensCoffinAimRange": 26.0,
     "violetLightningMana": 55,
     "violetLightningCooldownTicks": 100,
     "violetLightningRange": 38.0,

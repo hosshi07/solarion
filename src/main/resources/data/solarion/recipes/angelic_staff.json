@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "FSF",
+    " G ",
+    "CGC"
+  ],
+  "key": {
+    "F": {"item": "solarion:angel_feather"},
+    "S": {"item": "solarion:seal_of_law"},
+    "G": {"item": "minecraft:gold_ingot"},
+    "C": {"item": "solarion:law_chalk_fragment"}
+  },
+  "result": {"item": "solarion:angelic_staff"}
+}

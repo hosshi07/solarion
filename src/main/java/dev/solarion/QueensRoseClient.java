@@ -49,7 +49,10 @@ final class QueensRoseClient {
     private static int turnRingIdx;
     private static int syncTicker;
 
+    private static final java.util.concurrent.atomic.AtomicBoolean SETUP_DONE = new java.util.concurrent.atomic.AtomicBoolean();
+
     static void setup() {
+        if (!SETUP_DONE.compareAndSet(false, true)) return;
         FormClient.registerRenderer("solarion:elisabeth_queen", QueensRoseClient::renderQueen);
         FormClient.registerAura("solarion:queens_rose_aura", QueensRoseClient::renderAura);
         FormClient.registerMovement("solarion:queen_wing_flight", QueensRoseClient::applyFlightMovement);

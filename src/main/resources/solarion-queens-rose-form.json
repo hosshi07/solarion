@@ -56,7 +56,7 @@
       "icon": 1,
       "action": "solarion:queen_vampire_sword",
       "affinity": "CHAOS",
-      "damage": 20,
+      "damage": 23,
       "range": 42,
       "mana": 60,
       "delay": 80,
@@ -90,7 +90,7 @@
       "icon": 3,
       "action": "solarion:queen_red_devil",
       "affinity": "CHAOS",
-      "damage": 100,
+      "damage": 110,
       "range": 44,
       "mana": 100,
       "delay": 300,
@@ -159,6 +159,12 @@
       "value": 1,
       "secondary": 0,
       "tertiary": 0
+    },
+    {
+      "id": "solarion:queen_hidden_regen",
+      "value": 50,
+      "secondary": 25,
+      "tertiary": 1.0
     }
   ]
 }

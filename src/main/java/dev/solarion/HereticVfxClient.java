@@ -287,10 +287,78 @@ final class HereticVfxClient {
                 case HereticVfxEntity.TYPE_WING_SURGE -> renderWingSurge(stack, vc, progress, radius, entity.angleYaw());
                 case HereticVfxEntity.TYPE_FAN_SWEEP -> renderFanSweep(stack, vc, progress, radius, entity.angleYaw(), entity.angleRoll());
                 case HereticVfxEntity.TYPE_LAW_PILLAR -> renderLawPillar(stack, vc, progress, radius, entity.angleYaw(), entity.angleRoll(), entity.tickCount + partial);
+                case HereticVfxEntity.TYPE_SPACE_RIFT -> renderSpaceRift(stack, vc, progress, radius, entity.tickCount + partial);
                 default -> renderPillar(stack, vc, progress, radius, entity.tickCount + partial);
             }
             stack.popPose();
             super.render(entity, yaw, partial, stack, buffers, packedLight);
+        }
+
+        private void renderSpaceRift(PoseStack s, VertexConsumer vc, float progress, float radius, float age) {
+            // Smooth open-hold-close dimensional crack suspended under the sky magic circle
+            float env = progress < 0.22f ? progress / 0.22f
+                    : (progress > 0.78f ? (1f - progress) / 0.22f : 1f);
+            env = env * env * (3f - 2f * env);
+            float pulse = 0.92f + 0.08f * Mth.sin(age * 0.42f);
+            float r = radius * env * pulse;
+            if (r < 0.08f) return;
+            int a = (int) (245 * env);
+
+            // Swirling concentric distortion rings lying horizontally around the tear
+            s.pushPose();
+            s.mulPose(Axis.YP.rotationDegrees(age * 4.2f));
+            ribbonRing(vc, s.last(), r * 0.58f, r * 0.95f, 0.08f, 24, 178, 52, 255, (int) (a * 0.65f));
+            ribbonRing(vc, s.last(), r * 0.30f, r * 0.62f, -0.06f, 20, 255, 28, 72, (int) (a * 0.80f));
+            s.popPose();
+
+            // Crossed jagged vertical/angled spatial tear planes (visible from all 360 angles)
+            float halfH = r * 1.15f;
+            float halfW = r * 0.46f;
+            for (int plane = 0; plane < 3; plane++) {
+                s.pushPose();
+                s.mulPose(Axis.YP.rotationDegrees(plane * 60f + age * 1.2f));
+                PoseStack.Pose p = s.last();
+                // Abyssal void tear core
+                quad(vc, p,
+                        0f, -halfH, 0f,
+                        halfW * 0.55f, -halfH * 0.12f, 0f,
+                        0f, halfH, 0f,
+                        -halfW * 0.55f, halfH * 0.12f, 0f,
+                        18, 4, 30, Math.min(255, a + 10));
+                // Glowing violet jagged outer crack rim
+                float jag = 0.14f * r * Mth.sin(age * 0.55f + plane);
+                quad(vc, p,
+                        -halfW * 0.72f, 0.12f * r + jag, 0f,
+                        -halfW * 0.18f, -halfH * 0.88f, 0f,
+                        halfW * 0.18f, -halfH * 0.88f, 0f,
+                        -halfW * 0.42f, 0.08f * r, 0f,
+                        196, 72, 255, a);
+                quad(vc, p,
+                        halfW * 0.72f, -0.10f * r - jag, 0f,
+                        halfW * 0.18f, halfH * 0.88f, 0f,
+                        -halfW * 0.18f, halfH * 0.88f, 0f,
+                        halfW * 0.42f, -0.08f * r, 0f,
+                        196, 72, 255, a);
+                // Bright crimson inner energy fissure
+                quad(vc, p,
+                        0f, -halfH * 0.92f, 0.02f,
+                        halfW * 0.24f, 0f, 0.02f,
+                        0f, halfH * 0.92f, 0.02f,
+                        -halfW * 0.24f, 0f, 0.02f,
+                        255, 28, 72, a);
+                // Radiating fracture lightning shards
+                for (int sh = 0; sh < 4; sh++) {
+                    float dir = (sh % 2 == 0) ? 1f : -1f;
+                    float yOff = (sh < 2 ? 0.35f : -0.35f) * r;
+                    quad(vc, p,
+                            dir * halfW * 0.4f, yOff, 0f,
+                            dir * r * 1.15f, yOff + dir * 0.28f * r, 0f,
+                            dir * r * 1.05f, yOff + dir * 0.42f * r, 0f,
+                            dir * halfW * 0.3f, yOff + 0.14f * r, 0f,
+                            255, 165, 224, (int) (a * 0.85f));
+                }
+                s.popPose();
+            }
         }
 
         private void renderLawPillar(PoseStack s, VertexConsumer vc, float progress, float radius, float warnTicks, float height, float age) {
@@ -304,7 +372,7 @@ final class HereticVfxClient {
                 float alpha = 1f - b;
                 float r = radius * (0.65f + 0.35f * b);
                 wallRing(vc, s.last(), r, 0f, height, 18, 248, 214, 108, (int) (215 * alpha), (int) (25 * alpha));
-                wallRing(vc, s.last(), r * 0.42f, 0f, height + 2.0f, 14, 255, 253, 236, (int) (250 * alpha), (int) (45 * alpha));
+                wallRing(vc, s.last(), r * 0.42f, 0f, height, 14, 255, 253, 236, (int) (250 * alpha), (int) (45 * alpha));
                 ribbonRing(vc, s.last(), r * 0.55f, r * 1.35f, 0.10f, 24, 182, 238, 255, (int) (200 * alpha));
             }
         }

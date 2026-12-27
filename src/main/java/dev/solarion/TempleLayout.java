@@ -65,7 +65,7 @@ final class TempleLayout {
             decorateJudgmentIsland(outer.get(0), DATA.outerRadius());
             decoratePurificationIsland(outer.get(1), DATA.outerRadius());
             decorateGuardianIsland(outer.get(2), DATA.outerRadius());
-            decorateCentralSanctum(c);
+            new GreatSanctum(c,gate,this::put).build();
 
             // 4. Preserve critical interactive anchors verbatim (never occluded)
             for (var p : outer) {
@@ -90,7 +90,7 @@ final class TempleLayout {
         private void put(BlockPos pos, String material) {
             if (Math.abs(pos.getX() - c.getX()) > DATA.extent()
                     || Math.abs(pos.getZ() - c.getZ()) > DATA.extent()) return;
-            m.put(pos, material);
+            if(material==null)m.remove(pos);else m.put(pos, material);
         }
 
         private void islandBase(BlockPos p, int radius, int style) {
@@ -105,11 +105,16 @@ final class TempleLayout {
                     boolean cardinal = Math.abs(x) <= 0 || Math.abs(z) <= 0;
                     boolean diag = Math.abs(Math.abs(x) - Math.abs(z)) == 0;
                     for (int i = 1; i <= drop; i++) {
+                        // Keep two solid skins with structural ribs, instead of filling the whole cone.
+                        if(i>1 && i<drop-1 && !cardinal && !diag)continue;
                         String under;
                         if (i == 1 && dist > radius - 1.3) under = "gold_trim";
                         else if (i == 1) under = "chalk_ashlar";
                         else if (i == 2 && dist > radius - 2.6) under = "gold_trim";
                         else if ((cardinal || diag) && i <= drop - 1 && dist > 1.5) under = "chalk_ashlar";
+                        else if(i==drop && (cardinal || diag)) under="gold_trim";
+                        else if(i==drop && Math.abs(dist-radius*.63)<.6) under="inlay";
+                        else if(i==drop && Math.abs(dist-radius*.65)<.8 && (x+z)%3==0) under="lumen";
                         else if (i == drop && dist < 1.3) under = "carved_relief";
                         else under = "chalk_stone";
                         put(floor.below(i), under);
@@ -118,6 +123,16 @@ final class TempleLayout {
                     String top = floorMaterial(x, z, dist, radius, style);
                     put(floor, top);
                 }
+            }
+            // A broken ring of fluted pendant keystones silhouettes each island from below.
+            int count=style==4?24:12;
+            for(int i=0;i<count;i++){
+                double theta=i*2*Math.PI/count;
+                int x=(int)Math.round((radius-1)*Math.cos(theta));
+                int z=(int)Math.round((radius-1)*Math.sin(theta));
+                int length=Math.min(DATA.depth(),(i%2==0?7:4)+(style==4?2:0));
+                for(int j=1;j<=length;j++)put(p.offset(x,-j,z),
+                        j==length?"lumen":j==length-1 || j==2?"gold_trim":"chalk_pillar");
             }
             // Suspended glowing finial crystal beneath each island
             int finialY = maxDrop + 1;
@@ -135,6 +150,7 @@ final class TempleLayout {
             if (outerRim) {
                 return (Math.abs(x) <= 1 || Math.abs(z) <= 1) ? "gold_trim" : "chalk_ashlar";
             }
+            if(style!=4 && Math.abs(dist-radius+2.6)<.45)return axis||diag?"lumen":"inlay";
             return switch (style) {
                 case 0 -> { // Entry: clean beacon ring with cardinal inlays
                     if (Math.abs(dist - 2.2) < 0.55 || Math.abs(dist - radius * 0.72) < 0.45) yield "gold_trim";
@@ -146,7 +162,7 @@ final class TempleLayout {
                     if (Math.abs(dist - radius * 0.62) < 0.5) yield "gold_trim";
                     if ((axis || diag) && dist >= 1.5 && dist < radius - 1.2) yield "gold_trim";
                     if (oct == 3 && (Math.abs(x) == 3 || Math.abs(z) == 3)) yield "carved_relief";
-                    yield (Math.abs(x + z) % 2 == 0) ? "temple_floor" : "chalk_ashlar";
+                    yield Math.abs(x-z)%5==0?"chalk_ashlar":"ivory";
                 }
                 case 2 -> { // North (浄化の島): nested concentric purification magic circles
                     if (Math.abs(dist - 2.5) < 0.48 || Math.abs(dist - 5.1) < 0.48 || Math.abs(dist - 7.3) < 0.45)
@@ -161,7 +177,7 @@ final class TempleLayout {
                     if (axis && dist > 2.2 && dist < 6.0) yield "chalk_ashlar";
                     yield "temple_floor";
                 }
-                default -> { // Central Sanctum: grand celestial sun-wheel floor
+                default -> { // Outer processional terrace
                     if (Math.abs(dist - 3.2) < 0.5 || Math.abs(dist - 6.2) < 0.5 || Math.abs(dist - 9.6) < 0.5)
                         yield "gold_trim";
                     if ((axis || diag) && dist > 1.8 && dist < radius - 1.0) yield "gold_trim";
@@ -207,8 +223,8 @@ final class TempleLayout {
         }
 
         private void decorateEntry(BlockPos p, int r) {
-            // South Ceremonial Ascension Arch (kept strictly within radius 8!)
-            int zArch = Math.min(r - 1, 6);
+            // South Ceremonial Ascension Arch
+            int zArch = r - 2;
             pillar(p.offset(-3, 0, zArch), 6);
             pillar(p.offset(3, 0, zArch), 6);
             for (int x = -3; x <= 3; x++) {
@@ -224,6 +240,12 @@ final class TempleLayout {
                 put(p.offset(x, yArc, zArch), x == 0 ? "sanctum_lantern" : "gold_trim");
             }
 
+            for(int side:new int[]{-1,1})for(int step=0;step<=5;step++){
+                int x=side*(4+step), z=zArch-step, y=6+step;
+                put(p.offset(x,y,z),"gold_trim");
+                put(p.offset(x,y-1,z),"ivory");
+                for(int k=2;k<=step;k++)put(p.offset(x,y-k,z),k==step?"lumen":"inlay");
+            }
             // North causeway threshold pylons flanking the road to Central Sanctum
             pillar(p.offset(-3, 0, -r + 2), 4);
             put(p.offset(-3, 5, -r + 2), "sanctum_lantern");
@@ -250,16 +272,20 @@ final class TempleLayout {
                 double a = Math.toRadians(22.5 + i * 45.0);
                 int px = (int) Math.round(Math.cos(a) * ringR);
                 int pz = (int) Math.round(Math.sin(a) * ringR);
-                int h = (px < 0) ? 6 : 4;
+                int h = (px < 0) ? 10 : 7;
                 pillar(p.offset(px, 0, pz), h);
                 put(p.offset(px, h + 1, pz), "sanctum_lantern");
             }
             // Western triumphal lintel behind the seal
             for (int z = -4; z <= 4; z++) {
-                if (Math.abs(z) == 4) pillar(p.offset(-7, 0, z), 7);
-                put(p.offset(-7, 8, z), z == 0 ? "sanctum_lantern" : (Math.abs(z) % 2 == 0 ? "carved_relief" : "gold_trim"));
+                if (Math.abs(z) == 4) pillar(p.offset(2-r, 0, z), 7);
+                put(p.offset(2-r, 8, z), z == 0 ? "sanctum_lantern" : (Math.abs(z) % 2 == 0 ? "carved_relief" : "gold_trim"));
             }
-            put(p.offset(-7, 9, 0), "gold_trim");
+            put(p.offset(2-r, 9, 0), "gold_trim");
+            for(int u=-4;u<=4;u++){
+                int peak=13-Math.abs(u);
+                for(int y=9;y<=peak;y++)put(p.offset(2-r,y,u),y==peak?"gold_trim":u==0?"lumen":"slate");
+            }
             // Two hovering golden spear-monoliths flanking the arena
             for (int sz : new int[]{-4, 4}) {
                 var mono = p.offset(-2, 0, sz);
@@ -273,20 +299,27 @@ final class TempleLayout {
 
         private void decoratePurificationIsland(BlockPos p, int r) {
             // 浄化の島 (Purification Mechanism): 4 slender light spires + floating halo ring + 4 floating tablets
-            int d = 5;
+            int d = r - 6;
             for (int sx : new int[]{-1, 1}) {
                 for (int sz : new int[]{-1, 1}) {
                     var base = p.offset(sx * d, 0, sz * d);
-                    pillar(base, 6);
-                    put(base.above(7), "sanctum_lantern");
-                    put(base.above(8), "gold_trim");
+                    pillar(base, 9);
+                    put(base.above(10), "sanctum_lantern");
+                    put(base.above(11), "gold_trim");
                     // Inward-pointing mirror/lens crossbar
                     put(base.offset(-sx, 6, 0), "gold_trim");
                     put(base.offset(0, 6, -sz), "gold_trim");
                 }
             }
+            for(int sign:new int[]{-1,1})for(int i=-d;i<=d;i++){
+                int y=10+(d-Math.abs(i))/2;
+                var mat=i==0?"lumen":Math.abs(i)%3==0?"gold_trim":"ivory";
+                put(p.offset(sign*d,y,i),mat);
+                put(p.offset(i,y,sign*d),mat);
+            }
             // Elevated Floating Celestial Halo Ring centered over the purification seal
-            haloRing(p.above(9), 4, false);
+            haloRing(p.above(12), 7, false);
+            haloRing(p.above(14), 4, false);
             // Floating perimeter stone tablets hovering around the ring
             floatingTablet(p.offset(0, 0, -r + 2), 4, true);
             floatingTablet(p.offset(-r + 2, 0, 0), 4, false);
@@ -311,7 +344,7 @@ final class TempleLayout {
             }
             // Heavy twin bastion towers guarding the eastern side
             for (int sz : new int[]{-4, 4}) {
-                var tower = p.offset(5, 0, sz);
+                var tower = p.offset(r-4, 0, sz);
                 for (int x = -1; x <= 1; x++) {
                     for (int z = -1; z <= 1; z++) {
                         if (Math.abs(x) == 1 && Math.abs(z) == 1) continue;
@@ -321,118 +354,23 @@ final class TempleLayout {
                 pillar(tower, 7);
                 put(tower.above(8), "sanctum_lantern");
             }
+            for(int i=-4;i<=4;i++){
+                int y=9+(4-Math.abs(i))/2;
+                put(p.offset(r-4,y,i),"gold_trim");
+                put(p.offset(r-4,y-1,i),i==0?"lumen":"slate");
+                if(Math.abs(i)==4)for(int j=y+1;j<=y+4;j++)
+                    put(p.offset(r-4,j,i),j==y+4?"sanctum_lantern":"gold_trim");
+            }
             // Sweeping twin wing-like arches curving skyward behind the seal
             for (int side : new int[]{-1, 1}) {
                 for (int k = 0; k <= 5; k++) {
                     int wy = 3 + k;
                     int wz = side * (1 + k);
-                    int wx = 7 - (k / 3);
+                    int wx = r-6 - (k / 3);
                     put(p.offset(wx, wy, wz), k == 5 ? "sanctum_lantern" : (k % 2 == 0 ? "gold_trim" : "chalk_stone"));
                     if (k >= 1 && k <= 4) {
                         put(p.offset(wx, wy - 1, wz), "chalk_ashlar");
                     }
-                }
-            }
-        }
-
-        private void decorateCentralSanctum(BlockPos c) {
-            int cr = DATA.centerRadius(); // 12
-            int r = 7;                    // tall cathedral interior wall radius (13x13 arena inside!)
-
-            // Outer floating Law Tablets orbiting the cathedral terrace
-            for (int i = 0; i < 8; i++) {
-                double a = Math.toRadians(22.5 + i * 45.0);
-                int tx = (int) Math.round(Math.cos(a) * (cr - 1.5));
-                int tz = (int) Math.round(Math.sin(a) * (cr - 1.5));
-                // Avoid blocking south main entrance causeway
-                if (tz > r && Math.abs(tx) <= 3) continue;
-                var base = c.offset(tx, 0, tz);
-                put(base.above(4), "tablet");
-                put(base.above(5), "gold_trim");
-                if (i % 2 == 0) put(base.above(6), "sanctum_lantern");
-            }
-
-            // Cathedral walls (height 10) with fluted pilasters, gold cornices, and high clerestory windows
-            for (int x = -r; x <= r; x++) {
-                for (int z = -r; z <= r; z++) {
-                    int edge = Math.max(Math.abs(x), Math.abs(z));
-                    if (edge != r) continue;
-                    var at = c.offset(x, 0, z);
-                    boolean isCorner = Math.abs(x) == r && Math.abs(z) == r;
-                    boolean isPilaster = isCorner || (Math.abs(x) == r && z % 3 == 0) || (Math.abs(z) == r && x % 3 == 0);
-                    for (int y = 1; y <= 10; y++) {
-                        var pos = at.above(y);
-                        if (z == r && Math.abs(x) <= 1 && y <= 5) {
-                            gate.add(pos);
-                            put(pos, "gate");
-                            continue;
-                        }
-                        // High airy clerestory openings along side/rear walls (mystical daylight/sky)
-                        if (!isPilaster && z != r && y >= 5 && y <= 7 && (edge == r) && (Math.abs(x) == 2 || Math.abs(x) == 5 || Math.abs(z) == 2 || Math.abs(z) == 5)) {
-                            continue;
-                        }
-                        if (isPilaster) {
-                            put(pos, (y == 1 || y == 10) ? "carved_relief" : (y == 2 || y == 9 ? "gold_trim" : "chalk_pillar"));
-                        } else {
-                            put(pos, (y == 9) ? "gold_trim" : (y == 2 || y == 8 ? "carved_relief" : "chalk_ashlar"));
-                        }
-                    }
-                    if (isCorner) put(at.above(11), "sanctum_lantern");
-                }
-            }
-
-            // Grand South Entrance Facade: twin light towers + gilded pediment + hollow Golden Halo Emblem
-            for (int sx : new int[]{-1, 1}) {
-                var tower = c.offset(sx * 3, 0, r + 1);
-                pillar(tower, 11);
-                put(tower.above(12), "sanctum_lantern");
-                put(tower.above(13), "gold_trim");
-            }
-            for (int x = -r; x <= r; x++) {
-                put(c.offset(x, 10, r + 1), Math.abs(x) % 2 == 0 ? "gold_trim" : "carved_relief");
-            }
-            haloRing(c.offset(0, 12, r + 1), 3, true);
-            put(c.offset(0, 12, r + 1), "sanctum_lantern");
-
-            // Multi-tiered stepped chalk & gold dome (y = 11..16)
-            for (int x = -r; x <= r; x++) {
-                for (int z = -r; z <= r; z++) {
-                    int edge = Math.max(Math.abs(x), Math.abs(z));
-                    int tier = r - edge; // 0 at wall, 7 at center
-                    int roofY = 11 + (int) Math.round(tier * 0.78);
-                    String mat;
-                    if (edge == r || edge == 4 || edge == 2) mat = "gold_trim";
-                    else if (edge == 0) mat = "sanctum_lantern";
-                    else if ((x == 0 || z == 0)) mat = "chalk_ashlar";
-                    else mat = "chalk_stone";
-                    put(c.offset(x, roofY, z), mat);
-                    if (edge == 1) put(c.offset(x, roofY + 1, z), "gold_trim");
-                }
-            }
-            // Central lantern cupola & soaring Floating Celestial Halo Ring (y = 19)
-            put(c.above(17), "gold_trim");
-            put(c.above(18), "sanctum_lantern");
-            haloRing(c.above(19), 4, false);
-
-            // Spacious Interior Boss Arena: 4 slender sanctuary columns + North Dais + sculpted Wing Reliefs
-            for (int sx : new int[]{-1, 1}) {
-                for (int sz : new int[]{-1, 1}) {
-                    var col = c.offset(sx * 5, 0, sz * 5);
-                    pillar(col, 8);
-                    put(col.above(9), "sanctum_lantern");
-                }
-            }
-            // North Sanctuary Dais (subtle 1-step dais framing the Archangel boss spawn)
-            for (int x = -3; x <= 3; x++) {
-                for (int z = -5; z <= -3; z++) {
-                    put(c.offset(x, 1, z), (Math.abs(x) == 3 || z == -3) ? "gold_trim" : "temple_floor");
-                }
-            }
-            // Twin golden wing-reliefs mounted on the inner north cathedral wall
-            for (int sx : new int[]{-1, 1}) {
-                for (int k = 0; k < 5; k++) {
-                    put(c.offset(sx * (1 + k), 4 + k / 2, -r + 1), k == 4 ? "sanctum_lantern" : "gold_trim");
-                    put(c.offset(sx * (1 + k), 5 + k / 2, -r + 1), "carved_relief");
                 }
             }
         }
@@ -447,7 +385,7 @@ final class TempleLayout {
             double px = -uz;
             double pz = ux;
             int steps = (int) Math.ceil(len * 1.4);
-            int halfW = 2;
+            int halfW = grandCauseway ? 4 : 3;
 
             for (int i = 0; i <= steps; i++) {
                 double t = (double) i / steps;
@@ -469,22 +407,36 @@ final class TempleLayout {
                     if (t > 0.22 && t < 0.78 && !m.containsKey(at.below())) {
                         put(at.below(), isEdge ? "chalk_ashlar" : "chalk_stone");
                     }
+                    if(!grandCauseway && t>.2 && t<.8 && isEdge){
+                        // A scalloped arcade of gold-edged white stone and inset lights.
+                        int span=10, step=Math.abs(bx-a.getX())%span;
+                        int height=2+(int)Math.round(5*Math.pow(Math.abs(step-span*.5)/(span*.5),2));
+                        for(int k=1;k<=height;k++)put(at.below(k),
+                                k==height?"gold_trim":step==0?"chalk_pillar":k==2?"slate":"ivory");
+                        if(step==0)put(at.below(height+1),"lumen");
+                        put(at,"gold_trim");
+                        if(step!=0)put(at.above(),step==5?"lumen":"chalk_ashlar");
+                    }
+                    if(grandCauseway && t>.23 && t<.5){
+                        if(Math.abs(bx-a.getX())==halfW-1)put(at,"inlay");
+                        if(Math.abs(bx-a.getX())==halfW)put(at,"gold_trim");
+                    }
                     // Periodic gilded lantern bollards along bridge rails
-                    if (isEdge && rib && !m.containsKey(at.above())) {
+                    if (isEdge && rib && !m.containsKey(at.above(2))) {
                         put(at.above(), "chalk_pillar");
                         put(at.above(2), "sanctum_lantern");
                     }
                     // Ornate midway arch across the main Entry -> Central Sanctum causeway
                     if (arch && isEdge) {
-                        pillar(at, 5);
-                        put(at.above(6), "sanctum_lantern");
+                        pillar(at, 9);
+                        put(at.above(10), "sanctum_lantern");
                     }
                 }
                 if (arch) {
                     for (double j = -halfW; j <= halfW; j += 0.5) {
                         int bx = (int) Math.round(cx + px * j);
                         int bz = (int) Math.round(cz + pz * j);
-                        var top = new BlockPos(bx, a.getY() + 6, bz);
+                        var top = new BlockPos(bx, a.getY() + 11 - Math.max(0,(int)Math.abs(j)-1), bz);
                         if (!m.containsKey(top)) {
                             put(top, Math.abs(j) < 0.4 ? "carved_relief" : "gold_trim");
                         }

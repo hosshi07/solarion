@@ -9,6 +9,10 @@
     "solarion:crystal_golem": {
       "cap": 40,
       "chance": 0.03
+    },
+    "solarion:archangel": {
+      "cap": 50,
+      "chance": 0.05
     }
   }
 }

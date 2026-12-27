@@ -104,6 +104,10 @@ public final class QueensRoseForm {
         int mpMin = 2;
         int mpMax = 12;
         double undeadRadius = 32.0;
+        int regenDayInterval = 50;
+        int regenNightInterval = 25;
+        float regenAmount = 1.0f;
+        int regenTicks = 0;
         final Set<UUID> provokedUndead = new HashSet<>();
     }
 
@@ -272,6 +276,14 @@ public final class QueensRoseForm {
         return Mth.clamp(configuredSpeed, 0.25, 0.90);
     }
 
+    static int regenIntervalTicks(boolean isNight, int dayTicks, int nightTicks) {
+        return Math.max(1, isNight ? nightTicks : dayTicks);
+    }
+
+    static boolean isQueenNight(ServerLevel level) {
+        return level != null && (level.isNight() || level.dimension().equals(Castle.KEY));
+    }
+
     // -----------------------------------------------------------------------
     // Self-contained network channel
     // -----------------------------------------------------------------------
@@ -437,7 +449,10 @@ public final class QueensRoseForm {
     // -----------------------------------------------------------------------
     // Registration & Lifecycle Parts
     // -----------------------------------------------------------------------
+    private static final java.util.concurrent.atomic.AtomicBoolean DEFINITIONS_REGISTERED = new java.util.concurrent.atomic.AtomicBoolean();
+
     static void registerDefinitions() {
+        if (!DEFINITIONS_REGISTERED.compareAndSet(false, true)) return;
         registerNetwork();
         FormBehaviors.registerAction("solarion:queen_blood_orb", QueensRoseForm::castBloodOrb);
         FormBehaviors.registerAction("solarion:queen_blood_sea", QueensRoseForm::castBloodSea);
@@ -450,6 +465,7 @@ public final class QueensRoseForm {
         FormBehaviors.registerPart("solarion:queen_wing_flight", QueensRoseForm::wingFlightPart);
         FormBehaviors.registerPart("solarion:queen_undead_neutral", QueensRoseForm::undeadNeutralPart);
         FormBehaviors.registerPart("solarion:queen_state_guard", QueensRoseForm::stateGuardPart);
+        FormBehaviors.registerPart("solarion:queen_hidden_regen", QueensRoseForm::hiddenRegenPart);
 
         FormDefinitions.registerData(loadSpec());
     }
@@ -493,6 +509,7 @@ public final class QueensRoseForm {
         var p = s.player;
         if (event == FormBehaviors.Event.START) {
             var st = STATES.computeIfAbsent(p.getUUID(), k -> new PlayerQueenState());
+            CastleRewards.dismissElisabethAlly(p);
             st.active = true;
             st.mistActive = false;
             st.mistRemaining = 0;
@@ -507,16 +524,22 @@ public final class QueensRoseForm {
                 var g = s.definition.gauge().get();
                 FormItem.setCharge(item, g.capacity(), g);
             }
-            // Subtle crimson mist burst on transformation start
+            // Subtle crimson mist burst & bespoke awakening SFX on transformation start
             ServerLevel sl = p.serverLevel();
             sl.sendParticles(MIST_DUST, p.getX(), p.getY() + 1.0, p.getZ(), 14, 0.45, 0.72, 0.45, 0.025);
             sl.sendParticles(HereticForest.CRIMSON_GLYPH.get(), p.getX(), p.getY() + 1.0, p.getZ(), 6, 0.42, 0.65, 0.42, 0.02);
+            sl.playSound(null, p.getX(), p.getY() + 1.0, p.getZ(),
+                    CastleMobs.sound("queens_rose_transform"), SoundSource.PLAYERS,
+                    Math.max(1.1f, MagicConfig.EFFECT_VOLUME.get().floatValue() * 1.25f), 1.0f);
             broadcastVisual(p, st, 0, 0);
         } else if (event == FormBehaviors.Event.END) {
-            // Subtle black mist burst when cancelling transformation
+            // Subtle black mist burst & bespoke dispersal SFX when cancelling transformation
             ServerLevel sl = p.serverLevel();
             sl.sendParticles(BLACK_MIST_DUST, p.getX(), p.getY() + 1.0, p.getZ(), 16, 0.48, 0.75, 0.48, 0.02);
             sl.sendParticles(ParticleTypes.SMOKE, p.getX(), p.getY() + 1.0, p.getZ(), 8, 0.42, 0.65, 0.42, 0.02);
+            sl.playSound(null, p.getX(), p.getY() + 1.0, p.getZ(),
+                    CastleMobs.sound("queens_rose_detransform"), SoundSource.PLAYERS,
+                    Math.max(1.0f, MagicConfig.EFFECT_VOLUME.get().floatValue() * 1.15f), 1.0f);
             var st = STATES.remove(p.getUUID());
             if (st != null) {
                 if (st.mistActive || st.wingFlying || st.abilitySaved) {
@@ -562,6 +585,17 @@ public final class QueensRoseForm {
         if (event == FormBehaviors.Event.MOVE && st.wingFlying) {
             s.player.fallDistance = 0f;
         }
+    }
+
+    private static void hiddenRegenPart(Form.Session s, FormDefinitions.Part part,
+                                        FormBehaviors.Event event, LivingEntity target, float amount) {
+        if (event != FormBehaviors.Event.START) return;
+        var st = STATES.get(s.player.getUUID());
+        if (st == null) return;
+        st.regenDayInterval = Math.max(1, (int) Math.round(part.value()));
+        st.regenNightInterval = Math.max(1, (int) Math.round(part.secondary()));
+        st.regenAmount = Math.max(0.1f, (float) part.tertiary());
+        st.regenTicks = 0;
     }
 
     private static void undeadNeutralPart(Form.Session s, FormDefinitions.Part part,
@@ -1150,6 +1184,18 @@ public final class QueensRoseForm {
 
     @SubscribeEvent public static void onPlayerTickCoatGuard(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer sp)) return;
+        var queen = STATES.get(sp.getUUID());
+        if (queen != null && queen.active && sp.isAlive() && !sp.isSpectator()) {
+            // Hidden regeneration (no MobEffectInstance -> zero icon in HUD or inventory)
+            queen.regenTicks++;
+            int interval = regenIntervalTicks(isQueenNight(sp.serverLevel()), queen.regenDayInterval, queen.regenNightInterval);
+            if (queen.regenTicks >= interval) {
+                queen.regenTicks = 0;
+                if (sp.getHealth() < sp.getMaxHealth()) {
+                    sp.heal(queen.regenAmount);
+                }
+            }
+        }
         if (!COAT_FLYING.contains(sp.getUUID())) return;
         boolean valid = sp.isAlive() && !sp.isSpectator() && !Form.active(sp)
                 && sp.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).is(CastleMobs.NOCTURNE_COAT.get())

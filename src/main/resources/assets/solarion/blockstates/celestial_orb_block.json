@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "solarion:block/celestial_orb_block"
+    }
+  }
+}

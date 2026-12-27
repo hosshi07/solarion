@@ -21,6 +21,16 @@
         "arrow":"solarion:textures/gui/abilities/arrow.png",
         "heal":"solarion:textures/gui/abilities/heal.png"
       }
+    },
+    "solarion:judgment_bell": {
+      "primary":"E6BD5A", "shadow":"181B29", "light":"FFF7D6", "accent":"7AEBFF",
+      "cooldown":"C6D4F0", "lowMana":"FF6B7E",
+      "motif":"solarion:textures/gui/abilities/law_bell.png",
+      "selected":"solarion:textures/gui/abilities/law_bell_crown.png",
+      "icons":{
+        "seraph_orbs":"solarion:textures/gui/abilities/seraph_orbs.png",
+        "sacred_pillars":"solarion:textures/gui/abilities/sacred_pillars.png"
+      }
     }
   }
 }

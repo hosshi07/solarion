@@ -55,7 +55,29 @@ public final class CastleRewards {
                                  float damage, int freezeTicks, double armorCut, double dmgMult, long dueTick) {}
     private record PendingPillar(ServerLevel level, UUID casterId, Vec3 groundPos, double skyHeight,
                                  double radius, float damage, long dueTick) {}
-    private record PendingSummon(ServerLevel level, UUID casterId, Vec3 pos, long startTick, long dueTick) {}
+    enum RetainerKind {
+        SATARAT("satarat_summon_circle", SATARAT_ALLY_KEY),
+        ABYSSAL_DEMON("abyssal_demon_summon_circle", "solarion_ally_abyssal_demon"),
+        GUAPAL("guapal_summon_circle", "solarion_ally_guapal"),
+        AGRA("agra_summon_circle", "solarion_ally_agra"),
+        ELISABETH("queens_coffin_summon_circle", "solarion_ally_elisabeth");
+
+        static final List<RetainerKind> WALPURGIS = List.of(SATARAT, ABYSSAL_DEMON, GUAPAL, AGRA);
+
+        final String sigilId;
+        final String persistKey;
+
+        RetainerKind(String sigilId, String persistKey) {
+            this.sigilId = sigilId;
+            this.persistKey = persistKey;
+        }
+    }
+
+    private record PendingSummon(ServerLevel level, UUID casterId, RetainerKind kind, Vec3 pos, long startTick, long dueTick, double skyY) {
+        PendingSummon(ServerLevel level, UUID casterId, RetainerKind kind, Vec3 pos, long startTick, long dueTick) {
+            this(level, casterId, kind, pos, startTick, dueTick, pos.y);
+        }
+    }
     private record FrozenEntry(ServerLevel level, double anchorX, double anchorY, double anchorZ,
                                double dmgMult, long expiresTick) {}
 
@@ -73,6 +95,7 @@ public final class CastleRewards {
     private static final List<PendingPillar> PENDING_PILLARS = new ArrayList<>();
     private static final List<PendingSummon> PENDING_SUMMONS = new ArrayList<>();
     private static final Map<UUID, UUID> ACTIVE_SATARAT_ALLIES = new HashMap<>();
+    private static final Map<RetainerKind, Map<UUID, UUID>> ACTIVE_RETAINER_ALLIES = new java.util.EnumMap<>(RetainerKind.class);
     private static final Map<UUID, FrozenEntry> FROZEN_TARGETS = new HashMap<>();
     private static final Map<UUID, ShockEntry> SHOCKED_TARGETS = new HashMap<>();
     private static final WeakHashMap<ServerPlayer, Long> COAT_COUNTER_COOLDOWN = new WeakHashMap<>();
@@ -259,26 +282,30 @@ public final class CastleRewards {
                 long elapsed = now - sum.startTick;
                 if (elapsed % 2 == 0) {
                     double frac = Math.min(1.0, elapsed / (double) Math.max(1, sum.dueTick - sum.startTick));
-                    for (int i = 0; i < 4; i++) {
-                        double a = (now * 0.16) + i * (Math.PI * 0.5);
-                        double r = 2.1 * (1.0 - 0.55 * frac);
-                        sum.level.sendParticles(ParticleTypes.LARGE_SMOKE,
-                                sum.pos.x + Math.cos(a) * r, sum.pos.y + 0.15 + frac * 0.9, sum.pos.z + Math.sin(a) * r,
-                                1, 0, 0.05, 0, 0.01);
-                        sum.level.sendParticles(ParticleTypes.SQUID_INK,
-                                sum.pos.x + Math.cos(a) * r * 0.85, sum.pos.y + 0.25 + frac * 0.6, sum.pos.z + Math.sin(a) * r * 0.85,
-                                1, 0, 0.06, 0, 0.02);
-                    }
-                    if (elapsed % 4 == 0) {
-                        sum.level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(
-                                        new org.joml.Vector3f(1.0f, 0.88f, 0.28f), 1.0f),
-                                sum.pos.x, sum.pos.y + 0.7 + frac * 0.5, sum.pos.z, 2, 0.35, 0.25, 0.35, 0.02);
+                    if (sum.kind == RetainerKind.ELISABETH) {
+                        spawnElisabethRiftSwirl(sum.level, sum.pos, sum.skyY, now, frac);
+                    } else {
+                        spawnRetainerSwirl(sum.level, sum.kind, sum.pos, now, frac);
                     }
                 }
+                if (sum.kind == RetainerKind.ELISABETH && elapsed == 14) {
+                    Vec3 riftPos = new Vec3(sum.pos.x, sum.skyY - 0.35, sum.pos.z);
+                    HereticVfxEntity.spawnSpaceRift(sum.level, riftPos, 2.5f, 68);
+                    sum.level.playSound(null, riftPos.x, riftPos.y, riftPos.z,
+                            Content.sound("rift_open"), net.minecraft.sounds.SoundSource.PLAYERS,
+                            Math.max(1.1f, MagicConfig.EFFECT_VOLUME.get().floatValue() * 1.25f), 0.92f);
+                }
                 if (elapsed == (sum.dueTick - sum.startTick) / 2) {
+                    String sfx = switch (sum.kind) {
+                        case ABYSSAL_DEMON -> "demon_slam";
+                        case GUAPAL -> "guapal_scythe";
+                        case AGRA -> "agra_cast";
+                        case ELISABETH -> "queens_rose_transform";
+                        default -> "satarat_mirage";
+                    };
                     sum.level.playSound(null, sum.pos.x, sum.pos.y, sum.pos.z,
-                            CastleMobs.sound("satarat_mirage"), net.minecraft.sounds.SoundSource.PLAYERS,
-                            MagicConfig.EFFECT_VOLUME.get().floatValue(), 1.1f);
+                            CastleMobs.sound(sfx), net.minecraft.sounds.SoundSource.PLAYERS,
+                            MagicConfig.EFFECT_VOLUME.get().floatValue() * 0.85f, 1.05f);
                 }
                 if (now >= sum.dueTick) {
                     it.remove();
@@ -288,7 +315,8 @@ public final class CastleRewards {
             for (var sum : ready) {
                 var caster = server.getPlayerList().getPlayer(sum.casterId);
                 if (caster != null && caster.isAlive() && caster.level() == sum.level) {
-                    finishSataratSummon(caster, sum);
+                    if (sum.kind == RetainerKind.SATARAT) finishSataratSummon(caster, sum);
+                    else finishRetainerSummon(caster, sum);
                 }
             }
         }
@@ -606,6 +634,7 @@ public final class CastleRewards {
         PENDING_PILLARS.clear();
         PENDING_SUMMONS.clear();
         ACTIVE_SATARAT_ALLIES.clear();
+        ACTIVE_RETAINER_ALLIES.clear();
         FROZEN_TARGETS.clear();
         SPEAR_DEBUFFED_TARGETS.clear();
         SHOCKED_TARGETS.clear();
@@ -701,8 +730,259 @@ public final class CastleRewards {
     }
 
     private static boolean hasPendingSummon(UUID ownerId) {
-        for (var s : PENDING_SUMMONS) if (s.casterId.equals(ownerId)) return true;
+        return hasPendingSummon(ownerId, RetainerKind.SATARAT);
+    }
+
+    private static boolean hasPendingSummon(UUID ownerId, RetainerKind kind) {
+        for (var s : PENDING_SUMMONS) if (s.casterId.equals(ownerId) && s.kind == kind) return true;
         return false;
+    }
+
+    static void trackRetainerAlly(RetainerKind kind, CastleMobEntities.RetainerAlly ally) {
+        if (ally.getOwnerUUID() == null) return;
+        UUID ownerId = ally.getOwnerUUID();
+        var map = ACTIVE_RETAINER_ALLIES.computeIfAbsent(kind, k -> new HashMap<>());
+        UUID existing = map.get(ownerId);
+        if (existing == null || !existing.equals(ally.getUUID())) {
+            map.put(ownerId, ally.getUUID());
+            if (ally.level() instanceof ServerLevel sl) {
+                var sp = sl.getServer().getPlayerList().getPlayer(ownerId);
+                if (sp != null) Solarion.persisted(sp).putUUID(kind.persistKey, ally.getUUID());
+            }
+        }
+    }
+
+    static void onRetainerAllyDied(RetainerKind kind, CastleMobEntities.RetainerAlly ally) {
+        if (ally.getOwnerUUID() == null) return;
+        UUID ownerId = ally.getOwnerUUID();
+        var map = ACTIVE_RETAINER_ALLIES.get(kind);
+        if (map != null && ally.getUUID().equals(map.get(ownerId))) map.remove(ownerId);
+        if (ally.level() instanceof ServerLevel sl) {
+            var sp = sl.getServer().getPlayerList().getPlayer(ownerId);
+            if (sp != null) {
+                var root = Solarion.persisted(sp);
+                if (root.hasUUID(kind.persistKey) && ally.getUUID().equals(root.getUUID(kind.persistKey))) {
+                    root.remove(kind.persistKey);
+                }
+                sp.displayClientMessage(Component.translatable("message.solarion.retainer_fallen", ally.getDisplayName()), true);
+            }
+        }
+    }
+
+    private static LivingEntity findActiveRetainer(net.minecraft.server.MinecraftServer server, ServerPlayer owner, RetainerKind kind) {
+        if (kind == RetainerKind.SATARAT) return findActiveSatarat(server, owner);
+        var map = ACTIVE_RETAINER_ALLIES.computeIfAbsent(kind, k -> new HashMap<>());
+        UUID allyId = map.get(owner.getUUID());
+        if (allyId == null) {
+            var root = Solarion.persisted(owner);
+            if (root.hasUUID(kind.persistKey)) allyId = root.getUUID(kind.persistKey);
+        }
+        if (allyId == null) return null;
+        for (ServerLevel lvl : server.getAllLevels()) {
+            var ent = lvl.getEntity(allyId);
+            if (ent instanceof CastleMobEntities.RetainerAlly ally && ally.isAlive()
+                    && ally.retainerKind() == kind && owner.getUUID().equals(ally.getOwnerUUID())) {
+                map.put(owner.getUUID(), allyId);
+                return ally;
+            }
+        }
+        map.remove(owner.getUUID());
+        Solarion.persisted(owner).remove(kind.persistKey);
+        return null;
+    }
+
+    private static void spawnRetainerSwirl(ServerLevel level, RetainerKind kind, Vec3 pos, long now, double frac) {
+        switch (kind) {
+            case ABYSSAL_DEMON -> {
+                var redFlame = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.98f, 0.14f, 0.08f), 1.45f);
+                var ember = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(1.0f, 0.36f, 0.08f), 1.25f);
+                for (int i = 0; i < 4; i++) {
+                    double a = now * 0.20 + i * (Math.PI * 0.5);
+                    double r = 2.3 * (1.0 - 0.50 * frac);
+                    double px = pos.x + Math.cos(a) * r;
+                    double py = pos.y + 0.2 + frac * 1.6;
+                    double pz = pos.z + Math.sin(a) * r;
+                    level.sendParticles(ParticleTypes.FLAME, px, py, pz, 2, 0.08, 0.14, 0.08, 0.03);
+                    level.sendParticles(redFlame, px, py + 0.15, pz, 2, 0.10, 0.15, 0.10, 0.02);
+                    if (i % 2 == 0) level.sendParticles(ember, px, py + 0.35, pz, 1, 0.12, 0.18, 0.12, 0.02);
+                }
+                if (now % 4 == 0) level.sendParticles(ParticleTypes.LAVA, pos.x, pos.y + 0.5 + frac, pos.z, 2, 0.45, 0.3, 0.45, 0.05);
+            }
+            case GUAPAL -> {
+                var purpleGlow = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.76f, 0.30f, 1.0f), 1.15f);
+                var lilacSpark = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.95f, 0.78f, 1.0f), 0.85f);
+                for (int i = 0; i < 4; i++) {
+                    double a = -now * 0.18 + i * (Math.PI * 0.5);
+                    double r = 2.1 * (1.0 - 0.52 * frac);
+                    double px = pos.x + Math.cos(a) * r;
+                    double py = pos.y + 0.3 + frac * 1.5;
+                    double pz = pos.z + Math.sin(a) * r;
+                    level.sendParticles(ParticleTypes.WITCH, px, py, pz, 2, 0.12, 0.15, 0.12, 0.04);
+                    level.sendParticles(purpleGlow, px, py + 0.12, pz, 1, 0.10, 0.12, 0.10, 0.02);
+                    if (now % 4 == 0 && i % 2 == 0) {
+                        level.sendParticles(lilacSpark, px, py + 0.25, pz, 1, 0.18, 0.22, 0.18, 0.03);
+                        level.sendParticles(ParticleTypes.END_ROD, px, py + 0.2, pz, 1, 0.06, 0.06, 0.06, 0.01);
+                    }
+                }
+            }
+            case AGRA -> {
+                var bloodAura = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.88f, 0.06f, 0.22f), 1.55f);
+                var roseAura = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(1.0f, 0.28f, 0.44f), 1.25f);
+                for (int i = 0; i < 5; i++) {
+                    double a = now * 0.14 + i * (Math.PI * 2.0 / 5.0);
+                    double r = 2.0 * (1.0 - 0.42 * frac);
+                    double px = pos.x + Math.cos(a) * r;
+                    double py = pos.y + 0.15 + frac * 1.7 + Math.sin(now * 0.25 + i) * 0.18;
+                    double pz = pos.z + Math.sin(a) * r;
+                    level.sendParticles(bloodAura, px, py, pz, 2, 0.10, 0.20, 0.10, 0.02);
+                    level.sendParticles(roseAura, px, py + 0.2, pz, 1, 0.12, 0.16, 0.12, 0.02);
+                    if (i % 2 == 0) level.sendParticles(HereticForest.CRIMSON_GLYPH.get(), px, py + 0.1, pz, 1, 0.06, 0.08, 0.06, 0.02);
+                }
+                if (now % 4 == 0) level.sendParticles(ParticleTypes.CRIMSON_SPORE, pos.x, pos.y + 0.8 + frac * 0.6, pos.z, 3, 0.55, 0.45, 0.55, 0.03);
+            }
+            default -> {
+                for (int i = 0; i < 4; i++) {
+                    double a = (now * 0.16) + i * (Math.PI * 0.5);
+                    double r = 2.1 * (1.0 - 0.55 * frac);
+                    level.sendParticles(ParticleTypes.LARGE_SMOKE,
+                            pos.x + Math.cos(a) * r, pos.y + 0.15 + frac * 0.9, pos.z + Math.sin(a) * r,
+                            1, 0, 0.05, 0, 0.01);
+                    level.sendParticles(ParticleTypes.SQUID_INK,
+                            pos.x + Math.cos(a) * r * 0.85, pos.y + 0.25 + frac * 0.6, pos.z + Math.sin(a) * r * 0.85,
+                            1, 0, 0.06, 0, 0.02);
+                }
+                if (now % 4 == 0) {
+                    level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(
+                                    new org.joml.Vector3f(1.0f, 0.88f, 0.28f), 1.0f),
+                            pos.x, pos.y + 0.7 + frac * 0.5, pos.z, 2, 0.35, 0.25, 0.35, 0.02);
+                }
+            }
+        }
+    }
+
+    static void spawnRetainerBurst(ServerLevel level, RetainerKind kind, Vec3 pos) {
+        switch (kind) {
+            case ABYSSAL_DEMON -> {
+                level.sendParticles(ParticleTypes.FLAME, pos.x, pos.y, pos.z, 48, 0.75, 1.0, 0.75, 0.12);
+                level.sendParticles(ParticleTypes.LAVA, pos.x, pos.y + 0.4, pos.z, 18, 0.65, 0.75, 0.65, 0.1);
+                level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.98f, 0.14f, 0.08f), 1.8f),
+                        pos.x, pos.y + 0.3, pos.z, 36, 0.85, 0.95, 0.85, 0.08);
+            }
+            case GUAPAL -> {
+                level.sendParticles(ParticleTypes.WITCH, pos.x, pos.y, pos.z, 48, 0.65, 0.95, 0.65, 0.12);
+                level.sendParticles(ParticleTypes.DRAGON_BREATH, pos.x, pos.y + 0.2, pos.z, 32, 0.6, 0.8, 0.6, 0.08);
+                level.sendParticles(ParticleTypes.END_ROD, pos.x, pos.y + 0.5, pos.z, 20, 0.55, 0.75, 0.55, 0.08);
+            }
+            case AGRA -> {
+                level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.88f, 0.06f, 0.22f), 1.8f),
+                        pos.x, pos.y + 0.3, pos.z, 48, 0.75, 0.95, 0.75, 0.08);
+                level.sendParticles(HereticForest.CRIMSON_GLYPH.get(), pos.x, pos.y + 0.4, pos.z, 28, 0.65, 0.85, 0.65, 0.08);
+                level.sendParticles(ParticleTypes.CRIMSON_SPORE, pos.x, pos.y + 0.5, pos.z, 32, 0.7, 0.9, 0.7, 0.06);
+            }
+            case ELISABETH -> {
+                level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.95f, 0.08f, 0.24f), 2.0f),
+                        pos.x, pos.y + 0.5, pos.z, 42, 0.75, 1.15, 0.75, 0.08);
+                level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.68f, 0.22f, 0.98f), 1.6f),
+                        pos.x, pos.y + 0.5, pos.z, 28, 0.65, 1.0, 0.65, 0.08);
+                level.sendParticles(HereticForest.CRIMSON_GLYPH.get(), pos.x, pos.y + 0.6, pos.z, 26, 0.65, 0.95, 0.65, 0.06);
+            }
+            default -> {
+                level.sendParticles(ParticleTypes.LARGE_SMOKE, pos.x, pos.y, pos.z, 36, 0.55, 0.45, 0.55, 0.08);
+                level.sendParticles(ParticleTypes.SQUID_INK, pos.x, pos.y, pos.z, 24, 0.45, 0.45, 0.45, 0.06);
+            }
+        }
+    }
+
+    private static void spawnElisabethRiftSwirl(ServerLevel level, Vec3 groundPos, double skyY, long now, double frac) {
+        var violet = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.68f, 0.22f, 0.98f), 1.5f);
+        var crimson = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.95f, 0.10f, 0.26f), 1.6f);
+        for (int i = 0; i < 4; i++) {
+            double a = now * 0.22 + i * (Math.PI * 0.5);
+            double r = 2.4 * (1.0 - 0.55 * frac);
+            double px = groundPos.x + Math.cos(a) * r;
+            double pz = groundPos.z + Math.sin(a) * r;
+            level.sendParticles(i % 2 == 0 ? crimson : violet, px, skyY - 0.35, pz, 1, 0.08, 0.12, 0.08, 0.02);
+            if (frac > 0.3) {
+                double py = net.minecraft.util.Mth.lerp(Math.random(), groundPos.y + 0.2, skyY);
+                level.sendParticles(HereticForest.CRIMSON_GLYPH.get(), groundPos.x + Math.cos(a) * 0.7, py, groundPos.z + Math.sin(a) * 0.7, 1, 0.05, 0.08, 0.05, 0.02);
+            }
+        }
+    }
+
+    static void dismissElisabethAlly(ServerPlayer player) {
+        if (player == null) return;
+        UUID ownerId = player.getUUID();
+        PENDING_SUMMONS.removeIf(s -> s.casterId.equals(ownerId) && s.kind == RetainerKind.ELISABETH);
+        var ent = findActiveRetainer(player.server, player, RetainerKind.ELISABETH);
+        if (ent instanceof CastleMobEntities.RetainerAlly ally && ally.isAlive()) {
+            if (ally.level() instanceof ServerLevel sl) {
+                sl.sendParticles(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.06f, 0.03f, 0.08f), 2.1f),
+                        ally.getX(), ally.getY() + 1.2, ally.getZ(), 28, 0.65, 1.0, 0.65, 0.04);
+                sl.sendParticles(HereticForest.CRIMSON_GLYPH.get(), ally.getX(), ally.getY() + 1.2, ally.getZ(), 18, 0.55, 0.9, 0.55, 0.05);
+                sl.playSound(null, ally.getX(), ally.getY() + 1.0, ally.getZ(),
+                        CastleMobs.sound("queens_rose_detransform"), net.minecraft.sounds.SoundSource.PLAYERS,
+                        Math.max(0.95f, MagicConfig.EFFECT_VOLUME.get().floatValue()), 1.05f);
+            }
+            ally.discard();
+        }
+        var map = ACTIVE_RETAINER_ALLIES.get(RetainerKind.ELISABETH);
+        if (map != null) map.remove(ownerId);
+        Solarion.persisted(player).remove(RetainerKind.ELISABETH.persistKey);
+    }
+
+    private static void finishRetainerSummon(ServerPlayer caster, PendingSummon sum) {
+        if (findActiveRetainer(sum.level.getServer(), caster, sum.kind) != null) return;
+        if (sum.kind == RetainerKind.ELISABETH) {
+            var queen = CastleMobs.ELISABETH_ALLY.get().create(sum.level);
+            if (queen == null) return;
+            double spawnY = Math.max(sum.pos.y + 0.5, sum.skyY - 1.1);
+            queen.moveTo(sum.pos.x, spawnY, sum.pos.z, caster.getYRot() + 180f, 0f);
+            queen.setTame(true);
+            queen.setOwnerUUID(caster.getUUID());
+            queen.setOrderedToSit(false);
+            if (sum.level.addFreshEntity(queen)) {
+                trackRetainerAlly(RetainerKind.ELISABETH, queen);
+                queen.beginRiftDescent(sum.pos.y);
+                spawnRetainerBurst(sum.level, RetainerKind.ELISABETH, queen.position().add(0, 1.3, 0));
+                sum.level.playSound(null, queen.getX(), queen.getY() + 1.2, queen.getZ(),
+                        CastleMobs.sound("elisabeth_mist_appear"), net.minecraft.sounds.SoundSource.PLAYERS,
+                        Math.max(1.1f, MagicConfig.EFFECT_VOLUME.get().floatValue() * 1.25f), 0.94f);
+                caster.displayClientMessage(Component.translatable("message.solarion.elisabeth_summoned"), true);
+            }
+            return;
+        }
+        CastleMobEntities.RetainerAlly ally = switch (sum.kind) {
+            case ABYSSAL_DEMON -> CastleMobs.ABYSSAL_DEMON_ALLY.get().create(sum.level);
+            case GUAPAL -> CastleMobs.GUAPAL_ALLY.get().create(sum.level);
+            case AGRA -> CastleMobs.AGRA_ALLY.get().create(sum.level);
+            default -> null;
+        };
+        if (ally == null) return;
+        double y = sum.pos.y + (sum.kind == RetainerKind.GUAPAL ? 1.1 : sum.kind == RetainerKind.AGRA ? 0.55 : 0.0);
+        ally.moveTo(sum.pos.x, y, sum.pos.z, caster.getYRot() + 180f, 0f);
+        ally.setTame(true);
+        ally.setOwnerUUID(caster.getUUID());
+        ally.setOrderedToSit(false);
+        if (sum.level.addFreshEntity(ally)) {
+            trackRetainerAlly(sum.kind, ally);
+            spawnRetainerBurst(sum.level, sum.kind, sum.pos.add(0, ally.getBbHeight() * 0.5, 0));
+            String sfx = switch (sum.kind) {
+                case ABYSSAL_DEMON -> "demon_slam";
+                case GUAPAL -> "guapal_scythe";
+                default -> "agra_cast";
+            };
+            sum.level.playSound(null, sum.pos.x, sum.pos.y, sum.pos.z,
+                    CastleMobs.sound(sfx), net.minecraft.sounds.SoundSource.PLAYERS,
+                    MagicConfig.EFFECT_VOLUME.get().floatValue(), 0.95f);
+            caster.displayClientMessage(Component.translatable("message.solarion.walpurgis_summoned"), true);
+        }
+    }
+
+    private static void sendSummonSigilNearby(ServerLevel server, ServerPlayer caster, String sigilId, Vec3 pos, long now, long seed) {
+        var pkt = new SigilStart(sigilId, now, -1, pos, caster.getYRot(), 0f, seed);
+        for (var viewer : server.players()) {
+            if (viewer.position().closerThan(pos, 64)) PlayerSync.startCircle(viewer, pkt);
+        }
     }
 
     private static void finishSataratSummon(ServerPlayer caster, PendingSummon sum) {
@@ -727,12 +1007,33 @@ public final class CastleRewards {
 
     @SubscribeEvent public static void onPlayerChangedDimension(net.minecraftforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        var dest = player.serverLevel();
+        for (RetainerKind kind : RetainerKind.values()) {
+            if (kind == RetainerKind.SATARAT) continue;
+            var ent = findActiveRetainer(player.server, player, kind);
+            if (!(ent instanceof CastleMobEntities.RetainerAlly oldAlly) || oldAlly.level() == dest) continue;
+            float hp = oldAlly.getHealth();
+            oldAlly.discard();
+            CastleMobEntities.RetainerAlly moved = switch (kind) {
+                case ABYSSAL_DEMON -> CastleMobs.ABYSSAL_DEMON_ALLY.get().create(dest);
+                case GUAPAL -> CastleMobs.GUAPAL_ALLY.get().create(dest);
+                case AGRA -> CastleMobs.AGRA_ALLY.get().create(dest);
+                case ELISABETH -> CastleMobs.ELISABETH_ALLY.get().create(dest);
+                default -> null;
+            };
+            if (moved == null) continue;
+            moved.moveTo(player.getX() + 1.5 * (kind.ordinal() - 2), player.getY() + 0.5, player.getZ() + 1.5, player.getYRot(), 0f);
+            moved.setTame(true);
+            moved.setOwnerUUID(player.getUUID());
+            moved.setOrderedToSit(false);
+            moved.setHealth(Math.min(moved.getMaxHealth(), Math.max(1f, hp)));
+            if (dest.addFreshEntity(moved)) trackRetainerAlly(kind, moved);
+        }
         var existing = findActiveSatarat(player.server, player);
-        if (existing == null || existing.level() == player.level()) return;
+        if (existing == null || existing.level() == dest) return;
         float hp = existing.getHealth();
         if (existing.level() instanceof ServerLevel oldLevel) existing.clearClones(oldLevel);
         existing.discard();
-        ServerLevel dest = player.serverLevel();
         var moved = CastleMobs.SATARAT_ALLY.get().create(dest);
         if (moved == null) return;
         moved.moveTo(player.getX() + 1.5, player.getY(), player.getZ() + 1.5, player.getYRot(), 0f);
@@ -1485,7 +1786,7 @@ public final class CastleRewards {
                 long now = server.getGameTime();
                 PlayerSync.startCircle(caster, new SigilStart("satarat_summon_circle", now, caster.getId(),
                         candidate, caster.getYRot(), 0f, caster.getUUID().getLeastSignificantBits() ^ now));
-                PENDING_SUMMONS.add(new PendingSummon(server, caster.getUUID(), candidate,
+                PENDING_SUMMONS.add(new PendingSummon(server, caster.getUUID(), RetainerKind.SATARAT, candidate,
                         now, now + cfg.bellOfMemoriesDelayTicks()));
                 CastleMobs.playSound(caster, "satarat_mirage");
             }
@@ -1496,6 +1797,169 @@ public final class CastleRewards {
         @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
             var cfg = CastleMobs.CFG.rewards();
             lines.add(Component.translatable("tooltip.solarion.bell_of_memories", cfg.bellOfMemoriesMana()));
+            lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // 10b. ワルプルギスの夜 (Walpurgis Night — Chaos, 120 MP, summons all 4 retainers)
+    // -----------------------------------------------------------------------
+    static final class WalpurgisNightItem extends Item {
+        WalpurgisNightItem() {
+            super(new Properties().stacksTo(1).rarity(Rarity.EPIC));
+        }
+
+        private static Vec3 snapCirclePos(ServerLevel server, ServerPlayer caster, double angleRad, double radius) {
+            Vec3 candidate = caster.position().add(Math.cos(angleRad) * radius, 0.0, Math.sin(angleRad) * radius);
+            var hit = server.clip(new net.minecraft.world.level.ClipContext(
+                    caster.getEyePosition(), candidate.add(0, 0.8, 0),
+                    net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                    net.minecraft.world.level.ClipContext.Fluid.NONE, caster));
+            if (hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS) {
+                candidate = caster.position().lerp(hit.getLocation(), 0.72);
+            }
+            var bp = net.minecraft.core.BlockPos.containing(candidate.x, caster.getY() + 1.0, candidate.z);
+            for (int dy = 0; dy <= 5; dy++) {
+                if (!server.getBlockState(bp.below(dy)).getCollisionShape(server, bp.below(dy)).isEmpty()) {
+                    return new Vec3(candidate.x, bp.below(dy).getY() + 1.0, candidate.z);
+                }
+            }
+            return candidate;
+        }
+
+        @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+            var stack = player.getItemInHand(hand);
+            if (!level.isClientSide && player instanceof ServerPlayer caster && level instanceof ServerLevel server) {
+                if (!caster.isAlive() || caster.isSpectator() || Form.active(caster)) return InteractionResultHolder.fail(stack);
+                List<RetainerKind> missing = new ArrayList<>();
+                for (RetainerKind kind : RetainerKind.WALPURGIS) {
+                    if (findActiveRetainer(server.getServer(), caster, kind) == null
+                            && !hasPendingSummon(caster.getUUID(), kind)) {
+                        missing.add(kind);
+                    }
+                }
+                if (missing.isEmpty()) {
+                    caster.displayClientMessage(Component.translatable("message.solarion.walpurgis_already_summoned"), true);
+                    return InteractionResultHolder.fail(stack);
+                }
+                var cfg = CastleMobs.CFG.rewards();
+                var magic = MagicState.get(caster);
+                var price = AffinityScaling.price(caster, PlayerData.Affinity.CHAOS, cfg.walpurgisMana());
+                if (magic.mana() < price.cost()) {
+                    caster.displayClientMessage(Component.translatable("message.solarion.mana"), true);
+                    return InteractionResultHolder.fail(stack);
+                }
+                price.apply(caster);
+                magic.spendForm(price.cost()).commit(caster);
+
+                long now = server.getGameTime();
+                double baseYaw = Math.toRadians(caster.getYRot() + 90f);
+                double[] offsets = {-Math.PI * 0.25, Math.PI * 0.25, Math.PI * 0.75, -Math.PI * 0.75};
+                for (RetainerKind kind : missing) {
+                    Vec3 pos = snapCirclePos(server, caster, baseYaw + offsets[kind.ordinal()], cfg.walpurgisRingRadius());
+                    long seed = caster.getUUID().getLeastSignificantBits() ^ now ^ (kind.ordinal() * 0x9E3779B9L);
+                    sendSummonSigilNearby(server, caster, kind.sigilId, pos, now, seed);
+                    PENDING_SUMMONS.add(new PendingSummon(server, caster.getUUID(), kind, pos,
+                            now, now + cfg.walpurgisDelayTicks()));
+                }
+                float vol = MagicConfig.EFFECT_VOLUME.get().floatValue();
+                server.playSound(null, caster.getX(), caster.getY(), caster.getZ(),
+                        CastleMobs.sound("satarat_mirage"), net.minecraft.sounds.SoundSource.PLAYERS, vol * 0.75f, 0.9f);
+                server.playSound(null, caster.getX(), caster.getY(), caster.getZ(),
+                        CastleMobs.sound("agra_cast"), net.minecraft.sounds.SoundSource.PLAYERS, vol * 0.75f, 0.85f);
+                server.playSound(null, caster.getX(), caster.getY(), caster.getZ(),
+                        CastleMobs.sound("demon_slam"), net.minecraft.sounds.SoundSource.PLAYERS, vol * 0.65f, 0.8f);
+                caster.displayClientMessage(Component.translatable("message.solarion.walpurgis_cast"), true);
+            }
+            player.swing(hand, true);
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        }
+
+        @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
+            var cfg = CastleMobs.CFG.rewards();
+            lines.add(Component.translatable("tooltip.solarion.walpurgis_night", cfg.walpurgisMana()));
+            lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // 10c. 女王の髪飾り棺 (Queen's Adorned Coffin — Chaos, 150 MP, no CD, summons Queen Elisabeth ally)
+    // -----------------------------------------------------------------------
+    static final class QueensCoffinItem extends Item {
+        QueensCoffinItem() {
+            super(new Properties().stacksTo(1).rarity(Rarity.EPIC));
+        }
+
+        @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+            var stack = player.getItemInHand(hand);
+            if (!level.isClientSide && player instanceof ServerPlayer caster && level instanceof ServerLevel server) {
+                if (!caster.isAlive() || caster.isSpectator()) return InteractionResultHolder.fail(stack);
+                if (Form.active(caster) || QueensRoseForm.isQueenActive(caster)) {
+                    caster.displayClientMessage(Component.translatable("message.solarion.queens_coffin_in_form"), true);
+                    return InteractionResultHolder.fail(stack);
+                }
+                if (findActiveRetainer(server.getServer(), caster, RetainerKind.ELISABETH) != null
+                        || hasPendingSummon(caster.getUUID(), RetainerKind.ELISABETH)) {
+                    caster.displayClientMessage(Component.translatable("message.solarion.elisabeth_already_summoned"), true);
+                    return InteractionResultHolder.fail(stack);
+                }
+                var cfg = CastleMobs.CFG.rewards();
+                var magic = MagicState.get(caster);
+                var price = AffinityScaling.price(caster, PlayerData.Affinity.CHAOS, cfg.queensCoffinMana());
+                if (magic.mana() < price.cost()) {
+                    caster.displayClientMessage(Component.translatable("message.solarion.mana"), true);
+                    return InteractionResultHolder.fail(stack);
+                }
+                price.apply(caster);
+                magic.spendForm(price.cost()).commit(caster);
+
+                Vec3 eye = caster.getEyePosition();
+                Vec3 look = caster.getLookAngle().normalize();
+                var hit = server.clip(new net.minecraft.world.level.ClipContext(
+                        eye, eye.add(look.scale(cfg.queensCoffinAimRange())),
+                        net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                        net.minecraft.world.level.ClipContext.Fluid.NONE, caster));
+                Vec3 basePos = hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS
+                        ? hit.getLocation()
+                        : caster.position().add(Vec3.directionFromRotation(0, caster.getYRot()).scale(5.0));
+                var bp = net.minecraft.core.BlockPos.containing(basePos.x, basePos.y + 1.0, basePos.z);
+                double groundY = basePos.y;
+                for (int dy = 0; dy <= 6; dy++) {
+                    if (!server.getBlockState(bp.below(dy)).getCollisionShape(server, bp.below(dy)).isEmpty()) {
+                        groundY = bp.below(dy).getY() + 1.0;
+                        break;
+                    }
+                }
+                Vec3 groundPos = new Vec3(basePos.x, groundY, basePos.z);
+                double skyY = groundY + cfg.queensCoffinSkyHeight();
+                var ceilCheck = net.minecraft.core.BlockPos.containing(groundPos.x, groundY + 2.0, groundPos.z);
+                for (int dy = 0; dy <= Math.ceil(cfg.queensCoffinSkyHeight()) + 1; dy++) {
+                    if (!server.getBlockState(ceilCheck.above(dy)).getCollisionShape(server, ceilCheck.above(dy)).isEmpty()) {
+                        skyY = Math.max(groundY + 3.2, ceilCheck.above(dy).getY() - 0.8);
+                        break;
+                    }
+                }
+                long now = server.getGameTime();
+                Vec3 skySigilPos = new Vec3(groundPos.x, skyY + 0.45, groundPos.z);
+                var pkt = new SigilStart(RetainerKind.ELISABETH.sigilId, now, -1, skySigilPos, 0f, -90f,
+                        caster.getUUID().getLeastSignificantBits() ^ now);
+                for (var viewer : server.players()) {
+                    if (viewer.position().closerThan(skySigilPos, 96)) PlayerSync.startCircle(viewer, pkt);
+                }
+                PENDING_SUMMONS.add(new PendingSummon(server, caster.getUUID(), RetainerKind.ELISABETH,
+                        groundPos, now, now + cfg.queensCoffinDelayTicks(), skyY));
+                server.playSound(null, skySigilPos.x, skySigilPos.y, skySigilPos.z,
+                        CastleMobs.sound("elisabeth_apocalypse_deploy"), net.minecraft.sounds.SoundSource.PLAYERS,
+                        Math.max(1.0f, MagicConfig.EFFECT_VOLUME.get().floatValue() * 1.1f), 1.05f);
+                caster.displayClientMessage(Component.translatable("message.solarion.queens_coffin_cast"), true);
+            }
+            player.swing(hand, true);
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        }
+
+        @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
+            var cfg = CastleMobs.CFG.rewards();
+            lines.add(Component.translatable("tooltip.solarion.queens_coffin", cfg.queensCoffinMana()));
             lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
         }
     }

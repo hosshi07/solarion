@@ -29,11 +29,14 @@ final class CastleMobsClient {
         registerWithGlow(event, CastleMobs.DARK_KNIGHT.get(), new DarkKnightModel(), "dark_knight", 0.55f, 1.10f);
         registerWithGlow(event, CastleMobs.EIMA.get(), new EimaModel(), "eima", 0.42f, 1.00f);
         registerWithGlow(event, CastleMobs.ARCANE_TOME.get(), new ArcaneTomeModel(), "arcane_tome", 0.38f, 1.10f);
-        registerWithGlow(event, CastleMobs.AGRA.get(), new AgraModel(), "agra", 0.52f, 1.08f);
+        registerWithGlow(event, CastleMobs.AGRA.get(), new AgraModel<>(), "agra", 0.52f, 1.08f);
+        registerWithGlow(event, CastleMobs.AGRA_ALLY.get(), new AgraModel<>(), "agra", 0.52f, 1.08f);
         registerWithGlow(event, CastleMobs.SATARAT.get(), new SataratModel<>(), "satarat", 0.35f, 1.00f);
         registerWithGlow(event, CastleMobs.SATARAT_ALLY.get(), new SataratModel<>(), "satarat", 0.35f, 1.00f);
-        registerWithGlow(event, CastleMobs.GUAPAL.get(), new GuapalModel(), "guapal", 0.58f, 1.12f);
-        registerWithGlow(event, CastleMobs.ABYSSAL_DEMON.get(), new AbyssalDemonModel(), "abyssal_demon", 0.95f, 1.32f);
+        registerWithGlow(event, CastleMobs.GUAPAL.get(), new GuapalModel<>(), "guapal", 0.58f, 1.12f);
+        registerWithGlow(event, CastleMobs.GUAPAL_ALLY.get(), new GuapalModel<>(), "guapal", 0.58f, 1.12f);
+        registerWithGlow(event, CastleMobs.ABYSSAL_DEMON.get(), new AbyssalDemonModel<>(), "abyssal_demon", 0.95f, 1.32f);
+        registerWithGlow(event, CastleMobs.ABYSSAL_DEMON_ALLY.get(), new AbyssalDemonModel<>(), "abyssal_demon", 0.95f, 1.32f);
         event.registerEntityRenderer(CastleMobs.PROJECTILE.get(), CastleProjectileRenderer::new);
         CastleStage3Client.registerRenderers(event);
     }
@@ -447,7 +450,7 @@ final class CastleMobsClient {
     // 4. AGRA (floating Gothic witch, sculpted 3D cascading long hair, wide crooked
     //    witch hat, laced corset & tiered robe, twisted black-branch crimson-orb staff)
     // -----------------------------------------------------------------------
-    static final class AgraModel extends HierarchicalModel<CastleMobEntities.Agra> {
+    static final class AgraModel<T extends net.minecraft.world.entity.Mob & CastleMobEntities.CastleActionMob> extends HierarchicalModel<T> {
         private final ModelPart root, body, head, hairBack, hairTip, cloakBack;
         private final ModelPart rightArm, leftArm, rightForearm, leftForearm, staffOrb;
 
@@ -562,23 +565,25 @@ final class CastleMobsClient {
         }
 
         @Override public ModelPart root() { return root; }
-        @Override public void setupAnim(CastleMobEntities.Agra e, float s, float a, float age, float yaw, float pitch) {
-            float cast = e.action() > 0 ? Mth.sin(e.actionProgress() * Mth.PI) : 0f;
+        @Override public void setupAnim(T e, float s, float a, float age, float yaw, float pitch) {
+            int act = e.action();
+            float p = act > 0 ? Mth.sin(e.actionProgress() * Mth.PI) : 0f;
+            float grand = (act == 2 || act == 3) ? p : 0f;
             float sway = Mth.sin(age * 0.09f);
-            body.y = 11.5f + sway * 0.85f;
-            body.xRot = 0.05f + a * 0.08f;
+            body.y = 11.5f + sway * 0.85f - grand * 0.9f;
+            body.xRot = 0.05f + a * 0.08f - grand * 0.08f;
             head.yRot = yaw * Mth.DEG_TO_RAD;
             head.xRot = pitch * Mth.DEG_TO_RAD * 0.85f;
-            hairBack.xRot = 0.12f + a * 0.25f + sway * 0.06f;
+            hairBack.xRot = 0.12f + a * 0.25f + sway * 0.06f + grand * 0.18f;
             hairTip.xRot = 0.14f + Mth.cos(age * 0.11f) * 0.10f;
-            cloakBack.xRot = 0.16f + a * 0.35f + Mth.sin(age * 0.12f) * 0.08f;
-            rightArm.xRot = -0.26f - cast * 0.65f;
-            rightArm.zRot = 0.08f + cast * 0.12f;
-            rightForearm.xRot = -0.20f - cast * 0.22f;
-            leftArm.xRot = -0.22f - cast * 0.85f;
-            leftArm.zRot = -0.10f - cast * 0.25f;
-            leftForearm.xRot = -0.28f - cast * 0.22f;
-            staffOrb.yRot = age * 0.14f;
+            cloakBack.xRot = 0.16f + a * 0.35f + Mth.sin(age * 0.12f) * 0.08f + grand * 0.20f;
+            rightArm.xRot = -0.26f - p * (act == 3 ? 1.15f : 0.65f);
+            rightArm.zRot = 0.08f + p * (act == 2 ? 0.32f : 0.12f);
+            rightForearm.xRot = -0.20f - p * 0.22f;
+            leftArm.xRot = -0.22f - p * (act >= 2 ? 1.15f : 0.65f);
+            leftArm.zRot = -0.10f - p * (act == 2 ? 0.42f : 0.20f);
+            leftForearm.xRot = -0.28f - p * 0.22f;
+            staffOrb.yRot = age * (0.14f + grand * 0.26f);
         }
     }
 
@@ -621,14 +626,22 @@ final class CastleMobsClient {
         @Override public ModelPart root() { return root; }
         @Override public void setupAnim(T e, float s, float a, float age, float yaw, float pitch) {
             float w = Mth.cos(s * 0.85f) * a;
+            float pounce = 0f;
+            float slash = 0f;
+            if (e instanceof CastleMobEntities.CastleActionMob am) {
+                if (am.action() == 3) pounce = Mth.sin(am.actionProgress() * Mth.PI);
+                else if (am.action() == 1) slash = Mth.sin(am.actionProgress() * Mth.PI);
+            }
+            body.y = 17.0f + pounce * 1.4f - slash * 0.6f;
+            body.xRot = pounce * -0.22f + slash * 0.16f;
             head.yRot = yaw * Mth.DEG_TO_RAD;
-            head.xRot = pitch * Mth.DEG_TO_RAD;
+            head.xRot = pitch * Mth.DEG_TO_RAD - pounce * 0.18f;
             tail.zRot = Mth.sin(age * 0.18f) * 0.35f;
-            tail.xRot = -0.45f + a * 0.25f;
-            fl.xRot = w * 0.9f;
-            br.xRot = w * 0.9f;
-            fr.xRot = -w * 0.9f;
-            bl.xRot = -w * 0.9f;
+            tail.xRot = -0.45f + a * 0.25f + pounce * 0.45f;
+            fl.xRot = w * 0.9f - pounce * 0.75f - slash * 0.65f;
+            fr.xRot = -w * 0.9f - pounce * 0.75f + slash * 0.40f;
+            bl.xRot = -w * 0.9f + pounce * 0.65f;
+            br.xRot = w * 0.9f + pounce * 0.65f;
         }
     }
 
@@ -636,7 +649,7 @@ final class CastleMobsClient {
     // 6. GUAPAL (legless floating black Grim Reaper, hollow deep cathedral hood,
     //    6 staggered ragged floating cloak tatters, colossal purple-eye scythe)
     // -----------------------------------------------------------------------
-    static final class GuapalModel extends HierarchicalModel<CastleMobEntities.Guapal> {
+    static final class GuapalModel<T extends net.minecraft.world.entity.Mob & CastleMobEntities.CastleActionMob> extends HierarchicalModel<T> {
         private final ModelPart root, body, head, hoodTail;
         private final ModelPart tFL, tFC, tFR, tBL, tBC, tBR;
         private final ModelPart rightArm, leftArm, rightForearm, leftForearm, scytheChain;
@@ -749,11 +762,16 @@ final class CastleMobsClient {
         }
 
         @Override public ModelPart root() { return root; }
-        @Override public void setupAnim(CastleMobEntities.Guapal e, float s, float a, float age, float yaw, float pitch) {
-            float atk = e.action() > 0 ? Mth.sin(e.actionProgress() * Mth.PI) : 0f;
+        @Override public void setupAnim(T e, float s, float a, float age, float yaw, float pitch) {
+            int act = e.action();
+            float atk = act > 0 ? Mth.sin(e.actionProgress() * Mth.PI) : 0f;
+            float cleave = act == 1 ? atk : 0f;
+            float throwTwist = act == 2 ? atk : 0f;
+            float blink = act == 3 ? atk : 0f;
             body.y = 10.5f + Mth.sin(age * 0.095f) * 1.1f;
-            body.xRot = 0.12f + a * 0.22f + atk * 0.14f;
-            head.yRot = yaw * Mth.DEG_TO_RAD;
+            body.yRot = cleave * -0.42f + throwTwist * 0.36f;
+            body.xRot = 0.12f + a * 0.22f + atk * 0.14f + blink * 0.16f;
+            head.yRot = yaw * Mth.DEG_TO_RAD - body.yRot * 0.5f;
             head.xRot = pitch * Mth.DEG_TO_RAD * 0.7f - 0.08f;
             hoodTail.xRot = -0.78f + Mth.sin(age * 0.11f) * 0.08f;
             tFL.xRot = -0.10f + Mth.sin(age * 0.17f + 0.4f) * 0.14f;
@@ -762,11 +780,11 @@ final class CastleMobsClient {
             tBL.xRot = 0.28f + a * 0.25f + Mth.sin(age * 0.16f) * 0.18f;
             tBC.xRot = 0.34f + a * 0.28f + Mth.cos(age * 0.14f) * 0.22f;
             tBR.xRot = 0.24f + a * 0.25f + Mth.sin(age * 0.19f + 1.2f) * 0.18f;
-            rightArm.xRot = -0.28f - atk * 1.35f;
-            rightArm.zRot = 0.10f + atk * 0.26f;
+            rightArm.xRot = -0.28f - cleave * 1.15f - throwTwist * 1.55f - blink * 1.35f;
+            rightArm.zRot = 0.10f + cleave * 0.78f + throwTwist * 0.32f + blink * 0.48f;
             rightForearm.xRot = -0.24f - atk * 0.25f;
-            leftArm.xRot = -0.20f - atk * 0.55f;
-            leftArm.zRot = -0.10f;
+            leftArm.xRot = -0.20f - atk * 0.55f - blink * 0.50f;
+            leftArm.zRot = -0.10f - blink * 0.35f;
             leftForearm.xRot = -0.30f;
             scytheChain.xRot = 0.12f + a * 0.35f + Mth.sin(age * 0.19f) * 0.20f;
             scytheChain.zRot = Mth.cos(age * 0.13f) * 0.16f;
@@ -777,7 +795,7 @@ final class CastleMobsClient {
     // 7. ABYSSAL DEMON (colossal horned archdemon, articulated fanged jaw,
     //    magma heart core, spiked bone ridges, 2-segment bat wings, spiked tail)
     // -----------------------------------------------------------------------
-    static final class AbyssalDemonModel extends HierarchicalModel<CastleMobEntities.AbyssalDemon> {
+    static final class AbyssalDemonModel<T extends net.minecraft.world.entity.Mob & CastleMobEntities.CastleActionMob> extends HierarchicalModel<T> {
         private final ModelPart root, body, head, jaw, tailBase, tailTip;
         private final ModelPart leftWing, rightWing, leftWingTip, rightWingTip;
         private final ModelPart rightArm, leftArm, rightForearm, leftForearm;
@@ -914,29 +932,31 @@ final class CastleMobsClient {
         }
 
         @Override public ModelPart root() { return root; }
-        @Override public void setupAnim(CastleMobEntities.AbyssalDemon e, float s, float a, float age, float yaw, float pitch) {
+        @Override public void setupAnim(T e, float s, float a, float age, float yaw, float pitch) {
+            int act = e.action();
             float w = Mth.cos(s * 0.5f) * a;
-            float atk = e.action() > 0 ? Mth.sin(e.actionProgress() * Mth.PI) : 0f;
-            float nova = e.action() == 2 ? atk : 0f;
+            float atk = act > 0 ? Mth.sin(e.actionProgress() * Mth.PI) : 0f;
+            float fissure = act == 2 ? atk : 0f;
+            float leap = act == 3 ? atk : 0f;
             float flap = Mth.sin(age * 0.13f) * 0.20f;
             float flapLag = Mth.sin(age * 0.13f - 0.7f) * 0.16f;
-            body.y = 9.0f + Mth.sin(age * 0.08f) * 0.30f;
-            body.xRot = 0.06f + atk * 0.20f - nova * 0.18f;
+            body.y = 9.0f + Mth.sin(age * 0.08f) * 0.30f - leap * 1.4f;
+            body.xRot = 0.06f + atk * 0.18f + fissure * 0.26f - leap * 0.24f;
             head.yRot = yaw * Mth.DEG_TO_RAD;
             head.xRot = pitch * Mth.DEG_TO_RAD;
             jaw.xRot = 0.12f + Mth.abs(Mth.sin(age * 0.10f)) * 0.10f + atk * 0.45f;
-            rightLeg.xRot = -0.22f + w * 0.58f;
-            leftLeg.xRot = -0.22f - w * 0.58f;
+            rightLeg.xRot = -0.22f + w * 0.58f - leap * 0.35f;
+            leftLeg.xRot = -0.22f - w * 0.58f - leap * 0.35f;
             rightShin.xRot = 0.22f + Math.max(0f, w) * 0.28f;
             leftShin.xRot = 0.22f + Math.max(0f, -w) * 0.28f;
-            rightArm.xRot = -0.22f - w * 0.28f - atk * 1.40f;
-            rightArm.zRot = 0.10f + nova * 0.45f;
+            rightArm.xRot = -0.22f - w * 0.28f - atk * 1.40f - fissure * 0.45f;
+            rightArm.zRot = 0.10f + leap * 0.58f + fissure * 0.18f;
             rightForearm.xRot = -0.28f - atk * 0.25f;
-            leftArm.xRot = -0.22f + w * 0.28f - atk * 1.25f;
-            leftArm.zRot = -0.10f - nova * 0.45f;
+            leftArm.xRot = -0.22f + w * 0.28f - atk * 1.25f - fissure * 0.60f;
+            leftArm.zRot = -0.10f - leap * 0.58f - fissure * 0.18f;
             leftForearm.xRot = -0.28f - atk * 0.25f;
-            leftWing.yRot = 1.08f - flap - nova * 0.25f;
-            rightWing.yRot = -1.08f + flap + nova * 0.25f;
+            leftWing.yRot = 1.08f - flap - leap * 0.45f - fissure * 0.15f;
+            rightWing.yRot = -1.08f + flap + leap * 0.45f + fissure * 0.15f;
             leftWingTip.yRot = -0.28f - flapLag;
             rightWingTip.yRot = 0.28f + flapLag;
             tailBase.yRot = Mth.sin(age * 0.18f) * 0.25f;
@@ -959,6 +979,8 @@ final class CastleMobsClient {
     static final int MOTION_GAUNTLET_SLAM = 9;
     static final int MOTION_LIGHT_SLASH = 10;
     static final int MOTION_LIGHT_WAVE = 11;
+    static final int MOTION_BELL_RING = 12;
+    static final int MOTION_LANCE_THRUST = 13;
 
     private static int activeMotion = MOTION_NONE;
     private static long motionStartTick = -1000;
@@ -997,10 +1019,12 @@ final class CastleMobsClient {
                 float t = Mth.clamp(elapsed / motionDuration, 0f, 1f);
                 boolean isScythe = item.is(CastleMobs.GUAPAL_SCYTHE.get());
                 boolean isSword = item.is(CastleMobs.DEMON_HEART_GREATSWORD.get());
-                boolean isStaff = item.is(CastleMobs.AGRA_STAFF.get());
+                boolean isStaff = item.is(CastleMobs.AGRA_STAFF.get()) || item.is(LawTempleAngelGear.ANGELIC_STAFF.get());
                 boolean isFan = item.is(CastleMobs.CRIMSON_WING_FAN.get());
                 boolean isGauntlet = item.is(StoneCave.CRYSTAL_GOLEM_GAUNTLET.get());
                 boolean isLightSword = item.is(LawTempleContent.SWORD_OF_LIGHT.get());
+                boolean isBell = item.is(LawTempleContent.JUDGMENT_BELL.get());
+                boolean isLance = item.is(LawTempleAngelGear.ANGELIC_LANCE.get());
 
                 if (isScythe && activeMotion == MOTION_SCYTHE_CLEAVE) {
                     // Horizontal 3D reaper cleave: grounded hilt pivot, angled arc sweeping right -> left
@@ -1072,6 +1096,20 @@ final class CastleMobsClient {
                     stack.translate(side * (-0.18f * env), 0.20f * env, -0.24f * env);
                     stack.mulPose(Axis.XP.rotationDegrees(-34f * env));
                     stack.mulPose(Axis.YP.rotationDegrees(side * (42f * env)));
+                } else if (isLance && activeMotion == MOTION_LANCE_THRUST) {
+                    // Crisp forward horizontal lance lunge thrust
+                    float thrust = t < 0.25f ? -(t / 0.25f) * 0.3f
+                            : (t < 0.55f ? Mth.lerp((t - 0.25f) / 0.30f, -0.3f, 1.0f)
+                            : Mth.lerp((t - 0.55f) / 0.45f, 1.0f, 0.0f));
+                    stack.translate(side * (-0.06f * Math.max(0f, thrust)), 0.05f * thrust, -0.34f * thrust);
+                    stack.mulPose(Axis.XP.rotationDegrees(-28f * Math.max(0f, thrust)));
+                } else if (isBell && activeMotion == MOTION_BELL_RING) {
+                    // Rhythmic ceremonial handbell chime shake
+                    float env = Mth.sin(t * Mth.PI);
+                    float shake = Mth.sin(t * Mth.PI * 5.0f) * env;
+                    stack.translate(side * (-0.06f * env), 0.14f * env, -0.14f * env);
+                    stack.mulPose(Axis.ZP.rotationDegrees(side * (24f * shake)));
+                    stack.mulPose(Axis.XP.rotationDegrees(-16f * env + 10f * shake));
                 } else if (isLightSword && activeMotion == MOTION_LIGHT_SLASH) {
                     // Crisp vertical radiant slash matching Sword of Light's tall vertical blade orientation
                     if (t < 0.25f) {
@@ -1555,6 +1593,9 @@ final class CastleMobsClient {
                         ? 0.0f : (stack.getUseDuration() - entity.getUseItemRemainingTicks()) / 16.0f);
         net.minecraft.client.renderer.item.ItemProperties.register(
                 CastleMobs.KURENAI.get(), HereticForest.id("pulling"),
+                (stack, level, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0f : 0.0f);
+        net.minecraft.client.renderer.item.ItemProperties.register(
+                LawTempleAngelGear.CHALK_AEGIS.get(), new ResourceLocation("blocking"),
                 (stack, level, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0f : 0.0f);
     }
 

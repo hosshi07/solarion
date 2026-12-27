@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " P ",
+    "WBW",
+    " P "
+  ],
+  "key": {
+    "P": {
+      "item": "solarion:nosferatu_pure_blood"
+    },
+    "W": {
+      "item": "solarion:luxurious_wings"
+    },
+    "B": {
+      "item": "solarion:bell_of_memories"
+    }
+  },
+  "result": {
+    "item": "solarion:walpurgis_night",
+    "count": 1
+  }
+}

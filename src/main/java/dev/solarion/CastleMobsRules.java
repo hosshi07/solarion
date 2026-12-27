@@ -23,13 +23,15 @@ final class CastleMobsRules {
     record AgraSpec(double hp, double damage, double armor, double knockbackResistance,
                     double speed, double follow, float width, float height, float eyeHeight,
                     int castCooldownTicks, double sigilDamage, double sigilRadius,
-                    int sigilWarningTicks, double orbDamage, double orbSpeed) {
+                    int sigilWarningTicks, double orbDamage, double orbSpeed,
+                    int barrageCooldownTicks, int sigilCooldownTicks) {
         AgraSpec {
             if (hp <= 0 || damage < 0 || armor < 0 || knockbackResistance < 0 || knockbackResistance > 1
                     || speed <= 0 || follow <= 0 || width <= 0 || height <= 0
                     || eyeHeight <= 0 || eyeHeight >= height || castCooldownTicks < 10
                     || sigilDamage < 0 || sigilRadius <= 0.5 || sigilWarningTicks < 5
-                    || orbDamage < 0 || orbSpeed <= 0.1)
+                    || orbDamage < 0 || orbSpeed <= 0.1
+                    || barrageCooldownTicks < 20 || sigilCooldownTicks < 20)
                 throw new IllegalArgumentException("Invalid Agra spec");
         }
     }
@@ -37,12 +39,14 @@ final class CastleMobsRules {
     record SataratSpec(double hp, double damage, double armor, double knockbackResistance,
                        double speed, double follow, float width, float height, float eyeHeight,
                        double cloneHp, double cloneDamage, int maxClones,
-                       int illusionCooldownTicks, int slashCooldownTicks) {
+                       int illusionCooldownTicks, int slashCooldownTicks,
+                       int pounceCooldownTicks, double pounceDamage) {
         SataratSpec {
             if (hp <= 0 || damage < 0 || armor < 0 || knockbackResistance < 0 || knockbackResistance > 1
                     || speed <= 0 || follow <= 0 || width <= 0 || height <= 0
                     || eyeHeight <= 0 || eyeHeight >= height || cloneHp <= 0 || cloneDamage < 0
-                    || maxClones < 1 || maxClones > 8 || illusionCooldownTicks < 20 || slashCooldownTicks < 5)
+                    || maxClones < 1 || maxClones > 8 || illusionCooldownTicks < 20 || slashCooldownTicks < 5
+                    || pounceCooldownTicks < 15 || pounceDamage < 0)
                 throw new IllegalArgumentException("Invalid Satarat spec");
         }
     }
@@ -50,12 +54,14 @@ final class CastleMobsRules {
     record GuapalSpec(double hp, double damage, double armor, double knockbackResistance,
                       double speed, double follow, float width, float height, float eyeHeight,
                       int meleeCooldownTicks, int scytheCooldownTicks, double scytheDamage,
-                      double scytheSpeed, int debuffTicks) {
+                      double scytheSpeed, int debuffTicks,
+                      int blinkCooldownTicks, int boomerangOutTicks) {
         GuapalSpec {
             if (hp <= 0 || damage < 0 || armor < 0 || knockbackResistance < 0 || knockbackResistance > 1
                     || speed <= 0 || follow <= 0 || width <= 0 || height <= 0
                     || eyeHeight <= 0 || eyeHeight >= height || meleeCooldownTicks < 5
-                    || scytheCooldownTicks < 10 || scytheDamage < 0 || scytheSpeed <= 0.1 || debuffTicks < 0)
+                    || scytheCooldownTicks < 10 || scytheDamage < 0 || scytheSpeed <= 0.1 || debuffTicks < 0
+                    || blinkCooldownTicks < 20 || boomerangOutTicks < 6)
                 throw new IllegalArgumentException("Invalid Guapal spec");
         }
     }
@@ -63,13 +69,15 @@ final class CastleMobsRules {
     record DemonSpec(double hp, double damage, double armor, double knockbackResistance,
                      double speed, double follow, float width, float height, float eyeHeight,
                      int slamCooldownTicks, int novaCooldownTicks, double novaDamage,
-                     double novaRadius, double orbDamage, double orbSpeed) {
+                     double novaRadius, double orbDamage, double orbSpeed,
+                     int fissureCooldownTicks, double fissureDamage, double fissureLength) {
         DemonSpec {
             if (hp <= 0 || damage < 0 || armor < 0 || knockbackResistance < 0 || knockbackResistance > 1
                     || speed <= 0 || follow <= 0 || width <= 0 || height <= 0
                     || eyeHeight <= 0 || eyeHeight >= height || slamCooldownTicks < 5
                     || novaCooldownTicks < 15 || novaDamage < 0 || novaRadius <= 0.5
-                    || orbDamage < 0 || orbSpeed <= 0.1)
+                    || orbDamage < 0 || orbSpeed <= 0.1
+                    || fissureCooldownTicks < 20 || fissureDamage < 0 || fissureLength <= 2.0)
                 throw new IllegalArgumentException("Invalid Abyssal Demon spec");
         }
     }
@@ -107,6 +115,8 @@ final class CastleMobsRules {
                       double demonGrimoireAimDegrees, int demonGrimoireDelayTicks,
                       double demonGrimoireSkyHeight, double demonGrimoirePillarRadius,
                       int bellOfMemoriesMana, int bellOfMemoriesDelayTicks,
+                      int walpurgisMana, int walpurgisDelayTicks, double walpurgisRingRadius,
+                      int queensCoffinMana, int queensCoffinDelayTicks, double queensCoffinSkyHeight, double queensCoffinAimRange,
                       int violetLightningMana, int violetLightningCooldownTicks,
                       double violetLightningRange, double violetLightningAimDegrees,
                       double violetLightningDamage, double violetLightningChainDamage,
@@ -170,6 +180,8 @@ final class CastleMobsRules {
                     || demonGrimoireDelayTicks < 1 || demonGrimoireSkyHeight <= 2.0
                     || demonGrimoirePillarRadius <= 0.5
                     || bellOfMemoriesMana < 0 || bellOfMemoriesDelayTicks < 1
+                    || walpurgisMana < 0 || walpurgisDelayTicks < 1 || walpurgisRingRadius <= 1.0
+                    || queensCoffinMana < 0 || queensCoffinDelayTicks < 1 || queensCoffinSkyHeight <= 2.0 || queensCoffinAimRange <= 4.0
                     || violetLightningMana < 0 || violetLightningCooldownTicks < 0
                     || violetLightningRange <= 1.0 || violetLightningAimDegrees <= 0 || violetLightningAimDegrees > 90
                     || violetLightningDamage < 0 || violetLightningChainDamage < 0

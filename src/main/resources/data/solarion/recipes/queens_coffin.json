@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " W ",
+    "PHP",
+    " O "
+  ],
+  "key": {
+    "W": {
+      "item": "solarion:luxurious_wings"
+    },
+    "P": {
+      "item": "solarion:nosferatu_pure_blood"
+    },
+    "H": {
+      "item": "solarion:elisabeth_heart"
+    },
+    "O": {
+      "item": "solarion:nosferatu_orb"
+    }
+  },
+  "result": {
+    "item": "solarion:queens_coffin",
+    "count": 1
+  }
+}

@@ -183,7 +183,7 @@ public final class Form {
         player.stopUsingItem();
         var session=new Session(player,definition,source,stack.getItem(),duration);
         ACTIVE.put(player.getUUID(),session);
-        Content.play(player,"form");
+        if(!QueensRoseForm.ID.equals(definition.id())) Content.play(player,"form");
         session.fire(Event.START,null,0);
         publish(session);
         return true;
@@ -319,11 +319,20 @@ public final class Form {
                 && (attacker==owner || owner.isAlliedTo(attacker) || attacker.isAlliedTo(owner))) e.setCanceled(true);
         if(attacker instanceof FormSummon companion && companion.getOwner() instanceof Player owner
                 && (e.getEntity()==owner || owner.isAlliedTo(e.getEntity()) || e.getEntity().isAlliedTo(owner))) e.setCanceled(true);
-        if(e.getEntity() instanceof CastleMobEntities.SataratAlly ally && ally.getOwner() instanceof Player owner
-                && (attacker==owner || owner.isAlliedTo(attacker) || attacker.isAlliedTo(owner)
-                    || (attacker instanceof CastleMobEntities.SataratAlly other && owner.getUUID().equals(other.getOwnerUUID())))) e.setCanceled(true);
-        if(attacker instanceof CastleMobEntities.SataratAlly ally && ally.getOwner() instanceof Player owner
-                && (e.getEntity()==owner || owner.isAlliedTo(e.getEntity()) || e.getEntity().isAlliedTo(owner))) e.setCanceled(true);
+        if(CastleMobEntities.isRetainerAlly(e.getEntity())) {
+            UUID ownerId = CastleMobEntities.retainerOwner(e.getEntity());
+            if(ownerId != null && (ownerId.equals(attacker.getUUID())
+                    || (attacker instanceof Player op && (op.isAlliedTo(e.getEntity()) || e.getEntity().isAlliedTo(op)))
+                    || (CastleMobEntities.isRetainerAlly(attacker) && ownerId.equals(CastleMobEntities.retainerOwner(attacker)))
+                    || (attacker instanceof FormSummon fs && ownerId.equals(fs.getOwnerUUID())))) e.setCanceled(true);
+        }
+        if(CastleMobEntities.isRetainerAlly(attacker)) {
+            UUID ownerId = CastleMobEntities.retainerOwner(attacker);
+            if(ownerId != null && (ownerId.equals(e.getEntity().getUUID())
+                    || (e.getEntity() instanceof Player op && (op.isAlliedTo(attacker) || attacker.isAlliedTo(op)))
+                    || (CastleMobEntities.isRetainerAlly(e.getEntity()) && ownerId.equals(CastleMobEntities.retainerOwner(e.getEntity())))
+                    || (e.getEntity() instanceof FormSummon fs && ownerId.equals(fs.getOwnerUUID())))) e.setCanceled(true);
+        }
     }
 
     static void clearDebugDelay(ServerPlayer player) {

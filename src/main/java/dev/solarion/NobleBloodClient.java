@@ -23,9 +23,11 @@ import org.joml.Matrix4f;
 final class NobleBloodClient {
     private static final ResourceLocation GLOW_TEX = HereticForest.id("textures/entity/elder_vampire_glow.png");
     private static final ResourceLocation VFX_TEX = HereticForest.id("textures/entity/vfx_glow.png");
+    private static final java.util.concurrent.atomic.AtomicBoolean SETUP_DONE = new java.util.concurrent.atomic.AtomicBoolean();
     private static VampirePlayerModel vampireModel;
 
     static void setup() {
+        if (!SETUP_DONE.compareAndSet(false, true)) return;
         FormClient.registerRenderer("solarion:noble_vampire", (event, texture) -> {
             if (vampireModel == null) vampireModel = new VampirePlayerModel();
             vampireModel.render(event, texture);

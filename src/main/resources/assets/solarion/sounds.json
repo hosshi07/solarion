@@ -391,5 +391,13 @@
   "demon_lord_spear_burst": {
     "subtitle": "subtitle.solarion.demon_lord_spear_burst",
     "sounds": ["solarion:demon_lord_spear_burst"]
+  },
+  "queens_rose_transform": {
+    "subtitle": "subtitle.solarion.queens_rose_transform",
+    "sounds": ["solarion:queens_rose_transform"]
+  },
+  "queens_rose_detransform": {
+    "subtitle": "subtitle.solarion.queens_rose_detransform",
+    "sounds": ["solarion:queens_rose_detransform"]
   }
 }

@@ -90,6 +90,10 @@ final class CastleProjectile extends ThrowableProjectile {
     private double aoeRadius;
     private double waveRadius;
     private double traveled;
+    private boolean boomerang;
+    private boolean returning;
+    private int boomerangOutTicks = 14;
+    private double boomerangSpeed = 1.25;
     private final Set<UUID> pierced = new HashSet<>();
 
     // Demon Lord's Spear homing & embedded lifesteal DoT state
@@ -150,6 +154,30 @@ final class CastleProjectile extends ThrowableProjectile {
         proj.setPos(start);
         Vec3 norm = dir.lengthSqr() > 1e-6 ? dir.normalize() : new Vec3(0, 0, 1);
         proj.shoot(norm.x, norm.y, norm.z, (float) speed, 0.0f);
+        level.addFreshEntity(proj);
+    }
+
+    static void fireBoomerangScythe(ServerLevel level, LivingEntity shooter, Vec3 start, Vec3 dir,
+                                     float damage, double speed, int outTicks, int debuffTicks) {
+        var proj = CastleMobs.PROJECTILE.get().create(level);
+        if (proj == null) return;
+        proj.setOwner(shooter);
+        proj.entityData.set(KIND, KIND_REAPER_SCYTHE);
+        proj.entityData.set(ELEMENT, 0);
+        proj.entityData.set(DAMAGE, damage);
+        proj.entityData.set(WALL_PIERCE, true);
+        proj.noPhysics = true;
+        proj.playerOwned = false;
+        proj.boomerang = true;
+        proj.returning = false;
+        proj.boomerangOutTicks = Math.max(6, outTicks);
+        proj.boomerangSpeed = Math.max(0.5, speed);
+        proj.maxTicks = proj.boomerangOutTicks * 2 + 22;
+        proj.debuffTicks = debuffTicks;
+        proj.maxRange = 48.0;
+        proj.setPos(start);
+        Vec3 norm = dir.lengthSqr() > 1e-6 ? dir.normalize() : new Vec3(0, 0, 1);
+        proj.shoot(norm.x, norm.y, norm.z, (float) proj.boomerangSpeed, 0.0f);
         level.addFreshEntity(proj);
     }
 
@@ -546,6 +574,32 @@ final class CastleProjectile extends ThrowableProjectile {
             baseTick();
             Vec3 oldPos = position();
             Vec3 vel = getDeltaMovement();
+            if (boomerang && !level().isClientSide) {
+                if (!returning) {
+                    if (tickCount >= boomerangOutTicks - 4 && tickCount < boomerangOutTicks) {
+                        vel = vel.scale(0.84);
+                        setDeltaMovement(vel);
+                    }
+                    if (tickCount >= boomerangOutTicks) {
+                        returning = true;
+                        pierced.clear();
+                    }
+                }
+                if (returning) {
+                    if (getOwner() instanceof LivingEntity owner && owner.isAlive()) {
+                        Vec3 toOwner = owner.getBoundingBox().getCenter().subtract(oldPos);
+                        if (toOwner.lengthSqr() <= 2.56) {
+                            discard();
+                            return;
+                        }
+                        vel = toOwner.normalize().scale(boomerangSpeed * 1.15);
+                        setDeltaMovement(vel);
+                    } else {
+                        discard();
+                        return;
+                    }
+                }
+            }
             Vec3 newPos = oldPos.add(vel);
             setPos(newPos);
             if (level().isClientSide) {
@@ -566,7 +620,7 @@ final class CastleProjectile extends ThrowableProjectile {
             }
             traveled += vel.length();
             double limit = maxRange > 0 ? maxRange : 34.0;
-            if (traveled >= limit || tickCount >= maxTicks) discard();
+            if ((!boomerang && traveled >= limit) || tickCount >= maxTicks) discard();
             return;
         }
         super.tick();
@@ -886,7 +940,7 @@ final class CastleProjectile extends ThrowableProjectile {
         if (owner instanceof net.minecraft.server.level.ServerPlayer sp) {
             dmg *= (float) (Encounters.factor(target, PlayerData.Affinity.CHAOS) * Passives.power(sp));
         }
-        if (target.getMobType() == net.minecraft.world.entity.MobType.UNDEAD) {
+        if (playerOwned && target.getMobType() == net.minecraft.world.entity.MobType.UNDEAD) {
             dmg *= (float) CastleMobs.CFG.rewards().guapalScytheUndeadMultiplier();
         }
         DamageSource src = owner instanceof LivingEntity lo
@@ -896,6 +950,10 @@ final class CastleProjectile extends ThrowableProjectile {
             if (debuffTicks > 0) {
                 target.addEffect(BranchEffects.debuff(getOwner(),MobEffects.WITHER, debuffTicks, 0));
                 target.addEffect(BranchEffects.debuff(getOwner(),MobEffects.WEAKNESS, debuffTicks, 0));
+                if (!playerOwned) {
+                    target.addEffect(BranchEffects.debuff(owner,MobEffects.MOVEMENT_SLOWDOWN, Math.max(40, debuffTicks / 2), 1));
+                    target.addEffect(new MobEffectInstance(MobEffects.DARKNESS, Math.max(40, debuffTicks / 2), 0));
+                }
             }
             server.sendParticles(SCYTHE_TRAIL, target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
                     16, 0.4, 0.4, 0.4, 0.07);
@@ -908,9 +966,13 @@ final class CastleProjectile extends ThrowableProjectile {
             return FormBehaviors.validTarget(sp, living);
         }
         if (DebugItems.hostile(getOwner(),target)) return true;
+        if (getOwner() instanceof LivingEntity lo && LawTempleEntities.areNaturalEnemies(lo, living)) return true;
+        if (getOwner() instanceof CastleMobEntities.RetainerAlly ally) {
+            return ally.canAttack(living);
+        }
         if (getOwner() instanceof Enemy) {
             if (living instanceof Player p) return !p.isSpectator() && !p.isCreative();
-            return living instanceof CastleMobEntities.SataratAlly;
+            return CastleMobEntities.isRetainerAlly(living);
         }
         return super.canHitEntity(target);
     }
@@ -927,9 +989,20 @@ final class CastleProjectile extends ThrowableProjectile {
                 ? damageSources().indirectMagic(this, lo)
                 : damageSources().magic();
         int k = kind();
-        boolean hurt = k==KIND_REAPER_SCYTHE?BranchEffects.chaos(owner,target,src,dmg):target.hurt(src,dmg);
+        boolean hurt;
+        if (k == KIND_REAPER_SCYTHE) {
+            hurt = BranchEffects.chaos(owner, target, src, dmg);
+        } else if (k == KIND_LAW_ORB && playerOwned && owner instanceof net.minecraft.server.level.ServerPlayer sp) {
+            float scaled = AffinityScaling.damage(sp, target, PlayerData.Affinity.ORDER, dmg);
+            hurt = scaled > 0f && BranchEffects.hurt(sp, PlayerData.Affinity.ORDER, target, src, scaled);
+        } else {
+            hurt = target.hurt(src, dmg);
+        }
         if (hurt && level() instanceof ServerLevel server) {
-            if (k == KIND_EIMA_DAGGER && owner instanceof LivingEntity lo) {
+            if (k == KIND_LAW_ORB) {
+                server.sendParticles(LAW_GOLD_TRAIL, target.getX(), target.getY() + target.getBbHeight() * 0.5,
+                        target.getZ(), 10, 0.3, 0.3, 0.3, 0.05);
+            } else if (k == KIND_EIMA_DAGGER && owner instanceof LivingEntity lo) {
                 lo.heal(2.5f);
             } else if (k == KIND_REAPER_SCYTHE) {
                 if (debuffTicks > 0) {

@@ -332,6 +332,10 @@
       {"shape": "SLASH", "material": "law_gold", "grade": "skill", "life": 6, "size": 2.3, "steps": 52, "curve": 0.20, "width": 0.13, "rotation": -0.22, "echo": 2, "speed": 0.42},
       {"shape": "DUST", "material": "law_gold", "grade": "normal", "sprite": "cross", "life": 8, "size": 0.95, "particleSize": 0.14, "count": 10, "speed": 0.78, "spread": 2.0}
     ],
+    "law_spark": [
+      {"channel": "BOLT", "shape": "BOLT", "material": "law_gold", "grade": "normal", "sprite": "orb", "size": 0.36, "life": 2, "count": 3, "trail": 4, "trailSprite": "cross", "particleSize": 0.085, "spread": 0.24, "speed": 0.16},
+      {"channel": "HIT", "shape": "HIT", "material": "law_gold", "grade": "normal", "size": 0.56, "steps": 14, "life": 5, "shards": 8, "particleSize": 0.12, "speed": 0.65, "gravity": 0.3, "spread": 0.75}
+    ],
     "law_heal_pulse": [
       {"shape": "RING", "feet": true, "material": "law_gold", "grade": "skill", "life": 12, "size": 2.6, "steps": 48},
       {"shape": "DUST", "feet": true, "material": "law_gold", "grade": "normal", "sprite": "cross", "life": 14, "size": 1.0, "particleSize": 0.16, "count": 12, "speed": 0.55, "spread": 2.2, "gravity": -0.2}

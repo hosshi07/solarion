@@ -1,0 +1,9 @@
+{
+  "feature": "solarion:astral_cavern_scenery",
+  "placement": [
+    {
+      "type": "minecraft:count",
+      "count": 1
+    }
+  ]
+}

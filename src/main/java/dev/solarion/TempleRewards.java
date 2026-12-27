@@ -57,6 +57,18 @@ public final class TempleRewards {
         var ledger=site.trials.getCompound(CLAIM);
         String uuid=p.getStringUUID();
         if(ledger.getBoolean(uuid)){
+            int oldCap=Encounters.cap(p);
+            var book=Guide.book(root);
+            var wins=book.getCompound("wins");
+            if(!wins.getBoolean("solarion:archangel")){
+                wins.putBoolean("solarion:archangel",true);
+                book.put("wins",wins);
+                int newCap=Encounters.cap(p);
+                Solarion.update(p,d->GrowthConfig.advance(d,newCap));
+                if(newCap>oldCap){
+                    p.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.solarion.unlock",oldCap,newCap),true);
+                }
+            }
             if(!root.getBoolean(CLAIM)){
                 var pending=new CompoundTag();
                 LawTempleContent.CFG.firstReward().forEach(pending::putInt);

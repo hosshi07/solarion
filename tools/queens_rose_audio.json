@@ -1,0 +1,14 @@
+[
+  {
+    "prompt": "One regal gothic vampire queen transformation sound effect: crimson rose petals bursting outward with a deep cathedral ruby crystal chime, sweeping velvet bat wings unfurling, and a resonant dark arcane bloom swelling briefly into pure power. Immediate onset, isolated dark fantasy game transformation SFX, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 2.6,
+    "seed": 97101,
+    "out": "build/queens_rose_audio/queens_rose_transform.wav"
+  },
+  {
+    "prompt": "One gothic vampire queen detransformation sound effect: dark mist dissolving softly as obsidian rose petals disperse, a receding cathedral dark bell resonance, and a low velvet wind sigh fading smoothly into silence. Immediate onset, isolated dark fantasy game detransformation SFX, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 2.0,
+    "seed": 97102,
+    "out": "build/queens_rose_audio/queens_rose_detransform.wav"
+  }
+]

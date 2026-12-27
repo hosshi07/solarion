@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "solarion:block/stardust_moss_top",
+    "side": "solarion:block/stardust_moss_side",
+    "bottom": "solarion:block/astral_voidstone"
+  }
+}

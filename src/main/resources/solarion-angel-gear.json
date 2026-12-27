@@ -1,0 +1,39 @@
+{
+  "lance": {
+    "meleeDamage": 9.0,
+    "attackSpeed": -2.4,
+    "reachBonus": 1.2,
+    "dashDamage": 15.0,
+    "dashSpeed": 1.35,
+    "dashRange": 9.0,
+    "dashMana": 25,
+    "dashCooldownTicks": 55
+  },
+  "aegis": {
+    "knockbackResistance": 0.25,
+    "counterDamage": 14.0,
+    "counterRadius": 4.5,
+    "counterKnockback": 1.15,
+    "counterMana": 10,
+    "counterCooldownTicks": 30
+  },
+  "staff": {
+    "healAmount": 10.0,
+    "healRadius": 7.5,
+    "absorptionTicks": 120,
+    "mana": 35,
+    "cooldownTicks": 120
+  },
+  "elixir": {
+    "healAmount": 14.0,
+    "resistanceTicks": 160,
+    "fallImmuneTicks": 200
+  },
+  "charm": {
+    "durationTicks": 300,
+    "speedAmplifier": 0,
+    "angelDamageReduction": 0.20,
+    "mana": 20,
+    "cooldownTicks": 240
+  }
+}

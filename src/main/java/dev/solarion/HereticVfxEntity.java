@@ -42,6 +42,7 @@ final class HereticVfxEntity extends Entity {
     static final int TYPE_LAW_SLASH = 25;
     static final int TYPE_LAW_HEAL = 26;
     static final int TYPE_LAW_PILLAR = 27;
+    static final int TYPE_SPACE_RIFT = 28;
 
     private static final EntityDataAccessor<Integer> VFX_TYPE =
             SynchedEntityData.defineId(HereticVfxEntity.class, EntityDataSerializers.INT);
@@ -210,15 +211,21 @@ final class HereticVfxEntity extends Entity {
         spawn(level, pos, TYPE_LAW_HEAL, 16, radius, 0f, 0f);
     }
 
+    static final float LAW_PILLAR_HEIGHT = 10.5f;
+
     static void spawnLawPillar(ServerLevel level, Vec3 groundPos, float radius, int warningTicks,
                                float damage, java.util.UUID ownerId) {
         var fx = spawn(level, groundPos, TYPE_LAW_PILLAR, Math.max(12, warningTicks) + 18,
-                radius, (float) warningTicks, 18.0f);
+                radius, (float) warningTicks, LAW_PILLAR_HEIGHT);
         if (fx != null) {
             fx.pillarDamage = damage;
             fx.pillarOwner = ownerId;
             fx.pillarStrikeTick = Math.max(8, warningTicks);
         }
+    }
+
+    static void spawnSpaceRift(ServerLevel level, Vec3 pos, float radius, int duration) {
+        spawn(level, pos, TYPE_SPACE_RIFT, duration, radius, 0f, 0f);
     }
 
     @Override protected void defineSynchedData() {
@@ -366,10 +373,18 @@ final class HereticVfxEntity extends Entity {
                 var box = new net.minecraft.world.phys.AABB(getX() - r, getY() - 1.5, getZ() - r,
                         getX() + r, getY() + 6.5, getZ() + r);
                 for (var victim : server.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, box,
-                        e -> e.isAlive() && !(e instanceof LawTempleEntities.LawAngelMob))) {
+                        e -> e.isAlive())) {
+                    if (caster instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        if (!FormBehaviors.validTarget(sp, victim)
+                                || Math.hypot(victim.getX() - getX(), victim.getZ() - getZ()) > r) continue;
+                        float scaled = AffinityScaling.damage(sp, victim, PlayerData.Affinity.ORDER, pillarDamage);
+                        if (scaled > 0f) BranchEffects.hurt(sp, PlayerData.Affinity.ORDER, victim, src, scaled);
+                        continue;
+                    }
+                    if (victim instanceof LawTempleEntities.LawAngelMob) continue;
                     if (victim instanceof net.minecraft.world.entity.player.Player p && (p.isCreative() || p.isSpectator())) continue;
-                    if(caster instanceof LawTempleEntities.ArchangelBoss boss && boss.isAlive()
-                            && !boss.isAlliedTo(victim) && Math.hypot(victim.getX()-getX(),victim.getZ()-getZ())<=r)
+                    if (caster instanceof LawTempleEntities.ArchangelBoss boss && boss.isAlive()
+                            && !boss.isAlliedTo(victim) && Math.hypot(victim.getX() - getX(), victim.getZ() - getZ()) <= r)
                         victim.hurt(src, pillarDamage);
                 }
                 server.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD,
@@ -417,9 +432,9 @@ final class HereticVfxEntity extends Entity {
             float r = radius() + 2.5f;
             return getBoundingBox().inflate(r, r + 1.5f, r);
         }
-        if (t == TYPE_BLOOD_SIPHON) {
+        if (t == TYPE_BLOOD_SIPHON || t == TYPE_SPACE_RIFT) {
             float r = Math.max(3.0f, radius() + 1.5f);
-            return getBoundingBox().inflate(r, r, r);
+            return getBoundingBox().inflate(r, t == TYPE_SPACE_RIFT ? r + 2.5f : r, r);
         }
         float h = (t == TYPE_BRIAR || t == TYPE_DEMON_PILLAR) ? angleRoll() : radius();
         return getBoundingBox().inflate(Math.max(2,radius()),Math.max(3,h),Math.max(2,radius()));

@@ -57,7 +57,7 @@ public final class MarkingClient {
         var mc = Minecraft.getInstance();
         if (mc.player==null || mc.level==null || mc.options.hideGui || !mob.isAlive()
                 || mc.level.getEntity(mob.getId())!=mob || mob.isInvisibleTo(mc.player)) return;
-        boolean companion = mob instanceof FormSummon || mob instanceof CastleMobEntities.SataratAlly;
+        boolean companion = mob instanceof FormSummon || CastleMobEntities.isRetainerAlly(mob);
         boolean boss = !companion && isBoss(mob);
         // A persistent area scan never substitutes for this viewer's live Anna mark.
         boolean erosion=mob.hasEffect(BranchRuntime.EROSION.get());

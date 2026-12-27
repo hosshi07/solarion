@@ -24,10 +24,13 @@ final class LawTemple extends SavedData {
     static void register(DeferredRegister<Block> blocks,DeferredRegister<Item> items){
         items.register("ascension_beacon",AscensionBeacon::new);
         for(String key:List.of("chalk_stone","chalk_ashlar","chalk_pillar","temple_floor","gold_trim",
-                "carved_relief","tablet","sanctum_lantern","gate")){
+                "carved_relief","tablet","sanctum_lantern","gate",
+                "ivory","slate","azure","inlay","lumen","glass","skyglass")){
             materials.put(key,blocks.register("law_"+key,()->{
                 var props=Block.Properties.copy(Blocks.BEDROCK).noLootTable();
                 return switch(key){
+                    case "glass","skyglass" -> new GlassBlock(props.noOcclusion());
+                    case "lumen" -> new Block(props.lightLevel(s->15));
                     case "tablet" -> new Tablet(props.noOcclusion().lightLevel(s->9));
                     case "sanctum_lantern" -> new Block(props.noOcclusion().lightLevel(s->15));
                     case "gate","carved_relief" -> new Block(props.lightLevel(s->8));
@@ -84,7 +87,7 @@ final class LawTemple extends SavedData {
     boolean failed(){return center==null && attempt>=DATA.attempts();}
     void retry(){if(failed()){attempt=0;setDirty();}}
 
-    // Load the small footprint asynchronously. No edits until the entire air volume is verified.
+    // Load the footprint asynchronously. No edits until the entire air volume is verified.
     void tick(ServerLevel w){
         if(center!=null){
             TempleTrials.tick(w,this);
@@ -97,7 +100,7 @@ final class LawTemple extends SavedData {
             if(w.players().isEmpty())return;
             candidate=DATA.candidate(w.getSharedSpawnPos(),attempt);
             if(w.getWorldBorder().getDistanceToBorder(candidate.getX(),candidate.getZ())<=r+1
-                    || candidate.getY()+10+DATA.centerRadius()/4>=w.getMaxBuildHeight()
+                    || candidate.getY()+GreatSanctum.maxHeight()>=w.getMaxBuildHeight()
                     || candidate.getY()-DATA.depth()<=w.getMinBuildHeight()){
                 finish(w);return;
             }
@@ -117,7 +120,7 @@ final class LawTemple extends SavedData {
             finish(w);return;
         }
         var layout=new TempleLayout(candidate);
-        if(layout.blocks.keySet().stream().anyMatch(pos->!w.isEmptyBlock(pos) || w.getBlockEntity(pos)!=null)){
+        if(layout.blocks.keySet().stream().anyMatch(pos->w.isOutsideBuildHeight(pos) || !w.isEmptyBlock(pos) || w.getBlockEntity(pos)!=null)){
             finish(w);return;
         }
         layout.blocks.forEach((pos,block)->w.setBlock(pos,block.defaultBlockState(),Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE));

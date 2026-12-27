@@ -61,6 +61,9 @@
     {"item":"solarion:red_crystal", "materials":{"solarion:crimson_vial":3, "solarion:nosferatu_orb":1, "minecraft:amethyst_shard":3}},
     {"item":"solarion:demon_grimoire", "materials":{"solarion:torn_grimoire":8, "solarion:nosferatu_orb":1}},
     {"item":"solarion:bell_of_memories", "materials":{"minecraft:leather":2, "solarion:nosferatu_orb":1, "solarion:satarat_bell":1}},
+    {"item":"solarion:nosferatu_pure_blood", "materials":{"solarion:crimson_gem":2, "solarion:crimson_vial":6, "solarion:order_prism":1}},
+    {"item":"solarion:walpurgis_night", "materials":{"solarion:bell_of_memories":1, "solarion:nosferatu_pure_blood":2, "solarion:luxurious_wings":2}},
+    {"item":"solarion:queens_coffin", "materials":{"solarion:luxurious_wings":1, "solarion:nosferatu_pure_blood":2, "solarion:elisabeth_heart":1, "solarion:nosferatu_orb":1}},
     {"item":"solarion:tokoyami_crown", "materials":{"solarion:vampire_fang":2, "solarion:crimson_gem":1, "solarion:silver_ingot":3}},
     {"item":"solarion:tokoyami_coat", "materials":{"solarion:vampire_fang":3, "solarion:crimson_gem":1, "solarion:silver_ingot":4}},
     {"item":"solarion:tokoyami_greaves", "materials":{"solarion:vampire_fang":2, "solarion:crimson_gem":1, "solarion:silver_ingot":4}},
@@ -83,6 +86,12 @@
     {"item":"solarion:chalk_helmet", "materials":{"solarion:angel_feather":2, "solarion:archangel_halo_fragment":1, "solarion:law_chalk_fragment":2}},
     {"item":"solarion:chalk_chestplate", "materials":{"solarion:law_chalk_fragment":5, "solarion:seal_of_law":2, "solarion:archangel_core":1}},
     {"item":"solarion:chalk_leggings", "materials":{"solarion:archangel_halo_fragment":1, "solarion:law_chalk_fragment":4, "solarion:seal_of_law":1, "solarion:angel_feather":2}},
-    {"item":"solarion:chalk_boots", "materials":{"solarion:archangel_halo_fragment":1, "solarion:angel_feather":2, "solarion:law_chalk_fragment":2, "solarion:seal_of_law":1}}
+    {"item":"solarion:chalk_boots", "materials":{"solarion:archangel_halo_fragment":1, "solarion:angel_feather":2, "solarion:law_chalk_fragment":2, "solarion:seal_of_law":1}},
+    {"item":"solarion:judgment_bell", "materials":{"solarion:archangel_halo_fragment":2, "minecraft:bell":1, "solarion:angel_feather":2, "solarion:archangel_core":1, "solarion:seal_of_law":1}},
+    {"item":"solarion:angelic_lance", "materials":{"solarion:angel_feather":2, "solarion:law_chalk_fragment":2, "minecraft:gold_ingot":2, "solarion:seal_of_law":1}},
+    {"item":"solarion:chalk_aegis", "materials":{"solarion:law_chalk_fragment":5, "solarion:seal_of_law":2, "minecraft:shield":1, "solarion:angel_feather":1}},
+    {"item":"solarion:angelic_staff", "materials":{"solarion:angel_feather":2, "solarion:seal_of_law":1, "minecraft:gold_ingot":2, "solarion:law_chalk_fragment":2}},
+    {"item":"solarion:sanctuary_elixir", "materials":{"solarion:angel_feather":1, "solarion:law_chalk_fragment":2, "solarion:mana_concentrate":1}},
+    {"item":"solarion:angel_feather_charm", "materials":{"solarion:angel_feather":2, "solarion:law_chalk_fragment":2, "solarion:seal_of_law":1}}
   ]
 }

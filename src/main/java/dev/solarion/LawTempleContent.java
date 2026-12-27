@@ -171,6 +171,7 @@ final class LawTempleContent {
 
     // Order Equipment (Unbreakable, NO free flight / gliding)
     static final RegistryObject<Item> SWORD_OF_LIGHT = ITEMS.register("sword_of_light", SwordOfLightItem::new);
+    static final RegistryObject<Item> JUDGMENT_BELL = ITEMS.register("judgment_bell", JudgmentBellItem::new);
     static final RegistryObject<Item> CHALK_HELMET = ITEMS.register("chalk_helmet",
             () -> new ChalkArmorItem(ArmorItem.Type.HELMET));
     static final RegistryObject<Item> CHALK_CHESTPLATE = ITEMS.register("chalk_chestplate",
@@ -203,6 +204,7 @@ final class LawTempleContent {
     private static final UUID LIGHT_SPEED_UUID = UUID.fromString("a2d5e8c1-7b4f-41d9-9e3c-6f8b2a1c4d71");
 
     static void register(IEventBus bus) {
+        LawTempleAngelGear.register(ITEMS);
         TYPES.register(bus);
         ITEMS.register(bus);
         bus.addListener(LawTempleContent::attributes);
@@ -255,6 +257,101 @@ final class LawTempleContent {
         }
         @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
             lines.add(Component.translatable(tooltipKey));
+        }
+    }
+
+    static final class JudgmentBellItem extends SpellWand {
+        JudgmentBellItem() {
+            super(new Properties().stacksTo(1).rarity(Rarity.EPIC), "judgment_bell");
+        }
+
+        @Override public boolean isDamageable(ItemStack stack) { return false; }
+        @Override public boolean isBarVisible(ItemStack stack) { return false; }
+        @Override public void setDamage(ItemStack stack, int damage) {}
+
+        @Override public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+            CastleRewards.wireHandClient(consumer);
+        }
+
+        @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+            var res = super.use(level, player, hand);
+            if (level.isClientSide && res.getResult().consumesAction()) {
+                DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+                        CastleMobsClient.triggerMotion(CastleMobsClient.MOTION_BELL_RING, 12));
+            }
+            return res;
+        }
+
+        @Override protected boolean execute(ServerPlayer p, SpellBook.Spell s) {
+            var server = p.serverLevel();
+            var data = Solarion.get(p);
+            double rangeScale = AffinityScaling.range(data, s.affinity());
+            return switch (s.id()) {
+                case "bell_chime" -> {
+                    server.playSound(null, p.getX(), p.getY() + 1.2, p.getZ(),
+                            SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.7f, 1.55f);
+                    yield super.execute(p, s);
+                }
+                case "seraph_orbs" -> {
+                    Vec3 origin = p.getEyePosition().add(p.getLookAngle().scale(0.95));
+                    Vec3 baseDir = p.getLookAngle().normalize();
+                    PlayerSync.startCircle(p, new SigilStart("law_prayer_sigil", server.getGameTime(),
+                            p.getId(), origin.add(0, 0.2, 0), p.getYRot(), p.getXRot(), server.random.nextInt()));
+                    int count = Math.max(1, s.shots());
+                    float spread = 52.0f;
+                    double maxRange = s.range() * rangeScale;
+                    int maxTicks = Math.max(40, (int) Math.ceil(maxRange / s.speed()) + 12);
+                    for (int i = 0; i < count; i++) {
+                        float yawOff = count == 1 ? 0f : -spread * 0.5f + spread * i / (count - 1);
+                        Vec3 d = baseDir.yRot((float) Math.toRadians(yawOff)).normalize();
+                        CastleProjectile.fire(server, p, CastleProjectile.KIND_LAW_ORB, 3,
+                                origin, d, s.damage(), s.speed(), maxTicks, 0, true, maxRange, 0.0);
+                    }
+                    server.playSound(null, p.getX(), p.getY() + 1.2, p.getZ(),
+                            SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 0.9f, 1.45f);
+                    server.playSound(null, p.getX(), p.getY() + 1.2, p.getZ(),
+                            SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0f, 1.05f);
+                    yield true;
+                }
+                case "sacred_pillars" -> {
+                    Vec3 eye = p.getEyePosition();
+                    Vec3 look = p.getLookAngle().normalize();
+                    double maxRange = s.range() * rangeScale;
+                    var hit = server.clip(new net.minecraft.world.level.ClipContext(
+                            eye, eye.add(look.scale(maxRange)),
+                            net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                            net.minecraft.world.level.ClipContext.Fluid.NONE, p));
+                    Vec3 aimCenter = hit.getLocation();
+                    for (int i = 0; i < 4; i++) {
+                        double ox = i == 0 ? 0.0 : Math.cos((i - 1) * (Math.PI * 2.0 / 3.0)) * 3.4;
+                        double oz = i == 0 ? 0.0 : Math.sin((i - 1) * (Math.PI * 2.0 / 3.0)) * 3.4;
+                        Vec3 ground = new Vec3(aimCenter.x + ox, aimCenter.y + 0.05, aimCenter.z + oz);
+                        var pkt = new SigilStart("law_judgment_pillar", server.getGameTime(),
+                                -1, ground.add(0, HereticVfxEntity.LAW_PILLAR_HEIGHT, 0), 0f, -90f, server.random.nextInt());
+                        var basePkt = new SigilStart("law_judgment_pillar_base", server.getGameTime(),
+                                -1, ground.add(0, 0.08, 0), 0f, -90f, server.random.nextInt());
+                        for (var viewer : server.players()) {
+                            if (viewer.position().closerThan(ground, 64)) {
+                                PlayerSync.startCircle(viewer, pkt);
+                                PlayerSync.startCircle(viewer, basePkt);
+                            }
+                        }
+                        HereticVfxEntity.spawnLawPillar(server, ground, (float) s.width(),
+                                20, s.damage(), p.getUUID());
+                    }
+                    server.playSound(null, p.getX(), p.getY() + 1.2, p.getZ(),
+                            SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 1.15f, 0.85f);
+                    server.playSound(null, p.getX(), p.getY() + 1.2, p.getZ(),
+                            SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.9f, 1.35f);
+                    yield true;
+                }
+                default -> super.execute(p, s);
+            };
+        }
+
+        @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
+            lines.add(Component.translatable("tooltip.solarion.judgment_bell"));
+            lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
         }
     }
 

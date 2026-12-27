@@ -189,7 +189,7 @@ public final class BranchRuntime {
         if(now(p)<s.heart)return;
         s.heart=now(p)+N.heartTicks();
         for(var t:near(p,p.position(),N.heartRadius(),true)){
-            if(t==p || t.getHealth()>=t.getMaxHealth()) continue;
+            if(t.getHealth()>=t.getMaxHealth()) continue;
             var a=effects(t);
             if(now(p)<a.nextHeart) continue;
             a.nextHeart=now(p)+N.heartTicks();

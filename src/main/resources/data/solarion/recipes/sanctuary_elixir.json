@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " F ",
+    "CMC"
+  ],
+  "key": {
+    "F": {"item": "solarion:angel_feather"},
+    "C": {"item": "solarion:law_chalk_fragment"},
+    "M": {"item": "solarion:mana_concentrate"}
+  },
+  "result": {"item": "solarion:sanctuary_elixir"}
+}

@@ -70,6 +70,9 @@ class SpellWand extends Item {
                 && cast(p,book.slot(settings(p).getInt("selected")))) return InteractionResultHolder.consume(stack);
         return InteractionResultHolder.fail(stack);
     }
+    protected boolean execute(ServerPlayer p,Spell s) {
+        return SpellCasting.begin(p,s);
+    }
     private boolean cast(ServerPlayer p,Spell s) {
         if(!p.isAlive() || p.isSpectator() || Form.active(p) || held(p)!=this) return false;
         var magic=MagicState.get(p);
@@ -82,7 +85,7 @@ class SpellWand extends Item {
             p.displayClientMessage(Component.translatable("message.solarion."+error),true);
             return false;
         }
-        if(!SpellCasting.begin(p,s)) return false;
+        if(!execute(p,s)) return false;
         price.apply(p);
         tag.putLong(s.id(),DebugItems.unlimited(p)?0:now+AffinityScaling.cooldownWithPassives(data,s.affinity(),s.cooldown()));
         if(s!=book.normal()) tag.putBoolean("swift_"+s.id(),true);

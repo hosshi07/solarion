@@ -74,23 +74,29 @@ final class CastleStage3Client {
 
     static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(CastleMobs.GREAT_DOOR.get(), CastleGreatDoorRenderer::new);
-        event.registerEntityRenderer(CastleMobs.ELISABETH.get(), ctx -> {
-            var model = new ElisabethModel();
-            var renderer = new MobRenderer<CastleStage3.Elisabeth, ElisabethModel>(ctx, model, 0.85f) {
-                @Override public ResourceLocation getTextureLocation(CastleStage3.Elisabeth entity) {
+        registerElisabethRenderer(event, CastleMobs.ELISABETH.get());
+        registerElisabethRenderer(event, CastleMobs.ELISABETH_ALLY.get());
+    }
+
+    private static <T extends net.minecraft.world.entity.Mob & CastleStage3.ElisabethVisualMob> void registerElisabethRenderer(
+            EntityRenderersEvent.RegisterRenderers event, net.minecraft.world.entity.EntityType<T> type) {
+        event.registerEntityRenderer(type, ctx -> {
+            var model = new ElisabethModel<T>();
+            var renderer = new MobRenderer<T, ElisabethModel<T>>(ctx, model, 0.85f) {
+                @Override public ResourceLocation getTextureLocation(T entity) {
                     return ELISABETH_TEX;
                 }
-                @Override public void render(CastleStage3.Elisabeth entity, float yaw, float partial,
+                @Override public void render(T entity, float yaw, float partial,
                                              PoseStack stack, MultiBufferSource buffers, int light) {
                     if (entity.isInMistForm()) {
                         this.shadowRadius = 0f;
-                        renderElisabethMistBody(stack, buffers, entity, partial);
+                        renderMistBody(stack, buffers, entity.tickCount + partial);
                         return;
                     }
                     this.shadowRadius = 0.85f;
                     super.render(entity, yaw, partial, stack, buffers, light);
                 }
-                @Override protected void scale(CastleStage3.Elisabeth entity, PoseStack stack, float partial) {
+                @Override protected void scale(T entity, PoseStack stack, float partial) {
                     stack.scale(0.98f, 0.98f, 0.98f);
                 }
             };
@@ -350,7 +356,7 @@ final class CastleStage3Client {
     //      obsidian exterior, deep velvet crimson interior, black-gold bones).
     //    - Desynchronized secondary motion & clamped head tracking.
     // -----------------------------------------------------------------------
-    static final class ElisabethModel extends HierarchicalModel<CastleStage3.Elisabeth> {
+    static final class ElisabethModel<T extends net.minecraft.world.entity.Mob & CastleStage3.ElisabethVisualMob> extends HierarchicalModel<T> {
         private final ModelPart root, body, head;
         private final ModelPart sideHairRight, sideHairRightTip, sideHairLeft, sideHairLeftTip;
         private final ModelPart hairBackCenter, hairBackCenterMid, hairBackCenterTip;
@@ -664,7 +670,7 @@ final class CastleStage3Client {
 
         @Override public ModelPart root() { return root; }
 
-        @Override public void setupAnim(CastleStage3.Elisabeth entity, float s, float a, float age, float yaw, float pitch) {
+        @Override public void setupAnim(T entity, float s, float a, float age, float yaw, float pitch) {
             float clampedYaw = Mth.clamp(yaw, -48.0f, 48.0f) * Mth.DEG_TO_RAD;
             float clampedPitch = Mth.clamp(pitch, -28.0f, 32.0f) * Mth.DEG_TO_RAD;
             float w = Mth.cos(s * 0.58f) * a;
@@ -737,6 +743,9 @@ final class CastleStage3Client {
                     || act == CastleStage3.Elisabeth.ACTION_APOCALYPSE_RAIN) {
                 targetSpread = 1.0f;
                 hoverLift = -1.6f + Mth.sin(age * 0.08f) * 0.55f;
+            } else if (act == CastleStage3.Elisabeth.ACTION_RIFT_DESCENT) {
+                targetSpread = 0.92f;
+                hoverLift = -1.8f + Mth.sin(age * 0.10f) * 0.35f;
             }
 
             body.y = 5.0f + hoverLift + breath * 0.22f + Math.abs(w) * 0.18f;

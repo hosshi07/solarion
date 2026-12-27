@@ -559,36 +559,285 @@
       ]
     },
     "law_judgment_pillar": {
-      "scale": 1.90,
+      "scale": 2.35,
       "viewOffset": 0.0,
-      "depth": 0.22,
-      "assemble": 14.0,
-      "fade": 14.0,
+      "depth": 0.68,
+      "assemble": 16.0,
+      "fade": 18.0,
       "pulse": 4.0,
-      "recoil": 0.04,
-      "outline": 2.0,
+      "recoil": 0.03,
+      "outline": 2.1,
       "shadow": "2A2416",
       "palette": ["FFE07A", "FFFFFF", "9BEBFF"],
       "planes": [
         {
-          "z": 0.32,
+          "z": 0.52,
           "parts": [
-            {"type": "ring", "at": 0.0, "span": 0.38, "radius": 1.00, "width": 0.010, "spin": 22, "idleSpin": 0.55, "axis": [0, 0, 1], "alpha": 0.95},
-            {"type": "ticks", "at": 0.08, "span": 0.36, "radius": 0.96, "count": 32, "width": 0.007, "spin": 22, "idleSpin": 0.55, "axis": [0, 0, 1], "alpha": 0.88}
+            {"type": "ring", "at": 0.0, "span": 0.36, "radius": 1.00, "width": 0.011, "spin": 18, "idleSpin": 0.45, "axis": [0, 0, 1], "alpha": 0.96},
+            {"type": "ring", "at": 0.06, "span": 0.36, "radius": 0.90, "width": 0.008, "spin": -14, "idleSpin": -0.35, "axis": [0, 0, 1], "alpha": 0.90},
+            {"type": "polygon", "at": 0.14, "span": 0.42, "radius": 0.90, "count": 3, "phase": 0, "width": 0.010, "spin": 16, "idleSpin": 0.40, "axis": [0, 0, 1], "alpha": 0.94}
           ]
         },
         {
-          "z": 0.12,
+          "z": 0.0,
           "parts": [
-            {"type": "runes", "at": 0.16, "span": 0.42, "radius": 0.80, "count": 12, "width": 0.009, "size": 0.11, "spin": -24, "idleSpin": -0.70, "axis": [0, 0, 1], "alpha": 0.94},
-            {"type": "polygon", "at": 0.22, "span": 0.40, "radius": 0.68, "count": 8, "width": 0.009, "spin": 16, "idleSpin": 0.42, "axis": [0, 0, 1], "alpha": 0.92}
+            {"type": "ring", "at": 0.16, "span": 0.40, "radius": 0.74, "width": 0.010, "spin": -20, "idleSpin": -0.50, "axis": [0, 0, 1], "alpha": 0.95},
+            {"type": "polygon", "at": 0.22, "span": 0.42, "radius": 0.74, "count": 3, "phase": 0, "width": 0.010, "spin": 20, "idleSpin": 0.48, "axis": [0, 0, 1], "alpha": 0.95},
+            {"type": "polygon", "at": 0.26, "span": 0.42, "radius": 0.74, "count": 3, "phase": 180, "width": 0.010, "spin": -20, "idleSpin": -0.48, "axis": [0, 0, 1], "alpha": 0.95},
+            {"type": "ring", "at": 0.30, "span": 0.36, "radius": 0.14, "x": 0.0, "y": 0.74, "width": 0.008, "spin": 24, "idleSpin": 0.60, "axis": [0, 0, 1], "alpha": 0.90},
+            {"type": "ring", "at": 0.32, "span": 0.36, "radius": 0.14, "x": 0.641, "y": -0.370, "width": 0.008, "spin": 24, "idleSpin": 0.60, "axis": [0, 0, 1], "alpha": 0.90},
+            {"type": "ring", "at": 0.34, "span": 0.36, "radius": 0.14, "x": -0.641, "y": -0.370, "width": 0.008, "spin": 24, "idleSpin": 0.60, "axis": [0, 0, 1], "alpha": 0.90}
           ]
         },
         {
-          "z": -0.06,
+          "z": -0.52,
           "parts": [
-            {"type": "rays", "at": 0.32, "span": 0.38, "radius": 0.52, "count": 8, "width": 0.008, "spin": -26, "idleSpin": -0.60, "axis": [0, 0, 1], "alpha": 0.90},
-            {"type": "point", "at": 0.0, "span": 0.16, "radius": 0.08, "width": 0.015, "idleSpin": 0.4, "axis": [0, 0, 1], "alpha": 1.0}
+            {"type": "ring", "at": 0.34, "span": 0.38, "radius": 0.44, "width": 0.009, "spin": 22, "idleSpin": 0.55, "axis": [0, 0, 1], "alpha": 0.94},
+            {"type": "polygon", "at": 0.40, "span": 0.40, "radius": 0.44, "count": 3, "phase": 60, "width": 0.009, "spin": -26, "idleSpin": -0.65, "axis": [0, 0, 1], "alpha": 0.94},
+            {"type": "ring", "at": 0.46, "span": 0.36, "radius": 0.16, "width": 0.008, "spin": 30, "idleSpin": 0.80, "axis": [0, 0, 1], "alpha": 0.96}
+          ]
+        }
+      ]
+    },
+    "law_judgment_pillar_base": {
+      "scale": 2.65,
+      "viewOffset": 0.0,
+      "depth": 0.22,
+      "assemble": 14.0,
+      "fade": 20.0,
+      "pulse": 4.5,
+      "recoil": 0.02,
+      "outline": 2.1,
+      "shadow": "2A2416",
+      "palette": ["FFE07A", "FFFFFF", "9BEBFF"],
+      "planes": [
+        {
+          "z": 0.08,
+          "parts": [
+            {"type": "ring", "at": 0.0, "span": 0.34, "radius": 1.00, "width": 0.012, "spin": -14, "idleSpin": -0.30, "axis": [0, 0, 1], "alpha": 0.96},
+            {"type": "ring", "at": 0.04, "span": 0.34, "radius": 0.93, "width": 0.009, "spin": 16, "idleSpin": 0.32, "axis": [0, 0, 1], "alpha": 0.92},
+            {"type": "polygon", "at": 0.10, "span": 0.40, "radius": 0.93, "count": 3, "phase": 30, "width": 0.010, "spin": -16, "idleSpin": -0.36, "axis": [0, 0, 1], "alpha": 0.94},
+            {"type": "polygon", "at": 0.14, "span": 0.40, "radius": 0.93, "count": 3, "phase": 210, "width": 0.010, "spin": 16, "idleSpin": 0.36, "axis": [0, 0, 1], "alpha": 0.94},
+            {"type": "ring", "at": 0.18, "span": 0.34, "radius": 0.10, "x": 0.805, "y": 0.465, "width": 0.008, "spin": 20, "idleSpin": 0.45, "axis": [0, 0, 1], "alpha": 0.90},
+            {"type": "ring", "at": 0.20, "span": 0.34, "radius": 0.10, "x": 0.0, "y": 0.93, "width": 0.008, "spin": 20, "idleSpin": 0.45, "axis": [0, 0, 1], "alpha": 0.90},
+            {"type": "ring", "at": 0.22, "span": 0.34, "radius": 0.10, "x": -0.805, "y": 0.465, "width": 0.008, "spin": 20, "idleSpin": 0.45, "axis": [0, 0, 1], "alpha": 0.90},
+            {"type": "ring", "at": 0.24, "span": 0.34, "radius": 0.10, "x": -0.805, "y": -0.465, "width": 0.008, "spin": 20, "idleSpin": 0.45, "axis": [0, 0, 1], "alpha": 0.90},
+            {"type": "ring", "at": 0.26, "span": 0.34, "radius": 0.10, "x": 0.0, "y": -0.93, "width": 0.008, "spin": 20, "idleSpin": 0.45, "axis": [0, 0, 1], "alpha": 0.90},
+            {"type": "ring", "at": 0.28, "span": 0.34, "radius": 0.10, "x": 0.805, "y": -0.465, "width": 0.008, "spin": 20, "idleSpin": 0.45, "axis": [0, 0, 1], "alpha": 0.90}
+          ]
+        },
+        {
+          "z": -0.04,
+          "parts": [
+            {"type": "ring", "at": 0.24, "span": 0.38, "radius": 0.56, "width": 0.010, "spin": 26, "idleSpin": 0.60, "axis": [0, 0, 1], "alpha": 0.95},
+            {"type": "polygon", "at": 0.30, "span": 0.40, "radius": 0.56, "count": 3, "phase": 90, "width": 0.010, "spin": -30, "idleSpin": -0.78, "axis": [0, 0, 1], "alpha": 0.96},
+            {"type": "ring", "at": 0.36, "span": 0.36, "radius": 0.30, "width": 0.009, "spin": 22, "idleSpin": 0.52, "axis": [0, 0, 1], "alpha": 0.92},
+            {"type": "ring", "at": 0.42, "span": 0.34, "radius": 0.12, "width": 0.009, "spin": -34, "idleSpin": -0.90, "axis": [0, 0, 1], "alpha": 0.98}
+          ]
+        }
+      ]
+    },
+    "abyssal_demon_summon_circle": {
+      "scale": 3.4,
+      "viewOffset": 0.0,
+      "depth": 0.14,
+      "assemble": 60.0,
+      "fade": 24.0,
+      "pulse": 6.0,
+      "recoil": 0.03,
+      "outline": 2.65,
+      "shadow": "000000",
+      "palette": ["FF2A14", "FF7A18", "FFD04A"],
+      "planes": [
+        {
+          "z": 0.44,
+          "parts": [
+            {"type": "ring", "at": 0.0, "span": 0.34, "radius": 1.00, "width": 0.018, "tilt": 16, "spin": 18, "idleSpin": 0.42, "axis": [0, 0, 1], "alpha": 1.0},
+            {"type": "ring", "at": 0.06, "span": 0.32, "radius": 0.91, "width": 0.011, "tilt": 16, "spin": -16, "idleSpin": -0.36, "axis": [0, 0, 1], "alpha": 0.92},
+            {"type": "ticks", "at": 0.12, "span": 0.36, "radius": 1.00, "count": 20, "width": 0.013, "tilt": 16, "spin": 18, "idleSpin": 0.42, "axis": [0, 0, 1], "alpha": 0.96},
+            {"type": "diamonds", "at": 0.16, "span": 0.36, "radius": 0.955, "count": 10, "width": 0.013, "tilt": 16, "spin": 18, "idleSpin": 0.42, "axis": [0, 0, 1], "alpha": 0.96}
+          ]
+        },
+        {
+          "z": 0.24,
+          "parts": [
+            {"type": "polygon", "at": 0.18, "span": 0.40, "radius": 0.84, "count": 4, "phase": 0, "width": 0.014, "tilt": -14, "spin": 20, "idleSpin": 0.44, "axis": [0, 0, 1], "alpha": 0.98},
+            {"type": "polygon", "at": 0.24, "span": 0.40, "radius": 0.84, "count": 4, "phase": 45, "width": 0.014, "tilt": 14, "spin": -20, "idleSpin": -0.44, "axis": [0, 0, 1], "alpha": 0.96}
+          ]
+        },
+        {
+          "z": 0.04,
+          "parts": [
+            {"type": "star", "at": 0.28, "span": 0.40, "radius": 0.78, "count": 5, "skip": 2, "phase": 180, "width": 0.017, "tilt": 18, "spin": -22, "idleSpin": -0.52, "axis": [0, 0, 1], "alpha": 1.0},
+            {"type": "ring", "at": 0.34, "span": 0.36, "radius": 0.62, "width": 0.011, "tilt": -14, "spin": 18, "idleSpin": 0.48, "axis": [0, 0, 1], "alpha": 0.90}
+          ]
+        },
+        {
+          "z": -0.14,
+          "parts": [
+            {"type": "rays", "at": 0.42, "span": 0.36, "radius": 0.72, "count": 16, "width": 0.012, "tilt": 12, "spin": 24, "idleSpin": 0.62, "axis": [0, 0, 1], "alpha": 0.96}
+          ]
+        },
+        {
+          "z": -0.30,
+          "parts": [
+            {"type": "ring", "at": 0.56, "span": 0.32, "radius": 0.26, "width": 0.015, "tilt": 10, "spin": -30, "idleSpin": -0.88, "axis": [0, 0, 1], "alpha": 1.0},
+            {"type": "point", "at": 0.0, "span": 0.14, "radius": 0.11, "width": 0.022, "idleSpin": 0.60, "axis": [0, 0, 1], "alpha": 1.0}
+          ]
+        }
+      ]
+    },
+    "guapal_summon_circle": {
+      "scale": 3.0,
+      "viewOffset": 0.0,
+      "depth": 0.16,
+      "assemble": 60.0,
+      "fade": 24.0,
+      "pulse": 6.0,
+      "recoil": 0.025,
+      "outline": 2.55,
+      "shadow": "000000",
+      "palette": ["A83BFF", "E08CFF", "5E18B8"],
+      "planes": [
+        {
+          "z": 0.42,
+          "parts": [
+            {"type": "ring", "at": 0.0, "span": 0.36, "radius": 1.00, "width": 0.014, "tilt": 18, "spin": -16, "idleSpin": -0.38, "axis": [0, 0, 1], "alpha": 1.0},
+            {"type": "ring", "at": 0.10, "span": 0.34, "radius": 0.15, "x": 0.0, "y": 0.94, "width": 0.012, "tilt": 12, "spin": 24, "idleSpin": 0.68, "axis": [0, 0, 1], "alpha": 0.96},
+            {"type": "ring", "at": 0.14, "span": 0.34, "radius": 0.15, "x": 0.814, "y": -0.47, "width": 0.012, "tilt": 12, "spin": 24, "idleSpin": 0.68, "axis": [0, 0, 1], "alpha": 0.96},
+            {"type": "ring", "at": 0.18, "span": 0.34, "radius": 0.15, "x": -0.814, "y": -0.47, "width": 0.012, "tilt": 12, "spin": 24, "idleSpin": 0.68, "axis": [0, 0, 1], "alpha": 0.96}
+          ]
+        },
+        {
+          "z": 0.24,
+          "parts": [
+            {"type": "runes", "at": 0.16, "span": 0.42, "radius": 0.82, "count": 14, "width": 0.012, "size": 0.125, "tilt": -16, "spin": 20, "idleSpin": 0.56, "axis": [0, 0, 1], "alpha": 0.98}
+          ]
+        },
+        {
+          "z": 0.04,
+          "parts": [
+            {"type": "star", "at": 0.26, "span": 0.40, "radius": 0.72, "count": 9, "skip": 4, "width": 0.012, "tilt": 16, "spin": -24, "idleSpin": -0.50, "axis": [0, 0, 1], "alpha": 1.0}
+          ]
+        },
+        {
+          "z": -0.14,
+          "parts": [
+            {"type": "polygon", "at": 0.38, "span": 0.38, "radius": 0.56, "count": 3, "phase": 90, "width": 0.013, "tilt": -18, "spin": 28, "idleSpin": 0.64, "axis": [0, 0, 1], "alpha": 0.98},
+            {"type": "polygon", "at": 0.44, "span": 0.36, "radius": 0.56, "count": 3, "phase": 270, "width": 0.012, "tilt": 18, "spin": -28, "idleSpin": -0.64, "axis": [0, 0, 1], "alpha": 0.94}
+          ]
+        },
+        {
+          "z": -0.30,
+          "parts": [
+            {"type": "diamonds", "at": 0.54, "span": 0.34, "radius": 0.30, "count": 4, "width": 0.013, "tilt": 10, "spin": 32, "idleSpin": 0.85, "axis": [0, 0, 1], "alpha": 0.98},
+            {"type": "ring", "at": 0.58, "span": 0.32, "radius": 0.18, "width": 0.013, "tilt": 10, "spin": -30, "idleSpin": -0.92, "axis": [0, 0, 1], "alpha": 1.0},
+            {"type": "point", "at": 0.0, "span": 0.14, "radius": 0.09, "width": 0.020, "idleSpin": 0.55, "axis": [0, 0, 1], "alpha": 1.0}
+          ]
+        }
+      ]
+    },
+    "agra_summon_circle": {
+      "scale": 3.0,
+      "viewOffset": 0.0,
+      "depth": 0.14,
+      "assemble": 60.0,
+      "fade": 24.0,
+      "pulse": 6.0,
+      "recoil": 0.025,
+      "outline": 2.55,
+      "shadow": "000000",
+      "palette": ["E61442", "FF4C72", "FFB4C6"],
+      "planes": [
+        {
+          "z": 0.42,
+          "parts": [
+            {"type": "ring", "at": 0.0, "span": 0.36, "radius": 1.00, "width": 0.014, "tilt": 16, "spin": 16, "idleSpin": 0.38, "axis": [0, 0, 1], "alpha": 1.0},
+            {"type": "bloom", "at": 0.08, "span": 0.38, "radius": 0.96, "count": 12, "width": 0.012, "tilt": -14, "spin": -14, "idleSpin": -0.34, "axis": [0, 0, 1], "alpha": 0.95}
+          ]
+        },
+        {
+          "z": 0.24,
+          "parts": [
+            {"type": "symbols", "at": 0.16, "span": 0.40, "radius": 1.12, "count": 7, "phase": 0, "width": 0.013, "size": 0.135, "tilt": 16, "spin": 18, "idleSpin": 0.52, "axis": [0, 0.22, 1], "alpha": 0.96}
+          ]
+        },
+        {
+          "z": 0.06,
+          "parts": [
+            {"type": "star", "at": 0.24, "span": 0.40, "radius": 0.78, "count": 7, "skip": 3, "width": 0.013, "tilt": -16, "spin": 20, "idleSpin": 0.44, "axis": [0, 0, 1], "alpha": 1.0},
+            {"type": "polygon", "at": 0.30, "span": 0.38, "radius": 0.78, "count": 7, "width": 0.011, "tilt": 16, "spin": -18, "idleSpin": -0.36, "axis": [0, 0, 1], "alpha": 0.92}
+          ]
+        },
+        {
+          "z": -0.12,
+          "parts": [
+            {"type": "ring", "at": 0.38, "span": 0.34, "radius": 0.11, "x": 0.780, "y": 0.000, "width": 0.010, "tilt": 10, "spin": 26, "idleSpin": 0.65, "axis": [0, 0, 1], "alpha": 0.95},
+            {"type": "ring", "at": 0.40, "span": 0.34, "radius": 0.11, "x": 0.486, "y": 0.610, "width": 0.010, "tilt": 10, "spin": 26, "idleSpin": 0.65, "axis": [0, 0, 1], "alpha": 0.95},
+            {"type": "ring", "at": 0.42, "span": 0.34, "radius": 0.11, "x": -0.174, "y": 0.760, "width": 0.010, "tilt": 10, "spin": 26, "idleSpin": 0.65, "axis": [0, 0, 1], "alpha": 0.95},
+            {"type": "ring", "at": 0.44, "span": 0.34, "radius": 0.11, "x": -0.703, "y": 0.338, "width": 0.010, "tilt": 10, "spin": 26, "idleSpin": 0.65, "axis": [0, 0, 1], "alpha": 0.95},
+            {"type": "ring", "at": 0.46, "span": 0.34, "radius": 0.11, "x": -0.703, "y": -0.338, "width": 0.010, "tilt": 10, "spin": 26, "idleSpin": 0.65, "axis": [0, 0, 1], "alpha": 0.95},
+            {"type": "ring", "at": 0.48, "span": 0.34, "radius": 0.11, "x": -0.174, "y": -0.760, "width": 0.010, "tilt": 10, "spin": 26, "idleSpin": 0.65, "axis": [0, 0, 1], "alpha": 0.95},
+            {"type": "ring", "at": 0.50, "span": 0.34, "radius": 0.11, "x": 0.486, "y": -0.610, "width": 0.010, "tilt": 10, "spin": 26, "idleSpin": 0.65, "axis": [0, 0, 1], "alpha": 0.95}
+          ]
+        },
+        {
+          "z": -0.28,
+          "parts": [
+            {"type": "bloom", "at": 0.56, "span": 0.32, "radius": 0.38, "count": 6, "width": 0.013, "tilt": 18, "spin": 22, "idleSpin": 0.50, "axis": [0, 0, 1], "alpha": 0.98},
+            {"type": "ring", "at": 0.60, "span": 0.30, "radius": 0.22, "width": 0.012, "tilt": 10, "spin": -28, "idleSpin": -0.75, "axis": [0, 0, 1], "alpha": 0.98},
+            {"type": "point", "at": 0.0, "span": 0.14, "radius": 0.09, "width": 0.018, "idleSpin": 0.52, "axis": [0, 0, 1], "alpha": 1.0}
+          ]
+        }
+      ]
+    },
+    "queens_coffin_summon_circle": {
+      "scale": 4.4,
+      "viewOffset": 0.0,
+      "depth": 0.24,
+      "assemble": 40.0,
+      "fade": 28.0,
+      "pulse": 6.0,
+      "recoil": 0.025,
+      "outline": 2.65,
+      "shadow": "000000",
+      "palette": ["FF143C", "FFD264", "B64AFF"],
+      "planes": [
+        {
+          "z": 0.44,
+          "parts": [
+            {"type": "ring", "at": 0.0, "span": 0.34, "radius": 1.00, "width": 0.017, "tilt": 16, "spin": 18, "idleSpin": 0.40, "axis": [0, 0, 1], "alpha": 1.0},
+            {"type": "ring", "at": 0.05, "span": 0.32, "radius": 0.92, "width": 0.011, "tilt": 16, "spin": -16, "idleSpin": -0.34, "axis": [0, 0, 1], "alpha": 0.94},
+            {"type": "ticks", "at": 0.10, "span": 0.36, "radius": 1.00, "count": 24, "width": 0.012, "tilt": 16, "spin": 18, "idleSpin": 0.40, "axis": [0, 0, 1], "alpha": 0.96},
+            {"type": "diamonds", "at": 0.14, "span": 0.34, "radius": 0.96, "count": 8, "width": 0.013, "tilt": 16, "spin": 18, "idleSpin": 0.40, "axis": [0, 0, 1], "alpha": 0.98}
+          ]
+        },
+        {
+          "z": 0.24,
+          "parts": [
+            {"type": "bloom", "at": 0.14, "span": 0.38, "radius": 0.88, "count": 8, "width": 0.013, "tilt": -16, "spin": -18, "idleSpin": -0.44, "axis": [0, 0, 1], "alpha": 0.96},
+            {"type": "star", "at": 0.20, "span": 0.40, "radius": 0.80, "count": 8, "skip": 3, "width": 0.015, "tilt": 16, "spin": 20, "idleSpin": 0.48, "axis": [0, 0, 1], "alpha": 1.0}
+          ]
+        },
+        {
+          "z": 0.04,
+          "parts": [
+            {"type": "runes", "at": 0.22, "span": 0.42, "radius": 0.72, "count": 12, "width": 0.012, "size": 0.13, "tilt": -14, "spin": -22, "idleSpin": -0.68, "axis": [0, 0, 1], "alpha": 0.98}
+          ]
+        },
+        {
+          "z": -0.14,
+          "parts": [
+            {"type": "polygon", "at": 0.34, "span": 0.38, "radius": 0.54, "count": 3, "phase": 90, "width": 0.014, "tilt": 16, "spin": 26, "idleSpin": 0.62, "axis": [0, 0, 1], "alpha": 0.98},
+            {"type": "polygon", "at": 0.40, "span": 0.36, "radius": 0.54, "count": 3, "phase": 270, "width": 0.013, "tilt": -16, "spin": -26, "idleSpin": -0.62, "axis": [0, 0, 1], "alpha": 0.96}
+          ]
+        },
+        {
+          "z": -0.32,
+          "parts": [
+            {"type": "ring", "at": 0.52, "span": 0.32, "radius": 0.30, "width": 0.014, "tilt": 10, "spin": -30, "idleSpin": -0.82, "axis": [0, 0, 1], "alpha": 1.0},
+            {"type": "ring", "at": 0.56, "span": 0.30, "radius": 0.18, "width": 0.012, "tilt": 10, "spin": 32, "idleSpin": 0.92, "axis": [0, 0, 1], "alpha": 0.98},
+            {"type": "point", "at": 0.0, "span": 0.14, "radius": 0.10, "width": 0.022, "idleSpin": 0.58, "axis": [0, 0, 1], "alpha": 1.0}
           ]
         }
       ]

@@ -77,7 +77,10 @@ public final class NobleBloodForm {
         return velocity.y < minFallY ? new Vec3(velocity.x, minFallY, velocity.z) : velocity;
     }
 
+    private static final java.util.concurrent.atomic.AtomicBoolean DEFINITIONS_REGISTERED = new java.util.concurrent.atomic.AtomicBoolean();
+
     static void registerDefinitions() {
+        if (!DEFINITIONS_REGISTERED.compareAndSet(false, true)) return;
         FormBehaviors.registerAction("solarion:vampire_slash", NobleBloodForm::vampireSlash);
         FormBehaviors.registerAction("solarion:vampire_knife", NobleBloodForm::vampireKnife);
         FormBehaviors.registerAction("solarion:blood_moon_sigil", NobleBloodForm::bloodMoonSigil);

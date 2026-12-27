@@ -34,6 +34,14 @@ import java.util.List;
 final class LawTempleEntities {
     private LawTempleEntities() {}
 
+    static boolean areNaturalEnemies(LivingEntity a, LivingEntity b) {
+        if (a == null || b == null || a == b) return false;
+        boolean aAngel = a instanceof LawAngelMob;
+        boolean bAngel = b instanceof LawAngelMob;
+        if (aAngel && b.getMobType() == net.minecraft.world.entity.MobType.UNDEAD && !bAngel) return true;
+        return bAngel && a.getMobType() == net.minecraft.world.entity.MobType.UNDEAD && !aAngel;
+    }
+
     static AttributeSupplier.Builder angelAttributes(double hp, double armor, double speed,
                                                      double attack, double kbRes) {
         return Monster.createMonsterAttributes()
@@ -113,6 +121,8 @@ final class LawTempleEntities {
             goalSelector.addGoal(8, new RandomLookAroundGoal(this));
             targetSelector.addGoal(1, new HurtByTargetGoal(this, LawAngelMob.class));
             targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+            targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, net.minecraft.world.entity.Mob.class, 10, true, false,
+                    e -> e.getMobType() == net.minecraft.world.entity.MobType.UNDEAD && !(e instanceof LawAngelMob)));
         }
     }
 
@@ -391,7 +401,8 @@ final class LawTempleEntities {
                     double ox = i == 0 ? 0.0 : (random.nextDouble() - 0.5) * 9.0;
                     double oz = i == 0 ? 0.0 : (random.nextDouble() - 0.5) * 9.0;
                     Vec3 ground = new Vec3(target.getX() + ox, target.getY() + 0.05, target.getZ() + oz);
-                    sendSigilNearby("law_judgment_pillar", ground.add(0, 0.08, 0), 0f, -90f);
+                    sendSigilNearby("law_judgment_pillar", ground.add(0, HereticVfxEntity.LAW_PILLAR_HEIGHT, 0), 0f, -90f);
+                    sendSigilNearby("law_judgment_pillar_base", ground.add(0, 0.08, 0), 0f, -90f);
                     HereticVfxEntity.spawnLawPillar(server, ground, (float) cfg.pillarRadius(),
                             cfg.pillarWarningTicks(), (float) cfg.pillarDamage(), getUUID());
                 }

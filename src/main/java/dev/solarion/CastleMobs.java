@@ -48,7 +48,8 @@ final class CastleMobs {
             "elisabeth_blood_sea", "elisabeth_vampire_sword_cast", "elisabeth_vampire_sword_fire",
             "elisabeth_apocalypse_deploy", "elisabeth_apocalypse_pillar",
             "demon_lord_spear_charge", "demon_lord_spear_throw", "demon_lord_spear_impale",
-            "demon_lord_spear_drain", "demon_lord_spear_burst"
+            "demon_lord_spear_drain", "demon_lord_spear_burst",
+            "queens_rose_transform", "queens_rose_detransform"
     };
 
     // Regular Castle Mobs
@@ -78,6 +79,18 @@ final class CastleMobs {
             EntityType.Builder.of(CastleMobEntities.SataratAlly::new, MobCategory.CREATURE)
                     .sized(CFG.satarat().width(), CFG.satarat().height())
                     .build(HereticForest.id("satarat_ally").toString()));
+    static final RegistryObject<EntityType<CastleMobEntities.AgraAlly>> AGRA_ALLY = TYPES.register("agra_ally", () ->
+            EntityType.Builder.of(CastleMobEntities.AgraAlly::new, MobCategory.CREATURE)
+                    .sized(CFG.agra().width(), CFG.agra().height())
+                    .build(HereticForest.id("agra_ally").toString()));
+    static final RegistryObject<EntityType<CastleMobEntities.GuapalAlly>> GUAPAL_ALLY = TYPES.register("guapal_ally", () ->
+            EntityType.Builder.of(CastleMobEntities.GuapalAlly::new, MobCategory.CREATURE)
+                    .sized(CFG.guapal().width(), CFG.guapal().height())
+                    .build(HereticForest.id("guapal_ally").toString()));
+    static final RegistryObject<EntityType<CastleMobEntities.AbyssalDemonAlly>> ABYSSAL_DEMON_ALLY = TYPES.register("abyssal_demon_ally", () ->
+            EntityType.Builder.of(CastleMobEntities.AbyssalDemonAlly::new, MobCategory.CREATURE)
+                    .sized(CFG.abyssalDemon().width(), CFG.abyssalDemon().height())
+                    .build(HereticForest.id("abyssal_demon_ally").toString()));
     static final RegistryObject<EntityType<CastleMobEntities.Guapal>> GUAPAL = TYPES.register("guapal", () ->
             EntityType.Builder.of(CastleMobEntities.Guapal::new, MobCategory.MONSTER)
                     .sized(CFG.guapal().width(), CFG.guapal().height())
@@ -101,6 +114,12 @@ final class CastleMobs {
                     .clientTrackingRange(96)
                     .updateInterval(1)
                     .build(HereticForest.id("elisabeth").toString()));
+    static final RegistryObject<EntityType<CastleStage3.ElisabethAlly>> ELISABETH_ALLY = TYPES.register("elisabeth_ally", () ->
+            EntityType.Builder.of(CastleStage3.ElisabethAlly::new, MobCategory.CREATURE)
+                    .sized(CFG.elisabeth().width(), CFG.elisabeth().height())
+                    .clientTrackingRange(96)
+                    .updateInterval(1)
+                    .build(HereticForest.id("elisabeth_ally").toString()));
 
     // Castle Projectile
     static final RegistryObject<EntityType<CastleProjectile>> PROJECTILE = TYPES.register("castle_projectile", () ->
@@ -131,6 +150,11 @@ final class CastleMobs {
     static final RegistryObject<Item> RED_CRYSTAL = ITEMS.register("red_crystal", CastleRewards.RedCrystalItem::new);
     static final RegistryObject<Item> DEMON_GRIMOIRE = ITEMS.register("demon_grimoire", CastleRewards.DemonGrimoireItem::new);
     static final RegistryObject<Item> BELL_OF_MEMORIES = ITEMS.register("bell_of_memories", CastleRewards.BellOfMemoriesItem::new);
+    static final RegistryObject<Item> NOSFERATU_PURE_BLOOD = ITEMS.register("nosferatu_pure_blood",
+            () -> new CastleRewards.CastleMaterialItem("tooltip.solarion.nosferatu_pure_blood",
+                    net.minecraft.world.item.Rarity.EPIC));
+    static final RegistryObject<Item> WALPURGIS_NIGHT = ITEMS.register("walpurgis_night", CastleRewards.WalpurgisNightItem::new);
+    static final RegistryObject<Item> QUEENS_COFFIN = ITEMS.register("queens_coffin", CastleRewards.QueensCoffinItem::new);
 
     // Vampire Fang High-Tier Equipment (Tokoyami Armor, Violet Lightning Grimoire, Fang Chalice)
     static final RegistryObject<Item> TOKOYAMI_CROWN = ITEMS.register("tokoyami_crown",
@@ -190,9 +214,13 @@ final class CastleMobs {
         event.put(AGRA.get(), CastleMobEntities.Agra.attributes());
         event.put(SATARAT.get(), CastleMobEntities.Satarat.attributes());
         event.put(SATARAT_ALLY.get(), CastleMobEntities.SataratAlly.attributes());
+        event.put(AGRA_ALLY.get(), CastleMobEntities.AgraAlly.attributes());
+        event.put(GUAPAL_ALLY.get(), CastleMobEntities.GuapalAlly.attributes());
+        event.put(ABYSSAL_DEMON_ALLY.get(), CastleMobEntities.AbyssalDemonAlly.attributes());
         event.put(GUAPAL.get(), CastleMobEntities.Guapal.attributes());
         event.put(ABYSSAL_DEMON.get(), CastleMobEntities.AbyssalDemon.attributes());
         event.put(ELISABETH.get(), CastleStage3.Elisabeth.attributes());
+        event.put(ELISABETH_ALLY.get(), CastleStage3.ElisabethAlly.attributes());
     }
 
     static void register(IEventBus bus) {

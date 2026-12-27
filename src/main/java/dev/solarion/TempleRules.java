@@ -7,10 +7,11 @@ import net.minecraft.core.BlockPos;
 
 record TempleRules(int offsetX,int offsetZ,int height,int retryStride,int attempts,int chunkWait,
                    int spacing,int entryRadius,int outerRadius,int centerRadius,int depth,
-                   int activationRadius,double speed,boolean consume) {
+                   int activationRadius,double speed,boolean consume,int hallRadius,int vaultHeight) {
     static final TempleRules DATA=load();
     TempleRules {
-        if(entryRadius<6 || outerRadius<6 || centerRadius<10 || depth<4 || depth>32
+        if(hallRadius<12 || hallRadius>centerRadius-6 || Math.hypot(hallRadius,hallRadius)>centerRadius || vaultHeight<18 || vaultHeight>36
+                || entryRadius<6 || outerRadius<6 || centerRadius<10 || depth<4 || depth>32
                 || spacing<Math.max(entryRadius,outerRadius)+centerRadius+4 || extent(spacing,entryRadius,outerRadius)>80
                 || activationRadius<extent(spacing,entryRadius,outerRadius) || activationRadius>128
                 || speed<=0 || !Double.isFinite(speed) || speed>8 || attempts<1 || retryStride<=0 || chunkWait<1)

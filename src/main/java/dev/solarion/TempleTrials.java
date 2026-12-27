@@ -36,7 +36,7 @@ final class TempleTrials {
             var delta=p.blockPosition().subtract(site.center);
             int radius=site.wallRadius();
             if(!p.isCreative() && Math.abs(delta.getX())<radius && Math.abs(delta.getZ())<radius
-                    && delta.getY()>0 && delta.getY()<=10){
+                    && delta.getY()>0 && delta.getY()<=TempleRules.DATA.vaultHeight()){
                 p.stopRiding();
                 p.teleportTo(site.entry.getX()+.5,site.entry.getY(),site.entry.getZ()+.5);
                 p.fallDistance=0;
@@ -73,7 +73,7 @@ final class TempleTrials {
         group(w,site,0,seals.get(0),RULE.judgmentIslandMax(),List.of(ANGEL_JUDGMENT.get(),ANGEL_JUDGMENT.get(),ANGEL_PRAYER.get()));
         group(w,site,1,seals.get(1),RULE.purificationIslandMax(),List.of(ANGEL_PRAYER.get(),ANGEL_SUPPORT.get(),ANGEL_PRAYER.get()));
         group(w,site,2,seals.get(2),RULE.guardianIslandMax(),List.of(ANGEL_GUARDIAN.get(),ANGEL_SUPPORT.get(),ANGEL_JUDGMENT.get()));
-        if(site.open())spawn(w,site,BOSS,site.center.above(2).north(4),ARCHANGEL.get());
+        if(site.open())spawn(w,site,BOSS,site.center.above().north(4),ARCHANGEL.get());
     }
     private static void group(ServerLevel w,LawTemple site,int id,BlockPos seal,int count,
                               List<EntityType<? extends LawAngelMob>> types){

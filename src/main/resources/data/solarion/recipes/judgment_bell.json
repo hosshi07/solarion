@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "HBH",
+    "FCF",
+    " S "
+  ],
+  "key": {
+    "H": {"item": "solarion:archangel_halo_fragment"},
+    "B": {"item": "minecraft:bell"},
+    "F": {"item": "solarion:angel_feather"},
+    "C": {"item": "solarion:archangel_core"},
+    "S": {"item": "solarion:seal_of_law"}
+  },
+  "result": {"item": "solarion:judgment_bell"}
+}
