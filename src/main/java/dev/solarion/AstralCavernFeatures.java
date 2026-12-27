@@ -55,7 +55,7 @@ final class AstralCavernFeatures {
             int qMaxY = maxY >> 2;
             int qHeight = qMaxY - qMinY + 1;
             boolean[][][] inBiome = new boolean[4][qHeight][4];
-            int biomeQuarts = 0;
+            boolean[][][] passage = new boolean[4][qHeight][4];
             BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
             for (int qx = 0; qx < 4; qx++) {
                 for (int qz = 0; qz < 4; qz++) {
@@ -63,56 +63,125 @@ final class AstralCavernFeatures {
                         cursor.set(baseX + qx * 4 + 2, (qMinY + qy) * 4 + 2, baseZ + qz * 4 + 2);
                         boolean hit = level.getBiome(cursor).is(AstralCavern.BIOME);
                         inBiome[qx][qy][qz] = hit;
-                        if (hit) biomeQuarts++;
-                    }
-                }
-            }
-            if (biomeQuarts == 0) return false;
-
-            // Count air inside astral biome quarts
-            int airCount = 0;
-            int firstBiomeY = -1;
-            int lastBiomeY = -1;
-            for (int y = minY; y <= maxY; y++) {
-                int qy = (y >> 2) - qMinY;
-                for (int lx = 0; lx < 16; lx++) {
-                    int qx = lx >> 2;
-                    for (int lz = 0; lz < 16; lz++) {
-                        if (!inBiome[qx][qy][lz >> 2]) continue;
-                        if (firstBiomeY < 0) firstBiomeY = y;
-                        lastBiomeY = y;
-                        cursor.set(baseX + lx, y, baseZ + lz);
-                        if (level.getBlockState(cursor).isAir()) airCount++;
                     }
                 }
             }
 
-            // Guaranteed scenic grotto fallback when solid rock occupies the located chunk
-            if (biomeQuarts >= 12 && airCount < cfg.grottoAirThreshold()
-                    && random.nextDouble() < cfg.grottoFallbackChance() && lastBiomeY - firstBiomeY >= 10) {
-                int cy = (firstBiomeY + lastBiomeY) / 2;
-                cy = Math.max(minY + 6, Math.min(maxY - 6, cy));
-                int cx = baseX + 8;
-                int cz = baseZ + 8;
-                double rx = 5.0 + random.nextDouble() * 1.4;
-                double ry = 4.0 + random.nextDouble() * 1.4;
-                double rz = 5.0 + random.nextDouble() * 1.4;
-                for (int lx = 1; lx <= 14; lx++) {
-                    for (int lz = 1; lz <= 14; lz++) {
-                        for (int y = Math.max(minY + 1, cy - 6); y <= Math.min(maxY - 1, cy + 6); y++) {
-                            double dx = (baseX + lx - cx) / rx;
-                            double dy = (y - cy) / ry;
-                            double dz = (baseZ + lz - cz) / rz;
-                            double dist = dx * dx + dy * dy + dz * dz;
-                            if (dist < 1.0 + 0.14 * Math.sin(lx * 0.7 + lz * 0.5)) {
-                                cursor.set(baseX + lx, y, baseZ + lz);
-                                if (isHostRock(level.getBlockState(cursor))) {
-                                    level.setBlock(cursor, Blocks.AIR.defaultBlockState(), 2);
-                                }
+            // Carve interconnected wide chambers & winding corridors within Astral Cavern biome quarts
+            var layout = AstralCavern.SETTINGS.layout();
+            long seed = level.getSeed();
+            int cellSize = layout.cellSize();
+            int centerGx = Math.floorDiv(baseX + 8, cellSize);
+            int centerGz = Math.floorDiv(baseZ + 8, cellSize);
+            AstralCavernRules.ChamberNode[][] nodes = new AstralCavernRules.ChamberNode[3][3];
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    nodes[dx + 1][dz + 1] = AstralCavern.room(level.getLevel(), centerGx + dx, centerGz + dz);
+                }
+            }
+            record CorridorEdge(AstralCavernRules.ChamberNode a, AstralCavernRules.ChamberNode b, long edgeSeed) {}
+            List<CorridorEdge> edges = new ArrayList<>();
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    int gx1 = centerGx + dx, gz1 = centerGz + dz;
+                    var na = nodes[dx + 1][dz + 1];
+                    int[][] steps = {{1, 0}, {0, 1}, {1, 1}, {1, -1}};
+                    for (int[] st : steps) {
+                        int nx = dx + st[0], nz = dz + st[1];
+                        if (nx < -1 || nx > 1 || nz < -1 || nz > 1) continue;
+                        int gx2 = centerGx + nx, gz2 = centerGz + nz;
+                        if (AstralCavernRules.hasCorridor(seed, gx1, gz1, gx2, gz2, layout)) {
+                            var nb = nodes[nx + 1][nz + 1];
+                            if (na == null || nb == null) continue;
+                            double minEx = Math.min(na.cx(), nb.cx()) - 10.0;
+                            double maxEx = Math.max(na.cx(), nb.cx()) + 10.0;
+                            double minEz = Math.min(na.cz(), nb.cz()) - 10.0;
+                            double maxEz = Math.max(na.cz(), nb.cz()) + 10.0;
+                            if (baseX + 16 >= minEx && baseX <= maxEx && baseZ + 16 >= minEz && baseZ <= maxEz) {
+                                edges.add(new CorridorEdge(na, nb, AstralCavernRules.edgeSeed(seed, gx1, gz1, gx2, gz2)));
                             }
                         }
                     }
                 }
+            }
+
+            List<AstralCavernRules.ChamberNode> nearbyChambers = new ArrayList<>();
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    var n = nodes[dx + 1][dz + 1];
+                    if (n == null) continue;
+                    if (baseX + 16 >= n.cx() - n.rx() - 2 && baseX <= n.cx() + n.rx() + 2
+                            && baseZ + 16 >= n.cz() - n.rz() - 2 && baseZ <= n.cz() + n.rz() + 2) {
+                        nearbyChambers.add(n);
+                    }
+                }
+            }
+
+            if (nearbyChambers.isEmpty() && edges.isEmpty()) return false;
+            int carvedCount = 0;
+            int[][] walkingY = new int[16][16];
+            for (var row : walkingY) java.util.Arrays.fill(row, minY-2);
+            for (int lx = 0; lx < 16; lx++) {
+                int wx = baseX + lx;
+                int qx = lx >> 2;
+                for (int lz = 0; lz < 16; lz++) {
+                    int wz = baseZ + lz;
+                    int qz = lz >> 2;
+                    boolean belowOpen = false;
+                    for (int y = minY + 1; y <= maxY - 1; y++) {
+                        int qy = (y >> 2) - qMinY;
+                        boolean open = false;
+                        for (var n : nearbyChambers) {
+                            if (AstralCavernRules.insideChamber(wx, y, wz, n)) {
+                                open = true;
+                                break;
+                            }
+                        }
+                        if (!open) {
+                            for (var edge : edges) {
+                                if (AstralCavernRules.insideCorridor(wx, y, wz, edge.a(), edge.b(), edge.edgeSeed(), layout)) {
+                                    open = true;
+                                    break;
+                                }
+                            }
+                        }
+                        if (!open) {
+                            belowOpen = false;
+                            continue;
+                        }
+                        cursor.set(wx, y, wz);
+                        inBiome[qx][qy][qz] = true;
+                        passage[qx][qy][qz] = true;
+                        if (!belowOpen) {
+                            // Bridge pre-existing ravines and aquifers at the same height as the tunnel.
+                            walkingY[lx][lz] = y;
+                            var floor = cursor.below();
+                            var support = level.getBlockState(floor);
+                            if (support.isAir() || support.liquid())
+                                level.setBlock(floor, Blocks.DEEPSLATE.defaultBlockState(), 2);
+                            inBiome[qx][((y-1)>>2)-qMinY][qz] = true;
+                            passage[qx][((y-1)>>2)-qMinY][qz] = true;
+                        }
+                        belowOpen = true;
+                        BlockState cur = level.getBlockState(cursor);
+                        if (cur.isAir() || cur.is(Blocks.BEDROCK) || cur.hasBlockEntity()) continue;
+                        level.setBlock(cursor, Blocks.CAVE_AIR.defaultBlockState(), 2);
+                        carvedCount++;
+                    }
+                }
+            }
+
+            // Keep gravity, spawning and fog in sync with the carved rooms, including their floors.
+            var chunk = level.getChunk(ctx.origin());
+            var biome = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME)
+                    .getHolderOrThrow(AstralCavern.BIOME);
+            for (int sy = minY >> 4; sy <= maxY >> 4; sy++) {
+                var section = chunk.getSection(chunk.getSectionIndexFromSectionY(sy));
+                var original = section.getBiomes();
+                section.fillBiomesFromNoise((qx, qy, qz, sampler) ->
+                        qy >= qMinY && qy <= qMaxY && passage[qx & 3][qy - qMinY][qz & 3]
+                                ? biome : original.get(qx & 3, qy & 3, qz & 3),
+                        level.getLevel().getChunkSource().randomState().sampler(), baseX >> 2, sy * 4, baseZ >> 2);
             }
 
             BlockState voidstone = AstralCavern.ASTRAL_VOIDSTONE.get().defaultBlockState();
@@ -173,6 +242,20 @@ final class AstralCavernFeatures {
                         level.setBlock(pos, chosen, 2);
                         placed++;
 
+                        // Keep the walking surface clear of crystals, pools and pillars.
+                        if (airUp && walkingY[lx][lz] == y + 1) {
+                            boolean lane = false;
+                            for (var edge : edges) {
+                                if (AstralCavernRules.insideCorridor(wx, y+1, wz, edge.a(), edge.b(), edge.edgeSeed(), layout)) {
+                                    lane = true;
+                                    break;
+                                }
+                            }
+                            for (var room : nearbyChambers)
+                                if (Math.hypot(wx-room.cx(), wz-room.cz()) <= layout.corridorRadius()) lane = true;
+                            if (lane) continue;
+                        }
+
                         // Candidate landmark spots strictly inside chunk interior
                         if (airUp && lx >= 3 && lx <= 12 && lz >= 3 && lz <= 12) {
                             flatFloors.add(pos);
@@ -200,6 +283,7 @@ final class AstralCavernFeatures {
                                     int maxLen = cfg.vineMinLen() + random.nextInt(cfg.vineMaxLen() - cfg.vineMinLen() + 1);
                                     int actual = 0;
                                     while (actual < maxLen && y - 1 - actual > minY + 1
+                                            && y - 1 - actual >= walkingY[lx][lz] + 3
                                             && level.isEmptyBlock(pos.below(actual + 1))) {
                                         actual++;
                                     }
@@ -242,7 +326,7 @@ final class AstralCavernFeatures {
                 }
             }
 
-            return placed > 0;
+            return placed > 0 || carvedCount > 0;
         }
 
         private static boolean isBackedBySolid(WorldGenLevel level, BlockPos pos,

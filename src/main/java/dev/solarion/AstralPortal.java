@@ -32,6 +32,7 @@ public final class AstralPortal extends Entity {
                     .fireImmune().clientTrackingRange(5).build("solarion:wandering_portal"));
     private static final AstralCavernRules.Portal RULES = AstralCavernRules.DATA.portal();
     private static final UUID GRAVITY = UUID.fromString("a0481c75-f776-473a-94ce-a32bc0bcd999");
+    private static final java.util.Map<ServerPlayer,Integer> checks = new java.util.WeakHashMap<>();
     private static final int SIZE = 9;
     private final SimpleContainer loot = new SimpleContainer(SIZE);
     private long expires;
@@ -76,18 +77,31 @@ public final class AstralPortal extends Entity {
     @SubscribeEvent public static void search(TickEvent.LevelTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel w)
                 || w.dimension() != Level.OVERWORLD || w.getGameTime()%RULES.intervalTicks() != 0) return;
-        for (var p : w.players())
-            if (exploring(p) && w.random.nextDouble() < RULES.chance()) place(p, null);
+        for (var p : w.players()) {
+            if (!exploring(p) || RULES.chance() == 0) {
+                checks.remove(p);
+                continue;
+            }
+            int count = checks.merge(p, 1, Integer::sum);
+            if (count >= RULES.guaranteeChecks() || w.random.nextDouble() < RULES.chance()) place(p, null);
+        }
     }
 
     private static void place(ServerPlayer p, Vec3 previous) {
         var w = p.serverLevel();
-        if (!w.getEntitiesOfClass(AstralPortal.class, p.getBoundingBox().inflate(RULES.separation())).isEmpty()) return;
+        for (var other : w.getEntitiesOfClass(AstralPortal.class, p.getBoundingBox().inflate(RULES.separation()))) {
+            if (other.isAlive() && (other.distanceTo(p) < RULES.minRange() || p.hasLineOfSight(other))) {
+                checks.remove(p);
+                return;
+            }
+        }
         for (int i=0; i<RULES.attempts(); i++) {
-            double angle = w.random.nextDouble()*Math.PI*2;
+            boolean ahead = i < RULES.attempts()/2;
+            double angle = ahead ? Math.toRadians(p.getYRot()+90) + (w.random.nextDouble()-.5)*Math.PI/2
+                    : w.random.nextDouble()*Math.PI*2;
             double r = RULES.minRange()+w.random.nextDouble()*(RULES.maxRange()-RULES.minRange());
             var at = BlockPos.containing(p.getX()+Math.cos(angle)*r,
-                    p.getY()+w.random.nextIntBetweenInclusive(-RULES.verticalRange(),RULES.verticalRange()),
+                    p.getY()+(ahead ? 0 : w.random.nextIntBetweenInclusive(-RULES.verticalRange(),RULES.verticalRange())),
                     p.getZ()+Math.sin(angle)*r);
             var pos = Vec3.atBottomCenterOf(at);
             if (previous != null && previous.distanceToSqr(pos) < RULES.minRange()*RULES.minRange()) continue;
@@ -99,7 +113,7 @@ public final class AstralPortal extends Entity {
             var portal = TYPE.get().create(w);
             if (portal == null) return;
             portal.setPos(pos);
-            if (portal.generate(w)) w.addFreshEntity(portal);
+            if (portal.generate(w) && w.addFreshEntity(portal)) checks.remove(p);
             return;
         }
     }

@@ -1,0 +1,20 @@
+[
+  {
+    "prompt": "Isolated fantasy RPG level up notification sound effect, one immediate sparkling crystal bell strike blooming into a quick ascending cascade of tiny high glass chimes, airy shimmer tail fading to silence, triumphant, clean studio sound, no music, no voice.",
+    "seconds": 1.9,
+    "seed": 83421,
+    "out": "run/level_audio/83421.wav"
+  },
+  {
+    "prompt": "Isolated fantasy RPG level up notification sound effect, one immediate sparkling crystal bell strike blooming into a quick ascending cascade of tiny high glass chimes, airy shimmer tail fading to silence, triumphant, clean studio sound, no music, no voice.",
+    "seconds": 1.9,
+    "seed": 83422,
+    "out": "run/level_audio/83422.wav"
+  },
+  {
+    "prompt": "Isolated fantasy RPG level up notification sound effect, one immediate sparkling crystal bell strike blooming into a quick ascending cascade of tiny high glass chimes, airy shimmer tail fading to silence, triumphant, clean studio sound, no music, no voice.",
+    "seconds": 1.9,
+    "seed": 83423,
+    "out": "run/level_audio/83423.wav"
+  }
+]

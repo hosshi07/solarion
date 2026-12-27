@@ -42,7 +42,7 @@ public final class Survey {
                 || GuideData.DATA.bosses().contains(EntityType.getKey(target.getType()).toString()));
     }
 
-    // Research is still a single aimed action. Only the manual pulse snapshots nearby enemies.
+    // Only a manual pulse can register nearby enemies. Restoring tracked marks grants no rewards.
     static boolean search(ServerPlayer player, Anna anna, LivingEntity aimed) {
         var data = Solarion.get(player);
         var state = states.computeIfAbsent(player,key->new State());
@@ -60,6 +60,8 @@ public final class Survey {
             var result = new CompoundTag();
             var targets = new ListTag();
             var tables = new CompoundTag();
+            boolean register = SCAN.rank(data) >= 2 && MagicState.get(player).guided();
+            var discoveries = new java.util.LinkedHashMap<String,LivingEntity>();
             double best = mark==null ? Double.POSITIVE_INFINITY : 0;
             for (var mob : player.level().getEntitiesOfClass(LivingEntity.class,player.getBoundingBox().inflate(range),
                     e->e instanceof Enemy && e.isAlive() && !e.isInvisibleTo(player) && e.distanceToSqr(player)<=range*range)) {
@@ -69,8 +71,10 @@ public final class Survey {
                     best=mob.distanceToSqr(player);
                 }
                 mob.getPersistentData().putBoolean(scanKey(player),true);
+                if (register) discoveries.putIfAbsent(EntityType.getKey(mob.getType()).toString(), mob);
                 describe(player,mob,boss,tables,targets);
             }
+            if (register) Guide.researchNearby(player, discoveries);
             result.put("targets",targets);
             result.put("tables",tables);
             result.putLong("origin",player.blockPosition().asLong());

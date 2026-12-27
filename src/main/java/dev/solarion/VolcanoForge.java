@@ -1,0 +1,188 @@
+package dev.solarion;
+
+import java.util.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.*;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.event.entity.living.*;
+import net.minecraftforge.eventbus.api.*;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.*;
+import static dev.solarion.VolcanoRules.DATA;
+
+@Mod.EventBusSubscriber(modid=Solarion.ID)
+public final class VolcanoForge extends SavedData {
+    private static final DeferredRegister<Feature<?>> FEATURES=DeferredRegister.create(ForgeRegistries.FEATURES,Solarion.ID);
+    private static final DeferredRegister<EntityType<?>> TYPES=DeferredRegister.create(ForgeRegistries.ENTITY_TYPES,Solarion.ID);
+    static final List<RegistryObject<EntityType<Body>>> TYPES_BY_LAYER=List.of(
+            mob("forge_upper"),mob("forge_middle"),mob("forge_deep"),
+            mob("forge_guardian_one"),mob("forge_guardian_two"),mob("furnace_heart"));
+
+    private static RegistryObject<EntityType<Body>> mob(String name){
+        return TYPES.register(name,()->EntityType.Builder.of(Body::new,MobCategory.MONSTER)
+                .fireImmune().noSave().noSummon().sized(.65f,1.95f).build("solarion:"+name));
+    }
+    static void register(IEventBus bus){
+        FEATURES.register("volcano_forge",VolcanoFeature::new);
+        FEATURES.register(bus);
+        TYPES.register(bus);
+        bus.addListener(VolcanoForge::attributes);
+    }
+    private static void attributes(EntityAttributeCreationEvent e){
+        for(int i=0;i<TYPES_BY_LAYER.size();i++){
+            var layer=DATA.layers().get(i%3);
+            var stats=i<3?layer.ordinary():layer.guardian();
+            e.put(TYPES_BY_LAYER.get(i).get(),Monster.createMonsterAttributes()
+                    .add(Attributes.MAX_HEALTH,stats.hp()).add(Attributes.ATTACK_DAMAGE,stats.damage())
+                    .add(Attributes.MOVEMENT_SPEED,DATA.speed()).add(Attributes.FOLLOW_RANGE,DATA.activation()).build());
+        }
+    }
+
+    // The anchor is the sole owner of combat state. Loaded bodies are transient so a chunk
+    // reload cannot duplicate a guardian or strand its UUID in another chunk.
+    private final CompoundTag records;
+    private final Map<BlockPos,Body> active=new HashMap<>();
+    private VolcanoForge(CompoundTag tag){ records=tag.getCompound("encounters"); }
+    @Override public CompoundTag save(CompoundTag tag){
+        tag.put("encounters",records);
+        return tag;
+    }
+    private static VolcanoForge get(ServerLevel w){
+        return w.getDataStorage().computeIfAbsent(VolcanoForge::new,()->new VolcanoForge(new CompoundTag()),"solarion_volcano");
+    }
+    private static String key(VolcanoRules.Anchor a){return Long.toString(a.floor().asLong());}
+    private static boolean eligible(ServerPlayer p,VolcanoRules.Anchor a){
+        var base=a.floor();
+        return p.isAlive() && !p.isSpectator() && p.level().dimension()==Level.OVERWORLD
+                && Math.abs(p.getY()-base.getY()-1)<=DATA.verticalRange()
+                && base.closerToCenterThan(p.position(),DATA.activation())
+                && (!a.boss() || ForgeProgress.stage(Solarion.persisted(p))==a.layer());
+    }
+
+    @SubscribeEvent public static void tick(TickEvent.LevelTickEvent event){
+        if(event.phase!=TickEvent.Phase.END || !(event.level instanceof ServerLevel w) ||
+                w.dimension()!=Level.OVERWORLD || w.getGameTime()%DATA.interval()!=0)return;
+        var state=get(w);
+        state.active.values().removeIf(body->{
+            if(body.isRemoved())return true;
+            if(!body.isAlive())return false;
+            if(w.getDifficulty()!=Difficulty.PEACEFUL && w.players().stream().anyMatch(p->eligible(p,body.anchor)))return false;
+            body.discard();
+            return true;
+        });
+        if(w.getDifficulty()==Difficulty.PEACEFUL)return;
+        var visited=new HashSet<BlockPos>();
+        for(var p:w.players()){
+            if(!p.isAlive() || p.isSpectator())continue;
+            var c=DATA.center(p.getBlockX(),p.getBlockZ());
+            if(Math.hypot(p.getX()-c.getX(),p.getZ()-c.getZ())>DATA.shaft()+DATA.activation() || !visited.add(c))continue;
+            for(var a:DATA.anchors(c)){
+                if(state.active.containsKey(a.floor()) || w.players().stream().noneMatch(user->eligible(user,a)))continue;
+                state.spawn(w,a);
+            }
+        }
+    }
+
+    private void spawn(ServerLevel w,VolcanoRules.Anchor a){
+        var pos=a.floor();
+        if(!w.hasChunkAt(pos) || !w.getBlockState(pos).is(Blocks.CHISELED_POLISHED_BLACKSTONE)
+                || !w.getBlockState(pos.below()).is(Blocks.SHROOMLIGHT))return;
+        var entry=records.getCompound(key(a));
+        if(entry.getLong("next")>w.getGameTime())return;
+        var body=TYPES_BY_LAYER.get(a.layer()+(a.boss()?3:0)).get().create(w);
+        if(body==null)return;
+        body.anchor=a;
+        body.moveTo(pos.getX()+.5,pos.getY()+1,pos.getZ()+.5,0,0);
+        if(!w.noCollision(body))return;
+        if(entry.getFloat("hp")>0)body.setHealth(entry.getFloat("hp"));
+        body.setPersistenceRequired();
+        if(w.addFreshEntity(body))active.put(pos,body);
+    }
+
+    @SubscribeEvent(priority=EventPriority.LOWEST)
+    public static void hit(LivingDamageEvent event){
+        if(!(event.getEntity() instanceof Body b) || b.anchor==null || !b.anchor.boss() ||
+                !(b.level() instanceof ServerLevel w) || event.getAmount()<=0)return;
+        var a=b.anchor;
+        var p=attacker(event.getSource());
+        if(p==null || !eligible(p,a)){ event.setCanceled(true);return; }
+        var state=get(w);
+        var entry=state.records.getCompound(key(a));
+        entry.putBoolean(p.getStringUUID(),true);
+        entry.putFloat("hp",Math.max(0,b.getHealth()-Math.max(0,event.getAmount()-b.getAbsorptionAmount())));
+        state.records.put(key(a),entry);
+        state.setDirty();
+    }
+
+    private static ServerPlayer attacker(DamageSource source){
+        var owner=source.getEntity();
+        if(owner instanceof ServerPlayer p)return p;
+        return owner instanceof OwnableEntity pet && pet.getOwner() instanceof ServerPlayer p?p:null;
+    }
+
+    @SubscribeEvent(priority=EventPriority.LOWEST)
+    public static void death(LivingDeathEvent event){
+        if(!(event.getEntity() instanceof Body b) || b.anchor==null || !(b.level() instanceof ServerLevel w))return;
+        var state=get(w);
+        var a=b.anchor;
+        if(state.active.get(a.floor())!=b)return;
+        var entry=state.records.getCompound(key(a));
+        if(a.boss() && attacker(event.getSource())!=null){
+            for(var p:w.players()){
+                if(eligible(p,a) && entry.getBoolean(p.getStringUUID()) &&
+                        ForgeProgress.complete(Solarion.persisted(p),a.layer()))
+                    p.displayClientMessage(Component.translatable("message.solarion.forge_stage_"+(a.layer()+1)),true);
+            }
+        }
+        var cooldown=new CompoundTag();
+        cooldown.putLong("next",w.getGameTime()+DATA.respawnTicks());
+        state.records.put(key(a),cooldown);
+        state.setDirty();
+    }
+
+    static final class Body extends Monster {
+        private VolcanoRules.Anchor anchor;
+        Body(EntityType<? extends Body> type,Level w){super(type,w);}
+        @Override protected void registerGoals(){
+            goalSelector.addGoal(1,new MeleeAttackGoal(this,1,true));
+            targetSelector.addGoal(1,new NearestAttackableTargetGoal<>(this,Player.class,true));
+        }
+        @Override public boolean canAttack(LivingEntity target){
+            return super.canAttack(target) && target instanceof ServerPlayer p && anchor!=null && eligible(p,anchor);
+        }
+        @Override public boolean hurt(DamageSource source,float damage){
+            if(anchor!=null && anchor.boss()){
+                var p=attacker(source);
+                if(p==null || !eligible(p,anchor))return false;
+            }
+            return super.hurt(source,damage);
+        }
+        @Override public void tick(){
+            super.tick();
+            if(anchor==null || !isAlive() || level().isClientSide)return;
+            var base=anchor.floor();
+            if(Math.abs(getY()-base.getY()-1)>DATA.verticalRange() ||
+                    !base.closerToCenterThan(position(),DATA.leash())){
+                getNavigation().stop();
+                teleportTo(base.getX()+.5,base.getY()+1,base.getZ()+.5);
+                setDeltaMovement(0,0,0);
+                fallDistance=0;
+            }
+        }
+    }
+}

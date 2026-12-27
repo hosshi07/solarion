@@ -27,7 +27,8 @@ final class Anna extends Entity {
     private Vec3 anchor;
     private Vec3 lastPosition;
 
-    private boolean guided;
+    private static final EntityDataAccessor<Boolean> GUIDED =
+            SynchedEntityData.defineId(Anna.class, EntityDataSerializers.BOOLEAN);
 
     enum Wing {
         NEUTRAL, NATURE, SPACE, ORDER, CHAOS;
@@ -56,6 +57,7 @@ final class Anna extends Entity {
 
     @Override protected void defineSynchedData() {
         entityData.define(OWNER, -1);
+        entityData.define(GUIDED, false);
         entityData.define(WING, Wing.NEUTRAL.ordinal());
     }
 
@@ -66,7 +68,7 @@ final class Anna extends Entity {
     void placeNear(ServerPlayer player) {
         entityData.set(OWNER, player.getId());
         refresh(Solarion.get(player));
-        guided = MagicState.get(player).guided();
+        entityData.set(GUIDED, MagicState.get(player).guided());
         lastPosition = player.position();
         anchor = chooseAnchor(player);
         setPos(anchor);
@@ -81,7 +83,7 @@ final class Anna extends Entity {
         }
         var forward = Vec3.directionFromRotation(0, player.getYRot());
         var origin = player.position().add(0, Math.min(player.getEyeHeight(), HEIGHT.get()), 0);
-        boolean beside=guided || player.isHolding(Castle.INVITATION.get()) || player.level().dimension()==Castle.KEY;
+        boolean beside=entityData.get(GUIDED) || player.isHolding(Castle.INVITATION.get()) || player.level().dimension()==Castle.KEY;
         for (int i = 0; i < 8; i++) {
             var offset = forward.yRot((float) ((i + (beside ? 2 : 0)) * Math.PI / 4)).scale(DISTANCE.get());
             var candidate = origin.add(offset);
@@ -138,7 +140,7 @@ final class Anna extends Entity {
 
     // Interaction uses a separate sight check. Anna never intercepts attacks or projectiles.
     boolean lookingAt(Player player) {
-        if (!belongsTo(player) || isRemoved() || distanceTo(player) > REACH.get()) return false;
+        if (entityData.get(GUIDED) || !belongsTo(player) || isRemoved() || distanceTo(player) > REACH.get()) return false;
         var eye = player.getEyePosition();
         var end = eye.add(player.getLookAngle().scale(REACH.get()));
         var intersection = getBoundingBox().clip(eye, end);
@@ -148,20 +150,16 @@ final class Anna extends Entity {
     void talk(ServerPlayer player) {
         if (marking.active() || !lookingAt(player)) return;
         var state = MagicState.get(player);
-        if (state.guided()) {
-            Guide.open(player);
-            return;
-        }
+        if (state.guided()) return;
         if (player.getInventory().getFreeSlot() < 0 || !player.addItem(new ItemStack(Magic.WAND.get()))) {
             player.displayClientMessage(Component.translatable("message.solarion.full"),true);
             return;
         }
         state.start().commit(player);
-        guided = true;
+        entityData.set(GUIDED, true);
         anchor = chooseAnchor(player);
         Guide.say(player, "welcome",
                 Component.keybind("key.solarion.next"), Component.keybind("key.use"));
         Guide.say(player, "intro", Component.keybind("key.solarion.research"), Component.keybind("key.solarion.guide"));
-        Guide.open(player);
     }
 }

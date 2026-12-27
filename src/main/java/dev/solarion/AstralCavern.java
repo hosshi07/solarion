@@ -168,6 +168,14 @@ final class AstralCavern {
     static final RegistryObject<Feature<NoneFeatureConfiguration>> ASTRA_FEATURE =
             FEATURES.register("astral_cavern_scenery", AstralCavernFeatures.AstralCavernFeature::new);
 
+    static final RegistryObject<Item> HYMETIUS = ITEMS.register("hymetius", () ->
+            new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)) {
+                @Override public void appendHoverText(net.minecraft.world.item.ItemStack stack, Level level,
+                                                      List<Component> lines, net.minecraft.world.item.TooltipFlag flag) {
+                    lines.add(Component.translatable("tooltip.solarion.hymetius"));
+                }
+            });
+
     static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath(Solarion.ID, path);
     }
@@ -181,6 +189,7 @@ final class AstralCavern {
         for (String id : List.of("stardust", "comet_shard", "nebula_pearl"))
             ITEMS.register(id, () -> new Item(new Item.Properties()));
         AstralPortal.TYPES.register(bus);
+        AstralEntities.register(bus);
         PARTICLES.register(bus);
         BLOCKS.register(bus);
         ITEMS.register(bus);
@@ -232,41 +241,35 @@ final class AstralCavern {
         sendLocateSuccess(source, targetId, origin, found);
     }
 
-    private static BlockPos findNearestAstralCavern(ServerLevel level, BlockPos origin) {
-        var biomeSource = level.getChunkSource().getGenerator().getBiomeSource();
+    // Sample noise directly so adjacent chunks agree without requesting unfinished neighbors.
+    static AstralCavernRules.ChamberNode room(ServerLevel level, int gx, int gz) {
+        var cfg = SETTINGS.scenery();
+        var n = AstralCavernRules.chamberAt(level.getSeed(), gx, gz, cfg.minY(), cfg.maxY(), SETTINGS.layout());
+        var source = level.getChunkSource().getGenerator().getBiomeSource();
         var sampler = level.getChunkSource().randomState().sampler();
-        int step = 32;
-        int maxRing = 200;
-        int[] probeQys = {-6, -10, -2, 2};
-        for (int ring = 0; ring <= maxRing; ring++) {
+        int run = 0, longest = 0, cy = 0;
+        for (int q = cfg.minY() >> 2; q <= cfg.maxY() >> 2; q++) {
+            if (!source.getNoiseBiome(n.cx() >> 2, q, n.cz() >> 2, sampler).is(BIOME)) {
+                run = 0;
+            } else if (++run > longest) {
+                longest = run;
+                cy = (q + 1) * 4 - run * 2;
+            }
+        }
+        if (longest == 0 || isInsideMagicStoneCave(level, n.cx(), n.cz())) return null;
+        cy = Mth.clamp(cy, cfg.minY() + 4, cfg.maxY() - (int)Math.ceil(n.ry()) - 1);
+        return new AstralCavernRules.ChamberNode(n.cx(), cy, n.cz(), n.rx(), n.ry(), n.rz());
+    }
+
+    private static BlockPos findNearestAstralCavern(ServerLevel level, BlockPos origin) {
+        int cell = SETTINGS.layout().cellSize();
+        int gx = Math.floorDiv(origin.getX(), cell), gz = Math.floorDiv(origin.getZ(), cell);
+        for (int ring = 0; ring <= 6400 / cell; ring++) {
             for (int rx = -ring; rx <= ring; rx++) {
                 for (int rz = -ring; rz <= ring; rz++) {
-                    if (ring > 0 && Math.abs(rx) != ring && Math.abs(rz) != ring) continue;
-                    int x = origin.getX() + rx * step;
-                    int z = origin.getZ() + rz * step;
-                    if (isInsideMagicStoneCave(level, x, z)) continue;
-                    int qx = x >> 2;
-                    int qz = z >> 2;
-                    boolean hit = false;
-                    for (int qy : probeQys) {
-                        if (biomeSource.getNoiseBiome(qx, qy, qz, sampler).is(BIOME)) {
-                            hit = true;
-                            break;
-                        }
-                    }
-                    if (!hit) continue;
-                    int minHitY = Integer.MAX_VALUE;
-                    int maxHitY = Integer.MIN_VALUE;
-                    int minY = SETTINGS.scenery().minY();
-                    int maxY = SETTINGS.scenery().maxY();
-                    for (int y = minY; y <= maxY; y += 4) {
-                        if (biomeSource.getNoiseBiome(qx, y >> 2, qz, sampler).is(BIOME)) {
-                            if (y < minHitY) minHitY = y;
-                            if (y > maxHitY) maxHitY = y;
-                        }
-                    }
-                    int bestY = (minHitY <= maxHitY) ? (minHitY + maxHitY) / 2 : -24;
-                    return new BlockPos(x, bestY, z);
+                    if (Math.max(Math.abs(rx), Math.abs(rz)) != ring) continue;
+                    var n = room(level, gx + rx, gz + rz);
+                    if (n != null) return new BlockPos(n.cx(), n.cy() - 2, n.cz());
                 }
             }
         }

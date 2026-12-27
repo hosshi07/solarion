@@ -16,6 +16,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = Solarion.ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class MeadowClient {
     @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        VolcanoClient.register(event);
         event.registerBlockEntityRenderer(WeaponStand.TYPE.get(),WeaponStandRenderer::new);
         event.registerBlockEntityRenderer(MagicBench.TYPE.get(),BenchRenderer::new);
         event.registerEntityRenderer(FormSummon.TYPE.get(),net.minecraft.client.renderer.entity.WolfRenderer::new);

@@ -11,6 +11,24 @@ import java.util.List;
 import static org.junit.Assert.*;
 
 public class AstralCavernTest {
+    @Test
+    public void corridorSharesBothFloorsAndProvidesHeadroom() {
+        var layout = AstralCavernRules.DATA.layout();
+        var a = new AstralCavernRules.ChamberNode(-24, -16, 0, 15, 10, 14);
+        var b = new AstralCavernRules.ChamberNode(24, 0, 0, 14, 8, 16);
+        long straight = Long.MIN_VALUE; // unitHash = 0.5
+        for (int x = -24; x <= 24; x++) {
+            int y = (int)Math.round(-16 + (x+24)/3.0) - 2;
+            assertFalse(AstralCavernRules.insideCorridor(x, y-1, 0, a, b, straight, layout));
+            for (int i = 0; i < 3; i++)
+                assertTrue(AstralCavernRules.insideCorridor(x, y+i, 0, a, b, straight, layout));
+        }
+        for (var n : List.of(a,b)) {
+            assertTrue(AstralCavernRules.insideChamber(n.cx(),n.cy()-2,0,n));
+            assertFalse(AstralCavernRules.insideChamber(n.cx(),n.cy()-3,0,n));
+        }
+    }
+
     private static final List<String> BLOCKS = List.of(
             "astral_voidstone", "starflow_stone", "nebula_crystal_block", "stardust_moss",
             "star_rift_block", "starlight_cluster", "celestial_orb_block", "stardust_vine"
@@ -37,7 +55,7 @@ public class AstralCavernTest {
         assertTrue(cfg.gravityFactor() > 0 && cfg.gravityFactor() < 1);
         assertTrue(cfg.portal().separation() >= cfg.portal().maxRange()*2);
         assertThrows(IllegalArgumentException.class, () ->
-                new AstralCavernRules.Portal(0, .5, 100, 3, 12, 2, 8, 24, 4));
+                new AstralCavernRules.Portal(0, .5, 100, 3, 12, 2, 8, 24, 5, 4));
         var pools = JsonParser.parseString(readText("/data/solarion/loot_tables/chests/wandering_portal.json"))
                 .getAsJsonObject().getAsJsonArray("pools");
         assertTrue(pools.toString().contains("minecraft:amethyst_shard"));
@@ -132,5 +150,99 @@ public class AstralCavernTest {
         for (int i = 0; i < 4; i++) {
             assertNotNull("particle frame " + i, AstralCavernTest.class.getResourceAsStream("/assets/solarion/textures/particle/astral_star_" + i + ".png"));
         }
+    }
+
+    @Test
+    public void layoutCarvingHymetiusAndThreeEntitiesValid() throws IOException {
+        var cfg = AstralCavernRules.load();
+        var layout = cfg.layout();
+        assertTrue(layout.cellSize() >= 24);
+        assertTrue(layout.chamberMaxRadius() >= layout.chamberMinRadius());
+        assertNotNull(cfg.mobs().starman());
+        assertNotNull(cfg.mobs().outerFish());
+        assertNotNull(cfg.mobs().gitogremitok());
+
+        long seed = 424242L;
+        var a = AstralCavernRules.chamberAt(seed, 0, 0, cfg.scenery().minY(), cfg.scenery().maxY(), layout);
+        var b = AstralCavernRules.chamberAt(seed, 1, 0, cfg.scenery().minY(), cfg.scenery().maxY(), layout);
+        assertTrue("Chamber center must be open", AstralCavernRules.insideChamber(a.cx(), a.cy(), a.cz(), a));
+        assertTrue("Cardinal chambers must always connect", AstralCavernRules.hasCorridor(seed, 0, 0, 1, 0, layout));
+        long eSeed = AstralCavernRules.edgeSeed(seed, 0, 0, 1, 0);
+        // Sample along the connecting segment with bend offset at t=0.5
+        double vx = b.cx() - a.cx(), vz = b.cz() - a.cz();
+        double hLen = Math.hypot(vx, vz);
+        double bend = ((((eSeed >>> 11) & ((1L << 53) - 1)) * 0x1.0p-53) * 2.0 - 1.0) * 6.5;
+        double mx = (a.cx() + b.cx()) * 0.5 + (-vz / hLen) * bend;
+        double my = (a.cy() + b.cy()) * 0.5;
+        double mz = (a.cz() + b.cz()) * 0.5 + (vx / hLen) * bend;
+        assertTrue("Midpoint of curved corridor must be open",
+                AstralCavernRules.insideCorridor(mx, my, mz, a, b, eSeed, layout));
+
+        // Hymetius in Wandering Portal
+        var portalLoot = readText("/data/solarion/loot_tables/chests/wandering_portal.json");
+        assertTrue("wandering_portal loot must include hymetius", portalLoot.contains("solarion:hymetius"));
+        assertNotNull(getClass().getResourceAsStream("/assets/solarion/models/item/hymetius.json"));
+        assertNotNull(getClass().getResourceAsStream("/assets/solarion/textures/item/hymetius.png"));
+        var hMeta = JsonParser.parseString(readText("/assets/solarion/textures/item/hymetius.png.mcmeta")).getAsJsonObject();
+        assertTrue(hMeta.getAsJsonObject("animation").get("interpolate").getAsBoolean());
+
+        // Three new entities: spawners, encounters, loot, eggs, textures, creative & lang
+        var biome = readText("/data/solarion/worldgen/biome/astral_cavern.json");
+        var creative = readText("/solarion-creative.json");
+        var ja = JsonParser.parseString(readText("/assets/solarion/lang/ja_jp.json")).getAsJsonObject();
+        var en = JsonParser.parseString(readText("/assets/solarion/lang/en_us.json")).getAsJsonObject();
+        assertTrue(ja.has("item.solarion.hymetius") && en.has("item.solarion.hymetius"));
+        assertTrue(creative.contains("\"hymetius\""));
+
+        for (String id : List.of("starman", "outer_fish", "gitogremitok")) {
+            assertTrue("biome spawner " + id, biome.contains("solarion:" + id));
+            assertNotNull("encounter " + id, getClass().getResourceAsStream("/data/solarion/solarion_encounters/" + id + ".json"));
+            assertNotNull("loot " + id, getClass().getResourceAsStream("/data/solarion/loot_tables/entities/" + id + ".json"));
+            assertNotNull("egg model " + id, getClass().getResourceAsStream("/assets/solarion/models/item/" + id + "_spawn_egg.json"));
+            assertNotNull("texture " + id, getClass().getResourceAsStream("/assets/solarion/textures/entity/" + id + ".png"));
+            assertTrue("creative egg " + id, creative.contains("\"" + id + "_spawn_egg\""));
+            assertTrue("ja entity " + id, ja.has("entity.solarion." + id));
+            assertTrue("en entity " + id, en.has("entity.solarion." + id));
+            assertTrue("ja egg " + id, ja.has("item.solarion." + id + "_spawn_egg"));
+            assertTrue("en egg " + id, en.has("item.solarion." + id + "_spawn_egg"));
+        }
+        for (int i = 0; i < 4; i++) {
+            assertNotNull("starman glow " + i, getClass().getResourceAsStream("/assets/solarion/textures/entity/starman_glow_" + i + ".png"));
+        }
+        assertNotNull(getClass().getResourceAsStream("/assets/solarion/textures/entity/outer_fish_glow.png"));
+        assertNotNull(getClass().getResourceAsStream("/assets/solarion/textures/entity/gitogremitok_glow.png"));
+
+        // Overhauled Gitogremitok: ~4 blocks tall, vertical colossal greatsword, 12-frame blade starlight
+        assertTrue("Gitogremitok should be ~4 blocks tall", cfg.mobs().gitogremitok().height() >= 3.9f);
+        var gGeo = JsonParser.parseString(readText("/assets/solarion/models/entity/gitogremitok.geo.json")).getAsJsonObject();
+        boolean hasHilt = false, hasBlade = false;
+        for (var el : gGeo.getAsJsonArray("parts")) {
+            var p = el.getAsJsonObject();
+            String pname = p.get("name").getAsString();
+            if ("sword_hilt".equals(pname)) hasHilt = true;
+            if ("sword_blade".equals(pname)) {
+                hasBlade = true;
+                var mainBox = p.getAsJsonArray("boxes").get(0).getAsJsonObject().getAsJsonArray("size");
+                assertTrue("Greatsword blade must be vertical (height > thickness)",
+                        mainBox.get(1).getAsFloat() > mainBox.get(0).getAsFloat());
+            }
+        }
+        assertTrue("Missing sword_hilt bone", hasHilt);
+        assertTrue("Missing sword_blade bone", hasBlade);
+
+        byte[] frame0 = null, frame6 = null;
+        for (int i = 0; i < 12; i++) {
+            String fp = "/assets/solarion/textures/entity/gitogremitok_blade_stars_" + i + ".png";
+            try (var in = getClass().getResourceAsStream(fp)) {
+                assertNotNull("Missing blade starlight frame: " + fp, in);
+                byte[] bytes = in.readAllBytes();
+                var img = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(bytes));
+                assertEquals(256, img.getWidth());
+                assertEquals(256, img.getHeight());
+                if (i == 0) frame0 = bytes;
+                if (i == 6) frame6 = bytes;
+            }
+        }
+        assertFalse("Blade starlight frames must animate across time", java.util.Arrays.equals(frame0, frame6));
     }
 }

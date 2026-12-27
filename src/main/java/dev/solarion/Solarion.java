@@ -25,6 +25,7 @@ public final class Solarion {
         context.registerConfig(ModConfig.Type.SERVER, MagicConfig.SPEC, "solarion-magic.toml");
         context.registerConfig(ModConfig.Type.SERVER, GrowthConfig.SPEC, "solarion-growth.toml");
         context.registerConfig(ModConfig.Type.SERVER, FormConfig.SPEC, "solarion-form.toml");
+        VolcanoForge.register(context.getModEventBus());
         StoneCave.register(context.getModEventBus());
         Meadow.register(context.getModEventBus());
         Castle.register(context.getModEventBus());
@@ -109,6 +110,8 @@ public final class Solarion {
         if (evolved || next.mp() != old.mp()) MagicState.get(player).commit(player);
         Passives.refresh(player,next);
         PlayerSync.send(player, next);
+        if (next.level() > old.level())
+            player.playNotifySound(Magic.LEVEL_UP.get(), net.minecraft.sounds.SoundSource.PLAYERS, 1f, 1f);
         var anna = Magic.guide(player);
         if (anna != null) anna.refresh(next);
         if (next.evolutions().size() > old.evolutions().size() && MagicState.get(player).guided())

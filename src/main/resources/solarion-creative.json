@@ -30,7 +30,7 @@
       "small_skill_crystal", "large_skill_crystal", "guardian_core",
       "voltaic_bolt", "silvered_fang", "crimson_vial", "grave_ash", "silver_ingot", "crimson_gem",
       "vampire_fang", "torn_grimoire", "nosferatu_orb", "nosferatu_pure_blood", "luxurious_wings", "elisabeth_heart",
-      "stardust", "comet_shard", "nebula_pearl",
+      "stardust", "comet_shard", "nebula_pearl", "hymetius",
       "mana_core", "crystal_shell", "pure_crystal", "radiant_violet_core", "luminous_matrix", "mana_concentrate", "aether_bottle", "aether_bucket", "law_chalk_fragment", "angel_feather", "seal_of_law", "archangel_halo_fragment", "archangel_core", "nature_essence", "nature_prism", "space_essence", "space_prism", "order_essence", "order_prism", "chaos_essence", "chaos_prism"
     ]
   },
@@ -58,7 +58,8 @@
       "dark_knight_spawn_egg", "eima_spawn_egg", "arcane_tome_spawn_egg",
       "agra_spawn_egg", "satarat_spawn_egg", "guapal_spawn_egg", "abyssal_demon_spawn_egg", "elisabeth_spawn_egg",
       "nature_elemental_spawn_egg", "space_elemental_spawn_egg", "order_elemental_spawn_egg", "chaos_elemental_spawn_egg", "shard_beetle_spawn_egg", "crystal_golem_spawn_egg",
-      "angel_judgment_spawn_egg", "angel_prayer_spawn_egg", "angel_support_spawn_egg", "angel_guardian_spawn_egg", "archangel_spawn_egg"
+      "angel_judgment_spawn_egg", "angel_prayer_spawn_egg", "angel_support_spawn_egg", "angel_guardian_spawn_egg", "archangel_spawn_egg",
+      "starman_spawn_egg", "outer_fish_spawn_egg", "gitogremitok_spawn_egg"
     ]
   }
 ]

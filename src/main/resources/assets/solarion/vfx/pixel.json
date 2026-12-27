@@ -16,7 +16,10 @@
     "basalt": {"main": "9E2C24", "shadow": "21121D", "light": "FFDB6E", "accent": "FF5A1F", "sprite": "rock"},
     "steel": {"main": "B8CBE0", "shadow": "3E485C", "light": "F7FBFF", "accent": "7AD4FF", "sprite": "shard"},
     "water": {"main": "38B6FF", "shadow": "163F73", "light": "E3FBFF", "accent": "7CF2FF", "sprite": "droplet"},
-    "blood_moon": {"main": "CC183A", "shadow": "3B0816", "light": "FFD4DE", "accent": "FF4566", "sprite": "petal"}
+    "blood_moon": {"main": "CC183A", "shadow": "3B0816", "light": "FFD4DE", "accent": "FF4566", "sprite": "petal"},
+    "volcano_ember": {"main": "EA7222", "shadow": "52140C", "light": "FFBA5C", "accent": "D64A12", "sprite": "ash"},
+    "volcano_magma": {"main": "FF8E20", "shadow": "6C160E", "light": "FFF2AE", "accent": "FFA82A", "sprite": "ember"},
+    "volcano_furnace": {"main": "FF5620", "shadow": "440A12", "light": "FFFCE8", "accent": "FFDE6E", "sprite": "spark"}
   },
   "grades": {
     "normal": {"size": 1.0, "count": 1.0, "core": 0.2},
@@ -344,6 +347,35 @@
       {"shape": "RING", "feet": true, "material": "law_gold", "grade": "ultimate", "life": 10, "size": 2.8, "steps": 52, "shake": 0.45},
       {"shape": "RING", "feet": true, "material": "order", "grade": "skill", "delay": 3, "life": 12, "size": 3.5, "steps": 56},
       {"shape": "DUST", "feet": true, "material": "law_gold", "grade": "skill", "sprite": "shard", "life": 12, "size": 1.1, "particleSize": 0.18, "count": 14, "speed": 1.1, "spread": 2.4, "gravity": 0.5}
+    ],
+    "forge_upper_ember": [
+      {"shape": "SLASH", "material": "volcano_ember", "grade": "normal", "life": 5, "size": 1.6, "steps": 36, "curve": 0.18, "width": 0.09, "rotation": -0.35},
+      {"shape": "DUST", "material": "volcano_ember", "grade": "normal", "sprite": "ash", "life": 8, "size": 0.8, "particleSize": 0.14, "count": 8, "speed": 0.65, "spread": 1.4}
+    ],
+    "forge_middle_burst": [
+      {"shape": "RING", "feet": true, "material": "volcano_magma", "grade": "skill", "life": 8, "size": 2.4, "steps": 44, "shake": 0.35},
+      {"shape": "DUST", "feet": true, "material": "volcano_magma", "grade": "skill", "sprite": "ember", "life": 10, "size": 1.0, "particleSize": 0.18, "count": 14, "speed": 1.05, "spread": 2.2, "gravity": 0.8}
+    ],
+    "forge_deep_eruption": [
+      {"shape": "SLASH", "material": "volcano_furnace", "grade": "skill", "life": 7, "size": 2.6, "steps": 52, "curve": 0.24, "width": 0.22, "rotation": 0.55, "echo": 2},
+      {"shape": "RING", "feet": true, "material": "volcano_magma", "grade": "ultimate", "life": 10, "size": 3.4, "steps": 52, "shake": 0.55},
+      {"shape": "CRACK", "feet": true, "material": "volcano_furnace", "grade": "skill", "life": 12, "size": 3.2, "steps": 20, "count": 6}
+    ],
+    "forge_guardian_beast_slam": [
+      {"shape": "RING", "feet": true, "material": "volcano_magma", "grade": "ultimate", "life": 11, "size": 4.2, "steps": 56, "shake": 0.72},
+      {"shape": "CRACK", "feet": true, "material": "volcano_furnace", "grade": "ultimate", "life": 14, "size": 3.8, "steps": 22, "count": 7},
+      {"shape": "DUST", "feet": true, "material": "volcano_magma", "grade": "skill", "sprite": "rock", "life": 14, "size": 1.2, "particleSize": 0.26, "count": 18, "speed": 1.9, "spread": 3.2, "gravity": 2.0}
+    ],
+    "forge_guardian_smith_strike": [
+      {"shape": "SLASH", "material": "volcano_furnace", "grade": "ultimate", "life": 8, "size": 2.8, "steps": 56, "curve": 0.28, "width": 0.26, "rotation": 0.42, "echo": 3},
+      {"shape": "RING", "feet": true, "material": "space", "grade": "skill", "life": 10, "size": 3.6, "steps": 52, "shake": 0.65},
+      {"shape": "DUST", "feet": true, "material": "volcano_magma", "grade": "skill", "sprite": "spark", "life": 12, "size": 1.1, "particleSize": 0.20, "count": 20, "speed": 1.5, "spread": 2.8}
+    ],
+    "furnace_heart_eruption": [
+      {"shape": "RING", "feet": true, "material": "volcano_furnace", "grade": "ultimate", "life": 12, "size": 5.2, "steps": 64, "shake": 0.90},
+      {"shape": "RING", "feet": true, "material": "volcano_magma", "grade": "ultimate", "delay": 4, "life": 14, "size": 6.4, "steps": 64},
+      {"shape": "CRACK", "feet": true, "material": "volcano_furnace", "grade": "ultimate", "life": 16, "size": 5.4, "steps": 24, "count": 8},
+      {"shape": "HIT", "feet": true, "material": "volcano_furnace", "grade": "ultimate", "size": 1.4, "life": 6, "shards": 16, "particleSize": 0.22, "speed": 1.8, "spread": 2.2, "gravity": 0.8}
     ]
   }
 }

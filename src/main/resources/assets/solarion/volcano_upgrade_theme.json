@@ -1,0 +1,56 @@
+{
+  "panel": "solarion:textures/gui/forge_upgrade/panel.png",
+  "light": "solarion:textures/gui/forge_upgrade/light.png",
+  "icons": "solarion:textures/gui/forge_upgrade/icons.png",
+  "traits": "solarion:textures/gui/forge_upgrade/traits.png",
+  "size": [
+    194,
+    190
+  ],
+  "heatTank": [
+    15,
+    21,
+    9,
+    55
+  ],
+  "equipmentSlot": [
+    43,
+    34
+  ],
+  "materialSlot": [
+    76,
+    60
+  ],
+  "catalystSlot": [
+    99,
+    60
+  ],
+  "traitSockets": [
+    [
+      137,
+      29
+    ],
+    [
+      163,
+      44
+    ],
+    [
+      137,
+      59
+    ]
+  ],
+  "palette": {
+    "title": "FFE3A4",
+    "rim": "FFC166",
+    "heatLow": "D64A12",
+    "heatHigh": "FFF2AE",
+    "background": "1A1216"
+  },
+  "traitIcons": {
+    "attack": 0,
+    "defense": 1,
+    "mana_cost": 2,
+    "cooldown": 3,
+    "range": 4
+  }
+}

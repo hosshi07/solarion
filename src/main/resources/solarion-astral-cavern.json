@@ -43,9 +43,9 @@
   },
   "gravityFactor": 0.38,
   "portal": {
-    "intervalTicks": 300, "chance": 0.08, "lifetimeTicks": 2400,
-    "minRange": 5, "maxRange": 16, "verticalRange": 3,
-    "attempts": 36, "separation": 40, "accessRange": 5
+    "intervalTicks": 120, "chance": 0.35, "guaranteeChecks": 5, "lifetimeTicks": 2400,
+    "minRange": 3, "maxRange": 11, "verticalRange": 2,
+    "attempts": 64, "separation": 22, "accessRange": 5
   },
   "scenery": {
     "minY": -54,
@@ -60,8 +60,50 @@
     "vineMaxLen": 7,
     "floatingRingChance": 0.28,
     "pillarChance": 0.18,
-    "poolChance": 0.22,
-    "grottoFallbackChance": 0.55,
-    "grottoAirThreshold": 40
+    "poolChance": 0.22
+  },
+  "layout": {
+    "cellSize": 48,
+    "chamberMinRadius": 13.0,
+    "chamberMaxRadius": 17.0,
+    "chamberMinHeight": 8.0,
+    "chamberMaxHeight": 12.0,
+    "corridorRadius": 3.8,
+    "corridorHeight": 4.6,
+    "diagonalChance": 0.42
+  },
+  "mobs": {
+    "starman": {
+      "hp": 75.0,
+      "damage": 12.0,
+      "armor": 4.0,
+      "knockbackResistance": 0.45,
+      "speed": 0.28,
+      "follow": 26.0,
+      "width": 0.65,
+      "height": 2.05,
+      "eyeHeight": 1.78
+    },
+    "outerFish": {
+      "hp": 28.0,
+      "speed": 0.26,
+      "width": 0.85,
+      "height": 0.65,
+      "eyeHeight": 0.34
+    },
+    "gitogremitok": {
+      "hp": 240.0,
+      "damage": 22.0,
+      "armor": 12.0,
+      "knockbackResistance": 0.90,
+      "speed": 0.24,
+      "follow": 30.0,
+      "width": 1.55,
+      "height": 4.05,
+      "eyeHeight": 3.45,
+      "waveCooldownTicks": 85,
+      "waveDamage": 20.0,
+      "waveRange": 10.5
+    }
   }
 }

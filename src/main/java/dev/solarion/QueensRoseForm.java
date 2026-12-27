@@ -17,6 +17,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -111,6 +113,7 @@ public final class QueensRoseForm {
         int regenNightInterval = 25;
         float regenAmount = 1.0f;
         int regenTicks = 0;
+        boolean autoNightVision;
         final Set<UUID> provokedUndead = new HashSet<>();
     }
 
@@ -285,6 +288,10 @@ public final class QueensRoseForm {
 
     static boolean isQueenNight(ServerLevel level) {
         return level != null && (level.isNight() || level.dimension().equals(Castle.KEY));
+    }
+
+    static boolean shouldGrantNightVision(int maxLocalBrightness) {
+        return maxLocalBrightness <= 7;
     }
 
     static float mistGaugeRatio(float remainingTicks, int totalTicks) {
@@ -568,6 +575,10 @@ public final class QueensRoseForm {
                 }
                 if (wasMist || st.wingFlying || st.abilitySaved) {
                     restoreAbilitiesAndSync(p, st);
+                }
+                if (st.autoNightVision) {
+                    p.removeEffect(MobEffects.NIGHT_VISION);
+                    st.autoNightVision = false;
                 }
                 st.active = false;
                 st.mistActive = false;
@@ -1280,6 +1291,18 @@ public final class QueensRoseForm {
                 if (sp.getHealth() < sp.getMaxHealth()) {
                     sp.heal(queen.regenAmount);
                 }
+            }
+            // Auto Night Vision in dark surroundings (no icon, no particles, >220t to prevent flicker)
+            boolean dark = shouldGrantNightVision(sp.serverLevel().getMaxLocalRawBrightness(sp.blockPosition()));
+            if (dark) {
+                var cur = sp.getEffect(MobEffects.NIGHT_VISION);
+                if (cur == null || (queen.autoNightVision && cur.getDuration() <= 220)) {
+                    sp.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 300, 0, true, false, false));
+                    queen.autoNightVision = true;
+                }
+            } else if (queen.autoNightVision) {
+                sp.removeEffect(MobEffects.NIGHT_VISION);
+                queen.autoNightVision = false;
             }
         }
         if (!COAT_FLYING.contains(sp.getUUID())) return;

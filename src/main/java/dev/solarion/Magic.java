@@ -34,6 +34,8 @@ final class Magic {
     static final RegistryObject<EntityType<Anna>> ANNA = ENTITIES.register("anna", () ->
             EntityType.Builder.<Anna>of(Anna::new, MobCategory.MISC).sized(.75f, .65f)
                     .updateInterval(1).noSave().noSummon().fireImmune().build("solarion:anna"));
+    static final RegistryObject<SoundEvent> LEVEL_UP = SOUNDS.register("level_up", () ->
+            SoundEvent.createVariableRangeEvent(Meadow.id("level_up")));
     private static final RegistryObject<SoundEvent> SWITCH = SOUNDS.register("switch", () ->
             SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(Solarion.ID, "switch")));
     private static final Map<UUID, Anna> GUIDES = new HashMap<>();

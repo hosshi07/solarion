@@ -305,6 +305,11 @@ public class CastleStage3Test {
         var pkt = new QueensRoseForm.QueenVisualStatePacket(java.util.UUID.randomUUID(), true, false, 0f, 0, 0, 140, 200);
         assertEquals(140, pkt.mistRemaining());
         assertEquals(200, pkt.mistTotal());
+
+        assertTrue(QueensRoseForm.shouldGrantNightVision(0));
+        assertTrue(QueensRoseForm.shouldGrantNightVision(7));
+        assertFalse(QueensRoseForm.shouldGrantNightVision(8));
+        assertFalse(QueensRoseForm.shouldGrantNightVision(15));
     }
 
     @Test public void nocturneArmorEvolutionIsValid() throws Exception {

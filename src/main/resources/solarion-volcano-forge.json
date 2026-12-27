@@ -1,0 +1,56 @@
+{
+  "originX": 1536,
+  "originZ": 1024,
+  "spacing": 4096,
+  "radius": 120,
+  "foot": 64,
+  "floor": 76,
+  "drop": 20,
+  "shaft": 29,
+  "width": 10,
+  "lavaRadius": 3,
+  "entryWidth": 7,
+  "arenaRadius": 11,
+  "rim": 10,
+  "interval": 20,
+  "respawnTicks": 600,
+  "activation": 24,
+  "verticalRange": 8,
+  "leash": 16,
+  "speed": 0.24,
+  "layers": [
+    {
+      "count": 3,
+      "ordinary": {
+        "hp": 50,
+        "damage": 6
+      },
+      "guardian": {
+        "hp": 220,
+        "damage": 10
+      }
+    },
+    {
+      "count": 4,
+      "ordinary": {
+        "hp": 75,
+        "damage": 9
+      },
+      "guardian": {
+        "hp": 340,
+        "damage": 14
+      }
+    },
+    {
+      "count": 5,
+      "ordinary": {
+        "hp": 105,
+        "damage": 12
+      },
+      "guardian": {
+        "hp": 600,
+        "damage": 18
+      }
+    }
+  ]
+}

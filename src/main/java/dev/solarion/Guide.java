@@ -178,6 +178,25 @@ public final class Guide {
         entry.putBoolean("guardian",true);
     }
 
+    static void researchNearby(ServerPlayer player, java.util.Map<String,LivingEntity> targets) {
+        var book = book(Solarion.persisted(player));
+        var known = book.getCompound("entries");
+        int count = 0;
+        LivingEntity first = null;
+        for (var pair : targets.entrySet()) {
+            if (known.contains(pair.getKey())) continue;
+            if (record(book, pair.getKey(), describeTarget(player, pair.getValue()))) {
+                if (count++ == 0) first = pair.getValue();
+            }
+        }
+        if (count == 0) return;
+        int reward = (int)Math.min(Integer.MAX_VALUE, (long)RESEARCH_XP.get() * count);
+        Solarion.update(player, old -> old.awardResearch(reward));
+        if (count == 1) say(player, "researched", first.getType().getDescription());
+        else say(player, "researched_many", count);
+        if (reward > 0) player.displayClientMessage(Component.translatable("message.solarion.research_xp", reward), true);
+    }
+
     private static void research(ServerPlayer player, LivingEntity target) {
         String id = EntityType.getKey(target.getType()).toString();
         var book = book(Solarion.persisted(player));

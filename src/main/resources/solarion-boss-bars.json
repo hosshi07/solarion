@@ -3,6 +3,9 @@
   "appearTicks": 9, "holdTicks": 6, "drainTicks": 16,
   "lowHealth": 0.25, "pulseTicks": 22, "glowAlpha": 0.85,
   "themes": {
+    "solarion:forge_guardian_one": {"ends": "forge/horns", "center": "forge/anvil", "fill": "forge/magma", "name": "FFE3A4", "rim": "FFC166", "track": "2A1412", "trail": "FF622C", "shimmer": "FFBD50", "waveTicks": 46, "waves": 5},
+    "solarion:forge_guardian_two": {"ends": "forge/horns", "center": "forge/anvil", "fill": "forge/magma", "name": "D8F8FF", "rim": "FFC166", "track": "18222A", "trail": "68E4E0", "shimmer": "FFE3A4", "waveTicks": 48, "waves": 5},
+    "solarion:furnace_heart": {"ends": "furnace/crown", "center": "furnace/heart", "fill": "furnace/core", "name": "FFF2AE", "rim": "FF9856", "track": "260C12", "trail": "FF3B3E", "shimmer": "FFFBE0", "waveTicks": 38, "waves": 6},
     "solarion:crystal_golem": {
       "ends": "crystal/shards", "center": "crystal/star", "fill": "crystal/vein",
       "name": "F4DFFF", "rim": "C7BBFF", "track": "180E32", "trail": "9FEDFF",
