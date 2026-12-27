@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " H ",
+    "FCF",
+    " S "
+  ],
+  "key": {
+    "H": {"item": "solarion:archangel_halo_fragment"},
+    "F": {"item": "solarion:angel_feather"},
+    "C": {"item": "solarion:archangel_core"},
+    "S": {"item": "solarion:seal_of_law"}
+  },
+  "result": {"item": "solarion:sword_of_light"}
+}

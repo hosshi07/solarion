@@ -54,6 +54,7 @@ public final class HereticForestClient {
                         @Override public ResourceLocation getTextureLocation(NobleBloodForm.GhoulFamiliar entity) { return texture; }
                     });
             CastleMobsClient.registerRenderers(event);
+            LawTempleClient.registerRenderers(event);
         }
 
         @SubscribeEvent public static void setup(FMLClientSetupEvent event) {
@@ -72,6 +73,7 @@ public final class HereticForestClient {
             HereticArmorClient.addGlowLayers(event);
             TokoyamiArmorClient.addGlowLayers(event);
             NocturneArmorClient.addGlowLayers(event);
+            LawTempleClient.addGlowLayers(event);
             CastleMobsClient.addKurenaiOffhandLayer(event);
         }
 

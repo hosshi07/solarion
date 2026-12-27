@@ -1,0 +1,646 @@
+{
+  "texture_size": [
+    256,
+    256
+  ],
+  "scale": 1.12,
+  "role": "guardian",
+  "parts": [
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "boxes": [
+        {
+          "origin": [
+            -4,
+            -12,
+            -2
+          ],
+          "size": [
+            8,
+            12,
+            4
+          ],
+          "uv": [
+            0,
+            0
+          ],
+          "tone": "armor",
+          "glow": true,
+          "rotation": null
+        },
+        {
+          "origin": [
+            -4.5,
+            -12,
+            -2.5
+          ],
+          "size": [
+            9,
+            8,
+            5
+          ],
+          "uv": [
+            36,
+            0
+          ],
+          "tone": "armor",
+          "glow": true,
+          "rotation": null
+        },
+        {
+          "origin": [
+            -5,
+            -2,
+            -3
+          ],
+          "size": [
+            10,
+            11,
+            6
+          ],
+          "uv": [
+            76,
+            0
+          ],
+          "tone": "robe",
+          "glow": false,
+          "rotation": null
+        },
+        {
+          "origin": [
+            -5.2,
+            -3.5,
+            -3.2
+          ],
+          "size": [
+            10.4,
+            2.2,
+            6.4
+          ],
+          "uv": [
+            148,
+            96
+          ],
+          "tone": "gold",
+          "glow": true,
+          "rotation": null
+        }
+      ]
+    },
+    {
+      "name": "head",
+      "pivot": [
+        0,
+        -12,
+        0
+      ],
+      "boxes": [
+        {
+          "origin": [
+            -4,
+            -8,
+            -4
+          ],
+          "size": [
+            8,
+            8,
+            8
+          ],
+          "uv": [
+            0,
+            32
+          ],
+          "tone": "head",
+          "glow": true,
+          "rotation": null
+        },
+        {
+          "origin": [
+            -4.1,
+            -2.5,
+            2.6
+          ],
+          "size": [
+            8.2,
+            10.5,
+            2.0
+          ],
+          "uv": [
+            92,
+            32
+          ],
+          "tone": "hair",
+          "glow": false,
+          "rotation": null
+        },
+        {
+          "origin": [
+            -4.5,
+            -8.6,
+            -4.5
+          ],
+          "size": [
+            9,
+            8.8,
+            9
+          ],
+          "uv": [
+            44,
+            32
+          ],
+          "tone": "armor",
+          "glow": false,
+          "rotation": null
+        },
+        {
+          "origin": [
+            -1.0,
+            -13.0,
+            -3.8
+          ],
+          "size": [
+            2.0,
+            4.6,
+            7.6
+          ],
+          "uv": [
+            188,
+            96
+          ],
+          "tone": "gold",
+          "glow": true,
+          "rotation": null
+        }
+      ]
+    },
+    {
+      "name": "right_arm",
+      "pivot": [
+        -5.5,
+        -10.5,
+        0
+      ],
+      "boxes": [
+        {
+          "origin": [
+            -2,
+            -1,
+            -2
+          ],
+          "size": [
+            4,
+            12,
+            4
+          ],
+          "uv": [
+            0,
+            64
+          ],
+          "tone": "armor",
+          "glow": false,
+          "rotation": null
+        },
+        {
+          "origin": [
+            -2.8,
+            -2.8,
+            -2.5
+          ],
+          "size": [
+            5.2,
+            4.8,
+            5.2
+          ],
+          "uv": [
+            24,
+            64
+          ],
+          "tone": "armor",
+          "glow": false,
+          "rotation": null
+        },
+        {
+          "origin": [
+            -0.8,
+            9.0,
+            -4.5
+          ],
+          "size": [
+            1.6,
+            2.5,
+            4.5
+          ],
+          "uv": [
+            24,
+            96
+          ],
+          "tone": "gold",
+          "glow": false,
+          "rotation": null
+        },
+        {
+          "origin": [
+            -2.8,
+            7.5,
+            -4.6
+          ],
+          "size": [
+            5.6,
+            1.4,
+            1.8
+          ],
+          "uv": [
+            0,
+            96
+          ],
+          "tone": "gold",
+          "glow": true,
+          "rotation": null
+        },
+        {
+          "origin": [
+            -1.4,
+            -7.0,
+            -4.6
+          ],
+          "size": [
+            2.8,
+            14.5,
+            1.4
+          ],
+          "uv": [
+            48,
+            96
+          ],
+          "tone": "light",
+          "glow": true,
+          "rotation": null
+        }
+      ]
+    },
+    {
+      "name": "left_arm",
+      "pivot": [
+        5.5,
+        -10.5,
+        0
+      ],
+      "boxes": [
+        {
+          "origin": [
+            -2,
+            -1,
+            -2
+          ],
+          "size": [
+            4,
+            12,
+            4
+          ],
+          "uv": [
+            0,
+            64
+          ],
+          "tone": "armor",
+          "glow": false,
+          "rotation": null
+        },
+        {
+          "origin": [
+            -2.4,
+            -2.8,
+            -2.5
+          ],
+          "size": [
+            5.2,
+            4.8,
+            5.2
+          ],
+          "uv": [
+            24,
+            64
+          ],
+          "tone": "armor",
+          "glow": false,
+          "rotation": null
+        },
+        {
+          "origin": [
+            0.2,
+            -4.5,
+            -5.0
+          ],
+          "size": [
+            9.8,
+            16.0,
+            2.0
+          ],
+          "uv": [
+            88,
+            96
+          ],
+          "tone": "shield",
+          "glow": true,
+          "rotation": null
+        }
+      ]
+    },
+    {
+      "name": "right_leg",
+      "pivot": [
+        -2.2,
+        0,
+        0
+      ],
+      "boxes": [
+        {
+          "origin": [
+            -2,
+            0,
+            -2
+          ],
+          "size": [
+            4,
+            12,
+            4
+          ],
+          "uv": [
+            0,
+            64
+          ],
+          "tone": "armor",
+          "glow": false,
+          "rotation": null
+        }
+      ]
+    },
+    {
+      "name": "left_leg",
+      "pivot": [
+        2.2,
+        0,
+        0
+      ],
+      "boxes": [
+        {
+          "origin": [
+            -2,
+            0,
+            -2
+          ],
+          "size": [
+            4,
+            12,
+            4
+          ],
+          "uv": [
+            0,
+            64
+          ],
+          "tone": "armor",
+          "glow": false,
+          "rotation": null
+        }
+      ]
+    },
+    {
+      "name": "wings",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "boxes": [
+        {
+          "origin": [
+            -12.5,
+            -11.8,
+            2.8
+          ],
+          "size": [
+            11.0,
+            2.8,
+            1.0
+          ],
+          "uv": [
+            96,
+            64
+          ],
+          "tone": "wing",
+          "glow": true,
+          "rotation": [
+            [
+              -1.5,
+              -10.4,
+              2.8
+            ],
+            "z",
+            24.0
+          ],
+          "yaw_offset": 32.0
+        },
+        {
+          "origin": [
+            -10.96,
+            -9.784,
+            2.8
+          ],
+          "size": [
+            9.46,
+            2.8,
+            1.0
+          ],
+          "uv": [
+            96,
+            64
+          ],
+          "tone": "wing",
+          "glow": false,
+          "rotation": [
+            [
+              -1.5,
+              -8.383999999999999,
+              2.8
+            ],
+            "z",
+            6.666666666666668
+          ],
+          "yaw_offset": 35.333333333333336
+        },
+        {
+          "origin": [
+            -9.42,
+            -7.768,
+            2.8
+          ],
+          "size": [
+            7.92,
+            2.8,
+            1.0
+          ],
+          "uv": [
+            96,
+            64
+          ],
+          "tone": "wing",
+          "glow": false,
+          "rotation": [
+            [
+              -1.5,
+              -6.368,
+              2.8
+            ],
+            "z",
+            -10.666666666666664
+          ],
+          "yaw_offset": 38.666666666666664
+        },
+        {
+          "origin": [
+            -7.88,
+            -5.752,
+            2.8
+          ],
+          "size": [
+            6.38,
+            2.8,
+            1.0
+          ],
+          "uv": [
+            96,
+            64
+          ],
+          "tone": "wing",
+          "glow": false,
+          "rotation": [
+            [
+              -1.5,
+              -4.352,
+              2.8
+            ],
+            "z",
+            -28.0
+          ],
+          "yaw_offset": 42.0
+        },
+        {
+          "origin": [
+            1.5,
+            -11.8,
+            2.8
+          ],
+          "size": [
+            11.0,
+            2.8,
+            1.0
+          ],
+          "uv": [
+            96,
+            64
+          ],
+          "tone": "wing",
+          "glow": true,
+          "rotation": [
+            [
+              1.5,
+              -10.4,
+              2.8
+            ],
+            "z",
+            -24.0
+          ],
+          "yaw_offset": -32.0
+        },
+        {
+          "origin": [
+            1.5,
+            -9.784,
+            2.8
+          ],
+          "size": [
+            9.46,
+            2.8,
+            1.0
+          ],
+          "uv": [
+            96,
+            64
+          ],
+          "tone": "wing",
+          "glow": false,
+          "rotation": [
+            [
+              1.5,
+              -8.383999999999999,
+              2.8
+            ],
+            "z",
+            -6.666666666666668
+          ],
+          "yaw_offset": -35.333333333333336
+        },
+        {
+          "origin": [
+            1.5,
+            -7.768,
+            2.8
+          ],
+          "size": [
+            7.92,
+            2.8,
+            1.0
+          ],
+          "uv": [
+            96,
+            64
+          ],
+          "tone": "wing",
+          "glow": false,
+          "rotation": [
+            [
+              1.5,
+              -6.368,
+              2.8
+            ],
+            "z",
+            10.666666666666664
+          ],
+          "yaw_offset": -38.666666666666664
+        },
+        {
+          "origin": [
+            1.5,
+            -5.752,
+            2.8
+          ],
+          "size": [
+            6.38,
+            2.8,
+            1.0
+          ],
+          "uv": [
+            96,
+            64
+          ],
+          "tone": "wing",
+          "glow": false,
+          "rotation": [
+            [
+              1.5,
+              -4.352,
+              2.8
+            ],
+            "z",
+            28.0
+          ],
+          "yaw_offset": -42.0
+        }
+      ]
+    }
+  ]
+}

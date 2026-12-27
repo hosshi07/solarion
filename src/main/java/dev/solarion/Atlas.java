@@ -64,7 +64,7 @@ final class Atlas {
         if(MC.level.dimension()==PocketSpace.KEY) return Component.translatable("dimension.solarion.pocket_space");
         if(MC.level.dimension()==Castle.KEY) return Component.translatable("dimension.solarion.elisabeth_castle");
         var p=MC.player;
-        for (var key:List.of("vault","cave","warp")) {
+        for (var key:List.of("vault","cave","warp","templeWarp","temple")) {
             if (home() && data.contains(key) && BlockPos.of(data.getLong(key)).closerToCenterThan(p.position(),AtlasRules.DATA.arrival()))
                 return text(key.equals("warp")?"cave":key);
         }
@@ -164,6 +164,7 @@ final class Atlas {
             var goal=destination();
             String route=data.getString("route");
             if (home()) {
+                if(data.contains("templeWarp"))mark(g,point("templeWarp"),full?text("templeWarp"):null,0xffffde84,used,0);
                 if (data.contains("warp")) mark(g,point("warp"),full && !"CAVE".equals(route)?text("warp"):null,0xff69fff1,used,0);
                 if (data.contains("vault") && !"VAULT".equals(route)) mark(g,point("vault"),full?text("vault"):null,0xffffb67b,used,5);
                 if (data.getBoolean("meadowFound") && data.contains("meadow") && !"MEADOW".equals(route))
@@ -269,7 +270,7 @@ final class Atlas {
             return text("personal_distance",label,range);
         }
         if(personalRoute()) return text("other_dimension");
-        boolean failed=data.getBoolean("MEADOW".equals(data.getString("route"))?"meadowFailed":"failed");
+        boolean failed=data.getBoolean("TEMPLE".equals(data.getString("route"))?"templeFailed":"MEADOW".equals(data.getString("route"))?"meadowFailed":"failed");
         return text(!home()?"overworld":failed?"failed":"search");
     }
 

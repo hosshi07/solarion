@@ -1,0 +1,35 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {"type": "minecraft:item", "name": "solarion:archangel_core"}
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {"type": "minecraft:item", "name": "solarion:archangel_halo_fragment", "functions": [{"function": "minecraft:set_count", "count": {"min": 1, "max": 2}}]}
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {"type": "minecraft:item", "name": "solarion:seal_of_law", "functions": [{"function": "minecraft:set_count", "count": {"min": 2, "max": 4}}]}
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {"type": "minecraft:item", "name": "solarion:angel_feather", "functions": [{"function": "minecraft:set_count", "count": {"min": 3, "max": 5}}]}
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {"type": "minecraft:item", "name": "minecraft:emerald", "functions": [{"function": "minecraft:set_count", "count": {"min": 12, "max": 20}}]}
+      ]
+    }
+  ]
+}

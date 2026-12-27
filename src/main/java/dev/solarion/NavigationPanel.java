@@ -21,8 +21,8 @@ final class NavigationPanel {
         w=width-side-20;
         mapX=x+width-side-6;
         mapY=y+6;
-        for (var route:new Route[]{Route.MEADOW,Route.CAVE,Route.VAULT}) {
-            int icon=switch(route) { case MEADOW->8; case CAVE->GuideButton.CAVE; default->GuideButton.VAULT; };
+        for (var route:new Route[]{Route.MEADOW,Route.CAVE,Route.VAULT,Route.TEMPLE}) {
+            int icon=switch(route) { case MEADOW->8; case CAVE->GuideButton.CAVE; case TEMPLE->GuideButton.CRYSTAL; default->GuideButton.VAULT; };
             var button=new GuideButton(text("start"),icon,x,y,w,26,b->PlayerSync.route(route));
             button.navigation=true;
             button.visible=false;
@@ -114,7 +114,7 @@ final class NavigationPanel {
         button.active=true;
         button.selected=route.name().equals(data.getString("route"));
         button.setMessage(text(key));
-        boolean failed=route==Route.MEADOW?data.getBoolean("meadowFailed"):route==Route.CAVE && data.getBoolean("failed");
+        boolean failed=route==Route.MEADOW?data.getBoolean("meadowFailed"):route==Route.TEMPLE?data.getBoolean("templeFailed"):route==Route.CAVE && data.getBoolean("failed");
         button.hint(text(failed?"retry":button.selected?"stop":"start"));
     }
 
@@ -133,11 +133,16 @@ final class NavigationPanel {
         if(saved) markers(g,mx,my);
         else {
             int next=y+25;
-            int gap=Math.min(40,(h-25)/3);
+            int gap=Math.min(40,(h-25)/(data.getBoolean("templeGoal")?4:3));
+            for(var button:buttons.values())button.setHeight(Math.min(26,gap-1));
             row(Route.MEADOW,"meadow",next);
             next+=gap;
             if(data.getBoolean("goal")) {
                 row(Route.CAVE,data.getBoolean("arrived")?"explore_short":"cave",next);
+                next+=gap;
+            }
+            if(data.getBoolean("templeGoal")){
+                row(Route.TEMPLE,"temple",next);
                 next+=gap;
             }
             if(data.contains("vault")) {

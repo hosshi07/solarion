@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "C C",
+    "SAS",
+    "CCC"
+  ],
+  "key": {
+    "C": {"item": "solarion:law_chalk_fragment"},
+    "S": {"item": "solarion:seal_of_law"},
+    "A": {"item": "solarion:archangel_core"}
+  },
+  "result": {"item": "solarion:chalk_chestplate"}
+}

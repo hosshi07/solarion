@@ -122,6 +122,16 @@ final class HereticVfxClient {
             PixelFx.play(fxOwner, "hellfire_plunge",
                     entity.position().add(0, 0.05, 0),
                     entity.position().add(0, 1.05, 0));
+        } else if (t == HereticVfxEntity.TYPE_LAW_SLASH) {
+            var from = entity.position().add(forward.scale(1.1));
+            var to = from.add(forward.scale(0.32)).add(0, 0.94, 0);
+            PixelFx.play(entity, "law_sword_slash", from, to);
+        } else if (t == HereticVfxEntity.TYPE_LAW_HEAL) {
+            var p = entity.position().add(0, 0.08, 0);
+            PixelFx.play(entity, "law_heal_pulse", p, p.add(0, 1, 0));
+        } else if (t == HereticVfxEntity.TYPE_LAW_PILLAR) {
+            var p = entity.position().add(0, 0.06, 0);
+            PixelFx.play(entity, "law_judgment_strike", p, p.add(0, 1, 0));
         }
     }
 
@@ -237,7 +247,9 @@ final class HereticVfxClient {
             int t = entity.vfxType();
             if (t == HereticVfxEntity.TYPE_REAPER_SWEEP
                     || t == HereticVfxEntity.TYPE_HELLFIRE_LINE
-                    || t == HereticVfxEntity.TYPE_HELLFIRE_RADIAL) {
+                    || t == HereticVfxEntity.TYPE_HELLFIRE_RADIAL
+                    || t == HereticVfxEntity.TYPE_LAW_SLASH
+                    || t == HereticVfxEntity.TYPE_LAW_HEAL) {
                 return;
             }
             float dur = Math.max(1f, entity.duration());
@@ -274,10 +286,27 @@ final class HereticVfxClient {
                 case HereticVfxEntity.TYPE_BLOOD_SIPHON -> renderBloodSiphon(stack, vc, progress, radius, entity.angleYaw(), entity.angleRoll(), entity.tickCount + partial);
                 case HereticVfxEntity.TYPE_WING_SURGE -> renderWingSurge(stack, vc, progress, radius, entity.angleYaw());
                 case HereticVfxEntity.TYPE_FAN_SWEEP -> renderFanSweep(stack, vc, progress, radius, entity.angleYaw(), entity.angleRoll());
+                case HereticVfxEntity.TYPE_LAW_PILLAR -> renderLawPillar(stack, vc, progress, radius, entity.angleYaw(), entity.angleRoll(), entity.tickCount + partial);
                 default -> renderPillar(stack, vc, progress, radius, entity.tickCount + partial);
             }
             stack.popPose();
             super.render(entity, yaw, partial, stack, buffers, packedLight);
+        }
+
+        private void renderLawPillar(PoseStack s, VertexConsumer vc, float progress, float radius, float warnTicks, float height, float age) {
+            int warn = Math.max(8, Math.round(warnTicks));
+            if (age < warn) {
+                float u = Mth.clamp(age / warn, 0f, 1f);
+                ribbonRing(vc, s.last(), radius * 0.85f, radius, 0.08f, 24, 248, 214, 108, (int) (185 * (0.45f + 0.55f * u)));
+                ribbonRing(vc, s.last(), radius * (0.2f + 0.65f * u) - 0.12f, radius * (0.2f + 0.65f * u), 0.12f, 24, 255, 250, 224, (int) (210 * u));
+            } else {
+                float b = Mth.clamp((age - warn) / 18f, 0f, 1f);
+                float alpha = 1f - b;
+                float r = radius * (0.65f + 0.35f * b);
+                wallRing(vc, s.last(), r, 0f, height, 18, 248, 214, 108, (int) (215 * alpha), (int) (25 * alpha));
+                wallRing(vc, s.last(), r * 0.42f, 0f, height + 2.0f, 14, 255, 253, 236, (int) (250 * alpha), (int) (45 * alpha));
+                ribbonRing(vc, s.last(), r * 0.55f, r * 1.35f, 0.10f, 24, 182, 238, 255, (int) (200 * alpha));
+            }
         }
 
         private void renderWingSurge(PoseStack s, VertexConsumer vc, float t, float radius, float yaw) {

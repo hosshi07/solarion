@@ -60,6 +60,7 @@ final class Marking {
     }
 
     private static boolean danger(LivingEntity enemy) {
+        if(enemy instanceof LawTempleEntities.ArchangelBoss angel)return angel.attackAnimTicks()>0;
         if (enemy instanceof CrystalGolem golem) return golem.preparing();
         if (enemy instanceof FlowerGuardian boss) return boss.preparingAttack();
         if (enemy instanceof CastleStage3.Elisabeth queen) {

@@ -957,6 +957,8 @@ final class CastleMobsClient {
     static final int MOTION_FAN_GUST = 7;
     static final int MOTION_GAUNTLET_PUNCH = 8;
     static final int MOTION_GAUNTLET_SLAM = 9;
+    static final int MOTION_LIGHT_SLASH = 10;
+    static final int MOTION_LIGHT_WAVE = 11;
 
     private static int activeMotion = MOTION_NONE;
     private static long motionStartTick = -1000;
@@ -998,6 +1000,7 @@ final class CastleMobsClient {
                 boolean isStaff = item.is(CastleMobs.AGRA_STAFF.get());
                 boolean isFan = item.is(CastleMobs.CRIMSON_WING_FAN.get());
                 boolean isGauntlet = item.is(StoneCave.CRYSTAL_GOLEM_GAUNTLET.get());
+                boolean isLightSword = item.is(LawTempleContent.SWORD_OF_LIGHT.get());
 
                 if (isScythe && activeMotion == MOTION_SCYTHE_CLEAVE) {
                     // Horizontal 3D reaper cleave: grounded hilt pivot, angled arc sweeping right -> left
@@ -1069,6 +1072,28 @@ final class CastleMobsClient {
                     stack.translate(side * (-0.18f * env), 0.20f * env, -0.24f * env);
                     stack.mulPose(Axis.XP.rotationDegrees(-34f * env));
                     stack.mulPose(Axis.YP.rotationDegrees(side * (42f * env)));
+                } else if (isLightSword && activeMotion == MOTION_LIGHT_SLASH) {
+                    // Crisp vertical radiant slash matching Sword of Light's tall vertical blade orientation
+                    if (t < 0.25f) {
+                        float u = t / 0.25f;
+                        stack.translate(side * 0.04f * u, 0.24f * u, 0.05f * u);
+                        stack.mulPose(Axis.XP.rotationDegrees(26f * u));
+                    } else if (t < 0.58f) {
+                        float u = (t - 0.25f) / 0.33f;
+                        float e = u * u;
+                        stack.translate(side * (-0.12f * e), Mth.lerp(e, 0.24f, -0.22f), Mth.lerp(e, 0.05f, -0.24f));
+                        stack.mulPose(Axis.XP.rotationDegrees(Mth.lerp(e, 26f, -64f)));
+                    } else {
+                        float u = (t - 0.58f) / 0.42f;
+                        float e = 1f - (1f - u) * (1f - u);
+                        stack.translate(side * (-0.12f * (1f - e)), Mth.lerp(e, -0.22f, 0f), Mth.lerp(e, -0.24f, 0f));
+                        stack.mulPose(Axis.XP.rotationDegrees(Mth.lerp(e, -64f, 0f)));
+                    }
+                } else if (isLightSword && activeMotion == MOTION_LIGHT_WAVE) {
+                    // Radiant raised sword release sending the golden Order crescent wave forward
+                    float arc = Mth.sin(t * Mth.PI);
+                    stack.translate(side * (-0.08f * arc), 0.26f * arc, -0.26f * arc);
+                    stack.mulPose(Axis.XP.rotationDegrees(-42f * arc));
                 } else if (isGauntlet && activeMotion == MOTION_GAUNTLET_PUNCH) {
                     // Heavy colossal crystal fist jab: brief pullback -> explosive forward punch -> smooth return
                     float thrust = t < 0.25f ? -(t / 0.25f) * 0.45f
@@ -1306,46 +1331,58 @@ final class CastleMobsClient {
                     quad(vc, m, n, r * 0.35f, 0f, -r * 0.55f, r * 1.05f, 0f, 0.14f, 232, 168, 255, 235);
                     stack.popPose();
                 }
-            } else if (k == CastleProjectile.KIND_DARK_SLASH) {
-                // Crisp stepped glowing purple Chaos crescent slash wave flying forward
-                var vel = e.getDeltaMovement();
-                float hLen = (float) vel.horizontalDistance();
-                float rotY = (float) Math.toDegrees(Math.atan2(vel.x, vel.z));
-                float rotX = (float) Math.toDegrees(Math.atan2(vel.y, hLen));
-                stack.mulPose(Axis.YP.rotationDegrees(rotY));
-                stack.mulPose(Axis.XP.rotationDegrees(-rotX));
-                stack.mulPose(Axis.ZP.rotationDegrees(-14f));
-                var vc = buffer.getBuffer(RenderType.entityTranslucentEmissive(VFX_TEX));
-                var m = stack.last().pose();
-                var n = stack.last().normal();
-                int segs = 12;
-                float rOuter = 1.45f;
-                float halfArc = 1.15f;
-                for (int i = 0; i < segs; i++) {
-                    float t0 = (float) i / segs;
-                    float t1 = (float) (i + 1) / segs;
-                    float a0 = Mth.lerp(t0, -halfArc, halfArc);
-                    float a1 = Mth.lerp(t1, -halfArc, halfArc);
-                    float w0 = 0.58f * Mth.sin(t0 * Mth.PI);
-                    float w1 = 0.58f * Mth.sin(t1 * Mth.PI);
-                    float x0o = Mth.sin(a0) * rOuter, z0o = Mth.cos(a0) * rOuter - rOuter * 0.55f;
-                    float x1o = Mth.sin(a1) * rOuter, z1o = Mth.cos(a1) * rOuter - rOuter * 0.55f;
-                    float x0i = Mth.sin(a0) * (rOuter - w0), z0i = Mth.cos(a0) * (rOuter - w0) - rOuter * 0.55f;
-                    float x1i = Mth.sin(a1) * (rOuter - w1), z1i = Mth.cos(a1) * (rOuter - w1) - rOuter * 0.55f;
-                    // Outer vivid rose-magenta body (matching Dark Knight's blade)
-                    vc.vertex(m, x0i, -0.02f, z0i).color(118, 22, 92, 200).uv(0, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
-                    vc.vertex(m, x1i, -0.02f, z1i).color(118, 22, 92, 200).uv(1, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
-                    vc.vertex(m, x1o, 0.02f, z1o).color(232, 66, 178, 242).uv(1, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
-                    vc.vertex(m, x0o, 0.02f, z0o).color(232, 66, 178, 242).uv(0, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
-                    // Sharp bright pink-lilac leading razor edge
-                    float x0c = Mth.sin(a0) * (rOuter - w0 * 0.28f), z0c = Mth.cos(a0) * (rOuter - w0 * 0.28f) - rOuter * 0.55f;
-                    float x1c = Mth.sin(a1) * (rOuter - w1 * 0.28f), z1c = Mth.cos(a1) * (rOuter - w1 * 0.28f) - rOuter * 0.55f;
-                    vc.vertex(m, x0c, 0.04f, z0c).color(255, 148, 222, 248).uv(0, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
-                    vc.vertex(m, x1c, 0.04f, z1c).color(255, 148, 222, 248).uv(1, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
-                    vc.vertex(m, x1o, 0.05f, z1o).color(255, 224, 246, 255).uv(1, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
-                    vc.vertex(m, x0o, 0.05f, z0o).color(255, 224, 246, 255).uv(0, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
-                }
-            } else if (k == CastleProjectile.KIND_FEATHER_BLADE) {
+            } else if (k == CastleProjectile.KIND_DARK_SLASH || k == CastleProjectile.KIND_LIGHT_WAVE) {
+                    boolean isLight = k == CastleProjectile.KIND_LIGHT_WAVE;
+                    var vel = e.getDeltaMovement();
+                    float hLen = (float) vel.horizontalDistance();
+                    float rotY = (float) Math.toDegrees(Math.atan2(vel.x, vel.z));
+                    float rotX = (float) Math.toDegrees(Math.atan2(vel.y, hLen));
+                    stack.mulPose(Axis.YP.rotationDegrees(rotY));
+                    stack.mulPose(Axis.XP.rotationDegrees(-rotX));
+                    stack.mulPose(Axis.ZP.rotationDegrees(isLight ? -6f : -14f));
+                    var vc = buffer.getBuffer(RenderType.entityTranslucentEmissive(VFX_TEX));
+                    var m = stack.last().pose();
+                    var n = stack.last().normal();
+                    int segs = 12;
+                    float rOuter = isLight ? 1.85f : 1.45f;
+                    float halfArc = 1.15f;
+                    int r0 = isLight ? 245 : 118, g0 = isLight ? 202 : 22, b0 = isLight ? 84 : 92;
+                    int r1 = isLight ? 255 : 232, g1 = isLight ? 244 : 66, b1 = isLight ? 168 : 178;
+                    int rc = isLight ? 255 : 255, gc = isLight ? 255 : 224, bc = isLight ? 245 : 246;
+                    for (int i = 0; i < segs; i++) {
+                        float t0 = (float) i / segs;
+                        float t1 = (float) (i + 1) / segs;
+                        float a0 = Mth.lerp(t0, -halfArc, halfArc);
+                        float a1 = Mth.lerp(t1, -halfArc, halfArc);
+                        float w0 = 0.58f * Mth.sin(t0 * Mth.PI);
+                        float w1 = 0.58f * Mth.sin(t1 * Mth.PI);
+                        float x0o = Mth.sin(a0) * rOuter, z0o = Mth.cos(a0) * rOuter - rOuter * 0.55f;
+                        float x1o = Mth.sin(a1) * rOuter, z1o = Mth.cos(a1) * rOuter - rOuter * 0.55f;
+                        float x0i = Mth.sin(a0) * (rOuter - w0), z0i = Mth.cos(a0) * (rOuter - w0) - rOuter * 0.55f;
+                        float x1i = Mth.sin(a1) * (rOuter - w1), z1i = Mth.cos(a1) * (rOuter - w1) - rOuter * 0.55f;
+                        vc.vertex(m, x0i, -0.02f, z0i).color(r0, g0, b0, 200).uv(0, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+                        vc.vertex(m, x1i, -0.02f, z1i).color(r0, g0, b0, 200).uv(1, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+                        vc.vertex(m, x1o, 0.02f, z1o).color(r1, g1, b1, 242).uv(1, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+                        vc.vertex(m, x0o, 0.02f, z0o).color(r1, g1, b1, 242).uv(0, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+                        float x0c = Mth.sin(a0) * (rOuter - w0 * 0.28f), z0c = Mth.cos(a0) * (rOuter - w0 * 0.28f) - rOuter * 0.55f;
+                        float x1c = Mth.sin(a1) * (rOuter - w1 * 0.28f), z1c = Mth.cos(a1) * (rOuter - w1 * 0.28f) - rOuter * 0.55f;
+                        vc.vertex(m, x0c, 0.04f, z0c).color(r1, g1, b1, 248).uv(0, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+                        vc.vertex(m, x1c, 0.04f, z1c).color(r1, g1, b1, 248).uv(1, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+                        vc.vertex(m, x1o, 0.05f, z1o).color(rc, gc, bc, 255).uv(1, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+                        vc.vertex(m, x0o, 0.05f, z0o).color(rc, gc, bc, 255).uv(0, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+                    }
+                } else if (k == CastleProjectile.KIND_LAW_ORB) {
+                    var vc = buffer.getBuffer(RenderType.entityTranslucentEmissive(VFX_TEX));
+                    float size = 0.44f;
+                    stack.mulPose(entityRenderDispatcher.cameraOrientation());
+                    stack.mulPose(Axis.YP.rotationDegrees(180f));
+                    var m = stack.last().pose();
+                    var n = stack.last().normal();
+                    vc.vertex(m, -size, -size, 0).color(250, 214, 98, 220).uv(0, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+                    vc.vertex(m, size, -size, 0).color(178, 238, 255, 220).uv(1, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+                    vc.vertex(m, size, size, 0).color(255, 253, 240, 255).uv(1, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+                    vc.vertex(m, -size, size, 0).color(255, 253, 240, 255).uv(0, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+                } else if (k == CastleProjectile.KIND_FEATHER_BLADE) {
                 // Sleek glowing crimson-gold feathered blade dart
                 var vel = e.getDeltaMovement();
                 float hLen = (float) vel.horizontalDistance();

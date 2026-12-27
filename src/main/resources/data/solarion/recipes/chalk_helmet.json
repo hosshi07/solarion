@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "FHF",
+    "C C"
+  ],
+  "key": {
+    "F": {"item": "solarion:angel_feather"},
+    "H": {"item": "solarion:archangel_halo_fragment"},
+    "C": {"item": "solarion:law_chalk_fragment"}
+  },
+  "result": {"item": "solarion:chalk_helmet"}
+}

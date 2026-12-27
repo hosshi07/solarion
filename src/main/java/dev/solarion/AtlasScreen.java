@@ -10,11 +10,11 @@ import static dev.solarion.MagicClient.color;
 
 final class AtlasScreen extends Screen {
     private double cx,cz,scale=1;
-    private GuideButton warp,goal,cave;
+    private GuideButton warp,goal,cave,temple;
     private boolean travelOpen,initialized;
     private java.util.List<CrystalMarkers.Icon> icons=java.util.List.of();
     private int first;
-    private int top(){return cave.visible?90:61;}
+    private int top(){return 61+(cave.visible?29:0)+(temple.visible?29:0);}
     private int capacity(){return Math.max(1,(height-59-top())/27);}
     private boolean inDrawer(double x,double y){
         return travelOpen && x>=width-14-drawer() && x<width-14 && y>=33 && y<height-45;
@@ -51,6 +51,7 @@ final class AtlasScreen extends Screen {
         }));
         int fastWidth=Math.min(111,width-207);
         warp=addRenderableWidget(new GuideButton(text("fast"),CRYSTAL,width-14-fastWidth,height-38,fastWidth,22,b->travelOpen=!travelOpen));
+        temple=addRenderableWidget(new GuideButton(text("templeWarp"),CRYSTAL,width-8-drawer(),61,drawer()-12,24,b->templeTravel()));
         cave=addRenderableWidget(new GuideButton(text("warp"),CAVE,width-8-drawer(),61,drawer()-12,24,b->travel()));
         addRenderableWidget(new GuideButton(GuideScreen.text("navigation"),COMPASS,160,height-38,
                 Math.min(74,width-fastWidth-178),22,b->{
@@ -59,6 +60,9 @@ final class AtlasScreen extends Screen {
         }));
         addRenderableWidget(new GuideButton(text("out"),-1,width-62,10,22,20,b->zoom(-1,width/2,height/2)));
         addRenderableWidget(new GuideButton(text("in"),-1,width-36,10,22,20,b->zoom(1,width/2,height/2)));
+    }
+    private void templeTravel(){
+        if(home() && data.contains("templeWarp")){ PlayerSync.route(PlayerSync.Route.TEMPLE_WARP); onClose(); }
     }
     private void travel() {
         if (home() && data.contains("warp")) { PlayerSync.route(PlayerSync.Route.WARP); onClose(); }
@@ -82,10 +86,10 @@ final class AtlasScreen extends Screen {
         cz=Mth.clamp(cz-dy/scale,-29999984,29999984);
         return true;
     }
-    private boolean crystal(int x,int y) {
+    private boolean crystal(String key,int x,int y) {
         var v=view();
-        var p=point("warp");
-        return home() && data.contains("warp") && v.inside(x,y) &&
+        var p=point(key);
+        return home() && data.contains(key) && v.inside(x,y) &&
                 Math.abs(x-v.px(p.getX()+.5))<=6 && Math.abs(y-v.py(p.getZ()+.5))<=6;
     }
     @Override public boolean mouseClicked(double x,double y,int button) {
@@ -117,7 +121,8 @@ final class AtlasScreen extends Screen {
                 return true;
             }
         }
-        if (button==0 && crystal((int)x,(int)y)) { travelOpen=true; center(point("warp")); return true; }
+        if(button==0 && crystal("templeWarp",(int)x,(int)y)){templeTravel();return true;}
+        if (button==0 && crystal("warp",(int)x,(int)y)) { travelOpen=true; center(point("warp")); return true; }
         return super.mouseClicked(x,y,button);
     }
     @Override public void render(GuiGraphics g,int mx,int my,float partial) {
@@ -136,15 +141,18 @@ final class AtlasScreen extends Screen {
         warp.selected=travelOpen;
         cave.visible=travelOpen && data.contains("warp");
         cave.active=home();
+        temple.visible=travelOpen && data.contains("templeWarp");
+        temple.setY(cave.visible?90:61);
+        temple.active=home();
         if (travelOpen) {
             int left=width-14-drawer();
             frame(g,left,33,drawer(),v.h()+4,color("gold"),color("chosenBase"),color("ink"));
             fit(g,text("fast"),left+7,43,drawer()-14,color("gold"));
             g.fill(left+6,55,width-20,56,color("rim"));
             drawStops(g,left,mx,my);
-            if (stops.isEmpty() && (!cave.visible || !home())) {
-                int y=cave.visible?92:63;
-                for (var line:font.split(text(cave.visible?"overworld":"no_warp"),drawer()-16)) {
+            if (stops.isEmpty() && (!cave.visible && !temple.visible || !home())) {
+                int y=top()+2;
+                for (var line:font.split(text(cave.visible || temple.visible?"overworld":"no_warp"),drawer()-16)) {
                     g.drawString(font,line,left+8,y,color("paper"));
                     y+=12;
                 }
@@ -181,7 +189,8 @@ final class AtlasScreen extends Screen {
                 lines.add(text("PIN".equals(data.getString("route")) && pin.equals(destination())?"stop_marker":"guide"));
                 lines.add(text("edit_hint"));
                 g.renderComponentTooltip(font,lines,mx,my);
-            } else if(crystal(mx,my)) g.renderTooltip(font,text("warp"),mx,my);
+            } else if(crystal("templeWarp",mx,my)) g.renderTooltip(font,text("templeWarp"),mx,my);
+            else if(crystal("warp",mx,my)) g.renderTooltip(font,text("warp"),mx,my);
         }
     }
 }

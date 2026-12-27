@@ -17,6 +17,11 @@
       "ends": "queen/wings", "center": "queen/moon", "fill": "queen/blood",
       "name": "FFDBA4", "rim": "C69051", "track": "190C19", "trail": "FF947D",
       "shimmer": "FF4867", "waveTicks": 42, "waves": 4
+    },
+    "solarion:archangel": {
+      "ends": "law/wings", "center": "law/halo", "fill": "law/light",
+      "name": "FFF6CE", "rim": "E3B84F", "track": "1B1D29", "trail": "B8F0FF",
+      "shimmer": "FFFBE0", "waveTicks": 52, "waves": 4
     }
   }
 }

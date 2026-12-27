@@ -161,7 +161,7 @@ public final class Encounters extends SimpleJsonResourceReloadListener {
         var key = ResourceLocation.tryParse(id);
         if (key == null) return 0;
         var profile = profiles.get(key);
-        if (progression.bosses().containsKey(id)) return profile.xp();
+        if (progression.bosses().containsKey(id) || "solarion:archangel".equals(id) && profile!=null) return profile.xp();
         // Bosses tracked only by the guide are excluded from ordinary kill rewards.
         if (GuideData.DATA.bosses().contains(id)) return 0;
         int xp = profile == null ? rules.defaultXp() : profile.xp();
@@ -175,7 +175,7 @@ public final class Encounters extends SimpleJsonResourceReloadListener {
     }
 
     private static ServerPlayer credited(DamageSource source, LivingEntity victim) {
-        if (victim.level().isClientSide || (!ordinary(victim) && boss(victim) == null)) return null;
+        if (victim.level().isClientSide || (!ordinary(victim) && boss(victim) == null && !(victim instanceof LawTempleEntities.ArchangelBoss))) return null;
         var killer = source.getEntity() instanceof ServerPlayer p ? p : victim.getKillCredit();
         return killer instanceof ServerPlayer player && !player.isSpectator() ? player : null;
     }
@@ -184,6 +184,8 @@ public final class Encounters extends SimpleJsonResourceReloadListener {
     public static void killed(LivingDeathEvent event) {
         var target = event.getEntity();
         var player = credited(event.getSource(), target);
+        if(target instanceof LawTempleEntities.LawAngelMob angel && target.level() instanceof net.minecraft.server.level.ServerLevel w
+                && w.dimension()==net.minecraft.world.level.Level.OVERWORLD)TempleTrials.defeated(w,angel,player);
         if (target instanceof FlowerGuardian boss) GuardianRewards.finish(boss,player);
         if (target instanceof CrystalGolem golem) GolemRewards.finish(golem,player);
         if (player == null) return;
@@ -222,6 +224,10 @@ public final class Encounters extends SimpleJsonResourceReloadListener {
     @SubscribeEvent public static void drops(LivingDropsEvent event) {
         var mob = event.getEntity();
         var player = credited(event.getSource(),mob);
+        if(mob instanceof LawTempleEntities.ArchangelBoss){
+            if(!mob.getPersistentData().getBoolean("lawRepeat"))event.getDrops().clear();
+            return;
+        }
         if (mob instanceof FlowerGuardian guardian) {
             GuardianRewards.drops(guardian,event,player);
             return;

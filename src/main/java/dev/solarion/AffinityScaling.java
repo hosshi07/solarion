@@ -103,7 +103,9 @@ final class AffinityScaling {
         if (baseDamage <= 0) return 0f;
         double factor = Encounters.factor(target, affinity);
         if (factor <= 0) return 0f;
-        double setBonus = CastleRewards.chaosSetDamageMultiplier(caster);
+        double setBonus = affinity == PlayerData.Affinity.ORDER
+                ? LawTempleContent.orderSetDamageMultiplier(caster)
+                : CastleRewards.chaosSetDamageMultiplier(caster);
         return (float) (baseDamage * power(Solarion.get(caster), affinity) * factor * Passives.power(caster) * setBonus);
     }
 }

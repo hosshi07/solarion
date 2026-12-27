@@ -9,6 +9,7 @@
     "nature_flame": {"main": "EE1E26", "shadow": "6B0A1A", "light": "FFF3B8", "accent": "FF7B24", "sprite": "ember"},
     "space": {"main": "5AE8FF", "shadow": "2C1F5E", "light": "FAFFFF", "accent": "AE84FF", "sprite": "shard"},
     "order": {"main": "FFD97A", "shadow": "795343", "light": "FFFFFF", "accent": "FFF4BE", "sprite": "cross"},
+    "law_gold": {"main": "F5D76E", "shadow": "9C7220", "light": "FFFDF0", "accent": "9EEBFF", "sprite": "cross"},
     "chaos": {"main": "592884", "shadow": "1D102E", "light": "FFB891", "accent": "FF274A", "sprite": "ash"},
     "reaper": {"main": "9D4BFF", "shadow": "22103B", "light": "F2DBFF", "accent": "DF78FF", "sprite": "smoke"},
     "dark_knight_rose": {"main": "E03EA8", "shadow": "5E124A", "light": "FFD6F2", "accent": "FF6EC7", "sprite": "shard"},
@@ -326,6 +327,19 @@
     ],
     "blood_moon_3d": [
       {"shape": "MODEL", "material": "blood_moon", "grade": "ultimate", "model": "blood_moon_orb", "life": 48, "grow": 12, "breakTicks": 8, "rotation": 0.05, "size": 2.2, "cap": 2, "range": 48, "firstPerson": "fade"}
+    ],
+    "law_sword_slash": [
+      {"shape": "SLASH", "material": "law_gold", "grade": "skill", "life": 6, "size": 2.3, "steps": 52, "curve": 0.20, "width": 0.13, "rotation": -0.22, "echo": 2, "speed": 0.42},
+      {"shape": "DUST", "material": "law_gold", "grade": "normal", "sprite": "cross", "life": 8, "size": 0.95, "particleSize": 0.14, "count": 10, "speed": 0.78, "spread": 2.0}
+    ],
+    "law_heal_pulse": [
+      {"shape": "RING", "feet": true, "material": "law_gold", "grade": "skill", "life": 12, "size": 2.6, "steps": 48},
+      {"shape": "DUST", "feet": true, "material": "law_gold", "grade": "normal", "sprite": "cross", "life": 14, "size": 1.0, "particleSize": 0.16, "count": 12, "speed": 0.55, "spread": 2.2, "gravity": -0.2}
+    ],
+    "law_judgment_strike": [
+      {"shape": "RING", "feet": true, "material": "law_gold", "grade": "ultimate", "life": 10, "size": 2.8, "steps": 52, "shake": 0.45},
+      {"shape": "RING", "feet": true, "material": "order", "grade": "skill", "delay": 3, "life": 12, "size": 3.5, "steps": 56},
+      {"shape": "DUST", "feet": true, "material": "law_gold", "grade": "skill", "sprite": "shard", "life": 12, "size": 1.1, "particleSize": 0.18, "count": 14, "speed": 1.1, "spread": 2.4, "gravity": 0.5}
     ]
   }
 }

@@ -292,6 +292,17 @@ final class GuideScreen extends Screen {
         var rows = new ArrayList<Row>();
         if (Atlas.data.getBoolean("meadowFound")) note(rows,Atlas.text("visited"),17);
         if (Atlas.data.getBoolean("arrived")) note(rows,Atlas.text("complete"),17);
+        if(Atlas.data.getBoolean("templeGoal")){
+            var chart=Atlas.data;
+            note(rows,!chart.getBoolean("templeVisited")?Atlas.text("temple_hint"):
+                    chart.getInt("seals")==3?Atlas.text("temple_open"):Atlas.text("temple_seals",chart.getInt("seals")),17);
+        }
+        if(Atlas.data.getBoolean("templeVisited") && Atlas.data.getInt("seals")<3){
+            var sc=LawTempleContent.CFG.spawner();
+            if(!Atlas.data.getBoolean("law0"))note(rows,Atlas.text("law_west",Atlas.data.getInt("lawKills"),sc.combatKills()),-1);
+            if(!Atlas.data.getBoolean("law1"))note(rows,Atlas.text("law_north",Atlas.data.getInt("lawRunes"),sc.runeOrder().size()),-1);
+            if(!Atlas.data.getBoolean("law2"))note(rows,Atlas.text("law_east"),-1);
+        }
         note(rows, text("cap", data.level(), book.getInt("cap"), data.experience()), 5);
         if (data.level() < book.getInt("cap"))
             note(rows, text("remaining", data.level()+1, Math.max(0L, (long)data.level()*GrowthConfig.XP.get()-data.experience())), -1);

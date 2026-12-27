@@ -93,6 +93,7 @@ final class Meadow {
                 EntityType.Builder.of(MeadowMob::new, MobCategory.MONSTER).sized(spec.width(), spec.height())
                         .build(id(name).toString()))));
         PARTICLES.register(bus);
+        LawTemple.register(BLOCKS,ITEMS);
         BLOCKS.register(bus);
         ITEMS.register(bus);
         TYPES.register(bus);

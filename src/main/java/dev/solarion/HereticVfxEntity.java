@@ -39,6 +39,9 @@ final class HereticVfxEntity extends Entity {
     static final int TYPE_BLOOD_SIPHON = 22;
     static final int TYPE_WING_SURGE = 23;
     static final int TYPE_FAN_SWEEP = 24;
+    static final int TYPE_LAW_SLASH = 25;
+    static final int TYPE_LAW_HEAL = 26;
+    static final int TYPE_LAW_PILLAR = 27;
 
     private static final EntityDataAccessor<Integer> VFX_TYPE =
             SynchedEntityData.defineId(HereticVfxEntity.class, EntityDataSerializers.INT);
@@ -51,6 +54,10 @@ final class HereticVfxEntity extends Entity {
     private static final EntityDataAccessor<Float> ANGLE_ROLL =
             SynchedEntityData.defineId(HereticVfxEntity.class, EntityDataSerializers.FLOAT);
     private Entity follow;
+    private float pillarDamage;
+    private java.util.UUID pillarOwner;
+    private int pillarStrikeTick;
+    private boolean pillarStruck;
 
     HereticVfxEntity(EntityType<? extends HereticVfxEntity> type, Level level) {
         super(type, level);
@@ -195,6 +202,25 @@ final class HereticVfxEntity extends Entity {
         spawn(level, pos, TYPE_FAN_SWEEP, 12, radius, yaw, degrees);
     }
 
+    static void spawnLawSlash(ServerLevel level, Vec3 pos, float yaw, float radius) {
+        spawn(level, pos, TYPE_LAW_SLASH, 10, radius, yaw, 0f);
+    }
+
+    static void spawnLawHeal(ServerLevel level, Vec3 pos, float radius) {
+        spawn(level, pos, TYPE_LAW_HEAL, 16, radius, 0f, 0f);
+    }
+
+    static void spawnLawPillar(ServerLevel level, Vec3 groundPos, float radius, int warningTicks,
+                               float damage, java.util.UUID ownerId) {
+        var fx = spawn(level, groundPos, TYPE_LAW_PILLAR, Math.max(12, warningTicks) + 18,
+                radius, (float) warningTicks, 18.0f);
+        if (fx != null) {
+            fx.pillarDamage = damage;
+            fx.pillarOwner = ownerId;
+            fx.pillarStrikeTick = Math.max(8, warningTicks);
+        }
+    }
+
     @Override protected void defineSynchedData() {
         entityData.define(VFX_TYPE, TYPE_SLASH_ARC);
         entityData.define(DURATION, 12);
@@ -216,9 +242,24 @@ final class HereticVfxEntity extends Entity {
                             getX() + Math.cos(a) * dist, getY() + 0.15 + random.nextDouble() * 0.5,
                             getZ() + Math.sin(a) * dist, 0, 0.09, 0);
                 }
-            } else if (t == TYPE_REAPER_SWEEP || t == TYPE_HELLFIRE_LINE || t == TYPE_HELLFIRE_RADIAL || t == TYPE_KURENAI_SHOCKWAVE) {
+            } else if (t == TYPE_REAPER_SWEEP || t == TYPE_HELLFIRE_LINE || t == TYPE_HELLFIRE_RADIAL
+                    || t == TYPE_KURENAI_SHOCKWAVE || t == TYPE_LAW_SLASH || t == TYPE_LAW_HEAL) {
                 if (tickCount == 1) {
                     DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> HereticVfxClient.playPixelVfx(this));
+                }
+            } else if (t == TYPE_LAW_PILLAR) {
+                int warn = Math.max(8, Math.round(angleYaw()));
+                if (tickCount == warn) {
+                    DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> HereticVfxClient.playPixelVfx(this));
+                }
+                if (tickCount >= warn && tickCount <= warn + 10) {
+                    float r = radius() * 0.85f;
+                    for (int i = 0; i < 3; i++) {
+                        double a = random.nextDouble() * Math.PI * 2;
+                        level().addParticle(net.minecraft.core.particles.ParticleTypes.END_ROD,
+                                getX() + Math.cos(a) * r, getY() + 0.15 + random.nextDouble() * 3.0,
+                                getZ() + Math.sin(a) * r, 0, 0.16, 0);
+                    }
                 }
             } else if (t == TYPE_RED_CRYSTAL_PRISON) {
                 float r = radius() * 1.15f;
@@ -316,6 +357,27 @@ final class HereticVfxEntity extends Entity {
         } else {
             if(vfxType()==TYPE_LIGHT_IMPACT && tickCount==2 && level() instanceof ServerLevel level)
                 Content.playAt(level,position(),"wand_impact");
+            if (vfxType() == TYPE_LAW_PILLAR && !pillarStruck && tickCount >= pillarStrikeTick && level() instanceof ServerLevel server) {
+                pillarStruck = true;
+                double r = Math.max(1.2, radius());
+                var caster = pillarOwner != null ? server.getEntity(pillarOwner) : null;
+                var src = caster instanceof net.minecraft.world.entity.LivingEntity lo
+                        ? damageSources().indirectMagic(this, lo) : damageSources().magic();
+                var box = new net.minecraft.world.phys.AABB(getX() - r, getY() - 1.5, getZ() - r,
+                        getX() + r, getY() + 6.5, getZ() + r);
+                for (var victim : server.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, box,
+                        e -> e.isAlive() && !(e instanceof LawTempleEntities.LawAngelMob))) {
+                    if (victim instanceof net.minecraft.world.entity.player.Player p && (p.isCreative() || p.isSpectator())) continue;
+                    if(caster instanceof LawTempleEntities.ArchangelBoss boss && boss.isAlive()
+                            && !boss.isAlliedTo(victim) && Math.hypot(victim.getX()-getX(),victim.getZ()-getZ())<=r)
+                        victim.hurt(src, pillarDamage);
+                }
+                server.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD,
+                        getX(), getY() + 1.5, getZ(), 28, r * 0.45, 2.5, r * 0.45, 0.08);
+                server.playSound(null, getX(), getY() + 1.0, getZ(),
+                        net.minecraft.sounds.SoundEvents.LIGHTNING_BOLT_THUNDER,
+                        net.minecraft.sounds.SoundSource.HOSTILE, 0.65f, 1.55f);
+            }
             if(follow!=null) {
                 if(!follow.isAlive() || follow.level()!=level()) {discard();return;}
                 setPos(follow.position());

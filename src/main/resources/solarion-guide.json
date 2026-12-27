@@ -1,7 +1,7 @@
 {
   "neutral": [1.0, 1.0, 1.0, 1.0],
   "resistances": {},
-  "bosses": ["solarion:crystal_golem", "solarion:flower_guardian", "minecraft:wither", "minecraft:ender_dragon"],
+  "bosses": ["solarion:archangel", "solarion:crystal_golem", "solarion:flower_guardian", "minecraft:wither", "minecraft:ender_dragon"],
   "tactics": {
     "solarion:crystal_golem": "crystal_golem",
     "solarion:flower_guardian": "guardian",
@@ -20,6 +20,11 @@
     "solarion:satarat": "satarat",
     "solarion:guapal": "guapal",
     "solarion:abyssal_demon": "abyssal_demon",
+    "solarion:angel_judgment": "angel_judgment",
+    "solarion:angel_prayer": "angel_prayer",
+    "solarion:angel_support": "angel_support",
+    "solarion:angel_guardian": "angel_guardian",
+    "solarion:archangel": "archangel",
     "minecraft:zombie": "zombie",
     "minecraft:husk": "zombie",
     "minecraft:skeleton": "skeleton",
@@ -33,8 +38,9 @@
     "minecraft:wither": "wither",
     "minecraft:ender_dragon": "dragon"
   },
-  "additionalDrops": {"solarion:crystal_golem":["solarion:radiant_violet_core","solarion:crystal_golem_gauntlet","minecraft:emerald"],"solarion:flower_guardian":["solarion:guardian_core","solarion:guiding_petal","solarion:flower_box","minecraft:emerald"],"minecraft:wither": ["minecraft:nether_star"]},
+  "additionalDrops": {"solarion:archangel":["solarion:archangel_core","solarion:archangel_halo_fragment","solarion:seal_of_law","solarion:angel_feather","minecraft:emerald"],"solarion:crystal_golem":["solarion:radiant_violet_core","solarion:crystal_golem_gauntlet","minecraft:emerald"],"solarion:flower_guardian":["solarion:guardian_core","solarion:guiding_petal","solarion:flower_box","minecraft:emerald"],"minecraft:wither": ["minecraft:nether_star"]},
   "recipes": [
+    {"item":"solarion:ascension_beacon","materials":{"solarion:pure_crystal":3,"solarion:mana_core":1,"solarion:crystal_shell":1}},
     {"item":"solarion:magic_workbench","materials":{"solarion:pale_crystal":2,"solarion:crystal_shell":1,"solarion:pearl_shale":5,"solarion:mana_core":1}},
     {"item":"solarion:aether_bottle","materials":{"solarion:aether_bucket":1,"minecraft:glass_bottle":1}},
     {"item":"solarion:red_flower_blade","materials":{"solarion:guardian_core":1}},
@@ -72,6 +78,11 @@
     {"item":"solarion:mana_potion", "materials":{"solarion:luminous_matrix":3, "solarion:mana_concentrate":1}},
     {"item":"solarion:pocket_key","materials":{"minecraft:gold_ingot":4,"solarion:chaos_prism":1,"minecraft:diamond":1,"solarion:space_prism":1}},
     {"item":"solarion:abundant_blessing", "materials":{"solarion:mana_concentrate":1, "solarion:nature_prism":1, "solarion:luminous_matrix":1}},
-    {"item":"solarion:white_box", "materials":{"solarion:luminous_matrix":6, "solarion:order_prism":1, "solarion:space_prism":1}}
+    {"item":"solarion:white_box", "materials":{"solarion:luminous_matrix":6, "solarion:order_prism":1, "solarion:space_prism":1}},
+    {"item":"solarion:sword_of_light", "materials":{"solarion:archangel_halo_fragment":1, "solarion:angel_feather":2, "solarion:archangel_core":1, "solarion:seal_of_law":1}},
+    {"item":"solarion:chalk_helmet", "materials":{"solarion:angel_feather":2, "solarion:archangel_halo_fragment":1, "solarion:law_chalk_fragment":2}},
+    {"item":"solarion:chalk_chestplate", "materials":{"solarion:law_chalk_fragment":5, "solarion:seal_of_law":2, "solarion:archangel_core":1}},
+    {"item":"solarion:chalk_leggings", "materials":{"solarion:archangel_halo_fragment":1, "solarion:law_chalk_fragment":4, "solarion:seal_of_law":1, "solarion:angel_feather":2}},
+    {"item":"solarion:chalk_boots", "materials":{"solarion:archangel_halo_fragment":1, "solarion:angel_feather":2, "solarion:law_chalk_fragment":2, "solarion:seal_of_law":1}}
   ]
 }

@@ -30,6 +30,7 @@ public final class Solarion {
         Castle.register(context.getModEventBus());
         PocketSpace.register(context.getModEventBus());
         HereticForest.register(context.getModEventBus());
+        LawTempleContent.register(context.getModEventBus());
         Magic.register(context.getModEventBus());
         BranchRuntime.EFFECTS.register(context.getModEventBus());
         FormDefinitions.registerBuiltins();

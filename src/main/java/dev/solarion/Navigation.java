@@ -150,6 +150,10 @@ public final class Navigation {
     }
 
     @SubscribeEvent public static void craftedGuide(PlayerEvent.ItemCraftedEvent event) {
+        if(event.getEntity() instanceof ServerPlayer p && event.getCrafting().getItem() instanceof AscensionBeacon){
+            state(p).putBoolean("templeGoal",true);
+            send(p);
+        }
         if (event.getEntity() instanceof ServerPlayer player
                 && event.getCrafting().is(Meadow.PETAL.get())
                 && !book(player).getBoolean("caveGoal")) {
@@ -174,7 +178,10 @@ public final class Navigation {
         var world=server.overworld();
         var site=CaveSite.get(world);
         site.tick(world);
+        var temple=LawTemple.get(world);
+        temple.tick(world);
         for (var p:server.getPlayerList().getPlayers()) {
+            AscensionBeacon.tick(p,temple);
             if (p.tickCount%DATA.syncTicks()!=0 || !p.isAlive()) continue;
             var state=state(p);
             if(activePin(state,p.level().dimension().location().toString(),state.getLong("pin"))) {
@@ -183,6 +190,7 @@ public final class Navigation {
                     clearMarkerRoute(state);
             }
             if (p.level()==world && !p.isSpectator()) {
+                if(temple.entry!=null && temple.entry.closerToCenterThan(p.position(),DATA.arrival()))arriveTemple(p);
                 welcome(p);
                 MeadowSearch.update(p,state);
             }
@@ -211,6 +219,16 @@ public final class Navigation {
                 m->m.isAlive() && Survey.boss(m) && p.distanceTo(m)<=DATA.bossRange());
     }
 
+    static boolean templeGoal(CompoundTag book,CompoundTag state){
+        return book.getCompound("wins").getBoolean("solarion:crystal_golem")
+                || state.getBoolean("templeGoal") || state.getBoolean("templeVisited");
+    }
+    static void arriveTemple(ServerPlayer p){
+        var a=state(p);
+        if(!a.getBoolean("templeVisited"))tell(p,"temple_arrived");
+        a.putBoolean("templeVisited",true);
+        if("TEMPLE".equals(a.getString("route")))clearMarkerRoute(a);
+    }
     static void send(ServerPlayer p) {
         var a=state(p);
         var out=new CompoundTag();
@@ -250,6 +268,22 @@ public final class Navigation {
         }
         out.put("peers",peers);
         if(p.level().dimension()!=PocketSpace.KEY) out.put("crystals",TravelCrystal.Directory.of(p.serverLevel()).list(p.getUUID()));
+        var temple=LawTemple.get(p.serverLevel());
+        if(templeGoal(book(p),a)){
+            out.putBoolean("templeGoal",true);
+            out.putBoolean("templeFailed",temple.failed());
+            if(temple.ground!=null){
+                out.putLong("temple",temple.ground.asLong());
+                out.putBoolean("templeVisited",a.getBoolean("templeVisited"));
+                out.putInt("seals",temple.count());
+                for(int i=0;i<3;i++)out.putBoolean("law"+i,temple.cleared(i));
+                out.putInt("lawKills",temple.trials.getInt("kills"));
+                out.putInt("lawRunes",temple.trials.getInt("runes"));
+                if(a.getBoolean("templeWarp") && p.level().dimension()!=PocketSpace.KEY)
+                    out.putLong("templeWarp",temple.crystal.asLong());
+            }
+        }
+        AscensionBeacon.beams(p,out);
         PlayerSync.chart(p,out);
     }
 
@@ -257,7 +291,16 @@ public final class Navigation {
         if (p==null || !p.isAlive() || p.isSpectator()) return;
         if (route==PlayerSync.Route.WARP) { warp(p); return; }
         var a=state(p);
-        if (route==PlayerSync.Route.CAVE) {
+        if(route==PlayerSync.Route.TEMPLE_WARP){
+            var temple=LawTemple.get(p.serverLevel());
+            if(a.getBoolean("templeWarp") && temple.crystal!=null && p.level().dimension()==Level.OVERWORLD
+                    && !p.isPassenger() && !p.isSleeping())warpTo(p,temple.crystal,false);
+            return;
+        }
+        if(route==PlayerSync.Route.TEMPLE){
+            if(!templeGoal(book(p),a))return;
+            LawTemple.get(p.serverLevel()).retry();
+        } else if (route==PlayerSync.Route.CAVE) {
             if (!book(p).getBoolean("caveGoal")) return;
             CaveSite.get(p.server.overworld()).request(true);
         } else if (route==PlayerSync.Route.MEADOW) {
@@ -274,14 +317,24 @@ public final class Navigation {
     }
 
     static void toggle(CompoundTag a,PlayerSync.Route route) {
-        if (route==PlayerSync.Route.WARP) return;
+        if (route==PlayerSync.Route.WARP || route==PlayerSync.Route.TEMPLE_WARP) return;
         boolean active=route.name().equals(a.getString("route"));
         clearMarkerRoute(a);
         if(!active) a.putString("route",route.name());
     }
 
     static void unlock(ServerPlayer p,BlockPos pos) {
-        if (p.isSpectator() || !p.isAlive() || p.level().dimension()!=Level.OVERWORLD || state(p).getBoolean("warp")) return;
+        if (p.isSpectator() || !p.isAlive() || p.level().dimension()!=Level.OVERWORLD) return;
+        if(pos.equals(LawTemple.get(p.serverLevel()).crystal)){
+            if(!state(p).getBoolean("templeWarp")){
+                arriveTemple(p);
+                state(p).putBoolean("templeWarp",true);
+                tell(p,"temple_unlocked");
+                send(p);
+            }
+            return;
+        }
+        if(state(p).getBoolean("warp"))return;
         var site=CaveSite.get(p.serverLevel());
         if (site.entrance()==null || !CaveSite.crystal(site.entrance()).equals(pos)) return;
         state(p).putBoolean("warp",true);
@@ -308,7 +361,7 @@ public final class Navigation {
     }
 
     static void warpTo(ServerPlayer p,BlockPos crystal,boolean custom) {
-        if(p.level().dimension()==PocketSpace.KEY) return;
+        if(p.level().dimension()==PocketSpace.KEY || AscensionBeacon.active(p)) return;
         var a=state(p);
         var w=p.serverLevel();
         long now=w.getGameTime();
@@ -322,12 +375,15 @@ public final class Navigation {
                 || custom && !w.getBlockState(crystal).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)) {
             tell(p,"unsafe"); return;
         }
+        boolean temple=!custom && crystal.equals(LawTemple.get(w).crystal);
         for (var pos:BlockPos.spiralAround(crystal,DATA.landingRadius(),net.minecraft.core.Direction.SOUTH,net.minecraft.core.Direction.EAST)) {
             var floor=w.getBlockState(pos.below());
             if(custom) {
                 if(!floor.isFaceSturdy(w,pos.below(),net.minecraft.core.Direction.UP)
                         || !floor.getFluidState().isEmpty() || floor.is(Blocks.MAGMA_BLOCK) || floor.is(Blocks.CACTUS)
                         || floor.is(Blocks.CAMPFIRE) || floor.is(Blocks.SOUL_CAMPFIRE) || floor.is(Blocks.POWDER_SNOW)) continue;
+            } else if(temple){
+                if(!floor.is(LawTemple.block("temple_floor")) && !floor.is(LawTemple.block("gold_trim")))continue;
             } else if(!floor.is(Blocks.STONE_BRICKS) && !floor.is(Blocks.MOSSY_STONE_BRICKS)) continue;
             if (!w.getBlockState(pos).isAir() || !w.getBlockState(pos.above()).isAir()) continue;
             var to=Vec3.atBottomCenterOf(pos);
@@ -339,7 +395,7 @@ public final class Navigation {
             p.hurtMarked=true;
             if (DATA.warpMana()>0) magic.spendForm(DATA.warpMana()).commit(p);
             a.putLong("ready",now+DATA.cooldown());
-            tell(p,custom?"travelled":"warped");
+            tell(p,temple?"temple_arrived":custom?"travelled":"warped");
             return;
         }
         tell(p,"unsafe");

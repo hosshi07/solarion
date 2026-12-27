@@ -40,6 +40,8 @@ final class CastleProjectile extends ThrowableProjectile {
     static final int KIND_VAMPIRE_SWORD = 8;
     static final int KIND_DEMON_LORD_SPEAR = 9;
     static final int KIND_FEATHER_BLADE = 10;
+    static final int KIND_LAW_ORB = 11;
+    static final int KIND_LIGHT_WAVE = 12;
 
     private static final EntityDataAccessor<Integer> KIND =
             SynchedEntityData.defineId(CastleProjectile.class, EntityDataSerializers.INT);
@@ -78,6 +80,8 @@ final class CastleProjectile extends ThrowableProjectile {
             new DustParticleOptions(new Vector3f(1.00f, 0.16f, 0.30f), 1.9f);
     private static final DustParticleOptions DEMON_TRAIL =
             new DustParticleOptions(new Vector3f(1.0f, 0.22f, 0.08f), 1.3f);
+    private static final DustParticleOptions LAW_GOLD_TRAIL =
+            new DustParticleOptions(new Vector3f(0.98f, 0.87f, 0.44f), 1.25f);
 
     private int maxTicks = 55;
     private int debuffTicks = 100;
@@ -487,13 +491,15 @@ final class CastleProjectile extends ThrowableProjectile {
             if (traveled >= limit || tickCount >= maxTicks) discard();
             return;
         }
-        if (kind() == KIND_DARK_SLASH) {
+        if (kind() == KIND_DARK_SLASH || kind() == KIND_LIGHT_WAVE) {
+            boolean isLight = kind() == KIND_LIGHT_WAVE;
+            DustParticleOptions trail = isLight ? LAW_GOLD_TRAIL : DARK_SLASH_TRAIL;
             baseTick();
             Vec3 oldPos = position();
             Vec3 vel = getDeltaMovement();
             Vec3 newPos = oldPos.add(vel);
             if (level().isClientSide) {
-                if (tickCount == 1) {
+                if (tickCount == 1 && !isLight) {
                     net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(
                             net.minecraftforge.api.distmarker.Dist.CLIENT,
                             () -> () -> HereticVfxClient.playDarkKnightSlash(this));
@@ -505,9 +511,9 @@ final class CastleProjectile extends ThrowableProjectile {
                 else right = right.normalize();
                 for (int i = -1; i <= 1; i++) {
                     Vec3 p = newPos.add(right.scale(i * 0.65));
-                    level().addParticle(DARK_SLASH_TRAIL, p.x, p.y, p.z, 0, 0.015, 0);
+                    level().addParticle(trail, p.x, p.y, p.z, 0, 0.015, 0);
                 }
-                if (tickCount % 2 == 0) level().addParticle(ParticleTypes.WITCH, getX(), getY(), getZ(), 0, 0.02, 0);
+                if (tickCount % 2 == 0) level().addParticle(isLight ? ParticleTypes.END_ROD : ParticleTypes.WITCH, getX(), getY(), getZ(), 0, 0.02, 0);
                 return;
             }
             var hitBlock = level().clip(new net.minecraft.world.level.ClipContext(
@@ -516,12 +522,15 @@ final class CastleProjectile extends ThrowableProjectile {
             Vec3 endPos = hitBlock.getType() != net.minecraft.world.phys.HitResult.Type.MISS
                     ? hitBlock.getLocation() : newPos;
             if (level() instanceof ServerLevel server) {
-                var box = new net.minecraft.world.phys.AABB(oldPos, endPos).inflate(1.15, 0.55, 1.15);
+                var box = new net.minecraft.world.phys.AABB(oldPos, endPos).inflate(1.15, 0.65, 1.15);
                 for (LivingEntity target : server.getEntitiesOfClass(LivingEntity.class, box, this::canHitEntity)) {
-                    if (pierced.add(target.getUUID())) hitDarkSlashTarget(server, target);
+                    if (pierced.add(target.getUUID())) {
+                        if (isLight) hitLightWaveTarget(server, target);
+                        else hitDarkSlashTarget(server, target);
+                    }
                 }
                 if (hitBlock.getType() != net.minecraft.world.phys.HitResult.Type.MISS) {
-                    server.sendParticles(DARK_SLASH_TRAIL, endPos.x, endPos.y, endPos.z, 10, 0.3, 0.25, 0.3, 0.05);
+                    server.sendParticles(trail, endPos.x, endPos.y, endPos.z, 10, 0.3, 0.25, 0.3, 0.05);
                     discard();
                     return;
                 }
@@ -839,6 +848,21 @@ final class CastleProjectile extends ThrowableProjectile {
         server.playSound(null, center.x, center.y, center.z,
                 HereticForest.sound("elder_vampire_nova"), net.minecraft.sounds.SoundSource.PLAYERS,
                 MagicConfig.EFFECT_VOLUME.get().floatValue(), 1.25f);
+    }
+
+    private void hitLightWaveTarget(ServerLevel server, LivingEntity target) {
+        var owner = getOwner();
+        float dmg = entityData.get(DAMAGE);
+        if (owner instanceof net.minecraft.server.level.ServerPlayer sp) {
+            dmg *= (float) (Encounters.factor(target, PlayerData.Affinity.ORDER) * Passives.power(sp));
+        }
+        DamageSource src = owner instanceof LivingEntity lo
+                ? damageSources().indirectMagic(this, lo)
+                : damageSources().magic();
+        if (dmg > 0f && target.hurt(src, dmg)) {
+            server.sendParticles(LAW_GOLD_TRAIL, target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
+                    12, 0.35, 0.35, 0.35, 0.05);
+        }
     }
 
     private void hitDarkSlashTarget(ServerLevel server, LivingEntity target) {

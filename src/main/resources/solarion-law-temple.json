@@ -1,0 +1,16 @@
+{
+  "offsetX": 768,
+  "offsetZ": -512,
+  "height": 216,
+  "retryStride": 192,
+  "attempts": 12,
+  "chunkWait": 1200,
+  "spacing": 28,
+  "entryRadius": 8,
+  "outerRadius": 9,
+  "centerRadius": 12,
+  "depth": 10,
+  "activationRadius": 40,
+  "speed": 1.4,
+  "consume": false
+}

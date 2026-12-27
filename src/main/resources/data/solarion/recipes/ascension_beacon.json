@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " P ",
+    "PCP",
+    " S "
+  ],
+  "key": {
+    "P": {
+      "item": "solarion:pure_crystal"
+    },
+    "C": {
+      "item": "solarion:mana_core"
+    },
+    "S": {
+      "item": "solarion:crystal_shell"
+    }
+  },
+  "result": {
+    "item": "solarion:ascension_beacon"
+  }
+}
