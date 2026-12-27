@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "MNM",
+    "HCK",
+    " V "
+  ],
+  "key": {
+    "M": { "item": "solarion:mana_concentrate" },
+    "N": { "item": "solarion:nebula_pearl" },
+    "H": { "item": "solarion:hymetius" },
+    "C": { "item": "solarion:chaos_prism" },
+    "K": { "item": "solarion:nebula_pearl" },
+    "V": { "item": "solarion:radiant_violet_core" }
+  },
+  "result": { "item": "solarion:antares_core", "count": 1 }
+}

@@ -91,7 +91,8 @@ public final class CraftJournal {
 
     static void handle(ServerPlayer player, String id, Action action, boolean enemy) {
         if (player == null || !player.isAlive() || player.isSpectator()) return;
-        var book = Guide.book(Solarion.persisted(player));
+        var preview=DebugJournal.preview(player);
+        var book = preview!=null ? preview : Guide.book(Solarion.persisted(player));
         if (enemy) {
             editEnemy(book, id, action);
             return;
@@ -105,12 +106,13 @@ public final class CraftJournal {
     }
 
     private static boolean observe(ServerPlayer player, ItemStack stack) {
-        if (stack.isEmpty() || player.isSpectator()) return false;
+        if (stack.isEmpty() || player.isSpectator() || stack.getItem() instanceof DebugJournal) return false;
         var id = ForgeRegistries.ITEMS.getKey(stack.getItem());
         return id != null && discover(Guide.book(Solarion.persisted(player)), id.toString());
     }
 
     private static void notifyPlayer(ServerPlayer player) {
+        if(DebugJournal.preview(player)!=null)return;
         Guide.say(player, "new_recipe");
         PlayerSync.journal(player, Guide.book(Solarion.persisted(player)).getCompound(RECIPES));
     }

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " PC",
+    "PSP",
+    "D  "
+  ],
+  "key": {
+    "C": { "item": "solarion:comet_shard" },
+    "P": { "item": "solarion:pure_crystal" },
+    "S": { "item": "solarion:space_prism" },
+    "D": { "item": "solarion:stardust" }
+  },
+  "result": { "item": "solarion:sirius_lance", "count": 1 }
+}

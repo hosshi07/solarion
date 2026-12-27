@@ -7,7 +7,8 @@
       "butterfly_wand", "agra_staff", "judgment_bell", "angelic_staff",
       "demon_grimoire", "violet_lightning_grimoire",
       "silver_bullet", "voltaic_censer", "red_crystal", "satarat_bell", "bell_of_memories", "walpurgis_night", "queens_coffin",
-      "red_flower_blade", "silver_knife", "fang_claws", "sword_of_light", "angelic_lance", "chalk_aegis", "nature_magic_sword", "space_magic_sword", "order_magic_sword", "chaos_magic_sword", "dark_knight_sword", "guapal_scythe", "demon_heart_greatsword", "kurenai", "demon_lord_spear", "crimson_wing_fan", "crystal_golem_gauntlet"
+      "red_flower_blade", "silver_knife", "fang_claws", "sword_of_light", "angelic_lance", "chalk_aegis", "nature_magic_sword", "space_magic_sword", "order_magic_sword", "chaos_magic_sword", "dark_knight_sword", "guapal_scythe", "demon_heart_greatsword", "kurenai", "demon_lord_spear", "crimson_wing_fan", "crystal_golem_gauntlet",
+      "sirius_lance", "vega_breaker", "altair_cleaver", "antares_core"
     ]
   },
   {
@@ -58,7 +59,7 @@
     "id": "testing",
     "icon": "debug_wand",
     "items": [
-      "debug_wand", "debug_core",
+      "debug_wand", "debug_core", "debug_journal",
       "frankenstein_spawn_egg", "werewolf_spawn_egg", "ghoul_spawn_egg", "vampire_spawn_egg", "elder_vampire_spawn_egg",
       "dark_knight_spawn_egg", "eima_spawn_egg", "arcane_tome_spawn_egg",
       "agra_spawn_egg", "satarat_spawn_egg", "guapal_spawn_egg", "abyssal_demon_spawn_egg", "elisabeth_spawn_egg",

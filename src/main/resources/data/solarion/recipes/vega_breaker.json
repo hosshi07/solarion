@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CNC",
+    "DVR",
+    " D "
+  ],
+  "key": {
+    "C": { "item": "solarion:comet_shard" },
+    "N": { "item": "solarion:hymetius" },
+    "D": { "item": "solarion:stardust" },
+    "V": { "item": "solarion:radiant_violet_core" },
+    "R": { "item": "solarion:nature_prism" }
+  },
+  "result": { "item": "solarion:vega_breaker", "count": 1 }
+}

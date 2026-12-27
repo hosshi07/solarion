@@ -1,0 +1,48 @@
+{
+  "siriusLance": {
+    "meleeDamage": 14.0,
+    "attackSpeed": -2.4,
+    "damage": 24.0,
+    "mana": 35,
+    "cooldownTicks": 40,
+    "baseLength": 14,
+    "maxLength": 22,
+    "tunnelRadius": 1.35
+  },
+  "vegaBreaker": {
+    "meleeDamage": 16.0,
+    "attackSpeed": -2.9,
+    "damage": 95.0,
+    "mana": 110,
+    "cooldownTicks": 240,
+    "castRange": 34.0,
+    "baseRadius": 7.5,
+    "maxRadius": 10.5,
+    "chargeTicks": 200,
+    "descentTicks": 64,
+    "skyHeight": 20.0,
+    "starMaxRadius": 3.6
+  },
+  "altairCleaver": {
+    "meleeDamage": 13.0,
+    "attackSpeed": -2.5,
+    "damage": 22.0,
+    "mana": 40,
+    "cooldownTicks": 50,
+    "baseLength": 10,
+    "maxLength": 15,
+    "halfWidth": 4,
+    "sliceHeight": 3
+  },
+  "antaresCore": {
+    "barrierHp": 34.0,
+    "durationTicks": 800,
+    "orbitDamage": 12.0,
+    "orbitRadius": 2.6,
+    "hitIntervalTicks": 12,
+    "weaknessTicks": 40,
+    "weaknessAmplifier": 1,
+    "mana": 95,
+    "cooldownTicks": 200
+  }
+}

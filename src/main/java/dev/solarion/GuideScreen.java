@@ -191,7 +191,7 @@ final class GuideScreen extends Screen {
     private void updateTabs(PlayerData data) {
         for (int i = 0; i < tabs.size(); i++) {
             var button = tabs.get(i);
-            boolean guided = book.getBoolean("guided");
+            boolean guided = book.getBoolean("guided") || (i==3 || i==4) && book.getBoolean("debugJournal");
             boolean locked = i != 0 && i != 6 && (!guided || data == null || i == 2
                     && data.evolutions().isEmpty() && data.level() < GrowthConfig.EVOLUTION.get());
             button.selected = i == tab;

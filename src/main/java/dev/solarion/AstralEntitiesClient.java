@@ -3,8 +3,19 @@ package dev.solarion;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import org.joml.Matrix4f;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -89,6 +100,8 @@ final class AstralEntitiesClient {
             r.addLayer(new AnimatedBladeStarlightLayer(r));
             return r;
         });
+        event.registerEntityRenderer(AstralWeapons.VEGA_STAR.get(), VegaStarRenderer::new);
+        event.registerEntityRenderer(AstralWeapons.ANTARES_WARD.get(), AntaresWardRenderer::new);
     }
 
     private static final class AnimatedStarfieldLayer extends RenderLayer<AstralEntities.StarmanEntity, StarmanModel> {
@@ -406,6 +419,378 @@ final class AstralEntitiesClient {
             if (la != null) {
                 la.xRot = -0.14f + w * 0.26f - wave * 0.55f;
                 la.zRot = -0.08f;
+            }
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. VEGA STAR RENDERER — Giant glowing blue star, helical streams & blast
+    // -----------------------------------------------------------------------
+    private static final class VegaStarRenderer extends EntityRenderer<AstralWeapons.VegaStarEntity> {
+        private static final ResourceLocation WHITE_TEX =
+                ResourceLocation.fromNamespaceAndPath("minecraft", "textures/misc/white.png");
+
+        VegaStarRenderer(EntityRendererProvider.Context ctx) {
+            super(ctx);
+            this.shadowRadius = 0.0f;
+        }
+
+        @Override public ResourceLocation getTextureLocation(AstralWeapons.VegaStarEntity entity) {
+            return WHITE_TEX;
+        }
+
+        @Override public boolean shouldRender(AstralWeapons.VegaStarEntity entity, Frustum camera,
+                                              double camX, double camY, double camZ) {
+            return entity.distanceToSqr(camX, camY, camZ) < 160.0 * 160.0;
+        }
+
+        @Override public void render(AstralWeapons.VegaStarEntity e, float yaw, float partial,
+                                     PoseStack stack, MultiBufferSource buffers, int packedLight) {
+            float time = e.ageTicks() + partial;
+            int ph = e.phase();
+            int charge = e.chargeTicks();
+            float maxR = e.maxStarRadius();
+            float blastR = e.blastRadius();
+
+            stack.pushPose();
+            Matrix4f mat = stack.last().pose();
+
+            RenderSystem.enableBlend();
+            RenderSystem.blendFuncSeparate(
+                    GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
+                    GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+            RenderSystem.disableCull();
+            RenderSystem.depthMask(false);
+            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+
+            Tesselator tess = Tesselator.getInstance();
+            BufferBuilder buf = tess.getBuilder();
+            buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+
+            if (ph == AstralWeapons.VegaStarEntity.PHASE_CHARGE) {
+                float p = Mth.clamp(time / charge, 0f, 1f);
+                float ease = 1f - (1f - p) * (1f - p) * (1f - p);
+                float pulse = 0.96f + 0.06f * Mth.sin(time * 0.28f);
+                float curR = maxR * (0.08f + 0.92f * ease) * pulse;
+
+                // 8 wide-area 3D helical light ribbons converging into the star center
+                drawConvergenceStreams(buf, mat, time, p, curR);
+                // Multi-layered radiant blue star sphere ("Vega")
+                drawStarSphere(buf, mat, curR, time, 0.85f + 0.15f * p);
+                // Twin orbital plasma corona arcs hugging the forming star
+                drawTiltedRing(buf, mat, curR * 1.24f, curR * 1.33f, time * 0.08f, 0.42f, 134, 221, 255, (int) (135 * p));
+                drawTiltedRing(buf, mat, curR * 1.38f, curR * 1.45f, -time * 0.06f, -0.56f, 244, 251, 255, (int) (95 * p));
+            } else if (ph == AstralWeapons.VegaStarEntity.PHASE_DESCENT) {
+                float pulse = 0.98f + 0.05f * Mth.sin(time * 0.42f);
+                float curR = maxR * pulse;
+                drawDescentPlume(buf, mat, curR, time);
+                drawStarSphere(buf, mat, curR, time, 1.0f);
+                drawTiltedRing(buf, mat, curR * 1.22f, curR * 1.36f, time * 0.12f, 0.25f, 134, 221, 255, 165);
+                // Subtle descending pressure halo below star
+                drawFlatRing(buf, mat, -curR * 1.05f, curR * 1.15f, curR * 1.65f, 58, 166, 255, 130);
+            } else {
+                float t = Mth.clamp((time - e.impactAge()) / AstralWeapons.VegaStarEntity.BLAST_DURATION, 0f, 1f);
+                float easeOut = 1f - (1f - t) * (1f - t);
+                float alphaScale = 1f - t * t;
+                // Supernova expanding white-blue blast dome
+                float domeR = Mth.lerp(easeOut, maxR * 0.85f, blastR * 1.45f);
+                emitSphere(buf, mat, domeR, 14, 10, 58, 166, 255, (int) (115 * alphaScale), 0f);
+                emitSphere(buf, mat, domeR * 0.68f, 12, 8, 182, 236, 255, (int) (165 * alphaScale), 0f);
+                emitSphere(buf, mat, domeR * 0.40f, 10, 6, 255, 255, 255, (int) (220 * alphaScale), 0f);
+                // Wide horizontal blue + white ground shockwave rings
+                float waveR = Mth.lerp(easeOut, maxR, blastR * 2.25f);
+                drawFlatRing(buf, mat, 0.25f, waveR * 0.78f, waveR, 58, 166, 255, (int) (210 * alphaScale));
+                drawFlatRing(buf, mat, 0.35f, waveR * 0.90f, waveR * 1.04f, 244, 251, 255, (int) (235 * alphaScale));
+                // Counter-tilted sapphire supernova rings
+                drawTiltedRing(buf, mat, waveR * 0.62f, waveR * 0.74f, time * 0.05f, 0.58f, 134, 221, 255, (int) (180 * alphaScale));
+                drawTiltedRing(buf, mat, waveR * 0.54f, waveR * 0.64f, -time * 0.06f, -0.52f, 23, 66, 168, (int) (165 * alphaScale));
+            }
+
+            tess.end();
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.depthMask(true);
+            RenderSystem.enableCull();
+            RenderSystem.disableBlend();
+            stack.popPose();
+        }
+
+        private static void drawStarSphere(BufferBuilder buf, Matrix4f mat, float r, float time, float intensity) {
+            // 1) Brilliant white-cyan incandescent core
+            emitSphere(buf, mat, r * 0.58f, 14, 10, 248, 253, 255, (int) (235 * intensity), time * 0.04f);
+            // 2) Rotating vivid sapphire-cobalt photosphere with plasma shimmer
+            emitSphere(buf, mat, r * 0.84f, 18, 12, 52, 152, 255, (int) (175 * intensity), -time * 0.055f);
+            // 3) Luminous pale-blue outer corona
+            emitSphere(buf, mat, r * 1.04f, 16, 10, 124, 212, 255, (int) (82 * intensity), time * 0.03f);
+            // 4) Soft wide celestial glow shell
+            emitSphere(buf, mat, r * 1.26f, 12, 8, 23, 76, 198, (int) (42 * intensity), -time * 0.02f);
+        }
+
+        private static void emitSphere(BufferBuilder buf, Matrix4f mat, float radius,
+                                       int slices, int stacks, int r, int g, int b, int a, float yawSpin) {
+            if (a <= 2 || radius <= 0.02f) return;
+            for (int st = 0; st < stacks; st++) {
+                float p0 = (float) (-Math.PI * 0.5 + Math.PI * st / stacks);
+                float p1 = (float) (-Math.PI * 0.5 + Math.PI * (st + 1) / stacks);
+                float cp0 = Mth.cos(p0), sp0 = Mth.sin(p0);
+                float cp1 = Mth.cos(p1), sp1 = Mth.sin(p1);
+                for (int sl = 0; sl < slices; sl++) {
+                    float t0 = yawSpin + (float) (Math.PI * 2.0 * sl / slices);
+                    float t1 = yawSpin + (float) (Math.PI * 2.0 * (sl + 1) / slices);
+                    float x00 = cp0 * Mth.cos(t0) * radius, y00 = sp0 * radius, z00 = cp0 * Mth.sin(t0) * radius;
+                    float x10 = cp0 * Mth.cos(t1) * radius, y10 = sp0 * radius, z10 = cp0 * Mth.sin(t1) * radius;
+                    float x11 = cp1 * Mth.cos(t1) * radius, y11 = sp1 * radius, z11 = cp1 * Mth.sin(t1) * radius;
+                    float x01 = cp1 * Mth.cos(t0) * radius, y01 = sp1 * radius, z01 = cp1 * Mth.sin(t0) * radius;
+                    buf.vertex(mat, x00, y00, z00).color(r, g, b, a).endVertex();
+                    buf.vertex(mat, x10, y10, z10).color(r, g, b, a).endVertex();
+                    buf.vertex(mat, x11, y11, z11).color(r, g, b, a).endVertex();
+                    buf.vertex(mat, x01, y01, z01).color(r, g, b, a).endVertex();
+                }
+            }
+        }
+
+        private static void drawConvergenceStreams(BufferBuilder buf, Matrix4f mat, float time, float p, float curR) {
+            int streams = 8;
+            int segs = 16;
+            float outer = 16.5f + (1f - p) * 4.0f;
+            float spinRate = 0.045f + p * 0.065f;
+            for (int s = 0; s < streams; s++) {
+                float baseA = (float) (s * Math.PI * 2.0 / streams) + time * spinRate;
+                float yAmp = ((s % 2 == 0) ? 1f : -1f) * (3.2f + (s % 3) * 1.4f);
+                boolean pale = (s % 2 == 0);
+                int cr = pale ? 210 : 62;
+                int cg = pale ? 242 : 168;
+                int cb = 255;
+                for (int i = 0; i < segs; i++) {
+                    float u0 = i / (float) segs;
+                    float u1 = (i + 1) / (float) segs;
+                    float r0 = Mth.lerp(u0, outer, curR * 0.6f);
+                    float r1 = Mth.lerp(u1, outer, curR * 0.6f);
+                    float a0 = baseA + u0 * 2.4f;
+                    float a1 = baseA + u1 * 2.4f;
+                    float y0 = yAmp * (1f - u0) * Mth.sin(u0 * Mth.PI + s * 0.7f);
+                    float y1 = yAmp * (1f - u1) * Mth.sin(u1 * Mth.PI + s * 0.7f);
+                    float hw0 = 0.14f + 0.16f * (1f - u0) * (0.4f + 0.6f * p);
+                    float hw1 = 0.14f + 0.16f * (1f - u1) * (0.4f + 0.6f * p);
+                    int al0 = (int) (Math.sin(u0 * Math.PI) * (95 + 115 * p));
+                    int al1 = (int) (Math.sin(u1 * Math.PI) * (95 + 115 * p));
+                    float x0 = Mth.cos(a0) * r0, z0 = Mth.sin(a0) * r0;
+                    float x1 = Mth.cos(a1) * r1, z1 = Mth.sin(a1) * r1;
+                    buf.vertex(mat, x0, y0 - hw0, z0).color(cr, cg, cb, al0).endVertex();
+                    buf.vertex(mat, x0, y0 + hw0, z0).color(cr, cg, cb, al0).endVertex();
+                    buf.vertex(mat, x1, y1 + hw1, z1).color(cr, cg, cb, al1).endVertex();
+                    buf.vertex(mat, x1, y1 - hw1, z1).color(cr, cg, cb, al1).endVertex();
+                }
+            }
+        }
+
+        private static void drawDescentPlume(BufferBuilder buf, Matrix4f mat, float r, float time) {
+            int segs = 14;
+            float height = r * 4.2f;
+            for (int i = 0; i < segs; i++) {
+                float a0 = (float) (i * Math.PI * 2.0 / segs) + time * 0.14f;
+                float a1 = (float) ((i + 1) * Math.PI * 2.0 / segs) + time * 0.14f;
+                float rb = r * 0.88f;
+                float rt = r * 0.16f;
+                buf.vertex(mat, Mth.cos(a0) * rb, 0f, Mth.sin(a0) * rb).color(134, 221, 255, 165).endVertex();
+                buf.vertex(mat, Mth.cos(a1) * rb, 0f, Mth.sin(a1) * rb).color(134, 221, 255, 165).endVertex();
+                buf.vertex(mat, Mth.cos(a1) * rt, height, Mth.sin(a1) * rt).color(24, 88, 220, 0).endVertex();
+                buf.vertex(mat, Mth.cos(a0) * rt, height, Mth.sin(a0) * rt).color(24, 88, 220, 0).endVertex();
+            }
+        }
+
+        private static void drawFlatRing(BufferBuilder buf, Matrix4f mat, float y,
+                                         float rIn, float rOut, int cr, int cg, int cb, int alpha) {
+            if (alpha <= 2) return;
+            int segs = 32;
+            for (int i = 0; i < segs; i++) {
+                float a0 = (float) (i * Math.PI * 2.0 / segs);
+                float a1 = (float) ((i + 1) * Math.PI * 2.0 / segs);
+                float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
+                float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
+                buf.vertex(mat, c0 * rIn, y, s0 * rIn).color(cr, cg, cb, alpha).endVertex();
+                buf.vertex(mat, c1 * rIn, y, s1 * rIn).color(cr, cg, cb, alpha).endVertex();
+                buf.vertex(mat, c1 * rOut, y, s1 * rOut).color(cr, cg, cb, alpha).endVertex();
+                buf.vertex(mat, c0 * rOut, y, s0 * rOut).color(cr, cg, cb, alpha).endVertex();
+            }
+        }
+
+        private static void drawTiltedRing(BufferBuilder buf, Matrix4f mat, float rIn, float rOut,
+                                           float spin, float tiltX, int cr, int cg, int cb, int alpha) {
+            if (alpha <= 2) return;
+            int segs = 28;
+            float ct = Mth.cos(tiltX), st = Mth.sin(tiltX);
+            for (int i = 0; i < segs; i++) {
+                float a0 = spin + (float) (i * Math.PI * 2.0 / segs);
+                float a1 = spin + (float) ((i + 1) * Math.PI * 2.0 / segs);
+                float lx0 = Mth.cos(a0), lz0 = Mth.sin(a0);
+                float lx1 = Mth.cos(a1), lz1 = Mth.sin(a1);
+                float yi0 = -lz0 * st * rIn, zi0 = lz0 * ct * rIn;
+                float yi1 = -lz1 * st * rIn, zi1 = lz1 * ct * rIn;
+                float yo0 = -lz0 * st * rOut, zo0 = lz0 * ct * rOut;
+                float yo1 = -lz1 * st * rOut, zo1 = lz1 * ct * rOut;
+                buf.vertex(mat, lx0 * rIn, yi0, zi0).color(cr, cg, cb, alpha).endVertex();
+                buf.vertex(mat, lx1 * rIn, yi1, zi1).color(cr, cg, cb, alpha).endVertex();
+                buf.vertex(mat, lx1 * rOut, yo1, zo1).color(cr, cg, cb, alpha).endVertex();
+                buf.vertex(mat, lx0 * rOut, yo0, zo0).color(cr, cg, cb, alpha).endVertex();
+            }
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. ANTARES WARD RENDERER — Orange Stellar Barrier & Tilted Blue Hymetius Ring
+    // -----------------------------------------------------------------------
+    private static final class AntaresWardRenderer extends EntityRenderer<AstralWeapons.AntaresWardEntity> {
+        private static final ResourceLocation WHITE_TEX =
+                ResourceLocation.fromNamespaceAndPath("minecraft", "textures/misc/white.png");
+
+        AntaresWardRenderer(EntityRendererProvider.Context ctx) {
+            super(ctx);
+            this.shadowRadius = 0.0f;
+        }
+
+        @Override public ResourceLocation getTextureLocation(AstralWeapons.AntaresWardEntity entity) {
+            return WHITE_TEX;
+        }
+
+        @Override public boolean shouldRender(AstralWeapons.AntaresWardEntity entity, Frustum camera,
+                                              double camX, double camY, double camZ) {
+            return entity.distanceToSqr(camX, camY, camZ) < 96.0 * 96.0;
+        }
+
+        @Override public void render(AstralWeapons.AntaresWardEntity e, float yaw, float partial,
+                                     PoseStack stack, MultiBufferSource buffers, int packedLight) {
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            var owner = e.level().getEntity(e.ownerEntityId());
+            boolean firstPersonOwner = owner != null && owner == mc.player
+                    && mc.options.getCameraType().isFirstPerson();
+            float time = e.ageTicks() + partial;
+            float baseH = owner != null ? owner.getBbHeight() * 0.55f : 1.0f;
+            float orbitR = e.orbitRadius();
+            float hpRatio = Mth.clamp(e.hp() / e.capacity(), 0f, 1f);
+            float pulse = 0.94f + 0.06f * Mth.sin(time * 0.14f);
+
+            stack.pushPose();
+            stack.translate(0.0, baseH, 0.0);
+            Matrix4f mat = stack.last().pose();
+
+            RenderSystem.enableBlend();
+            RenderSystem.blendFuncSeparate(
+                    GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
+                    GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+            RenderSystem.disableCull();
+            RenderSystem.depthMask(false);
+            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+
+            Tesselator tess = Tesselator.getInstance();
+            BufferBuilder buf = tess.getBuilder();
+            buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+
+            // 1) Orange supergiant barrier shell (3rd-person / other players only so 1st-person stays unobstructed)
+            if (!firstPersonOwner) {
+                float rx = 1.08f * pulse;
+                float ry = 1.32f * pulse;
+                float rz = 1.08f * pulse;
+                int panelA = (int) (36 + 24 * (1f - hpRatio));
+                int frameA = (int) (140 + 40 * Mth.sin(time * 0.18f));
+                emitEllipsoidShell(buf, mat, rx, ry, rz, 10, 6, time * 0.015f,
+                        255, 118, 36, panelA, 255, 186, 82, frameA);
+                // Soft warm orange-crimson corona halo
+                VegaStarRenderer.emitSphere(buf, mat, 1.38f * pulse, 12, 8, 235, 68, 24, 24, -time * 0.02f);
+                // Subtle golden inner stellar shimmer
+                VegaStarRenderer.emitSphere(buf, mat, 0.96f * pulse, 10, 6, 255, 186, 82, 22, time * 0.03f);
+            }
+
+            // 2) Obliquely tilted orbiting blue Hymetius ring (visible in BOTH 1st- and 3rd-person)
+            float spin = time * AstralWeapons.AntaresWardEntity.RING_SPEED;
+            float tilt = AstralWeapons.AntaresWardEntity.RING_TILT_RAD;
+            VegaStarRenderer.drawTiltedRing(buf, mat, orbitR * 0.90f, orbitR * 1.12f, spin, tilt, 28, 72, 210, 120);
+            VegaStarRenderer.drawTiltedRing(buf, mat, orbitR * 0.96f, orbitR * 1.05f, -spin * 0.7f, tilt, 92, 188, 255, 185);
+
+            // 3) 4 orbiting luminous blue plasma orbs with curved trailing ribbons
+            for (int k = 0; k < 4; k++) {
+                float orbA = spin + k * Mth.HALF_PI;
+                emitOrbitOrb(buf, mat, orbitR, orbA, tilt);
+                emitOrbitTrail(buf, mat, orbitR, orbA, tilt);
+            }
+
+            tess.end();
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.depthMask(true);
+            RenderSystem.enableCull();
+            RenderSystem.disableBlend();
+            stack.popPose();
+        }
+
+        private static void emitEllipsoidShell(BufferBuilder buf, Matrix4f mat,
+                                               float rx, float ry, float rz, int slices, int stacks, float spin,
+                                               int pr, int pg, int pb, int pa,
+                                               int lr, int lg, int lb, int la) {
+            for (int st = 0; st < stacks; st++) {
+                float p0 = (float) (-Math.PI * 0.48 + Math.PI * 0.96 * st / stacks);
+                float p1 = (float) (-Math.PI * 0.48 + Math.PI * 0.96 * (st + 1) / stacks);
+                float cp0 = Mth.cos(p0), sp0 = Mth.sin(p0);
+                float cp1 = Mth.cos(p1), sp1 = Mth.sin(p1);
+                for (int sl = 0; sl < slices; sl++) {
+                    float off = (st % 2) * (Mth.PI / slices);
+                    float t0 = spin + off + (float) (Math.PI * 2.0 * sl / slices);
+                    float t1 = spin + off + (float) (Math.PI * 2.0 * (sl + 1) / slices);
+                    float x00 = cp0 * Mth.cos(t0) * rx, y00 = sp0 * ry, z00 = cp0 * Mth.sin(t0) * rz;
+                    float x10 = cp0 * Mth.cos(t1) * rx, y10 = sp0 * ry, z10 = cp0 * Mth.sin(t1) * rz;
+                    float x11 = cp1 * Mth.cos(t1) * rx, y11 = sp1 * ry, z11 = cp1 * Mth.sin(t1) * rz;
+                    float x01 = cp1 * Mth.cos(t0) * rx, y01 = sp1 * ry, z01 = cp1 * Mth.sin(t0) * rz;
+                    int cellA = pa + ((sl + st) % 2 == 0 ? 10 : 0);
+                    buf.vertex(mat, x00, y00, z00).color(pr, pg, pb, cellA).endVertex();
+                    buf.vertex(mat, x10, y10, z10).color(pr, pg, pb, cellA).endVertex();
+                    buf.vertex(mat, x11, y11, z11).color(pr, pg, pb, cellA).endVertex();
+                    buf.vertex(mat, x01, y01, z01).color(pr, pg, pb, cellA).endVertex();
+                    // Facet wireframe edge bands
+                    float w = 0.028f;
+                    buf.vertex(mat, x00, y00 - w, z00).color(lr, lg, lb, la).endVertex();
+                    buf.vertex(mat, x10, y10 - w, z10).color(lr, lg, lb, la).endVertex();
+                    buf.vertex(mat, x10, y10 + w, z10).color(lr, lg, lb, la).endVertex();
+                    buf.vertex(mat, x00, y00 + w, z00).color(lr, lg, lb, la).endVertex();
+                    buf.vertex(mat, x00 - w, y00, z00).color(lr, lg, lb, la).endVertex();
+                    buf.vertex(mat, x00 + w, y00, z00).color(lr, lg, lb, la).endVertex();
+                    buf.vertex(mat, x01 + w, y01, z01).color(lr, lg, lb, la).endVertex();
+                    buf.vertex(mat, x01 - w, y01, z01).color(lr, lg, lb, la).endVertex();
+                }
+            }
+        }
+
+        private static void emitOrbitOrb(BufferBuilder buf, Matrix4f mat, float r, float angle, float tilt) {
+            float ct = Mth.cos(tilt), st = Mth.sin(tilt);
+            float lx = Mth.cos(angle) * r;
+            float lz = Mth.sin(angle) * r;
+            float ox = lx;
+            float oy = -lz * st;
+            float oz = lz * ct;
+            mat.translate(ox, oy, oz);
+            VegaStarRenderer.emitSphere(buf, mat, 0.24f, 8, 5, 196, 238, 255, 225, 0f);
+            VegaStarRenderer.emitSphere(buf, mat, 0.40f, 8, 5, 48, 148, 255, 120, 0f);
+            mat.translate(-ox, -oy, -oz);
+        }
+
+        private static void emitOrbitTrail(BufferBuilder buf, Matrix4f mat, float r, float headAngle, float tilt) {
+            float ct = Mth.cos(tilt), st = Mth.sin(tilt);
+            int segs = 10;
+            float arc = 0.85f;
+            for (int i = 0; i < segs; i++) {
+                float u0 = i / (float) segs;
+                float u1 = (i + 1) / (float) segs;
+                float a0 = headAngle - arc * (1f - u0);
+                float a1 = headAngle - arc * (1f - u1);
+                float x0 = Mth.cos(a0) * r, zl0 = Mth.sin(a0) * r;
+                float y0 = -zl0 * st, z0 = zl0 * ct;
+                float x1 = Mth.cos(a1) * r, zl1 = Mth.sin(a1) * r;
+                float y1 = -zl1 * st, z1 = zl1 * ct;
+                float hw0 = 0.06f + 0.12f * u0;
+                float hw1 = 0.06f + 0.12f * u1;
+                int al0 = (int) (185 * u0);
+                int al1 = (int) (185 * u1);
+                buf.vertex(mat, x0, y0 - hw0, z0).color(72, 178, 255, al0).endVertex();
+                buf.vertex(mat, x0, y0 + hw0, z0).color(72, 178, 255, al0).endVertex();
+                buf.vertex(mat, x1, y1 + hw1, z1).color(162, 228, 255, al1).endVertex();
+                buf.vertex(mat, x1, y1 - hw1, z1).color(162, 228, 255, al1).endVertex();
             }
         }
     }

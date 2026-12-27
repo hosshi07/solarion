@@ -48,7 +48,22 @@ final class CraftPanel extends JournalGrid<GuideData.Recipe> {
         var known = book.getCompound(CraftJournal.RECIPES);
         // Index all unlocked routes, even when the list shows only pins or bench recipes.
         routes.clear();
-        var all = CraftJournal.ALL.stream().filter(r -> known.contains(r.journalKey()))
+        var catalog = new ArrayList<>(CraftJournal.ALL);
+        if(book.getBoolean("debugJournal")){
+            for(String key:known.getAllKeys().stream().sorted().toList()){
+                if(CraftJournal.BY_ID.containsKey(key))continue;
+                var id=ResourceLocation.tryParse(key);
+                if(id==null || !Solarion.ID.equals(id.getNamespace()) ||
+                        !(mc.level.getRecipeManager().byKey(id).orElse(null) instanceof CraftingRecipe recipe))continue;
+                var materials=new java.util.LinkedHashMap<String,Integer>();
+                for(var ingredient:recipe.getIngredients()){
+                    var choices=ingredient.getItems();
+                    if(choices.length>0)materials.merge(ForgeRegistries.ITEMS.getKey(choices[0].getItem()).toString(),1,Integer::sum);
+                }
+                catalog.add(new GuideData.Recipe(key,materials));
+            }
+        }
+        var all = catalog.stream().filter(r -> known.contains(r.journalKey()))
                 .filter(r -> r.process()!=null || mc.level.getRecipeManager().byKey(ResourceLocation.tryParse(r.item())).orElse(null)
                         instanceof CraftingRecipe craft && craft.getResultItem(mc.level.registryAccess()).is(stack(r.item()).getItem()))
                 .filter(r -> !stack(r.item()).isEmpty())

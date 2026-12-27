@@ -65,6 +65,10 @@ public final class Guide {
     private static void open(ServerPlayer player,boolean navigation) {
         CraftJournal.scan(player);
         var snapshot = book(Solarion.persisted(player)).copy();
+        var preview=DebugJournal.preview(player);
+        if(preview!=null){
+            for(String key:preview.getAllKeys())snapshot.put(key,preview.get(key).copy());
+        }
         snapshot.remove("materials");
         snapshot.putBoolean("navigation",navigation);
         snapshot.putBoolean("guided", MagicState.get(player).guided());

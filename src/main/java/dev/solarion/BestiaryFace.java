@@ -71,6 +71,12 @@ final class BestiaryFace {
             case "solarion:vesper" -> { width = 1.1f; center = 1.25f; }
             case "solarion:briar" -> { width = 1.05f; center = 1.52f; }
             case "solarion:flower_guardian" -> { width = 3.2f; center = 2.88f; }
+            case "solarion:forge_upper" -> { width = 1.15f; center = 1.58f; }
+            case "solarion:forge_middle" -> { width = 1.50f; center = 2.02f; }
+            case "solarion:forge_deep" -> { width = 2.15f; center = 2.72f; }
+            case "solarion:forge_guardian_one" -> { width = 2.10f; center = 1.48f; }
+            case "solarion:forge_guardian_two" -> { width = 2.10f; center = 2.82f; }
+            case "solarion:furnace_heart" -> { width = 3.20f; center = 2.85f; }
             case "minecraft:spider" -> { width = .88f; center = .72f; }
             case "minecraft:cave_spider" -> { width = .62f; center = .49f; }
             case "minecraft:phantom" -> { width = .63f; center = .18f; }

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "DLC",
+    "DOC",
+    "DLD"
+  ],
+  "key": {
+    "D": { "item": "solarion:stardust" },
+    "L": { "item": "solarion:luminous_matrix" },
+    "C": { "item": "solarion:comet_shard" },
+    "O": { "item": "solarion:order_prism" }
+  },
+  "result": { "item": "solarion:altair_cleaver", "count": 1 }
+}

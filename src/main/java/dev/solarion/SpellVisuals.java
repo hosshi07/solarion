@@ -33,8 +33,13 @@ final class SpellVisuals {
     }
     static SpellCasting.Frame ward(){
         var mc=Minecraft.getInstance();
+        if(mc.player==null || mc.level==null) return null;
         var sample=frames.get(mc.player.getId());
-        return sample!=null && sample.frame.hp()>0 && Math.abs(mc.level.getGameTime()-sample.tick)<=4?sample.frame:null;
+        if(sample!=null && sample.frame.hp()>0 && Math.abs(mc.level.getGameTime()-sample.tick)<=4) return sample.frame;
+        var antares=AstralWeapons.clientWardFor(mc.player);
+        if(antares!=null && antares.hp()>0)
+            return new SpellCasting.Frame(mc.player.getId(),antares.hp(),antares.capacity(),0xFF7A28,List.of());
+        return null;
     }
 
     @SubscribeEvent public static void render(RenderLevelStageEvent event){

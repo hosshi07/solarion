@@ -96,6 +96,10 @@
     {"item":"solarion:angel_feather_charm", "materials":{"solarion:angel_feather":2, "solarion:law_chalk_fragment":2, "solarion:seal_of_law":1}},
     {"item":"solarion:nectar_vial", "materials":{"solarion:flower_nectar":2, "minecraft:glass_bottle":1}},
     {"item":"solarion:starlight_lantern", "materials":{"solarion:starlight_pollen":2, "minecraft:iron_nugget":4, "minecraft:glass_pane":2}},
-    {"item":"solarion:rainbow_berry_jam", "materials":{"solarion:rainbow_berry":3, "minecraft:sugar":1, "minecraft:glass_bottle":1}}
+    {"item":"solarion:rainbow_berry_jam", "materials":{"solarion:rainbow_berry":3, "minecraft:sugar":1, "minecraft:glass_bottle":1}},
+    {"item":"solarion:sirius_lance", "materials":{"solarion:comet_shard":1, "solarion:pure_crystal":3, "solarion:space_prism":1, "solarion:stardust":1}},
+    {"item":"solarion:vega_breaker", "materials":{"solarion:comet_shard":2, "solarion:hymetius":1, "solarion:stardust":2, "solarion:radiant_violet_core":1, "solarion:nature_prism":1}},
+    {"item":"solarion:altair_cleaver", "materials":{"solarion:stardust":4, "solarion:luminous_matrix":2, "solarion:comet_shard":2, "solarion:order_prism":1}},
+    {"item":"solarion:antares_core", "materials":{"solarion:mana_concentrate":2, "solarion:nebula_pearl":2, "solarion:hymetius":1, "solarion:chaos_prism":1, "solarion:radiant_violet_core":1}}
   ]
 }

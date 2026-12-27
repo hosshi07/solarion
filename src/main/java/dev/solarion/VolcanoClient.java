@@ -63,6 +63,7 @@ final class VolcanoClient {
                 var renderer = new MobRenderer<VolcanoForge.Body, VolcanoGeoModel>(ctx, new VolcanoGeoModel(name, tier), shadow) {
                     @Override public ResourceLocation getTextureLocation(VolcanoForge.Body mob) { return tex; }
                     @Override protected void scale(VolcanoForge.Body mob, PoseStack stack, float partial) {
+                        if (tier == 5) stack.translate(0.0, -0.68, 0.0);
                         if (scale != 1.0f) stack.scale(scale, scale, scale);
                     }
                 };

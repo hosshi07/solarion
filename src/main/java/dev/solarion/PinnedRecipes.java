@@ -48,8 +48,7 @@ public final class PinnedRecipes {
         var recipes=new ArrayList<Entry>();
         for(var id:pins) {
             var entry=CraftJournal.BY_ID.get(id);
-            if(entry==null) continue;
-            if(entry.process()!=null){
+            if(entry!=null && entry.process()!=null){
                 recipes.add(new Entry(CraftPanel.stack(entry.item()).copyWithCount(entry.process().outputCount()),null,entry.process()));
                 continue;
             }

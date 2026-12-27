@@ -190,6 +190,7 @@ final class AstralCavern {
             ITEMS.register(id, () -> new Item(new Item.Properties()));
         AstralPortal.TYPES.register(bus);
         AstralEntities.register(bus);
+        AstralWeapons.register(bus);
         PARTICLES.register(bus);
         BLOCKS.register(bus);
         ITEMS.register(bus);

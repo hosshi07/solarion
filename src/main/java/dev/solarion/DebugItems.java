@@ -100,6 +100,7 @@ final class DebugItems {
 
     @SubscribeEvent public static void tick(TickEvent.ServerTickEvent event){
         if(event.phase!=TickEvent.Phase.START) return;
+        DebugJournal.tick();
         for(var p:List.copyOf(cores)) if(!p.isCreative() || !p.isAlive()) disable(p);
         for(var e:List.copyOf(members.keySet())){
             var p=members.get(e);
@@ -124,12 +125,12 @@ final class DebugItems {
         var e=event.getEntity();
         if(e.level().isClientSide) return;
         remove(e);
-        if(e instanceof ServerPlayer p){clear(p);disable(p);}
+        if(e instanceof ServerPlayer p){clear(p);disable(p);DebugJournal.clear(p,true);}
     }
     @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent event){
-        if(event.getEntity() instanceof ServerPlayer p){remove(p);clear(p);disable(p);}
+        if(event.getEntity() instanceof ServerPlayer p){remove(p);clear(p);disable(p);DebugJournal.clear(p,false);}
     }
-    @SubscribeEvent public static void stop(ServerStoppedEvent event){members.clear();cores.clear();}
+    @SubscribeEvent public static void stop(ServerStoppedEvent event){members.clear();cores.clear();DebugJournal.stop();}
 
     static final class Core extends Item {
         Core(){super(new Properties().stacksTo(1));}

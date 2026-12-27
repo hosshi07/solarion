@@ -30,12 +30,12 @@ public final class VolcanoForge extends SavedData {
     private static final DeferredRegister<Feature<?>> FEATURES=DeferredRegister.create(ForgeRegistries.FEATURES,Solarion.ID);
     private static final DeferredRegister<EntityType<?>> TYPES=DeferredRegister.create(ForgeRegistries.ENTITY_TYPES,Solarion.ID);
     static final List<RegistryObject<EntityType<Body>>> TYPES_BY_LAYER=List.of(
-            mob("forge_upper"),mob("forge_middle"),mob("forge_deep"),
-            mob("forge_guardian_one"),mob("forge_guardian_two"),mob("furnace_heart"));
+            mob("forge_upper",0.95f,2.05f),mob("forge_middle",1.30f,2.65f),mob("forge_deep",1.65f,3.60f),
+            mob("forge_guardian_one",2.15f,2.35f),mob("forge_guardian_two",1.60f,4.15f),mob("furnace_heart",2.60f,4.75f));
 
-    private static RegistryObject<EntityType<Body>> mob(String name){
+    private static RegistryObject<EntityType<Body>> mob(String name,float width,float height){
         return TYPES.register(name,()->EntityType.Builder.of(Body::new,MobCategory.MONSTER)
-                .fireImmune().noSave().noSummon().sized(.65f,1.95f).build("solarion:"+name));
+                .fireImmune().noSave().noSummon().sized(width,height).build("solarion:"+name));
     }
     static void register(IEventBus bus){
         VolcanoBlocks.register(bus);
@@ -244,6 +244,16 @@ public final class VolcanoForge extends SavedData {
             return remaining==0 && super.doHurtTarget(target);
         }
         Body(EntityType<? extends Body> type,Level w){super(type,w);}
+        @Override protected float getStandingEyeHeight(Pose pose,EntityDimensions size){
+            var type=getType();
+            if(type==TYPES_BY_LAYER.get(0).get())return 1.60f;
+            if(type==TYPES_BY_LAYER.get(1).get())return 2.00f;
+            if(type==TYPES_BY_LAYER.get(2).get())return 2.65f;
+            if(type==TYPES_BY_LAYER.get(3).get())return 1.50f;
+            if(type==TYPES_BY_LAYER.get(4).get())return 2.75f;
+            if(type==TYPES_BY_LAYER.get(5).get())return 2.65f;
+            return super.getStandingEyeHeight(pose,size);
+        }
         @Override protected void registerGoals(){
             goalSelector.addGoal(1,new MeleeAttackGoal(this,1,true));
             targetSelector.addGoal(1,new NearestAttackableTargetGoal<>(this,Player.class,true));
