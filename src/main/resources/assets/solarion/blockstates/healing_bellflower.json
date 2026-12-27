@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "mature=true": {
+      "model": "solarion:block/healing_bellflower_mature"
+    },
+    "mature=false": {
+      "model": "solarion:block/healing_bellflower_immature"
+    }
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "battles": [
+    {
+      "health": 0.5,
+      "delay": 110,
+      "windup": 30,
+      "fastDelay": 78,
+      "fastWindup": 22,
+      "damage": 11,
+      "radius": 3.2,
+      "respawn": 600,
+      "shards": 1,
+      "first": 4
+    },
+    {
+      "health": 0.55,
+      "delay": 100,
+      "windup": 28,
+      "fastDelay": 70,
+      "fastWindup": 20,
+      "damage": 15,
+      "radius": 2.1,
+      "respawn": 480,
+      "shards": 2,
+      "first": 6
+    },
+    {
+      "health": 0.5,
+      "delay": 90,
+      "windup": 30,
+      "fastDelay": 65,
+      "fastWindup": 20,
+      "damage": 19,
+      "radius": 3.4,
+      "respawn": 400,
+      "shards": 3,
+      "first": 10
+    }
+  ],
+  "costs": [
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "milestones": [
+    2,
+    4
+  ],
+  "reset": 4,
+  "shardsPerIngot": 3,
+  "perRank": 0.04,
+  "armorPerRank": 0.5,
+  "traits": {
+    "attack": 0.12,
+    "defense": 0.05,
+    "mana_cost": 0.15,
+    "cooldown": 0.12,
+    "range": 0.15
+  },
+  "profiles": {
+    "melee": [
+      "attack",
+      "defense"
+    ],
+    "armor": [
+      "defense",
+      "attack"
+    ],
+    "magic": [
+      "attack",
+      "mana_cost",
+      "cooldown",
+      "range"
+    ]
+  },
+  "recipes": {
+    "volcano_magma_blade": 8,
+    "volcano_greathammer": 10,
+    "volcano_helmet": 5,
+    "volcano_chestplate": 8,
+    "volcano_leggings": 7,
+    "volcano_boots": 4
+  },
+  "bladeBonus": 6,
+  "hammerBonus": 10,
+  "bladeSpeed": -2.3,
+  "hammerSpeed": -3.1
+}

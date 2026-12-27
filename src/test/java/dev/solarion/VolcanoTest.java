@@ -7,6 +7,29 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class VolcanoTest {
+    @Test public void upgradeCostsAndMilestonesFollowData(){
+        var r=ForgingRules.DATA;
+        assertEquals(0,r.sockets(0));
+        for(int i=1;i<=r.costs().size();i++){
+            assertEquals(r.milestones().contains(i)?1:0,r.sockets(i)-r.sockets(i-1));
+            assertTrue(r.costs().get(i-1)>0);
+        }
+        assertEquals(r.milestones().size(),r.sockets(r.costs().size()));
+        for(var gear:r.recipes().keySet())
+            assertNotNull(getClass().getResource("/assets/solarion/models/item/"+gear+".json"));
+        assertTrue(r.profiles().get("magic").containsAll(java.util.List.of("range","cooldown","mana_cost")));
+        assertFalse(r.profiles().get("armor").contains("mana_cost"));
+    }
+
+    @Test public void forgePhasesKeepAnEvadeWindow(){
+        for(var b:ForgingRules.DATA.battles()){
+            assertTrue(b.fastWindup()>0 && b.fastWindup()<b.windup());
+            assertTrue(b.fastDelay()<b.delay());
+            assertTrue(b.first()>0 && b.shards()>0);
+        }
+        assertThrows(IllegalArgumentException.class,()->new ForgingRules.Battle(.5,10,11,5,3,5,2,100,1,1));
+    }
+
     @Test public void orderedPersonalUnlocksSurviveCopy(){
         var a=new CompoundTag();
         var b=new CompoundTag();
@@ -41,6 +64,27 @@ public class VolcanoTest {
         }
         assertEquals(3,guards);
         assertEquals(r.layers().stream().mapToInt(VolcanoRules.Layer::count).sum()+3,positions.size());
+    }
+
+    @Test public void gateIsAtTheTopLandingEvenInNegativeRegions(){
+        var r=VolcanoRules.DATA;
+        for(int i=-2;i<=2;i++){
+            var center=r.center(r.originX()+i*r.spacing(),r.originZ()-r.spacing());
+            var gate=r.gateway(center.getX(),center.getZ());
+            assertEquals(gate,r.gateway(gate.getX(),gate.getZ()));
+            assertEquals(r.entrance()+1,gate.getY());
+            assertEquals(r.shaft()-r.width()/2,gate.getX()-center.getX());
+            assertEquals(center.getZ(),gate.getZ());
+        }
+    }
+
+    @Test public void warpActionCannotReplaceTheSelectedRoute(){
+        var chart=new CompoundTag();
+        Navigation.toggle(chart,PlayerSync.Route.VOLCANO);
+        Navigation.toggle(chart,PlayerSync.Route.VOLCANO_WARP);
+        assertEquals("VOLCANO",chart.getString("route"));
+        Navigation.toggle(chart,PlayerSync.Route.VOLCANO);
+        assertFalse(chart.contains("route"));
     }
 
     @Test public void continuousDescentFromEastRimToFurnace(){

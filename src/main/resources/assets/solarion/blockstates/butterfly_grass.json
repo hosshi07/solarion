@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "mature=true": {
+      "model": "solarion:block/butterfly_grass_mature"
+    },
+    "mature=false": {
+      "model": "solarion:block/butterfly_grass_immature"
+    }
+  }
+}

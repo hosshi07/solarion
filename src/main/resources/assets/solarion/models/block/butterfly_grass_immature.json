@@ -1,0 +1,240 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "grass": "solarion:block/meadow_grass_violet",
+    "plume": "solarion:block/meadow_grass_plume",
+    "leaf": "solarion:block/meadow_leaf",
+    "particle": "#grass"
+  },
+  "elements": [
+    {
+      "from": [
+        5.5,
+        0.0,
+        5.5
+      ],
+      "to": [
+        10.5,
+        2.2,
+        10.5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#leaf"
+        },
+        "down": {
+          "texture": "#leaf"
+        },
+        "north": {
+          "texture": "#leaf"
+        },
+        "south": {
+          "texture": "#leaf"
+        },
+        "east": {
+          "texture": "#leaf"
+        },
+        "west": {
+          "texture": "#leaf"
+        }
+      }
+    },
+    {
+      "from": [
+        4.0,
+        0.0,
+        7.4
+      ],
+      "to": [
+        5.6,
+        12.2,
+        8.8
+      ],
+      "faces": {
+        "up": {
+          "texture": "#grass"
+        },
+        "down": {
+          "texture": "#grass"
+        },
+        "north": {
+          "texture": "#grass"
+        },
+        "south": {
+          "texture": "#grass"
+        },
+        "east": {
+          "texture": "#grass"
+        },
+        "west": {
+          "texture": "#grass"
+        }
+      },
+      "rotation": {
+        "origin": [
+          4.8,
+          0.0,
+          8.0
+        ],
+        "axis": "z",
+        "angle": -22.5
+      }
+    },
+    {
+      "from": [
+        10.4,
+        0.0,
+        7.4
+      ],
+      "to": [
+        12.0,
+        12.2,
+        8.8
+      ],
+      "faces": {
+        "up": {
+          "texture": "#grass"
+        },
+        "down": {
+          "texture": "#grass"
+        },
+        "north": {
+          "texture": "#grass"
+        },
+        "south": {
+          "texture": "#grass"
+        },
+        "east": {
+          "texture": "#grass"
+        },
+        "west": {
+          "texture": "#grass"
+        }
+      },
+      "rotation": {
+        "origin": [
+          11.2,
+          0.0,
+          8.0
+        ],
+        "axis": "z",
+        "angle": 22.5
+      }
+    },
+    {
+      "from": [
+        7.4,
+        0.0,
+        4.0
+      ],
+      "to": [
+        8.8,
+        13.0,
+        5.6
+      ],
+      "faces": {
+        "up": {
+          "texture": "#grass"
+        },
+        "down": {
+          "texture": "#grass"
+        },
+        "north": {
+          "texture": "#grass"
+        },
+        "south": {
+          "texture": "#grass"
+        },
+        "east": {
+          "texture": "#grass"
+        },
+        "west": {
+          "texture": "#grass"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8.0,
+          0.0,
+          4.8
+        ],
+        "axis": "x",
+        "angle": -22.5
+      }
+    },
+    {
+      "from": [
+        7.4,
+        0.0,
+        10.4
+      ],
+      "to": [
+        8.8,
+        13.0,
+        12.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#grass"
+        },
+        "down": {
+          "texture": "#grass"
+        },
+        "north": {
+          "texture": "#grass"
+        },
+        "south": {
+          "texture": "#grass"
+        },
+        "east": {
+          "texture": "#grass"
+        },
+        "west": {
+          "texture": "#grass"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8.0,
+          0.0,
+          11.2
+        ],
+        "axis": "x",
+        "angle": 22.5
+      }
+    },
+    {
+      "from": [
+        7.1,
+        0.0,
+        7.1
+      ],
+      "to": [
+        8.9,
+        14.5,
+        8.9
+      ],
+      "faces": {
+        "up": {
+          "texture": "#grass"
+        },
+        "down": {
+          "texture": "#grass"
+        },
+        "north": {
+          "texture": "#grass"
+        },
+        "south": {
+          "texture": "#grass"
+        },
+        "east": {
+          "texture": "#grass"
+        },
+        "west": {
+          "texture": "#grass"
+        }
+      }
+    }
+  ]
+}

@@ -1,6 +1,3 @@
 {
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "solarion:block/light_bloom"
-  }
+  "parent": "solarion:block/light_bloom_mature"
 }

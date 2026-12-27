@@ -35,6 +35,9 @@ public final class AstralPortal extends Entity {
     private static final java.util.Map<ServerPlayer,Integer> checks = new java.util.WeakHashMap<>();
     private static final int SIZE = 9;
     private final SimpleContainer loot = new SimpleContainer(SIZE);
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Long> BORN =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(AstralPortal.class, net.minecraft.network.syncher.EntityDataSerializers.LONG);
+    long age() { return Math.max(0, level().getGameTime() - entityData.get(BORN)); }
     private long expires;
     private boolean generated;
 
@@ -113,13 +116,18 @@ public final class AstralPortal extends Entity {
             var portal = TYPE.get().create(w);
             if (portal == null) return;
             portal.setPos(pos);
-            if (portal.generate(w) && w.addFreshEntity(portal)) checks.remove(p);
+            if (portal.generate(w) && w.addFreshEntity(portal)) {
+                checks.remove(p);
+                w.playSound(null,at,Content.sound("portal_bloom"),net.minecraft.sounds.SoundSource.AMBIENT,
+                        MagicConfig.EFFECT_VOLUME.get().floatValue(),1);
+            }
             return;
         }
     }
 
     private boolean generate(ServerLevel w) {
         generated = true;
+        entityData.set(BORN,w.getGameTime());
         expires = w.getGameTime()+RULES.lifetimeTicks();
         var params = new LootParams.Builder(w).withParameter(LootContextParams.ORIGIN, position())
                 .create(LootContextParamSets.CHEST);
@@ -181,7 +189,7 @@ public final class AstralPortal extends Entity {
 
     @Override public boolean isPickable() { return isAlive(); }
     @Override public boolean canBeHitByProjectile() { return false; }
-    @Override protected void defineSynchedData() {}
+    @Override protected void defineSynchedData() { entityData.define(BORN,0L); }
     @Override protected void addAdditionalSaveData(CompoundTag tag) {
         if (!generated) return;
         tag.putLong("Expires",expires);
@@ -192,6 +200,7 @@ public final class AstralPortal extends Entity {
     @Override protected void readAdditionalSaveData(CompoundTag tag) {
         generated=tag.contains("Expires");
         expires=tag.getLong("Expires");
+        entityData.set(BORN, expires-RULES.lifetimeTicks());
         var stacks=NonNullList.withSize(SIZE,ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag,stacks);
         for (int i=0;i<SIZE;i++) loot.setItem(i,stacks.get(i));

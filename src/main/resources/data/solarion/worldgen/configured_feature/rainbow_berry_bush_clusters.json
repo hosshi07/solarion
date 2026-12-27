@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:flower",
+  "config": {
+    "tries": 22,
+    "xz_spread": 4,
+    "y_spread": 2,
+    "feature": {
+      "feature": {
+        "type": "minecraft:simple_block",
+        "config": {
+          "to_place": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "solarion:rainbow_berry_bush",
+              "Properties": { "mature": "true" }
+            }
+          }
+        }
+      },
+      "placement": [
+        {
+          "type": "minecraft:block_predicate_filter",
+          "predicate": { "type": "minecraft:matching_blocks", "blocks": "minecraft:air" }
+        }
+      ]
+    }
+  }
+}

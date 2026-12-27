@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " A ",
+    "SFS",
+    "BBB"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:anvil"
+    },
+    "S": {
+      "item": "solarion:volcano_slag_shard"
+    },
+    "F": {
+      "item": "minecraft:blast_furnace"
+    },
+    "B": {
+      "item": "minecraft:blackstone"
+    }
+  },
+  "result": {
+    "item": "solarion:forge_upgrade_bench"
+  }
+}

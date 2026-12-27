@@ -3,6 +3,7 @@
     "id": "solarion",
     "icon": "butterfly_wand",
     "items": [
+      "volcano_magma_blade", "volcano_greathammer",
       "butterfly_wand", "agra_staff", "judgment_bell", "angelic_staff",
       "demon_grimoire", "violet_lightning_grimoire",
       "silver_bullet", "voltaic_censer", "red_crystal", "satarat_bell", "bell_of_memories", "walpurgis_night", "queens_coffin",
@@ -13,24 +14,27 @@
     "id": "equipment",
     "icon": "tokoyami_crown",
     "items": [
+      "volcano_helmet", "volcano_chestplate", "volcano_leggings", "volcano_boots",
       "heretic_helmet", "heretic_chestplate", "heretic_leggings", "heretic_boots",
       "tokoyami_crown", "tokoyami_coat", "tokoyami_greaves", "tokoyami_boots",
       "nocturne_veil", "nocturne_coat", "nocturne_slacks", "nocturne_boots", "nightwing_mantle",
       "chalk_helmet", "chalk_chestplate", "chalk_leggings", "chalk_boots",
       "holy_cross", "fang_chalice", "angel_feather_charm",
-      "star_mantle", "noble_blood", "queens_rose", "crimson_elixir", "mana_potion", "sanctuary_elixir", "abundant_blessing"
+      "star_mantle", "noble_blood", "queens_rose", "crimson_elixir", "mana_potion", "sanctuary_elixir", "abundant_blessing", "nectar_vial", "rainbow_berry", "rainbow_berry_jam"
     ]
   },
   {
     "id": "exploration",
     "icon": "guiding_petal",
     "items": [
+      "forge_upgrade_bench", "volcano_slag_shard", "forged_ember_ingot", "tempering_catalyst", "magma_beast_fang", "smith_spirit_ember", "furnace_heart_core",
       "guiding_petal", "ascension_beacon", "pocket_key", "elisabeth_invitation", "queens_return", "guardian_seed", "flower_box", "white_box", "purple_box", "magic_workbench",
       "travel_crystal", "weapon_stand",
       "small_skill_crystal", "large_skill_crystal", "guardian_core",
       "voltaic_bolt", "silvered_fang", "crimson_vial", "grave_ash", "silver_ingot", "crimson_gem",
       "vampire_fang", "torn_grimoire", "nosferatu_orb", "nosferatu_pure_blood", "luxurious_wings", "elisabeth_heart",
       "stardust", "comet_shard", "nebula_pearl", "hymetius",
+      "flower_nectar", "starlight_pollen",
       "mana_core", "crystal_shell", "pure_crystal", "radiant_violet_core", "luminous_matrix", "mana_concentrate", "aether_bottle", "aether_bucket", "law_chalk_fragment", "angel_feather", "seal_of_law", "archangel_halo_fragment", "archangel_core", "nature_essence", "nature_prism", "space_essence", "space_prism", "order_essence", "order_prism", "chaos_essence", "chaos_prism"
     ]
   },
@@ -38,7 +42,8 @@
     "id": "building",
     "icon": "gothic_lantern",
     "items": [
-      "light_bloom", "pale_nightshade", "blood_briar", "withered_grass",
+      "volcano_basalt", "volcano_scoria", "volcano_spiral_brick", "volcano_spiral_curb", "volcano_anchor_pedestal", "volcano_glass", "volcano_lava_still", "furnace_casing", "furnace_grate", "furnace_core_block",
+      "light_bloom", "healing_bellflower", "rainbow_berry_bush", "butterfly_grass", "starlight_lantern", "pale_nightshade", "blood_briar", "withered_grass",
       "ashen_turf", "ashen_soil", "ashen_log", "ashen_wood", "stripped_ashen_log", "stripped_ashen_wood", "ashen_planks", "ashen_stairs", "ashen_slab", "ashen_fence", "ashen_fence_gate", "ashen_door", "ashen_trapdoor", "ashen_pressure_plate", "ashen_button", "ashen_chest", "ashen_leaves",
       "gothic_cobble", "obsidian_ashlar", "obsidian_castle_stairs", "obsidian_pillar", "gilded_obsidian_trim",
       "crimson_marble_tile", "blood_slate_roof", "bloodmoon_stained_glass", "crimson_lumina", "blood_velvet_block",

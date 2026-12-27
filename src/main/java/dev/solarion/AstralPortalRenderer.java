@@ -21,7 +21,9 @@ final class AstralPortalRenderer extends EntityRenderer<AstralPortal> {
         pose.pushPose();
         pose.translate(0,0.85+0.07*Math.sin(t*0.065),0);
         pose.mulPose(entityRenderDispatcher.cameraOrientation());
-        float open=Math.min(1,t/10f);
+        float age=portal.age()+partial;
+        if(age<32) bloom(pose,buffers,age);
+        float open=Math.min(1,(age+1)/10f);
         pose.scale(open*.78f,open,open);
         layer(pose,buffers,CORE,t*.46f,1,0,255);
         layer(pose,buffers,RIM,-t*1.1f,1,.012f,242);
@@ -35,6 +37,31 @@ final class AstralPortalRenderer extends EntityRenderer<AstralPortal> {
         }
         pose.popPose();
         super.render(portal,yaw,partial,pose,buffers,light);
+    }
+
+    private static void bloom(PoseStack pose,MultiBufferSource buffers,float age){
+        float f=age/32f, sweep=1-(1-f)*(1-f);
+        int fade=(int)(255*(1-f)*(1-f));
+        pose.pushPose();
+        pose.scale(.14f+sweep,1,1);
+        layer(pose,buffers,STAR,0,1.55f*(1-f),.08f,fade);
+        pose.popPose();
+        for(int i=0;i<2;i++){
+            pose.pushPose();
+            pose.mulPose(Axis.ZP.rotationDegrees(i==0?28:-28));
+            pose.mulPose(Axis.XP.rotationDegrees(72-45*f));
+            layer(pose,buffers,RIM,(i==0?1:-1)*120*sweep,.25f+(2.3f+i*.6f)*sweep,0,fade);
+            pose.popPose();
+        }
+        for(int i=0;i<16;i++){
+            double a=i*Math.PI/8+sweep, r=(1.3+.85*Math.sin(i*31)*.6)*sweep+.55;
+            pose.pushPose();
+            pose.translate(Math.cos(a)*r,Math.sin(a)*r,.32*Math.sin(3*a));
+            pose.mulPose(Axis.ZP.rotation((float)a));
+            pose.scale(1.8f-sweep,.55f,1);
+            layer(pose,buffers,STAR,0,.21f,.04f,fade);
+            pose.popPose();
+        }
     }
 
     private static void layer(PoseStack pose,MultiBufferSource buffers,ResourceLocation texture,

@@ -285,7 +285,8 @@ final class LawTempleContent {
         @Override protected boolean execute(ServerPlayer p, SpellBook.Spell s) {
             var server = p.serverLevel();
             var data = Solarion.get(p);
-            double rangeScale = AffinityScaling.range(data, s.affinity());
+            var gear = ForgeGear.wand(p);
+            double rangeScale = AffinityScaling.range(data, s.affinity()) * (1 + ForgeGear.bonus(gear,"range"));
             return switch (s.id()) {
                 case "bell_chime" -> {
                     server.playSound(null, p.getX(), p.getY() + 1.2, p.getZ(),
@@ -305,7 +306,7 @@ final class LawTempleContent {
                         float yawOff = count == 1 ? 0f : -spread * 0.5f + spread * i / (count - 1);
                         Vec3 d = baseDir.yRot((float) Math.toRadians(yawOff)).normalize();
                         CastleProjectile.fire(server, p, CastleProjectile.KIND_LAW_ORB, 3,
-                                origin, d, s.damage(), s.speed(), maxTicks, 0, true, maxRange, 0.0);
+                                origin, d, (float)(s.damage()*ForgeGear.power(gear)), s.speed(), maxTicks, 0, true, maxRange, 0.0);
                     }
                     server.playSound(null, p.getX(), p.getY() + 1.2, p.getZ(),
                             SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 0.9f, 1.45f);
@@ -337,7 +338,7 @@ final class LawTempleContent {
                             }
                         }
                         HereticVfxEntity.spawnLawPillar(server, ground, (float) s.width(),
-                                20, s.damage(), p.getUUID());
+                                20, (float)(s.damage()*ForgeGear.power(gear)), p.getUUID());
                     }
                     server.playSound(null, p.getX(), p.getY() + 1.2, p.getZ(),
                             SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 1.15f, 0.85f);

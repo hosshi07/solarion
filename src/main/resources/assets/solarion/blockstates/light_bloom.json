@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
-      "model": "solarion:block/light_bloom"
+    "mature=true": {
+      "model": "solarion:block/light_bloom_mature"
+    },
+    "mature=false": {
+      "model": "solarion:block/light_bloom_immature"
     }
   }
 }

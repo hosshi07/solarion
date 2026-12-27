@@ -67,7 +67,10 @@
       "minecraft:trees_plains",
       "minecraft:flower_plains",
       "minecraft:patch_grass_plain",
-      "solarion:light_blooms"
+      "solarion:light_blooms",
+      "solarion:healing_bellflower_clusters",
+      "solarion:rainbow_berry_bush_clusters",
+      "solarion:butterfly_grass_clusters"
     ],
     [
       "minecraft:freeze_top_layer"

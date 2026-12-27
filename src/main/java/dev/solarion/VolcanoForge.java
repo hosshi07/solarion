@@ -38,6 +38,8 @@ public final class VolcanoForge extends SavedData {
                 .fireImmune().noSave().noSummon().sized(.65f,1.95f).build("solarion:"+name));
     }
     static void register(IEventBus bus){
+        VolcanoBlocks.register(bus);
+        ForgeGear.register(bus);
         FEATURES.register("volcano_forge",VolcanoFeature::new);
         FEATURES.register(bus);
         TYPES.register(bus);
@@ -74,6 +76,11 @@ public final class VolcanoForge extends SavedData {
                 && (!a.boss() || ForgeProgress.stage(Solarion.persisted(p))==a.layer());
     }
 
+    @SubscribeEvent public static void freshChunk(net.minecraftforge.event.level.ChunkEvent.Load event){
+        if(event.isNewChunk() && event.getLevel() instanceof ServerLevel w && w.dimension()==Level.OVERWORLD)
+            VolcanoFeature.clearCanopy(event.getChunk());
+    }
+
     @SubscribeEvent public static void tick(TickEvent.LevelTickEvent event){
         if(event.phase!=TickEvent.Phase.END || !(event.level instanceof ServerLevel w) ||
                 w.dimension()!=Level.OVERWORLD || w.getGameTime()%DATA.interval()!=0)return;
@@ -100,7 +107,7 @@ public final class VolcanoForge extends SavedData {
 
     private void spawn(ServerLevel w,VolcanoRules.Anchor a){
         var pos=a.floor();
-        if(!w.hasChunkAt(pos) || !w.getBlockState(pos).is(Blocks.CHISELED_POLISHED_BLACKSTONE)
+        if(!w.hasChunkAt(pos) || !(w.getBlockState(pos).is(Blocks.CHISELED_POLISHED_BLACKSTONE) || w.getBlockState(pos).is(VolcanoBlocks.PEDESTAL.get()))
                 || !w.getBlockState(pos.below()).is(Blocks.SHROOMLIGHT))return;
         var entry=records.getCompound(key(a));
         if(entry.getLong("next")>w.getGameTime())return;
@@ -145,18 +152,97 @@ public final class VolcanoForge extends SavedData {
         if(a.boss() && attacker(event.getSource())!=null){
             for(var p:w.players()){
                 if(eligible(p,a) && entry.getBoolean(p.getStringUUID()) &&
-                        ForgeProgress.complete(Solarion.persisted(p),a.layer()))
+                        ForgeProgress.complete(Solarion.persisted(p),a.layer())){
+                    ForgeGear.reward(p,a.layer());
                     p.displayClientMessage(Component.translatable("message.solarion.forge_stage_"+(a.layer()+1)),true);
+                }
             }
+        }else if(!a.boss() && attacker(event.getSource())!=null && w.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBLOOT)){
+            b.spawnAtLocation(new net.minecraft.world.item.ItemStack(ForgeGear.SHARD.get(),ForgingRules.DATA.battles().get(a.layer()).shards()));
         }
         var cooldown=new CompoundTag();
-        cooldown.putLong("next",w.getGameTime()+DATA.respawnTicks());
+        cooldown.putLong("next",w.getGameTime()+(a.boss()?DATA.respawnTicks():ForgingRules.DATA.battles().get(a.layer()).respawn()));
         state.records.put(key(a),cooldown);
         state.setDirty();
     }
 
     static final class Body extends Monster {
         private VolcanoRules.Anchor anchor;
+        private final List<net.minecraft.world.phys.Vec3> strikes=new ArrayList<>();
+        private int nextCast,remaining;
+        private boolean enraged;
+
+        private void special(ServerLevel w){
+            var rule=ForgingRules.DATA.battles().get(anchor.layer());
+            if(!enraged && getHealth()<=getMaxHealth()*rule.health()){
+                enraged=true;
+                nextCast=0;
+                w.playSound(null,blockPosition(),net.minecraft.sounds.SoundEvents.ANVIL_LAND,
+                        net.minecraft.sounds.SoundSource.HOSTILE,.8f,.65f);
+            }
+            if(remaining==0){
+                if(!(getTarget() instanceof ServerPlayer target) || !canAttack(target) || !hasLineOfSight(target)
+                        || --nextCast>0)return;
+                var targetPos=target.position();
+                switch(anchor.layer()){
+                    case 0 -> {
+                        strikes.add(position());
+                        if(enraged)strikes.add(targetPos);
+                    }
+                    case 1 -> {
+                        // A row of hammer blows, crossing the locked target in phase two.
+                        var axis=targetPos.subtract(position()).multiply(1,0,1).normalize().scale(rule.radius()*1.6);
+                        strikes.add(targetPos);
+                        strikes.add(targetPos.subtract(axis));
+                        strikes.add(targetPos.add(axis));
+                        if(enraged){
+                            var side=axis.yRot((float)Math.PI/2);
+                            strikes.add(targetPos.add(side));
+                            strikes.add(targetPos.subtract(side));
+                        }
+                    }
+                    case 2 -> {
+                        for(var player:w.players())if(canAttack(player) && hasLineOfSight(player))strikes.add(player.position());
+                        if(enraged)strikes.add(position());
+                    }
+                }
+                remaining=enraged?rule.fastWindup():rule.windup();
+                nextCast=(enraged?rule.fastDelay():rule.delay())-remaining;
+                w.playSound(null,blockPosition(),net.minecraft.sounds.SoundEvents.FIRECHARGE_USE,
+                        net.minecraft.sounds.SoundSource.HOSTILE,1,.7f);
+            }
+            getNavigation().stop();
+            boolean impact=--remaining==0;
+            if(remaining%4==0 || remaining==1){
+                for(var center:strikes){
+                    for(int i=0;i<24;i++){
+                        double angle=i*Math.PI/12;
+                        w.sendParticles(anchor.layer()==1?net.minecraft.core.particles.ParticleTypes.SOUL_FIRE_FLAME:
+                                net.minecraft.core.particles.ParticleTypes.FLAME,
+                                center.x+Math.cos(angle)*rule.radius(),center.y+.16,center.z+Math.sin(angle)*rule.radius(),
+                                1,0,impact?.6:0,0,impact?.07:0);
+                    }
+                }
+            }
+            if(!impact)return;
+            swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            w.playSound(null,blockPosition(),net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE,
+                    net.minecraft.sounds.SoundSource.HOSTILE,.9f,1.3f);
+            for(var player:w.players()){
+                if(!canAttack(player) || !hasLineOfSight(player))continue;
+                for(var center:strikes){
+                    var delta=player.position().subtract(center);
+                    if(Math.abs(delta.y)<=rule.radius() && delta.horizontalDistanceSqr()<=rule.radius()*rule.radius()){
+                        player.hurt(damageSources().mobAttack(this),rule.damage());
+                        break;
+                    }
+                }
+            }
+            strikes.clear();
+        }
+        @Override public boolean doHurtTarget(Entity target){
+            return remaining==0 && super.doHurtTarget(target);
+        }
         Body(EntityType<? extends Body> type,Level w){super(type,w);}
         @Override protected void registerGoals(){
             goalSelector.addGoal(1,new MeleeAttackGoal(this,1,true));
@@ -178,11 +264,13 @@ public final class VolcanoForge extends SavedData {
             var base=anchor.floor();
             if(Math.abs(getY()-base.getY()-1)>DATA.verticalRange() ||
                     !base.closerToCenterThan(position(),DATA.leash())){
+                strikes.clear();
+                remaining=0;
                 getNavigation().stop();
                 teleportTo(base.getX()+.5,base.getY()+1,base.getZ()+.5);
                 setDeltaMovement(0,0,0);
                 fallDistance=0;
-            }
+            }else if(anchor.boss())special((ServerLevel)level());
         }
     }
 }

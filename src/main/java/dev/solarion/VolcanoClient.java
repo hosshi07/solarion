@@ -42,6 +42,10 @@ final class VolcanoClient {
             "forge_upper", "forge_middle", "forge_deep",
             "forge_guardian_one", "forge_guardian_two", "furnace_heart"
     };
+    private static final String[] STRIKES={"forge_upper_ember","forge_middle_burst","forge_deep_eruption",
+            "forge_guardian_beast_slam","forge_guardian_smith_strike","furnace_heart_eruption"};
+    private static final String[] SIGILS={"forge_upper_sigil","forge_middle_sigil","forge_deep_sigil",
+            "forge_guardian_beast","forge_guardian_smith","furnace_heart_core"};
     private static final float[] SHADOWS = {0.48f, 0.58f, 0.68f, 0.95f, 0.78f, 1.25f};
     private static final float[] SCALES = {1.02f, 1.15f, 1.28f, 1.38f, 1.38f, 1.72f};
 
@@ -116,6 +120,10 @@ final class VolcanoClient {
 
             // Distinct attack burst when swing begins
             if (mob.swingTime == 1) {
+                var origin=mob.position();
+                PixelFx.play(mob,STRIKES[tier],origin,origin.add(0,1,0));
+                SigilRenderer.start(new SigilStart(SIGILS[tier],level.getGameTime(),mob.getId(),
+                        origin,mob.getYRot(),-90,rng.nextLong()));
                 double px = mob.getX();
                 double py = mob.getY() + mob.getBbHeight() * 0.55;
                 double pz = mob.getZ();
@@ -151,7 +159,7 @@ final class VolcanoClient {
         }
     }
 
-    private static void addGeoBox(PartDefinition parent, String id, JsonObject bx) {
+    static void addGeoBox(PartDefinition parent, String id, JsonObject bx) {
         JsonArray orig = bx.getAsJsonArray("origin");
         JsonArray sz = bx.getAsJsonArray("size");
         JsonArray uv = bx.getAsJsonArray("uv");

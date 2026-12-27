@@ -54,7 +54,7 @@ final class SpellCasting {
         if(s.kind()==Kind.BARRIER) {
             long now=p.level().getGameTime();
             if(state.hp>0 && state.expires>now && !s.replace()) return false;
-            float cap=(float)(s.hp()*AffinityScaling.power(data,s.affinity()));
+            float cap=(float)(s.hp()*AffinityScaling.power(data,s.affinity())*ForgeGear.power(ForgeGear.wand(p)));
             state.ward=s;
             state.capacity=cap;
             state.hp=cap;
@@ -62,7 +62,9 @@ final class SpellCasting {
             state.expires=now+ticks;
             BranchRuntime.support(p,p,ticks*BranchRules.DATA.order().buffScale());
         } else {
-            state.casts.add(new Cast(s,AffinityScaling.power(data,s.affinity()),AffinityScaling.range(data,s.affinity()),data,p));
+            var gear=ForgeGear.wand(p);
+            state.casts.add(new Cast(s,AffinityScaling.power(data,s.affinity())*ForgeGear.power(gear),
+                    AffinityScaling.range(data,s.affinity())*(1+ForgeGear.bonus(gear,"range")),data,p));
         }
         if(s.affinity()==PlayerData.Affinity.SPACE) Passives.spaceCast(p);
         return true;

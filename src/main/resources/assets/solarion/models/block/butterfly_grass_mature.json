@@ -1,0 +1,456 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "grass": "solarion:block/meadow_grass_violet",
+    "plume": "solarion:block/meadow_grass_plume",
+    "leaf": "solarion:block/meadow_leaf",
+    "particle": "#grass"
+  },
+  "elements": [
+    {
+      "from": [
+        5.5,
+        0.0,
+        5.5
+      ],
+      "to": [
+        10.5,
+        2.4,
+        10.5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#leaf"
+        },
+        "down": {
+          "texture": "#leaf"
+        },
+        "north": {
+          "texture": "#leaf"
+        },
+        "south": {
+          "texture": "#leaf"
+        },
+        "east": {
+          "texture": "#leaf"
+        },
+        "west": {
+          "texture": "#leaf"
+        }
+      }
+    },
+    {
+      "from": [
+        3.2,
+        0.0,
+        7.2
+      ],
+      "to": [
+        4.9,
+        19.5,
+        8.8
+      ],
+      "faces": {
+        "up": {
+          "texture": "#grass"
+        },
+        "down": {
+          "texture": "#grass"
+        },
+        "north": {
+          "texture": "#grass"
+        },
+        "south": {
+          "texture": "#grass"
+        },
+        "east": {
+          "texture": "#grass"
+        },
+        "west": {
+          "texture": "#grass"
+        }
+      },
+      "rotation": {
+        "origin": [
+          4.0,
+          0.0,
+          8.0
+        ],
+        "axis": "z",
+        "angle": -22.5
+      }
+    },
+    {
+      "from": [
+        2.8,
+        17.8,
+        6.8
+      ],
+      "to": [
+        5.3,
+        22.8,
+        9.2
+      ],
+      "faces": {
+        "up": {
+          "texture": "#plume"
+        },
+        "down": {
+          "texture": "#plume"
+        },
+        "north": {
+          "texture": "#plume"
+        },
+        "south": {
+          "texture": "#plume"
+        },
+        "east": {
+          "texture": "#plume"
+        },
+        "west": {
+          "texture": "#plume"
+        }
+      },
+      "rotation": {
+        "origin": [
+          4.0,
+          0.0,
+          8.0
+        ],
+        "axis": "z",
+        "angle": -22.5
+      },
+      "forge_data": {
+        "block_light": 6,
+        "sky_light": 6
+      }
+    },
+    {
+      "from": [
+        11.1,
+        0.0,
+        7.2
+      ],
+      "to": [
+        12.8,
+        19.5,
+        8.8
+      ],
+      "faces": {
+        "up": {
+          "texture": "#grass"
+        },
+        "down": {
+          "texture": "#grass"
+        },
+        "north": {
+          "texture": "#grass"
+        },
+        "south": {
+          "texture": "#grass"
+        },
+        "east": {
+          "texture": "#grass"
+        },
+        "west": {
+          "texture": "#grass"
+        }
+      },
+      "rotation": {
+        "origin": [
+          12.0,
+          0.0,
+          8.0
+        ],
+        "axis": "z",
+        "angle": 22.5
+      }
+    },
+    {
+      "from": [
+        10.7,
+        17.8,
+        6.8
+      ],
+      "to": [
+        13.2,
+        22.8,
+        9.2
+      ],
+      "faces": {
+        "up": {
+          "texture": "#plume"
+        },
+        "down": {
+          "texture": "#plume"
+        },
+        "north": {
+          "texture": "#plume"
+        },
+        "south": {
+          "texture": "#plume"
+        },
+        "east": {
+          "texture": "#plume"
+        },
+        "west": {
+          "texture": "#plume"
+        }
+      },
+      "rotation": {
+        "origin": [
+          12.0,
+          0.0,
+          8.0
+        ],
+        "axis": "z",
+        "angle": 22.5
+      },
+      "forge_data": {
+        "block_light": 6,
+        "sky_light": 6
+      }
+    },
+    {
+      "from": [
+        7.2,
+        0.0,
+        3.2
+      ],
+      "to": [
+        8.8,
+        20.5,
+        4.9
+      ],
+      "faces": {
+        "up": {
+          "texture": "#grass"
+        },
+        "down": {
+          "texture": "#grass"
+        },
+        "north": {
+          "texture": "#grass"
+        },
+        "south": {
+          "texture": "#grass"
+        },
+        "east": {
+          "texture": "#grass"
+        },
+        "west": {
+          "texture": "#grass"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8.0,
+          0.0,
+          4.0
+        ],
+        "axis": "x",
+        "angle": -22.5
+      }
+    },
+    {
+      "from": [
+        6.8,
+        18.8,
+        2.8
+      ],
+      "to": [
+        9.2,
+        23.6,
+        5.3
+      ],
+      "faces": {
+        "up": {
+          "texture": "#plume"
+        },
+        "down": {
+          "texture": "#plume"
+        },
+        "north": {
+          "texture": "#plume"
+        },
+        "south": {
+          "texture": "#plume"
+        },
+        "east": {
+          "texture": "#plume"
+        },
+        "west": {
+          "texture": "#plume"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8.0,
+          0.0,
+          4.0
+        ],
+        "axis": "x",
+        "angle": -22.5
+      },
+      "forge_data": {
+        "block_light": 6,
+        "sky_light": 6
+      }
+    },
+    {
+      "from": [
+        7.2,
+        0.0,
+        11.1
+      ],
+      "to": [
+        8.8,
+        20.5,
+        12.8
+      ],
+      "faces": {
+        "up": {
+          "texture": "#grass"
+        },
+        "down": {
+          "texture": "#grass"
+        },
+        "north": {
+          "texture": "#grass"
+        },
+        "south": {
+          "texture": "#grass"
+        },
+        "east": {
+          "texture": "#grass"
+        },
+        "west": {
+          "texture": "#grass"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8.0,
+          0.0,
+          12.0
+        ],
+        "axis": "x",
+        "angle": 22.5
+      }
+    },
+    {
+      "from": [
+        6.8,
+        18.8,
+        10.7
+      ],
+      "to": [
+        9.2,
+        23.6,
+        13.2
+      ],
+      "faces": {
+        "up": {
+          "texture": "#plume"
+        },
+        "down": {
+          "texture": "#plume"
+        },
+        "north": {
+          "texture": "#plume"
+        },
+        "south": {
+          "texture": "#plume"
+        },
+        "east": {
+          "texture": "#plume"
+        },
+        "west": {
+          "texture": "#plume"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8.0,
+          0.0,
+          12.0
+        ],
+        "axis": "x",
+        "angle": 22.5
+      },
+      "forge_data": {
+        "block_light": 6,
+        "sky_light": 6
+      }
+    },
+    {
+      "from": [
+        6.8,
+        0.0,
+        6.8
+      ],
+      "to": [
+        9.2,
+        21.8,
+        9.2
+      ],
+      "faces": {
+        "up": {
+          "texture": "#grass"
+        },
+        "down": {
+          "texture": "#grass"
+        },
+        "north": {
+          "texture": "#grass"
+        },
+        "south": {
+          "texture": "#grass"
+        },
+        "east": {
+          "texture": "#grass"
+        },
+        "west": {
+          "texture": "#grass"
+        }
+      }
+    },
+    {
+      "from": [
+        6.2,
+        20.6,
+        6.2
+      ],
+      "to": [
+        9.8,
+        25.0,
+        9.8
+      ],
+      "faces": {
+        "up": {
+          "texture": "#plume"
+        },
+        "down": {
+          "texture": "#plume"
+        },
+        "north": {
+          "texture": "#plume"
+        },
+        "south": {
+          "texture": "#plume"
+        },
+        "east": {
+          "texture": "#plume"
+        },
+        "west": {
+          "texture": "#plume"
+        }
+      },
+      "forge_data": {
+        "block_light": 8,
+        "sky_light": 8
+      }
+    }
+  ]
+}

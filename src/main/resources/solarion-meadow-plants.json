@@ -1,0 +1,74 @@
+{
+  "plants": {
+    "light_bloom": {
+      "dropItem": "solarion:starlight_pollen",
+      "minYield": 1,
+      "maxYield": 2,
+      "regrowTicks": 2400,
+      "matureLight": 12,
+      "immatureLight": 5,
+      "butterflyChance": 0.06
+    },
+    "healing_bellflower": {
+      "dropItem": "solarion:flower_nectar",
+      "minYield": 1,
+      "maxYield": 2,
+      "regrowTicks": 2400,
+      "matureLight": 3,
+      "immatureLight": 0,
+      "butterflyChance": 0.04
+    },
+    "rainbow_berry_bush": {
+      "dropItem": "solarion:rainbow_berry",
+      "minYield": 2,
+      "maxYield": 3,
+      "regrowTicks": 2800,
+      "matureLight": 0,
+      "immatureLight": 0,
+      "butterflyChance": 0.02
+    },
+    "butterfly_grass": {
+      "dropItem": "solarion:starlight_pollen",
+      "minYield": 1,
+      "maxYield": 1,
+      "regrowTicks": 3000,
+      "matureLight": 0,
+      "immatureLight": 0,
+      "butterflyChance": 0.28
+    }
+  },
+  "nectarVial": {
+    "healAmount": 6.0,
+    "useDurationTicks": 24,
+    "cooldownTicks": 20
+  },
+  "rainbowBerry": {
+    "nutrition": 3,
+    "saturation": 0.35,
+    "fastFood": true
+  },
+  "rainbowBerryJam": {
+    "nutrition": 7,
+    "saturation": 0.75,
+    "healBonus": 2.0,
+    "useDurationTicks": 28
+  },
+  "starlightLantern": {
+    "lightLevel": 14,
+    "particleChance": 0.16
+  },
+  "worldgen": {
+    "healingBellflowerTries": 28,
+    "healingBellflowerSpreadXZ": 4,
+    "healingBellflowerCount": 4,
+    "healingBellflowerRarity": 2,
+    "rainbowBerryBushTries": 22,
+    "rainbowBerryBushSpreadXZ": 4,
+    "rainbowBerryBushCount": 3,
+    "rainbowBerryBushRarity": 2,
+    "butterflyGrassTries": 34,
+    "butterflyGrassSpreadXZ": 5,
+    "butterflyGrassCount": 5,
+    "butterflyGrassRarity": 2
+  }
+}

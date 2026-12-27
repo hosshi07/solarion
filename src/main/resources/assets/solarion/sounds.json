@@ -1,4 +1,6 @@
 {
+  "portal_bloom": {"subtitle":"subtitle.solarion.portal_bloom","sounds":[{"name":"solarion:portal_bloom","volume":0.88}]},
+  "portal_warp": {"sounds":[{"name":"solarion:portal_warp","volume":0.21,"attenuation_distance":13}]},
   "level_up": {"subtitle": "subtitle.solarion.level_up", "sounds": [{"name":"solarion:level_up","volume":0.8}]},
   "bench_start": {"subtitle": "subtitle.solarion.bench_start", "sounds": ["solarion:bench_start"]},
   "bench_flow": {"subtitle": "subtitle.solarion.bench_flow", "sounds": ["solarion:bench_flow"]},

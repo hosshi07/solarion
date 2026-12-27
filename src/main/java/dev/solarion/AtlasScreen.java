@@ -10,11 +10,11 @@ import static dev.solarion.MagicClient.color;
 
 final class AtlasScreen extends Screen {
     private double cx,cz,scale=1;
-    private GuideButton warp,goal,cave,temple;
+    private GuideButton warp,goal,cave,temple,volcano;
     private boolean travelOpen,initialized;
     private java.util.List<CrystalMarkers.Icon> icons=java.util.List.of();
     private int first;
-    private int top(){return 61+(cave.visible?29:0)+(temple.visible?29:0);}
+    private int top(){return 61+(cave.visible?29:0)+(temple.visible?29:0)+(volcano.visible?29:0);}
     private int capacity(){return Math.max(1,(height-59-top())/27);}
     private boolean inDrawer(double x,double y){
         return travelOpen && x>=width-14-drawer() && x<width-14 && y>=33 && y<height-45;
@@ -51,6 +51,7 @@ final class AtlasScreen extends Screen {
         }));
         int fastWidth=Math.min(111,width-207);
         warp=addRenderableWidget(new GuideButton(text("fast"),CRYSTAL,width-14-fastWidth,height-38,fastWidth,22,b->travelOpen=!travelOpen));
+        volcano=addRenderableWidget(new GuideButton(text("volcano"),CRYSTAL,width-8-drawer(),61,drawer()-12,24,b->volcanoTravel()));
         temple=addRenderableWidget(new GuideButton(text("templeWarp"),CRYSTAL,width-8-drawer(),61,drawer()-12,24,b->templeTravel()));
         cave=addRenderableWidget(new GuideButton(text("warp"),CAVE,width-8-drawer(),61,drawer()-12,24,b->travel()));
         addRenderableWidget(new GuideButton(GuideScreen.text("navigation"),COMPASS,160,height-38,
@@ -60,6 +61,9 @@ final class AtlasScreen extends Screen {
         }));
         addRenderableWidget(new GuideButton(text("out"),-1,width-62,10,22,20,b->zoom(-1,width/2,height/2)));
         addRenderableWidget(new GuideButton(text("in"),-1,width-36,10,22,20,b->zoom(1,width/2,height/2)));
+    }
+    private void volcanoTravel(){
+        if(home() && data.contains("volcanoWarp")){ PlayerSync.route(PlayerSync.Route.VOLCANO_WARP); onClose(); }
     }
     private void templeTravel(){
         if(home() && data.contains("templeWarp")){ PlayerSync.route(PlayerSync.Route.TEMPLE_WARP); onClose(); }
@@ -121,6 +125,7 @@ final class AtlasScreen extends Screen {
                 return true;
             }
         }
+        if(button==0 && crystal("volcanoWarp",(int)x,(int)y)){volcanoTravel();return true;}
         if(button==0 && crystal("templeWarp",(int)x,(int)y)){templeTravel();return true;}
         if (button==0 && crystal("warp",(int)x,(int)y)) { travelOpen=true; center(point("warp")); return true; }
         return super.mouseClicked(x,y,button);
@@ -144,15 +149,18 @@ final class AtlasScreen extends Screen {
         temple.visible=travelOpen && data.contains("templeWarp");
         temple.setY(cave.visible?90:61);
         temple.active=home();
+        volcano.visible=travelOpen && data.contains("volcanoWarp");
+        volcano.setY(61+(cave.visible?29:0)+(temple.visible?29:0));
+        volcano.active=home();
         if (travelOpen) {
             int left=width-14-drawer();
             frame(g,left,33,drawer(),v.h()+4,color("gold"),color("chosenBase"),color("ink"));
             fit(g,text("fast"),left+7,43,drawer()-14,color("gold"));
             g.fill(left+6,55,width-20,56,color("rim"));
             drawStops(g,left,mx,my);
-            if (stops.isEmpty() && (!cave.visible && !temple.visible || !home())) {
+            if (stops.isEmpty() && (!cave.visible && !temple.visible && !volcano.visible || !home())) {
                 int y=top()+2;
-                for (var line:font.split(text(cave.visible || temple.visible?"overworld":"no_warp"),drawer()-16)) {
+                for (var line:font.split(text(cave.visible || temple.visible || volcano.visible?"overworld":"no_warp"),drawer()-16)) {
                     g.drawString(font,line,left+8,y,color("paper"));
                     y+=12;
                 }
@@ -189,7 +197,8 @@ final class AtlasScreen extends Screen {
                 lines.add(text("PIN".equals(data.getString("route")) && pin.equals(destination())?"stop_marker":"guide"));
                 lines.add(text("edit_hint"));
                 g.renderComponentTooltip(font,lines,mx,my);
-            } else if(crystal("templeWarp",mx,my)) g.renderTooltip(font,text("templeWarp"),mx,my);
+            } else if(crystal("volcanoWarp",mx,my)) g.renderTooltip(font,text("volcano"),mx,my);
+            else if(crystal("templeWarp",mx,my)) g.renderTooltip(font,text("templeWarp"),mx,my);
             else if(crystal("warp",mx,my)) g.renderTooltip(font,text("warp"),mx,my);
         }
     }

@@ -93,6 +93,9 @@
     {"item":"solarion:chalk_aegis", "materials":{"solarion:law_chalk_fragment":5, "solarion:seal_of_law":2, "minecraft:shield":1, "solarion:angel_feather":1}},
     {"item":"solarion:angelic_staff", "materials":{"solarion:angel_feather":2, "solarion:seal_of_law":1, "minecraft:gold_ingot":2, "solarion:law_chalk_fragment":2}},
     {"item":"solarion:sanctuary_elixir", "materials":{"solarion:angel_feather":1, "solarion:law_chalk_fragment":2, "solarion:mana_concentrate":1}},
-    {"item":"solarion:angel_feather_charm", "materials":{"solarion:angel_feather":2, "solarion:law_chalk_fragment":2, "solarion:seal_of_law":1}}
+    {"item":"solarion:angel_feather_charm", "materials":{"solarion:angel_feather":2, "solarion:law_chalk_fragment":2, "solarion:seal_of_law":1}},
+    {"item":"solarion:nectar_vial", "materials":{"solarion:flower_nectar":2, "minecraft:glass_bottle":1}},
+    {"item":"solarion:starlight_lantern", "materials":{"solarion:starlight_pollen":2, "minecraft:iron_nugget":4, "minecraft:glass_pane":2}},
+    {"item":"solarion:rainbow_berry_jam", "materials":{"solarion:rainbow_berry":3, "minecraft:sugar":1, "minecraft:glass_bottle":1}}
   ]
 }

@@ -82,6 +82,7 @@ public final class HereticForestClient {
             TokoyamiArmorClient.addGlowLayers(event);
             NocturneArmorClient.addGlowLayers(event);
             LawTempleClient.addGlowLayers(event);
+            VolcanoArmor.addLayers(event);
             CastleMobsClient.addKurenaiOffhandLayer(event);
         }
 

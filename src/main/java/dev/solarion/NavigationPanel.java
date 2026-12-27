@@ -21,8 +21,8 @@ final class NavigationPanel {
         w=width-side-20;
         mapX=x+width-side-6;
         mapY=y+6;
-        for (var route:new Route[]{Route.MEADOW,Route.CAVE,Route.VAULT,Route.TEMPLE}) {
-            int icon=switch(route) { case MEADOW->8; case CAVE->GuideButton.CAVE; case TEMPLE->GuideButton.CRYSTAL; default->GuideButton.VAULT; };
+        for (var route:new Route[]{Route.MEADOW,Route.CAVE,Route.VAULT,Route.TEMPLE,Route.VOLCANO}) {
+            int icon=switch(route) { case MEADOW->8; case CAVE->GuideButton.CAVE; case TEMPLE->GuideButton.CRYSTAL; case VOLCANO->GuideButton.CAVE; default->GuideButton.VAULT; };
             var button=new GuideButton(text("start"),icon,x,y,w,26,b->PlayerSync.route(route));
             button.navigation=true;
             button.visible=false;
@@ -133,7 +133,7 @@ final class NavigationPanel {
         if(saved) markers(g,mx,my);
         else {
             int next=y+25;
-            int gap=Math.min(40,(h-25)/(data.getBoolean("templeGoal")?4:3));
+            int gap=Math.min(40,(h-25)/(3+(data.getBoolean("templeGoal")?1:0)+(data.contains("volcano")?1:0)));
             for(var button:buttons.values())button.setHeight(Math.min(26,gap-1));
             row(Route.MEADOW,"meadow",next);
             next+=gap;
@@ -143,6 +143,10 @@ final class NavigationPanel {
             }
             if(data.getBoolean("templeGoal")){
                 row(Route.TEMPLE,"temple",next);
+                next+=gap;
+            }
+            if(data.contains("volcano")){
+                row(Route.VOLCANO,"volcano",next);
                 next+=gap;
             }
             if(data.contains("vault")) {

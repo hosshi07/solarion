@@ -1,0 +1,310 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "stem": "solarion:block/meadow_stem",
+    "leaf": "solarion:block/meadow_leaf",
+    "petal": "solarion:block/meadow_sky_petal",
+    "bud": "solarion:block/meadow_sky_bud",
+    "core": "solarion:block/meadow_star_core",
+    "particle": "#stem"
+  },
+  "elements": [
+    {
+      "from": [
+        7.3,
+        0.0,
+        7.3
+      ],
+      "to": [
+        8.7,
+        9.5,
+        8.7
+      ],
+      "faces": {
+        "up": {
+          "texture": "#stem"
+        },
+        "down": {
+          "texture": "#stem"
+        },
+        "north": {
+          "texture": "#stem"
+        },
+        "south": {
+          "texture": "#stem"
+        },
+        "east": {
+          "texture": "#stem"
+        },
+        "west": {
+          "texture": "#stem"
+        }
+      }
+    },
+    {
+      "from": [
+        3.2,
+        1.4,
+        7.0
+      ],
+      "to": [
+        7.6,
+        2.5,
+        9.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#leaf"
+        },
+        "down": {
+          "texture": "#leaf"
+        },
+        "north": {
+          "texture": "#leaf"
+        },
+        "south": {
+          "texture": "#leaf"
+        },
+        "east": {
+          "texture": "#leaf"
+        },
+        "west": {
+          "texture": "#leaf"
+        }
+      },
+      "rotation": {
+        "origin": [
+          7.6,
+          2.0,
+          8.0
+        ],
+        "axis": "z",
+        "angle": -22.5
+      }
+    },
+    {
+      "from": [
+        8.4,
+        1.4,
+        7.0
+      ],
+      "to": [
+        12.8,
+        2.5,
+        9.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#leaf"
+        },
+        "down": {
+          "texture": "#leaf"
+        },
+        "north": {
+          "texture": "#leaf"
+        },
+        "south": {
+          "texture": "#leaf"
+        },
+        "east": {
+          "texture": "#leaf"
+        },
+        "west": {
+          "texture": "#leaf"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8.4,
+          2.0,
+          8.0
+        ],
+        "axis": "z",
+        "angle": 22.5
+      }
+    },
+    {
+      "from": [
+        7.0,
+        1.8,
+        3.2
+      ],
+      "to": [
+        9.0,
+        2.9,
+        7.6
+      ],
+      "faces": {
+        "up": {
+          "texture": "#leaf"
+        },
+        "down": {
+          "texture": "#leaf"
+        },
+        "north": {
+          "texture": "#leaf"
+        },
+        "south": {
+          "texture": "#leaf"
+        },
+        "east": {
+          "texture": "#leaf"
+        },
+        "west": {
+          "texture": "#leaf"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8.0,
+          2.4,
+          7.6
+        ],
+        "axis": "x",
+        "angle": 22.5
+      }
+    },
+    {
+      "from": [
+        7.0,
+        1.8,
+        8.4
+      ],
+      "to": [
+        9.0,
+        2.9,
+        12.8
+      ],
+      "faces": {
+        "up": {
+          "texture": "#leaf"
+        },
+        "down": {
+          "texture": "#leaf"
+        },
+        "north": {
+          "texture": "#leaf"
+        },
+        "south": {
+          "texture": "#leaf"
+        },
+        "east": {
+          "texture": "#leaf"
+        },
+        "west": {
+          "texture": "#leaf"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8.0,
+          2.4,
+          8.4
+        ],
+        "axis": "x",
+        "angle": -22.5
+      }
+    },
+    {
+      "from": [
+        6.2,
+        9.0,
+        6.2
+      ],
+      "to": [
+        9.8,
+        12.0,
+        9.8
+      ],
+      "faces": {
+        "up": {
+          "texture": "#bud"
+        },
+        "down": {
+          "texture": "#bud"
+        },
+        "north": {
+          "texture": "#bud"
+        },
+        "south": {
+          "texture": "#bud"
+        },
+        "east": {
+          "texture": "#bud"
+        },
+        "west": {
+          "texture": "#bud"
+        }
+      }
+    },
+    {
+      "from": [
+        6.8,
+        11.8,
+        6.8
+      ],
+      "to": [
+        9.2,
+        13.4,
+        9.2
+      ],
+      "faces": {
+        "up": {
+          "texture": "#bud"
+        },
+        "down": {
+          "texture": "#bud"
+        },
+        "north": {
+          "texture": "#bud"
+        },
+        "south": {
+          "texture": "#bud"
+        },
+        "east": {
+          "texture": "#bud"
+        },
+        "west": {
+          "texture": "#bud"
+        }
+      }
+    },
+    {
+      "from": [
+        7.2,
+        10.2,
+        7.2
+      ],
+      "to": [
+        8.8,
+        11.8,
+        8.8
+      ],
+      "faces": {
+        "up": {
+          "texture": "#core"
+        },
+        "down": {
+          "texture": "#core"
+        },
+        "north": {
+          "texture": "#core"
+        },
+        "south": {
+          "texture": "#core"
+        },
+        "east": {
+          "texture": "#core"
+        },
+        "west": {
+          "texture": "#core"
+        }
+      },
+      "forge_data": {
+        "block_light": 6,
+        "sky_light": 6
+      }
+    }
+  ]
+}

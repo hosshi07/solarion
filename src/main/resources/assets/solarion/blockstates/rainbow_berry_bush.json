@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "mature=true": {
+      "model": "solarion:block/rainbow_berry_bush_mature"
+    },
+    "mature=false": {
+      "model": "solarion:block/rainbow_berry_bush_immature"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NPN",
+    "G G",
+    "NPN"
+  ],
+  "key": {
+    "N": { "item": "minecraft:iron_nugget" },
+    "P": { "item": "solarion:starlight_pollen" },
+    "G": { "item": "minecraft:glass_pane" }
+  },
+  "result": { "item": "solarion:starlight_lantern", "count": 1 }
+}

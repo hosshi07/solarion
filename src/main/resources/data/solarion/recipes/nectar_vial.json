@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    { "item": "solarion:flower_nectar" },
+    { "item": "solarion:flower_nectar" },
+    { "item": "minecraft:glass_bottle" }
+  ],
+  "result": { "item": "solarion:nectar_vial", "count": 1 }
+}

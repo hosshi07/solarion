@@ -33,20 +33,20 @@ final class ButterflyWand extends Item {
         if (state.coolingDown(now)) return reject(server, stack, "cooldown");
         var data = Solarion.get(server);
         var affinity = ability.affinity();
-        var price = AffinityScaling.price(server, affinity, ability.cost());
+        var price = AffinityScaling.price(server, affinity, ForgeGear.reduce(stack,"mana_cost",ability.cost()));
         if (state.mana() < price.cost()) return reject(server, stack, "mana");
-        var allies=ability==Ability.POLLEN_HEAL ? pollenAllies(server,data) : java.util.List.<LivingEntity>of();
+        var allies=ability==Ability.POLLEN_HEAL ? pollenAllies(server,data,stack) : java.util.List.<LivingEntity>of();
         if (ability == Ability.POLLEN_HEAL && !player.isHurt() && allies.isEmpty() && !Growth.Node.ORDER3.active(data))
             return reject(server, stack, "healthy");
 
         price.apply(server);
         Solarion.persisted(server).putBoolean("solarion_swift_"+ability,true);
-        state.spend(now, price.cost(), AffinityScaling.cooldownWithPassives(data, affinity, ability.cooldown())).commit(server);
+        state.spend(now, price.cost(), AffinityScaling.cooldownWithPassives(data, affinity, ForgeGear.reduce(stack,"cooldown",ability.cooldown()))).commit(server);
         Content.play(server,ability==Ability.LIGHT_ARROW ? "wand_release" : "pollen_bloom");
         switch (ability) {
             case LIGHT_ARROW -> shoot(server, hand);
             case POLLEN_HEAL -> {
-                float amount=(float)(HEAL.get()*AffinityScaling.power(data, affinity)*BranchEffects.healing(data));
+                float amount=(float)(HEAL.get()*ForgeGear.power(stack)*AffinityScaling.power(data, affinity)*BranchEffects.healing(data));
                 BranchRuntime.heal(server,server,amount);
                 for(var ally:allies) BranchRuntime.heal(server,ally,amount);
                 HereticVfxEntity.pollen(server.serverLevel(),player);
@@ -55,9 +55,9 @@ final class ButterflyWand extends Item {
         return InteractionResultHolder.consume(stack);
     }
 
-    private static java.util.List<LivingEntity> pollenAllies(ServerPlayer p,PlayerData data){
+    private static java.util.List<LivingEntity> pollenAllies(ServerPlayer p,PlayerData data,ItemStack stack){
         if(!Growth.Node.ORDER2.active(data)) return java.util.List.of();
-        double radius=BranchEffects.support(data,BranchRules.DATA.pollenRadius())*BranchEffects.reach(data,PlayerData.Affinity.NATURE);
+        double radius=(1+ForgeGear.bonus(stack,"range"))*BranchEffects.support(data,BranchRules.DATA.pollenRadius())*BranchEffects.reach(data,PlayerData.Affinity.NATURE);
         return p.serverLevel().getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(radius),
                 e->e!=p && e.isAlive() && !e.isSpectator() && (e.getHealth()<e.getMaxHealth() || Growth.Node.ORDER3.active(data)) && p.distanceToSqr(e)<=radius*radius
                         && BranchRuntime.ally(p,e) && p.hasLineOfSight(e));
@@ -73,7 +73,7 @@ final class ButterflyWand extends Item {
         var data = Solarion.get(player);
         var start = player.getEyePosition();
         // Stop at the first solid block before looking for a target on this segment.
-        var block = player.pick(RANGE.get() * AffinityScaling.range(data, PlayerData.Affinity.ORDER), 1, false);
+        var block = player.pick(RANGE.get() * (1+ForgeGear.bonus(player.getItemInHand(hand),"range")) * AffinityScaling.range(data, PlayerData.Affinity.ORDER), 1, false);
         var end = block.getLocation();
         var bounds = player.getBoundingBox().expandTowards(end.subtract(start)).inflate(1);
         var hit = ProjectileUtil.getEntityHitResult(player, start, end, bounds,
@@ -83,7 +83,7 @@ final class ButterflyWand extends Item {
         if (hit != null) {
             end = hit.getLocation();
             var target = (LivingEntity) hit.getEntity();
-            float dmg = AffinityScaling.damage(player, target, PlayerData.Affinity.ORDER, DAMAGE.get());
+            float dmg = AffinityScaling.damage(player, target, PlayerData.Affinity.ORDER, DAMAGE.get()*ForgeGear.power(player.getItemInHand(hand)));
             if (dmg > 0) target.hurt(player.damageSources().indirectMagic(player, player), dmg);
         }
         // Only the trail is offset toward the wand. Aim and collision use the eye ray.

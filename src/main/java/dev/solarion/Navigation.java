@@ -192,6 +192,7 @@ public final class Navigation {
             if (p.level()==world && !p.isSpectator()) {
                 if(temple.entry!=null && temple.entry.closerToCenterThan(p.position(),DATA.arrival()))arriveTemple(p);
                 welcome(p);
+                volcano(p,state,temple);
                 MeadowSearch.update(p,state);
             }
             if (book(p).getBoolean("caveGoal")) {
@@ -223,6 +224,29 @@ public final class Navigation {
         return book.getCompound("wins").getBoolean("solarion:crystal_golem")
                 || state.getBoolean("templeGoal") || state.getBoolean("templeVisited");
     }
+    private static void volcano(ServerPlayer p,CompoundTag a,LawTemple temple){
+        if(!a.contains("volcano")){
+            if(!book(p).getCompound("wins").getBoolean("solarion:archangel") &&
+                    !temple.trials.getCompound("volcanoAccess").getBoolean(p.getStringUUID()))return;
+            var gate=VolcanoRules.DATA.gateway(p.getBlockX(),p.getBlockZ());
+            if(!p.level().getWorldBorder().isWithinBounds(gate))return;
+            a.putLong("volcano",gate.asLong());
+            if(!a.contains("route") || "TEMPLE".equals(a.getString("route")))a.putString("route","VOLCANO");
+            tell(p,"volcano_revealed");
+        }
+        var gate=BlockPos.of(a.getLong("volcano"));
+        if(gate.closerToCenterThan(p.position(),DATA.arrival())){
+            if("VOLCANO".equals(a.getString("route")))clearMarkerRoute(a);
+            // Older generated rims lack a waystone. Register the original landing without editing it.
+            if(!a.contains("volcanoWarp") && p.level().getBlockState(gate.below()).is(Blocks.POLISHED_BLACKSTONE_BRICKS)
+                    && p.level().getBlockState(gate).isAir() && p.level().getBlockState(gate.below(VolcanoRules.DATA.drop()+1))
+                    .is(Blocks.CHISELED_POLISHED_BLACKSTONE)){
+                a.putLong("volcanoWarp",gate.asLong());
+                tell(p,"volcano_unlocked");
+            }
+        }
+    }
+
     static void arriveTemple(ServerPlayer p){
         var a=state(p);
         if(!a.getBoolean("templeVisited"))tell(p,"temple_arrived");
@@ -283,6 +307,9 @@ public final class Navigation {
                     out.putLong("templeWarp",temple.crystal.asLong());
             }
         }
+        if(a.contains("volcano"))out.putLong("volcano",a.getLong("volcano"));
+        if(a.contains("volcanoWarp") && p.level().dimension()==Level.OVERWORLD)
+            out.putLong("volcanoWarp",a.getLong("volcanoWarp"));
         AscensionBeacon.beams(p,out);
         PlayerSync.chart(p,out);
     }
@@ -291,13 +318,20 @@ public final class Navigation {
         if (p==null || !p.isAlive() || p.isSpectator()) return;
         if (route==PlayerSync.Route.WARP) { warp(p); return; }
         var a=state(p);
+        if(route==PlayerSync.Route.VOLCANO_WARP){
+            if(a.contains("volcanoWarp") && p.level().dimension()==Level.OVERWORLD && !p.isPassenger() && !p.isSleeping())
+                warpTo(p,BlockPos.of(a.getLong("volcanoWarp")),false);
+            return;
+        }
         if(route==PlayerSync.Route.TEMPLE_WARP){
             var temple=LawTemple.get(p.serverLevel());
             if(a.getBoolean("templeWarp") && temple.crystal!=null && p.level().dimension()==Level.OVERWORLD
                     && !p.isPassenger() && !p.isSleeping())warpTo(p,temple.crystal,false);
             return;
         }
-        if(route==PlayerSync.Route.TEMPLE){
+        if(route==PlayerSync.Route.VOLCANO){
+            if(!a.contains("volcano"))return;
+        }else if(route==PlayerSync.Route.TEMPLE){
             if(!templeGoal(book(p),a))return;
             LawTemple.get(p.serverLevel()).retry();
         } else if (route==PlayerSync.Route.CAVE) {
@@ -317,7 +351,7 @@ public final class Navigation {
     }
 
     static void toggle(CompoundTag a,PlayerSync.Route route) {
-        if (route==PlayerSync.Route.WARP || route==PlayerSync.Route.TEMPLE_WARP) return;
+        if (route==PlayerSync.Route.WARP || route==PlayerSync.Route.TEMPLE_WARP || route==PlayerSync.Route.VOLCANO_WARP) return;
         boolean active=route.name().equals(a.getString("route"));
         clearMarkerRoute(a);
         if(!active) a.putString("route",route.name());
@@ -325,6 +359,16 @@ public final class Navigation {
 
     static void unlock(ServerPlayer p,BlockPos pos) {
         if (p.isSpectator() || !p.isAlive() || p.level().dimension()!=Level.OVERWORLD) return;
+        if(pos.equals(VolcanoRules.DATA.gateway(pos.getX(),pos.getZ()))){
+            var a=state(p);
+            if(!a.contains("volcano") || a.contains("volcanoWarp") && a.getLong("volcanoWarp")==pos.asLong())return;
+            a.putLong("volcano",pos.asLong());
+            a.putLong("volcanoWarp",pos.asLong());
+            if("VOLCANO".equals(a.getString("route")))clearMarkerRoute(a);
+            tell(p,"volcano_unlocked");
+            send(p);
+            return;
+        }
         if(pos.equals(LawTemple.get(p.serverLevel()).crystal)){
             if(!state(p).getBoolean("templeWarp")){
                 arriveTemple(p);
@@ -371,7 +415,9 @@ public final class Navigation {
         }
         var magic=MagicState.get(p);
         if (magic.mana()<DATA.warpMana()) { tell(p,"mana"); return; }
-        if (!w.getWorldBorder().isWithinBounds(crystal) || !w.getBlockState(crystal).is(custom?Meadow.TRAVEL.get():Meadow.WARP.get())
+        boolean volcano=!custom && a.contains("volcanoWarp") && a.getLong("volcanoWarp")==crystal.asLong();
+        if (!w.getWorldBorder().isWithinBounds(crystal) || !(w.getBlockState(crystal).is(custom?Meadow.TRAVEL.get():Meadow.WARP.get())
+                || volcano && w.getBlockState(crystal.below()).is(Blocks.POLISHED_BLACKSTONE_BRICKS))
                 || custom && !w.getBlockState(crystal).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)) {
             tell(p,"unsafe"); return;
         }
@@ -382,6 +428,8 @@ public final class Navigation {
                 if(!floor.isFaceSturdy(w,pos.below(),net.minecraft.core.Direction.UP)
                         || !floor.getFluidState().isEmpty() || floor.is(Blocks.MAGMA_BLOCK) || floor.is(Blocks.CACTUS)
                         || floor.is(Blocks.CAMPFIRE) || floor.is(Blocks.SOUL_CAMPFIRE) || floor.is(Blocks.POWDER_SNOW)) continue;
+            } else if(volcano){
+                if(!floor.is(VolcanoBlocks.BRICK.get()) && !floor.is(Blocks.POLISHED_BLACKSTONE_BRICKS))continue;
             } else if(temple){
                 if(!floor.is(LawTemple.block("temple_floor")) && !floor.is(LawTemple.block("gold_trim")))continue;
             } else if(!floor.is(Blocks.STONE_BRICKS) && !floor.is(Blocks.MOSSY_STONE_BRICKS)) continue;
@@ -389,13 +437,13 @@ public final class Navigation {
             var to=Vec3.atBottomCenterOf(pos);
             var box=p.getBoundingBox().move(to.subtract(p.position()));
             if (!w.getWorldBorder().isWithinBounds(box) || !w.noCollision(p,box)) continue;
-            p.teleportTo(w,to.x,to.y,to.z,180,0);
+            p.teleportTo(w,to.x,to.y,to.z,volcano?0:180,0);
             p.fallDistance=0;
             p.setDeltaMovement(Vec3.ZERO);
             p.hurtMarked=true;
             if (DATA.warpMana()>0) magic.spendForm(DATA.warpMana()).commit(p);
             a.putLong("ready",now+DATA.cooldown());
-            tell(p,temple?"temple_arrived":custom?"travelled":"warped");
+            tell(p,volcano?"volcano_arrived":temple?"temple_arrived":custom?"travelled":"warped");
             return;
         }
         tell(p,"unsafe");

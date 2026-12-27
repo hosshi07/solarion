@@ -41,11 +41,24 @@ record VolcanoRules(int originX,int originZ,int spacing,int radius,int foot,int 
         }
     }
 
+    record Works(int roomHalf,int depth,int height,int bridgeHalf,int flueHeight) {
+        Works {
+            if(roomHalf<6 || roomHalf>12 || depth<10 || depth>18 || height<7 || height>11
+                    || bridgeHalf<1 || bridgeHalf>3 || flueHeight<3 || flueHeight>12)
+                throw new IllegalArgumentException("Invalid forge workshop dimensions");
+        }
+    }
+    static final Works WORKS=FormDefinitions.read("/solarion-volcano-works.json",Works.class);
     int entrance(){return floor+drop*3;}
     int summit(){return entrance()+rim;}
     BlockPos center(int x,int z){
         return new BlockPos(originX+spacing*Math.floorDiv(x-originX+spacing/2,spacing),floor,
                 originZ+spacing*Math.floorDiv(z-originZ+spacing/2,spacing));
+    }
+    BlockPos gateway(int x,int z){
+        int offset=shaft-width/2;
+        var c=center(x-offset,z);
+        return new BlockPos(c.getX()+offset,entrance()+1,c.getZ());
     }
     int ramp(int x){
         return entrance()-(Math.max(0,x-shaft)*(entrance()-foot))/(radius-shaft);

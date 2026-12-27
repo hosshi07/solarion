@@ -48,14 +48,8 @@ final class Meadow {
     static final RegistryObject<Block> BENCH = BLOCKS.register(MagicBench.ID,MagicBench::new);
     static final RegistryObject<Block> TRAVEL = BLOCKS.register("travel_crystal",TravelCrystal::new);
     static final RegistryObject<Block> WARP = BLOCKS.register("warp_crystal", Waystone::new);
-    static final RegistryObject<Block> BLOOM = BLOCKS.register("light_bloom", () -> new BushBlock(
-            BlockBehaviour.Properties.copy(Blocks.ALLIUM).lightLevel(state -> SETTINGS.light())) {
-        @Override public void animateTick(net.minecraft.world.level.block.state.BlockState state,
-                net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, net.minecraft.util.RandomSource random) {
-            if (random.nextDouble() < SETTINGS.butterflyChance() && level.canSeeSky(pos))
-                level.addParticle(BUTTERFLY.get(), pos.getX() + .5, pos.getY() + 1, pos.getZ() + .5, 0, 0, 0);
-        }
-    });
+    static final RegistryObject<Block> BLOOM = BLOCKS.register("light_bloom", () ->
+            new MeadowPlants.MeadowPlantBlock("light_bloom"));
     static final RegistryObject<EntityType<FlowerGuardian>> GUARDIAN = TYPES.register("flower_guardian", () ->
             EntityType.Builder.of(FlowerGuardian::new, MobCategory.MONSTER)
                     .sized(FlowerGuardian.RULES.width(), FlowerGuardian.RULES.height()).build("solarion:flower_guardian"));
@@ -96,6 +90,7 @@ final class Meadow {
                 EntityType.Builder.of(MeadowMob::new, MobCategory.MONSTER).sized(spec.width(), spec.height())
                         .build(id(name).toString()))));
         PARTICLES.register(bus);
+        MeadowPlants.register(BLOCKS, ITEMS);
         LawTemple.register(BLOCKS,ITEMS);
         BLOCKS.register(bus);
         ITEMS.register(bus);

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    { "item": "solarion:rainbow_berry" },
+    { "item": "solarion:rainbow_berry" },
+    { "item": "solarion:rainbow_berry" },
+    { "item": "minecraft:sugar" },
+    { "item": "minecraft:glass_bottle" }
+  ],
+  "result": { "item": "solarion:rainbow_berry_jam", "count": 1 }
+}

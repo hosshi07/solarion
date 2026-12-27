@@ -36,8 +36,13 @@ public final class TempleRewards {
         return true;
     }
     static void finish(ServerLevel w,LawTemple site,ArchangelBoss boss,ServerPlayer killer){
-        if(!w.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT))return;
         if(killer!=null)record(boss,killer);
+        var access=site.trials.getCompound("volcanoAccess");
+        for(String uuid:boss.getPersistentData().getCompound(MEMBERS).getAllKeys())
+            access.putBoolean(uuid,true);
+        site.trials.put("volcanoAccess",access);
+        site.setDirty();
+        if(!w.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT))return;
         var ledger=site.trials.getCompound(CLAIM);
         boolean repeat=false;
         for(String uuid:boss.getPersistentData().getCompound(MEMBERS).getAllKeys()){
