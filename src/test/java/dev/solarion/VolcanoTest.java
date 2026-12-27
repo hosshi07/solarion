@@ -34,16 +34,15 @@ public class VolcanoTest {
 
     @Test public void upgradeCostsAndMilestonesFollowData(){
         var r=ForgingRules.DATA;
-        assertEquals(0,r.sockets(0));
-        for(int i=1;i<=r.costs().size();i++){
-            assertEquals(r.milestones().contains(i)?1:0,r.sockets(i)-r.sockets(i-1));
-            assertTrue(r.costs().get(i-1)>0);
+        var tracks=UpgradeRules.DATA.tracks();
+        for(var steps:tracks.values()){
+            assertFalse(steps.isEmpty());
+            for(var step:steps)assertFalse(step.materials().isEmpty());
         }
-        assertEquals(r.milestones().size(),r.sockets(r.costs().size()));
         for(var gear:r.recipes().keySet())
             assertNotNull(getClass().getResource("/assets/solarion/models/item/"+gear+".json"));
-        assertTrue(r.profiles().get("magic").containsAll(java.util.List.of("range","cooldown","mana_cost")));
-        assertFalse(r.profiles().get("armor").contains("mana_cost"));
+        assertTrue(tracks.get("magic").get(1).choices().containsAll(java.util.List.of("range","cooldown","mana_cost")));
+        assertFalse(tracks.get("armor").get(1).choices().contains("mana_cost"));
     }
 
     @Test public void forgePhasesKeepAnEvadeWindow(){

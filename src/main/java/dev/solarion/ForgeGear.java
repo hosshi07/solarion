@@ -83,40 +83,24 @@ final class ForgeGear {
         if(!stack.isEmpty())p.sendSystemMessage(text("pending",stack.getCount()));
     }
     @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent e){
-        if(e.getEntity() instanceof ServerPlayer p)collect(p);
+        if(e.getEntity() instanceof ServerPlayer p){ForgeMenu.recover(p);collect(p);}
     }
     static void open(ServerPlayer sp,net.minecraft.core.BlockPos pos){
+        if(!ForgeMenu.recover(sp))return;
         collect(sp);
-        if(ForgeProgress.stage(Solarion.persisted(sp))<3){
+        if(!EquipmentUpgrades.accessible(sp)){
             sp.displayClientMessage(text("locked"),true);
             return;
         }
         sp.openMenu(new SimpleMenuProvider((id,inv,user)->new ForgeMenu(id,inv,pos),text("title")));
     }
     static Component text(String key,Object... args){return Component.translatable("forge.solarion."+key,args);}
-    static String profile(ItemStack s){
-        if(s.isEmpty() || s.getMaxStackSize()!=1)return "";
-        if(s.getItem() instanceof ArmorItem)return "armor";
-        if(s.getItem() instanceof ButterflyWand || s.getItem() instanceof SpellWand)return "magic";
-        if(s.getItem() instanceof SwordItem || s.getItem() instanceof AxeItem)return "melee";
-        return "";
-    }
-    static CompoundTag state(ItemStack s){
-        return s.hasTag()?s.getTag().getCompound(ForgeProgress.KEY):new CompoundTag();
-    }
-    static int rank(ItemStack s){return Math.min(DATA.costs().size(),Math.max(0,state(s).getInt("rank")));}
-    static List<String> selected(ItemStack s){
-        var allowed=DATA.profiles().getOrDefault(profile(s),List.of());
-        return state(s).getList("traits",Tag.TAG_STRING).stream().map(Tag::getAsString)
-                .filter(allowed::contains).limit(DATA.sockets(rank(s))).toList();
-    }
-    static double bonus(ItemStack s,String key){
-        if(!s.hasTag() || !s.getTag().contains(ForgeProgress.KEY))return 0;
-        return Collections.frequency(selected(s),key)*DATA.traits().get(key);
-    }
-    static double power(ItemStack s){return 1+rank(s)*DATA.perRank()+bonus(s,"attack");}
+    static int rank(ItemStack s){return UpgradeRules.rank(EquipmentUpgrades.state(s));}
+    static List<String> selected(ItemStack s){return UpgradeRules.selected(EquipmentUpgrades.state(s));}
+    static double bonus(ItemStack s,String key){return EquipmentUpgrades.bonus(s,key);}
+    static double power(ItemStack s){return 1+bonus(s,"attack");}
     static int reduce(ItemStack s,String key,int base){
-        return base<=0?base:Math.max(1,(int)Math.round(base*Math.pow(1-DATA.traits().get(key),Collections.frequency(selected(s),key))));
+        return base<=0?base:Math.max(1,(int)Math.round(base*(1-bonus(s,key))));
     }
     static ItemStack wand(Player p){
         return SpellWand.held(p)==p.getMainHandItem().getItem()?p.getMainHandItem():p.getOffhandItem();
@@ -124,29 +108,41 @@ final class ForgeGear {
     @SubscribeEvent public static void tooltip(ItemTooltipEvent e){
         var s=e.getItemStack();
         if(rank(s)<=0)return;
-        e.getToolTip().add(text("rank",rank(s),DATA.costs().size()).copy().withStyle(net.minecraft.ChatFormatting.GOLD));
+        e.getToolTip().add(text("rank",rank(s),Math.max(rank(s),EquipmentUpgrades.track(s).size())).copy().withStyle(net.minecraft.ChatFormatting.GOLD));
         for(String key:selected(s))e.getToolTip().add(label(key));
     }
-    static Component label(String key){return text(key,(int)Math.round(DATA.traits().get(key)*100));}
+    static Component label(String key){
+        var trait=UpgradeRules.DATA.traits().get(key);
+        if(trait==null || trait.stats()==null)return text("changed");
+        double amount=trait.stats().getOrDefault(key,0d);
+        return text(key,java.math.BigDecimal.valueOf(amount*100).stripTrailingZeros().toPlainString());
+    }
 
     @SubscribeEvent public static void armor(net.minecraftforge.event.ItemAttributeModifierEvent e){
         var s=e.getItemStack();
-        if(s.getItem() instanceof ArmorItem armor && armor.getEquipmentSlot()==e.getSlotType() && rank(s)>0)
+        if(s.getItem() instanceof ArmorItem armor && armor.getEquipmentSlot()==e.getSlotType() && bonus(s,"armor")>0)
             e.addModifier(Attributes.ARMOR,new AttributeModifier(UUID.nameUUIDFromBytes(("solarion.forge."+e.getSlotType())
-                    .getBytes(java.nio.charset.StandardCharsets.UTF_8)),"Solarion forging",rank(s)*DATA.armorPerRank(),AttributeModifier.Operation.ADDITION));
+                    .getBytes(java.nio.charset.StandardCharsets.UTF_8)),"Solarion forging",bonus(s,"armor"),AttributeModifier.Operation.ADDITION));
     }
     @SubscribeEvent public static void hit(LivingHurtEvent e){
         if(e.getEntity().level().isClientSide)return;
         double scale=1;
         if(e.getSource().getDirectEntity() instanceof ServerPlayer p && e.getSource().is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK)){
-            if(profile(p.getMainHandItem()).equals("melee"))scale*=power(p.getMainHandItem());
+            var weapon=p.getMainHandItem();
+            if(weapon.getItem() instanceof SwordItem || weapon.getItem() instanceof AxeItem)scale*=power(weapon);
             for(var armor:p.getArmorSlots())scale*=1+bonus(armor,"attack");
         }
         if(e.getEntity() instanceof ServerPlayer p && !e.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_ARMOR)){
             for(var armor:p.getArmorSlots())scale*=1-bonus(armor,"defense");
             var hand=p.getMainHandItem();
-            if(profile(hand).equals("melee"))scale*=1-bonus(hand,"defense");
+            if(!(hand.getItem() instanceof ArmorItem))scale*=1-bonus(hand,"defense");
         }
         if(scale!=1)e.setAmount((float)(e.getAmount()*scale));
+        if(e.getSource().getEntity() instanceof ServerPlayer p)effects(p,e,true);
+        if(e.getEntity() instanceof ServerPlayer p)effects(p,e,false);
+    }
+    private static void effects(ServerPlayer player,LivingHurtEvent event,boolean attacking){
+        for(var slot:EquipmentSlot.values())if(slot!=EquipmentSlot.OFFHAND)
+            EquipmentUpgrades.trigger(player,slot,event,attacking);
     }
 }

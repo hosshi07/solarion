@@ -1,0 +1,208 @@
+{
+  "kinds": {
+    "sword": "melee",
+    "axe": "melee",
+    "armor": "armor",
+    "wand": "magic"
+  },
+  "items": {
+    "solarion:butterfly_wand": "magic"
+  },
+  "traits": {
+    "attack": {
+      "stats": {
+        "attack": 0.12
+      },
+      "icon": 0
+    },
+    "defense": {
+      "stats": {
+        "defense": 0.05
+      },
+      "icon": 1
+    },
+    "mana_cost": {
+      "stats": {
+        "mana_cost": 0.15
+      },
+      "icon": 2
+    },
+    "cooldown": {
+      "stats": {
+        "cooldown": 0.12
+      },
+      "icon": 3
+    },
+    "range": {
+      "stats": {
+        "range": 0.15
+      },
+      "icon": 4
+    }
+  },
+  "tracks": {
+    "melee": [
+      {
+        "materials": {
+          "solarion:forged_ember_ingot": 2
+        },
+        "stats": {
+          "attack": 0.04
+        },
+        "choices": []
+      },
+      {
+        "materials": {
+          "solarion:forged_ember_ingot": 3
+        },
+        "stats": {
+          "attack": 0.04
+        },
+        "choices": [
+          "attack",
+          "defense"
+        ]
+      },
+      {
+        "materials": {
+          "solarion:forged_ember_ingot": 4
+        },
+        "stats": {
+          "attack": 0.04
+        },
+        "choices": []
+      },
+      {
+        "materials": {
+          "solarion:forged_ember_ingot": 5
+        },
+        "stats": {
+          "attack": 0.04
+        },
+        "choices": [
+          "attack",
+          "defense"
+        ]
+      },
+      {
+        "materials": {
+          "solarion:forged_ember_ingot": 6
+        },
+        "stats": {
+          "attack": 0.04
+        },
+        "choices": []
+      }
+    ],
+    "armor": [
+      {
+        "materials": {
+          "solarion:forged_ember_ingot": 2
+        },
+        "stats": {
+          "armor": 0.5
+        },
+        "choices": []
+      },
+      {
+        "materials": {
+          "solarion:forged_ember_ingot": 3
+        },
+        "stats": {
+          "armor": 0.5
+        },
+        "choices": [
+          "defense",
+          "attack"
+        ]
+      },
+      {
+        "materials": {
+          "solarion:forged_ember_ingot": 4
+        },
+        "stats": {
+          "armor": 0.5
+        },
+        "choices": []
+      },
+      {
+        "materials": {
+          "solarion:forged_ember_ingot": 5
+        },
+        "stats": {
+          "armor": 0.5
+        },
+        "choices": [
+          "defense",
+          "attack"
+        ]
+      },
+      {
+        "materials": {
+          "solarion:forged_ember_ingot": 6
+        },
+        "stats": {
+          "armor": 0.5
+        },
+        "choices": []
+      }
+    ],
+    "magic": [
+      {
+        "materials": {
+          "solarion:forged_ember_ingot": 2
+        },
+        "stats": {
+          "attack": 0.04
+        },
+        "choices": []
+      },
+      {
+        "materials": {
+          "solarion:forged_ember_ingot": 3
+        },
+        "stats": {
+          "attack": 0.04
+        },
+        "choices": [
+          "attack",
+          "mana_cost",
+          "cooldown",
+          "range"
+        ]
+      },
+      {
+        "materials": {
+          "solarion:forged_ember_ingot": 4
+        },
+        "stats": {
+          "attack": 0.04
+        },
+        "choices": []
+      },
+      {
+        "materials": {
+          "solarion:forged_ember_ingot": 5
+        },
+        "stats": {
+          "attack": 0.04
+        },
+        "choices": [
+          "attack",
+          "mana_cost",
+          "cooldown",
+          "range"
+        ]
+      },
+      {
+        "materials": {
+          "solarion:forged_ember_ingot": 6
+        },
+        "stats": {
+          "attack": 0.04
+        },
+        "choices": []
+      }
+    ]
+  }
+}

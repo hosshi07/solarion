@@ -21,6 +21,7 @@ public final class Solarion {
     private static final InitialValues INITIAL = new InitialValues();
 
     public Solarion(FMLJavaModLoadingContext context) {
+        context.registerConfig(ModConfig.Type.CLIENT, ViewPreferences.SPEC, "solarion-view.toml");
         context.registerConfig(ModConfig.Type.SERVER, INITIAL.spec);
         context.registerConfig(ModConfig.Type.SERVER, MagicConfig.SPEC, "solarion-magic.toml");
         context.registerConfig(ModConfig.Type.SERVER, GrowthConfig.SPEC, "solarion-growth.toml");

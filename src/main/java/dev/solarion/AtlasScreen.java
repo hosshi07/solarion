@@ -59,6 +59,8 @@ final class AtlasScreen extends Screen {
             onClose();
             PlayerSync.request(Guide.Action.NAVIGATION);
         }));
+        addRenderableWidget(new GuideButton(text("mini_settings"),-1,width-135,10,69,20,
+                b->minecraft.setScreen(new MapSettings(this))));
         addRenderableWidget(new GuideButton(text("out"),-1,width-62,10,22,20,b->zoom(-1,width/2,height/2)));
         addRenderableWidget(new GuideButton(text("in"),-1,width-36,10,22,20,b->zoom(1,width/2,height/2)));
     }
@@ -135,7 +137,7 @@ final class AtlasScreen extends Screen {
         frame(g,6,5,width-12,height-10,color("gold"),color("panel"),color("ink"));
         anna(g,14,9,32);
         fit(g,title,51,16,83,color("gold"));
-        fit(g,place(),134,16,width-204,color("paper"));
+        fit(g,place(),134,16,width-273,color("paper"));
         var v=view();
         frame(g,v.x()-2,v.y()-2,v.w()+4,v.h()+4,color("rim"),color("panel"),color("well"));
         icons=v.draw(g,true);

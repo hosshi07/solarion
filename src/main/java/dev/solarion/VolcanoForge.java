@@ -40,6 +40,7 @@ public final class VolcanoForge extends SavedData {
     static void register(IEventBus bus){
         VolcanoBlocks.register(bus);
         ForgeGear.register(bus);
+        EquipmentUpgrades.accessWhen(p->ForgeProgress.stage(Solarion.persisted(p))==3);
         FEATURES.register("volcano_forge",VolcanoFeature::new);
         FEATURES.register(bus);
         TYPES.register(bus);

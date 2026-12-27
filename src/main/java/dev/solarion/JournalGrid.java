@@ -19,7 +19,7 @@ abstract class JournalGrid<T> {
     final CompoundTag book;
     private final boolean enemies;
     private final List<GuideButton> items = new ArrayList<>();
-    private final GuideButton prev, next, all, pins, back, pin;
+    private final GuideButton prev, next, all, pins, back, pin, sort;
     private List<T> visible;
     T selected;
     private Component title;
@@ -61,11 +61,23 @@ abstract class JournalGrid<T> {
         back = new GuideButton(text("list"),14,x,y,half,22,b -> goBack());
         pin = new GuideButton(text(enemies ? "pin_enemy" : "pin"),-3,right,y,half,22,b -> mark(
                 flags().getBoolean("pin") ? CraftJournal.Action.UNPIN : CraftJournal.Action.PIN));
-        List.of(all,pins,prev,next,back,pin).forEach(add);
+        sort=new GuideButton(Component.empty(),-1,x+28,y+h-22,w-114,22,b->{
+            var options=enemies?ViewPreferences.ENEMIES:ViewPreferences.RECIPES;
+            var setting=enemies?ViewPreferences.BESTIARY:ViewPreferences.CRAFT;
+            int step=net.minecraft.client.gui.screens.Screen.hasShiftDown()?-1:1;
+            setting.set(options.get(Math.floorMod(options.indexOf(setting.get())+step,options.size())));
+            ViewPreferences.SPEC.save();
+            page=0;
+            refresh();
+        });
+        sort.hint(text("sort_hint"));
+        List.of(all,pins,prev,next,back,pin,sort).forEach(add);
     }
 
     abstract List<T> available();
     abstract String id(T entry);
+    abstract String displayName(T entry);
+    abstract int metric(T entry,ViewPreferences.Order order);
     abstract void bind(GuideButton button, T entry);
     abstract void opened(T entry);
 
@@ -86,7 +98,29 @@ abstract class JournalGrid<T> {
 
     void refresh() {
         var known = records();
-        visible = available().stream().filter(r -> !pinnedOnly || known.getCompound(id(r)).getBoolean("pin")).toList();
+        var order=(enemies?ViewPreferences.BESTIARY:ViewPreferences.CRAFT).get();
+        sort.setMessage(text("sort",text("sort_"+order.name().toLowerCase(java.util.Locale.ROOT))));
+        var entries=available().stream().filter(r -> !pinnedOnly || known.getCompound(id(r)).getBoolean("pin"));
+        if(order!=ViewPreferences.Order.DEFAULT){
+            var locale=java.util.Locale.forLanguageTag(mc.getLanguageManager().getSelected().replace('_','-'));
+            var collator=java.text.Collator.getInstance(locale);
+            var names=new java.util.HashMap<String,java.text.CollationKey>();
+            var values=new java.util.HashMap<String,Integer>();
+            java.util.Comparator<T> byName=java.util.Comparator.comparing(r->names.computeIfAbsent(id(r),
+                    k->collator.getCollationKey(displayName(r))));
+            java.util.Comparator<T> byValue=java.util.Comparator.comparingInt(r->values.computeIfAbsent(id(r),k->switch(order){
+                case PINNED->known.getCompound(k).getBoolean("pin")?0:1;
+                case UNREAD->known.contains(k) && !known.getCompound(k).getBoolean("read")?0:1;
+                default->metric(r,order);
+            }));
+            var comparator=switch(order){
+                case NAME->byName;
+                case REVERSE->byName.reversed();
+                default->byValue.thenComparing(byName);
+            };
+            entries=entries.sorted(comparator.thenComparing(this::id));
+        }
+        visible=entries.toList();
         move(0);
     }
 
@@ -132,7 +166,7 @@ abstract class JournalGrid<T> {
 
     boolean detail(GuiGraphics g, boolean show) {
         boolean grid = show && selected == null;
-        all.visible = pins.visible = grid;
+        sort.visible = all.visible = pins.visible = grid;
         if (bench!=null) bench.visible = grid;
         prev.visible = next.visible = grid && last()>0;
         back.visible = pin.visible = show && selected != null;
@@ -149,7 +183,8 @@ abstract class JournalGrid<T> {
             }
             prev.active = page>0;
             next.active = page<last();
-            if (last()>0) g.drawCenteredString(mc.font,text("page",page+1,last()+1),x+w/2,y+h-15,color("current"));
+            frame(g,x+w-82,y+h-22,54,22,color("rim"),color("well"),color("ink"));
+            g.drawCenteredString(mc.font,text("page",page+1,last()+1),x+w-57,y+h-15,color("current"));
             if (visible.isEmpty()) {
                 anna(g,x+w/2-27,y+h/2-24,54);
                 var empty = enemies ? (pinnedOnly ? text("empty_enemy_pins") : text("empty", Component.keybind("key.solarion.research")))

@@ -33,6 +33,16 @@ final class BestiaryPanel extends JournalGrid<String> {
     }
 
     @Override List<String> available() { return entries.getAllKeys().stream().sorted().toList(); }
+    @Override String displayName(String id){return new BestiaryFace(id).name().getString();}
+    @Override int metric(String id,ViewPreferences.Order order){
+        var entry=entries.getCompound(id);
+        return switch(order){
+            case LEVEL->-entry.getInt("enemyLevel");
+            case LOW_LEVEL->entry.getInt("enemyLevel");
+            case XP->-entry.getInt("defeatXp");
+            default->0;
+        };
+    }
     @Override String id(String entry) { return entry; }
     @Override void bind(GuideButton button, String id) {
         if (button.face == null || !button.face.id.equals(id)) button.face = new BestiaryFace(id);

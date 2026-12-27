@@ -1,0 +1,66 @@
+package dev.solarion;
+
+import java.util.*;
+import java.util.function.Predicate;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.*;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.registries.ForgeRegistries;
+
+/** Integration hooks. Register during common setup, before any menus open. */
+public final class EquipmentUpgrades {
+    private EquipmentUpgrades(){}
+    private static Predicate<ServerPlayer> access=p->true;
+    private static final Map<String,Effect> effects=new HashMap<>();
+    private static final Map<String,Predicate<Item>> kinds=new LinkedHashMap<>();
+    static {
+        registerKind("armor",i->i instanceof ArmorItem);
+        registerKind("wand",i->i instanceof SpellWand);
+        registerKind("sword",i->i instanceof SwordItem);
+        registerKind("axe",i->i instanceof AxeItem);
+    }
+    public static void registerKind(String id,Predicate<Item> match){
+        if(kinds.putIfAbsent(id,match)!=null)throw new IllegalArgumentException(id);
+    }
+    public static void accessWhen(Predicate<ServerPlayer> gate){access=Objects.requireNonNull(gate);}
+    static boolean accessible(ServerPlayer p){return access.test(p);}
+    public interface Effect {
+        void onHurt(ServerPlayer wearer,EquipmentSlot slot,ItemStack stack,LivingHurtEvent event,boolean attacking);
+    }
+    public static void registerEffect(String id,Effect effect){
+        if(effects.putIfAbsent(id,effect)!=null)throw new IllegalArgumentException(id);
+    }
+    static List<UpgradeRules.Step> track(ItemStack stack){
+        if(stack.isEmpty() || stack.getMaxStackSize()!=1)return List.of();
+        var item=stack.getItem();
+        String kind="";
+        for(var entry:kinds.entrySet())if(entry.getValue().test(item)){kind=entry.getKey();break;}
+        return UpgradeRules.DATA.resolve(String.valueOf(ForgeRegistries.ITEMS.getKey(item)),kind);
+    }
+    static CompoundTag state(ItemStack s){
+        return s.hasTag()?s.getTag().getCompound(UpgradeRules.KEY):new CompoundTag();
+    }
+    static UpgradeRules.Plan plan(ItemStack s){return UpgradeRules.plan(track(s),state(s));}
+    public static double bonus(ItemStack s,String key){
+        if(!s.hasTag() || !s.getTag().contains(UpgradeRules.KEY))return 0;
+        return UpgradeRules.DATA.bonus(track(s),state(s),key);
+    }
+    static void trigger(ServerPlayer p,EquipmentSlot slot,LivingHurtEvent e,boolean attacking){
+        var stack=p.getItemBySlot(slot);
+        if(!stack.hasTag() || !stack.getTag().contains(UpgradeRules.KEY))return;
+        var tag=state(stack);
+        var choices=UpgradeRules.selected(tag);
+        var steps=track(stack);
+        int index=0;
+        for(int i=0;i<Math.min(steps.size(),UpgradeRules.rank(tag)) && index<choices.size();i++){
+            var allowed=steps.get(i).choices();
+            if(allowed.isEmpty())continue;
+            String key=choices.get(index++);
+            if(!allowed.contains(key))continue;
+            var effect=effects.get(UpgradeRules.DATA.traits().get(key).effect());
+            if(effect!=null)effect.onHurt(p,slot,stack,e,attacking);
+        }
+    }
+}

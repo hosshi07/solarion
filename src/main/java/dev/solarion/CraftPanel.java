@@ -72,6 +72,17 @@ final class CraftPanel extends JournalGrid<GuideData.Recipe> {
         return benchOnly ? all.stream().filter(r -> r.process()!=null).toList() : all;
     }
 
+    @Override String displayName(GuideData.Recipe entry){return stack(entry.item()).getHoverName().getString();}
+    @Override int metric(GuideData.Recipe entry,ViewPreferences.Order order){
+        if(order==ViewPreferences.Order.MATERIALS)return entry.materials().size();
+        if(order!=ViewPreferences.Order.MISSING)return 0;
+        int missing=0;
+        for(var material:entry.materials().entrySet()){
+            int have=mc.player.getInventory().countItem(stack(material.getKey()).getItem());
+            missing+=Math.max(0,material.getValue()-have);
+        }
+        return missing;
+    }
     @Override String id(GuideData.Recipe entry) { return entry.journalKey(); }
     @Override void opened(GuideData.Recipe entry) {
         links.clear();

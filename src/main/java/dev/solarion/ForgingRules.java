@@ -2,8 +2,7 @@ package dev.solarion;
 
 import java.util.*;
 
-record ForgingRules(List<Battle> battles,List<Integer> costs,List<Integer> milestones,int reset,int shardsPerIngot,
-                    double perRank,double armorPerRank,Map<String,Double> traits,Map<String,List<String>> profiles,
+record ForgingRules(List<Battle> battles,int reset,int shardsPerIngot,
                     Map<String,Integer> recipes,int bladeBonus,int hammerBonus,float bladeSpeed,float hammerSpeed) {
     static final ForgingRules DATA=FormDefinitions.read("/solarion-forging.json",ForgingRules.class);
     record Battle(double health,int delay,int windup,int fastDelay,int fastWindup,float damage,double radius,
@@ -15,15 +14,8 @@ record ForgingRules(List<Battle> battles,List<Integer> costs,List<Integer> miles
         }
     }
     ForgingRules {
-        if(battles.size()!=3 || costs.isEmpty() || costs.stream().anyMatch(v->v<1 || v>64)
-                || !milestones.equals(milestones.stream().distinct().sorted().toList())
-                || milestones.stream().anyMatch(i->i<1 || i>costs.size()) || shardsPerIngot<1 || shardsPerIngot>64 || reset<1 || reset>64
-                || !(perRank>0 && armorPerRank>0) || recipes.isEmpty() || recipes.values().stream().anyMatch(v->v<1 || v>64)
-                || !traits.keySet().equals(Set.of("attack","defense","range","mana_cost","cooldown"))
-                || traits.values().stream().anyMatch(v->!(v>0 && v<1))
-                || !profiles.keySet().containsAll(List.of("melee","armor","magic"))
-                || profiles.values().stream().anyMatch(v->v.isEmpty() || !traits.keySet().containsAll(v)))
-            throw new IllegalArgumentException("Invalid forge upgrade rules");
+        if(battles.size()!=3 || shardsPerIngot<1 || shardsPerIngot>64 || reset<1 || reset>64
+                || recipes.isEmpty() || recipes.values().stream().anyMatch(v->v<1 || v>64))
+            throw new IllegalArgumentException("Invalid forge recipes");
     }
-    int sockets(int rank){return (int)milestones.stream().filter(i->rank>=i).count();}
 }

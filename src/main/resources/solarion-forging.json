@@ -37,44 +37,8 @@
       "first": 10
     }
   ],
-  "costs": [
-    2,
-    3,
-    4,
-    5,
-    6
-  ],
-  "milestones": [
-    2,
-    4
-  ],
   "reset": 4,
   "shardsPerIngot": 3,
-  "perRank": 0.04,
-  "armorPerRank": 0.5,
-  "traits": {
-    "attack": 0.12,
-    "defense": 0.05,
-    "mana_cost": 0.15,
-    "cooldown": 0.12,
-    "range": 0.15
-  },
-  "profiles": {
-    "melee": [
-      "attack",
-      "defense"
-    ],
-    "armor": [
-      "defense",
-      "attack"
-    ],
-    "magic": [
-      "attack",
-      "mana_cost",
-      "cooldown",
-      "range"
-    ]
-  },
   "recipes": {
     "volcano_magma_blade": 8,
     "volcano_greathammer": 10,

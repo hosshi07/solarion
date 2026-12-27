@@ -10,6 +10,7 @@ import net.minecraft.world.level.Level;
 import net.minecraftforge.client.gui.overlay.ForgeGui;
 import java.util.*;
 import static dev.solarion.GuideButton.*;
+import static dev.solarion.ViewPreferences.Feature.*;
 import static dev.solarion.MagicClient.color;
 
 final class Atlas {
@@ -35,9 +36,12 @@ final class Atlas {
             Terrain.sample(mc);
             if(data.contains("death") && mc.player.isAlive() && !mc.player.isSpectator()) {
                 var window=mc.getWindow();
-                int side=miniSide(window.getGuiScaledWidth(),window.getGuiScaledHeight());
+                int normal=ViewPreferences.side(window.getGuiScaledWidth(),window.getGuiScaledHeight(),100);
+                int side=VISIBLE.on()?miniSide(window.getGuiScaledWidth(),window.getGuiScaledHeight()):normal;
                 var p=mc.player;
-                var mini=new View(0,0,side,side,p.getX(),p.getZ(),side/(2.0*AtlasRules.DATA.radius()));
+                // Zooming out or hiding the HUD must not clear a distant death marker.
+                double scale=Math.max(normal/(2.0*AtlasRules.DATA.radius()),VISIBLE.on()?side/(2.0*miniRadius()):0);
+                var mini=new View(0,0,side,side,p.getX(),p.getZ(),scale);
                 var death=point("death");
                 if(mini.hits(death,mini.px(p.getX()),mini.py(p.getZ()))) {
                     PlayerSync.editMap(new PlayerSync.MapEdit(PlayerSync.MapAction.REACHED,mc.level.dimension().location(),death.asLong()));
@@ -142,6 +146,9 @@ final class Atlas {
         }
 
         List<CrystalMarkers.Icon> draw(GuiGraphics g,boolean full) {
+            return draw(g,full,false);
+        }
+        List<CrystalMarkers.Icon> draw(GuiGraphics g,boolean full,boolean hud) {
             g.enableScissor(x,y,x+w,y+h);
             g.fillGradient(x,y,x+w,y+h,0xff211d40,0xff100f23);
             var names=new LinkedHashMap<String,BlockPos>();
@@ -162,9 +169,9 @@ final class Atlas {
                 }
             }
             var used=new ArrayList<int[]>();
-            var goal=destination();
-            String route=data.getString("route");
-            if (home()) {
+            var goal=hud && !ROUTE.on()?null:destination();
+            String route=hud && !ROUTE.on()?"":data.getString("route");
+            if (home() && (!hud || TRAVEL.on())) {
                 if(data.contains("volcano") && !"VOLCANO".equals(route))
                     mark(g,point("volcano"),full?text("volcano"):null,0xffff8237,used,data.contains("volcanoWarp")?0:1);
                 if(data.contains("templeWarp"))mark(g,point("templeWarp"),full?text("templeWarp"):null,0xffffde84,used,0);
@@ -174,12 +181,12 @@ final class Atlas {
                     mark(g,point("meadow"),full?text("meadow"):null,0xff9dffaf,used,6);
             }
             var bosses=data.getCompound("bosses");
-            for (String key:bosses.getAllKeys()) {
+            if(!hud || BOSSES.on()) for (String key:bosses.getAllKeys()) {
                 var marker=bosses.getCompound(key);
                 mark(g,BlockPos.of(marker.getLong("pos")),full?Component.translatable(marker.getString("name")):null,0xffff8c96,used,4);
             }
             var peers=data.getCompound("peers");
-            for (String name:peers.getAllKeys()) mark(g,BlockPos.of(peers.getLong(name)),full?Component.literal(name):null,0xff8fefff,used,2);
+            if(!hud || PLAYERS.on()) for (String name:peers.getAllKeys()) mark(g,BlockPos.of(peers.getLong(name)),full?Component.literal(name):null,0xff8fefff,used,2);
             if (goal!=null) {
                 int gx=px(goal.getX()+.5),gy=py(goal.getZ()+.5);
                 if (full || inside(gx,gy)) {
@@ -200,9 +207,12 @@ final class Atlas {
                 }
             }
             if (full) names.forEach((name,pos)->mark(g,pos,Component.translatable(name),0xfff5efd6,used,3));
-            var crystals=CrystalMarkers.draw(g,this,stops,data);
+            List<CrystalMarkers.Icon> crystals=hud && !TRAVEL.on()?List.of():CrystalMarkers.draw(g,this,stops,data);
             var pins=data.getCompound("pins");
-            for(var key:pins.getAllKeys()) personal(g,BlockPos.of(pins.getLong(key)),false);
+            for(var key:pins.getAllKeys()){
+                var pin=BlockPos.of(pins.getLong(key));
+                if(!hud || PINS.on() || "PIN".equals(route) && pin.equals(goal))personal(g,pin,false);
+            }
             if(data.contains("death")) personal(g,point("death"),true);
             var p=MC.player;
             arrow(g,px(p.getX()),py(p.getZ()),(float)Math.toRadians(p.getYRot()+180),0xffffffff);
@@ -278,34 +288,57 @@ final class Atlas {
     }
 
     static int miniSide(int width,int height) {
-        return Math.min(90,Math.min(width/5,height/4));
+        return VISIBLE.on()?ViewPreferences.side(width,height,ViewPreferences.SIZE.get()):0;
     }
-
+    static int miniRadius(){
+        return Math.max(1,Math.round(AtlasRules.DATA.radius()*ViewPreferences.RANGE.get()/100f));
+    }
+    private static int footer(){
+        return 4+(BIOME.on()?12:0)+(COORDS.on()?12:0);
+    }
     static int miniBottom(int width,int height) {
-        if(MC.options.renderDebug || data.isEmpty() || (MC.level!=null && MC.level.dimension()==PocketSpace.KEY)) return 0;
-        return 9+miniSide(width,height)+(showRoute()?30:16);
+        if(!VISIBLE.on() || MC.options.renderDebug || data.isEmpty() || (MC.level!=null && MC.level.dimension()==PocketSpace.KEY))return 0;
+        return 9+miniSide(width,height)+footer()+(showRoute()?14:0);
     }
-
     private static boolean showRoute() {
-        return MC.level!=null && (MC.level.dimension()!=Castle.KEY || personalRoute()) && !data.getString("route").isEmpty();
+        return ROUTE.on() && MC.level!=null && (MC.level.dimension()!=Castle.KEY || personalRoute()) && !data.getString("route").isEmpty();
     }
 
     static void mini(ForgeGui gui,GuiGraphics g,float partial,int width,int height) {
-        if (MC.options.hideGui || MC.options.renderDebug || MC.player==null || MC.level==null || MC.screen!=null || data.isEmpty()) return;
+        if (!VISIBLE.on() || MC.options.hideGui || MC.options.renderDebug || MC.player==null || MC.level==null || MC.screen!=null || data.isEmpty()) return;
         if(MC.level.dimension()==PocketSpace.KEY) return;
         gui.setupOverlayRenderState(true,false);
-        int side=miniSide(width,height),x=width-side-8,y=9;
+        int side=miniSide(width,height);
+        drawMini(g,width-side-8,9,side);
+    }
+    static void drawMini(GuiGraphics g,int x,int y,int side) {
         var p=MC.player;
-        frame(g,x-4,y-4,side+8,side+20,color("gold"),color("panel"),color("ink"));
-        new View(x,y,side,side,p.getX(),p.getZ(),side/(2.0*AtlasRules.DATA.radius())).draw(g,false);
+        frame(g,x-4,y-4,side+8,side+4+footer(),color("gold"),color("panel"),color("ink"));
+        new View(x,y,side,side,p.getX(),p.getZ(),side/(2.0*miniRadius())).draw(g,false,true);
         for (int i:new int[]{x-1,x+side}) for (int j:new int[]{y-1,y+side}) diamond(g,i,j,color("gold"));
-        g.fill(x+side/2-5,y-3,x+side/2+6,y+7,color("ink"));
-        g.drawCenteredString(MC.font,text("north"),x+side/2,y-2,color("gold"));
-        var name=place();
-        fit(g,name,x+Math.max(1,(side-MC.font.width(name))/2),y+side+4,side,color("paper"));
+        if(NORTH.on()){
+            g.fill(x+side/2-5,y-3,x+side/2+6,y+7,color("ink"));
+            g.drawCenteredString(MC.font,text("north"),x+side/2,y-2,color("gold"));
+        }
+        int top=y+side+4;
+        if(BIOME.on()){
+            var name=place();
+            fit(g,name,x+Math.max(1,(side-MC.font.width(name))/2),top,side,color("paper"));
+            top+=12;
+        }
+        if(COORDS.on()){
+            var label=text("mini_coords_display",p.getBlockX(),p.getBlockY(),p.getBlockZ());
+            float scale=Math.min(1f,(side-2)/(float)MC.font.width(label));
+            g.pose().pushPose();
+            g.pose().translate(x+side/2,top,0);
+            g.pose().scale(scale,scale,1);
+            g.drawCenteredString(MC.font,label,0,0,color("mana"));
+            g.pose().popPose();
+            top+=12;
+        }
         if (!showRoute()) return;
         Component info=distance();
-        frame(g,x-2,y+side+16,side+4,14,color("rim"),color("button"),color("well"));
-        fit(g,info,x+Math.max(0,(side-MC.font.width(info))/2),y+side+19,side,color("gold"));
+        frame(g,x-2,top,side+4,14,color("rim"),color("button"),color("well"));
+        fit(g,info,x+Math.max(0,(side-MC.font.width(info))/2),top+3,side,color("gold"));
     }
 }
