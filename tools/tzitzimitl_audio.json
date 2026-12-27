@@ -1,0 +1,38 @@
+[
+  {
+    "prompt": "One cosmic celestial star crystal shattering into a swirling deep-space eclipse summoning vortex, ethereal resonant harmonic swell and crystalline shimmer rising in pitch. Immediate onset, isolated cosmic fantasy game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 2.6,
+    "seed": 88101,
+    "out": "build/tzitzimitl_audio/tzitzimitl_summon.wav"
+  },
+  {
+    "prompt": "One monumental cosmic deity arrival, deep gravitational sub-bass bloom followed by celestial glass-bell harmonic chord and distant shimmering starlight tail. Immediate onset, isolated cosmic boss spawn sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 2.4,
+    "seed": 88102,
+    "out": "build/tzitzimitl_audio/tzitzimitl_manifest.wav"
+  },
+  {
+    "prompt": "One orbiting planet igniting in deep space, crisp crystalline astronomical ping with ethereal glowing harmonic resonance and soft cosmic whoosh. Immediate onset, isolated short cosmic game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.6,
+    "seed": 88103,
+    "out": "build/tzitzimitl_audio/tzitzimitl_planet_flare.wav"
+  },
+  {
+    "prompt": "One radiant solar-flare cosmic shockwave expanding outward, sweeping astral plasma burst with sparkling high starlight hiss and reverberant deep-space boom. Immediate onset, isolated cosmic boss attack sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 2.0,
+    "seed": 88104,
+    "out": "build/tzitzimitl_audio/tzitzimitl_planet_aoe.wav"
+  },
+  {
+    "prompt": "One crystalline astral barrier sphere locking into place around a cosmic entity, shimmering translucent glass chimes and serene harmonic deep-space hum. Immediate onset, isolated cosmic shield game sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 1.8,
+    "seed": 88105,
+    "out": "build/tzitzimitl_audio/tzitzimitl_planet_barrier.wav"
+  },
+  {
+    "prompt": "One breathtaking sparkling cosmic supernova burst releasing heavy elements, dazzling cascade of bright crystalline starlight chimes sweeping over a radiant ethereal nebula swell and gentle deep sub fade. Immediate onset, isolated cosmic boss death sound effect, clean dry close perspective, silence at end, no music or speech.",
+    "seconds": 3.2,
+    "seed": 88106,
+    "out": "build/tzitzimitl_audio/tzitzimitl_supernova.wav"
+  }
+]

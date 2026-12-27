@@ -25,6 +25,16 @@
       "ends": "law/wings", "center": "law/halo", "fill": "law/light",
       "name": "FFF6CE", "rim": "E3B84F", "track": "1B1D29", "trail": "B8F0FF",
       "shimmer": "FFFBE0", "waveTicks": 52, "waves": 4
+    },
+    "solarion:tzitzimitl": {
+      "ends": "tzitzimitl/wings", "center": "tzitzimitl/eclipse", "fill": "tzitzimitl/astral",
+      "name": "E8F8FF", "rim": "FFD878", "track": "0C1028", "trail": "88E8FF",
+      "shimmer": "FFD878", "waveTicks": 46, "waves": 5
+    },
+    "solarion:shrine_nine_tails": {
+      "ends": "shrine_fox/tails", "center": "shrine_fox/torii", "fill": "shrine_fox/foxfire",
+      "name": "FFEED2", "rim": "E0AA4A", "track": "1B0D1D", "trail": "52C8FF",
+      "shimmer": "FF5E6C", "waveTicks": 44, "waves": 5
     }
   }
 }

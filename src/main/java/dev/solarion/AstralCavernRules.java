@@ -125,9 +125,35 @@ final class AstralCavernRules {
         }
     }
 
-    record MobsSettings(StarmanSpec starman, OuterFishSpec outerFish, GitogremitokSpec gitogremitok) {
+    record TzitzimitlSpec(double hp, double damage, double armor, double knockbackResistance,
+                          double speed, double follow, float width, float height, float eyeHeight,
+                          int summonTicks, int boltCooldownTicks, double boltDamage, double boltRange,
+                          int planetCooldownTicks, int planetWindupTicks,
+                          double aoeRadius, double aoeDamage,
+                          double barrierHp, int barrierTicks,
+                          int buffTicks, double buffDamageMult,
+                          int supernovaTicks, double supernovaRadius,
+                          double supernovaHealAmount, double supernovaMaxHeal,
+                          double supernovaEnemyDamage, double supernovaBurstDamage) {
+        TzitzimitlSpec {
+            if (hp <= 0 || damage < 0 || armor < 0 || knockbackResistance < 0 || knockbackResistance > 1
+                    || speed <= 0 || follow <= 0 || width <= 0 || height <= 0 || eyeHeight <= 0 || eyeHeight >= height
+                    || summonTicks < 20 || boltCooldownTicks < 10 || boltDamage < 0 || boltRange < 4.0
+                    || planetCooldownTicks < 20 || planetWindupTicks < 8
+                    || aoeRadius < 2.0 || aoeDamage < 0
+                    || barrierHp <= 0 || barrierTicks < 20
+                    || buffTicks < 20 || buffDamageMult < 1.0
+                    || supernovaTicks < 20 || supernovaRadius < 2.0
+                    || supernovaHealAmount < 0 || supernovaMaxHeal < 0
+                    || supernovaEnemyDamage < 0 || supernovaBurstDamage < 0)
+                throw new IllegalArgumentException("Invalid tzitzimitl spec");
+        }
+    }
+
+    record MobsSettings(StarmanSpec starman, OuterFishSpec outerFish, GitogremitokSpec gitogremitok,
+                        TzitzimitlSpec tzitzimitl) {
         MobsSettings {
-            if (starman == null || outerFish == null || gitogremitok == null)
+            if (starman == null || outerFish == null || gitogremitok == null || tzitzimitl == null)
                 throw new IllegalArgumentException("Invalid astral cavern mob settings");
         }
     }

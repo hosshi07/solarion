@@ -16,7 +16,8 @@ final class CrystalMarkers {
         var stops=new ArrayList<Stop>();
         for(var key:entries.getAllKeys()) {
             var row=entries.getCompound(key);
-            stops.add(new Stop(BlockPos.of(row.getLong("pos")),row.getUUID("id"),row.getString("name")));
+            stops.add(new Stop(BlockPos.of(row.getLong("pos")),row.getUUID("id"),row.contains("translation")?
+                    net.minecraft.network.chat.Component.translatable(row.getString("translation")).getString():row.getString("name")));
         }
         stops.sort(Comparator.comparing(Stop::name).thenComparing(Stop::pos));
         return stops;
@@ -41,7 +42,7 @@ final class CrystalMarkers {
             var p=BlockPos.of(pins.getLong(key));
             occupied.add(new int[]{view.px(p.getX()+.5),view.py(p.getZ()+.5)-4});
         }
-        for(var key:List.of("death","warp","templeWarp")) if(chart.contains(key)) {
+        for(var key:List.of("death","warp","templeWarp","volcanoWarp")) if(chart.contains(key)) {
             var p=BlockPos.of(chart.getLong(key));
             occupied.add(new int[]{view.px(p.getX()+.5),view.py(p.getZ()+.5)});
         }

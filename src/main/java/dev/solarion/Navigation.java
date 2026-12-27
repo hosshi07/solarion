@@ -310,6 +310,26 @@ public final class Navigation {
         if(a.contains("volcano"))out.putLong("volcano",a.getLong("volcano"));
         if(a.contains("volcanoWarp") && p.level().dimension()==Level.OVERWORLD)
             out.putLong("volcanoWarp",a.getLong("volcanoWarp"));
+        if(p.level().dimension()==Level.OVERWORLD){
+            var player=Solarion.persisted(p);
+            int cleared=ForgeProgress.stage(player);
+            out.putInt("forgeStage",cleared);
+            for(int i=0;i<cleared;i++){
+                var base=ForgeProgress.arena(player,i);
+                // Older saves recorded progress without the coordinates of the encounter.
+                if(base==null && a.contains("volcanoWarp")){
+                    var gate=BlockPos.of(a.getLong("volcanoWarp"));
+                    base=VolcanoRules.DATA.guardian(VolcanoRules.DATA.center(gate.getX(),gate.getZ()),i);
+                    ForgeProgress.checkpoint(player,i,base);
+                }
+                if(base==null)continue;
+                var row=new CompoundTag();
+                row.putLong("pos",base.asLong());
+                row.putUUID("id",ForgeProgress.stopId(i));
+                row.putString("translation","map.solarion.forge_arena_"+i);
+                out.getCompound("crystals").put("forge"+i,row);
+            }
+        }
         AscensionBeacon.beams(p,out);
         PlayerSync.chart(p,out);
     }
@@ -405,6 +425,19 @@ public final class Navigation {
     }
 
     static void warpTo(ServerPlayer p,BlockPos crystal,boolean custom) {
+        warpTo(p,crystal,custom,false);
+    }
+    static boolean visitForge(ServerPlayer p,TravelCrystal.Visit request){
+        if(p.level().dimension()!=Level.OVERWORLD)return false;
+        for(int layer=0;layer<3;layer++){
+            if(!ForgeProgress.stopId(layer).equals(request.id()))continue;
+            if(request.pos().equals(ForgeProgress.arena(Solarion.persisted(p),layer)))
+                warpTo(p,request.pos(),false,true);
+            return true;
+        }
+        return false;
+    }
+    private static void warpTo(ServerPlayer p,BlockPos crystal,boolean custom,boolean arena) {
         if(p.level().dimension()==PocketSpace.KEY || AscensionBeacon.active(p)) return;
         var a=state(p);
         var w=p.serverLevel();
@@ -415,21 +448,29 @@ public final class Navigation {
         }
         var magic=MagicState.get(p);
         if (magic.mana()<DATA.warpMana()) { tell(p,"mana"); return; }
-        boolean volcano=!custom && a.contains("volcanoWarp") && a.getLong("volcanoWarp")==crystal.asLong();
-        if (!w.getWorldBorder().isWithinBounds(crystal) || !(w.getBlockState(crystal).is(custom?Meadow.TRAVEL.get():Meadow.WARP.get())
+        if(arena){
+            if(!w.getWorldBorder().isWithinBounds(crystal) || !VolcanoForge.pedestal(w,crystal)){
+                tell(p,"unsafe");return;
+            }
+            crystal=VolcanoForge.landing(w,crystal);
+            if(crystal==null){tell(p,"unsafe");return;}
+        }
+        boolean volcano=arena || !custom && a.contains("volcanoWarp") && a.getLong("volcanoWarp")==crystal.asLong();
+        if (!w.getWorldBorder().isWithinBounds(crystal) || !arena && !(w.getBlockState(crystal).is(custom?Meadow.TRAVEL.get():Meadow.WARP.get())
                 || volcano && w.getBlockState(crystal.below()).is(Blocks.POLISHED_BLACKSTONE_BRICKS))
                 || custom && !w.getBlockState(crystal).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)) {
             tell(p,"unsafe"); return;
         }
         boolean temple=!custom && crystal.equals(LawTemple.get(w).crystal);
-        for (var pos:BlockPos.spiralAround(crystal,DATA.landingRadius(),net.minecraft.core.Direction.SOUTH,net.minecraft.core.Direction.EAST)) {
+        for (var pos:BlockPos.spiralAround(crystal,arena?0:DATA.landingRadius(),net.minecraft.core.Direction.SOUTH,net.minecraft.core.Direction.EAST)) {
             var floor=w.getBlockState(pos.below());
             if(custom) {
                 if(!floor.isFaceSturdy(w,pos.below(),net.minecraft.core.Direction.UP)
                         || !floor.getFluidState().isEmpty() || floor.is(Blocks.MAGMA_BLOCK) || floor.is(Blocks.CACTUS)
                         || floor.is(Blocks.CAMPFIRE) || floor.is(Blocks.SOUL_CAMPFIRE) || floor.is(Blocks.POWDER_SNOW)) continue;
             } else if(volcano){
-                if(!floor.is(VolcanoBlocks.BRICK.get()) && !floor.is(Blocks.POLISHED_BLACKSTONE_BRICKS))continue;
+                // Arena landing() already verified the pedestal and landing surface.
+                if(!arena && !floor.is(VolcanoBlocks.BRICK.get()) && !floor.is(Blocks.POLISHED_BLACKSTONE_BRICKS))continue;
             } else if(temple){
                 if(!floor.is(LawTemple.block("temple_floor")) && !floor.is(LawTemple.block("gold_trim")))continue;
             } else if(!floor.is(Blocks.STONE_BRICKS) && !floor.is(Blocks.MOSSY_STONE_BRICKS)) continue;
@@ -443,7 +484,7 @@ public final class Navigation {
             p.hurtMarked=true;
             if (DATA.warpMana()>0) magic.spendForm(DATA.warpMana()).commit(p);
             a.putLong("ready",now+DATA.cooldown());
-            tell(p,volcano?"volcano_arrived":temple?"temple_arrived":custom?"travelled":"warped");
+            tell(p,arena?"forge_arrived":volcano?"volcano_arrived":temple?"temple_arrived":custom?"travelled":"warped");
             return;
         }
         tell(p,"unsafe");

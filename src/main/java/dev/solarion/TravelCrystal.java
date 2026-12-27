@@ -124,6 +124,7 @@ final class TravelCrystal extends Block implements EntityBlock {
     }
     static void visit(ServerPlayer p,Visit request) {
         if(p==null || !p.isAlive() || p.isSpectator() || p.isPassenger() || p.isSleeping()) return;
+        if(Navigation.visitForge(p,request))return;
         var entry=Directory.of(p.serverLevel()).get(request.pos().asLong());
         if(!entry.hasUUID("id") || !entry.getUUID("id").equals(request.id())
                 || !entry.getCompound("players").getBoolean(p.getStringUUID())) return;

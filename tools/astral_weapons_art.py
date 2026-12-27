@@ -686,6 +686,92 @@ def render_antares_barrier_preview(antares_frame: Image.Image) -> None:
     print(f"Saved antares_barrier_preview.png to {PREV_BUILD}")
 
 
+def render_pocket_stars_preview() -> None:
+    """Preview of the 4 astronomical stars spawned in the unreachable Pocket Space background."""
+    W, H = 1360, 520
+    canvas = Image.new("RGBA", (W, H), (8, 6, 22, 255))
+    rng = random.Random(71822)
+    bg_draw = ImageDraw.Draw(canvas)
+    for y in range(H):
+        t = y / max(1, H - 1)
+        bg_draw.line((0, y, W, y), fill=(clamp(10 + 18 * (1 - t)), clamp(8 + 14 * (1 - t)), clamp(30 + 36 * t)))
+    for _ in range(180):
+        sx, sy = rng.randrange(W), rng.randrange(62, H - 30)
+        br = rng.randint(130, 235)
+        bg_draw.point((sx, sy), fill=(br, br, min(255, br + 20), 220))
+
+    f_title = load_font(22)
+    f_sec = load_font(16)
+    f_sm = load_font(13)
+
+    bg_draw.rectangle((0, 0, W, 56), fill=(12, 10, 34))
+    bg_draw.line((0, 56, W, 56), fill=(142, 198, 255), width=2)
+    bg_draw.text((20, 14), "異空間（天体観測イースターエッグ）：武器使用不可＆背景に現れる対応恒星（4種）", font=f_title, fill=(234, 244, 255))
+
+    stars = [
+        ("シリウス", "Sirius (A1V)", "青白・最も明るい一等星", 1.30, 1.00, 108, (255, 255, 255), (188, 234, 255), (88, 180, 255)),
+        ("ベガ",     "Vega (A0V)",   "蒼白・澄んだ光の主系列星", 1.18, 1.00, 92,  (246, 252, 255), (124, 206, 255), (40, 114, 255)),
+        ("アルタイル", "Altair (A7V)", "淡金白・高速自転の扁平星", 1.06, 0.86, 80,  (255, 254, 238), (255, 232, 160), (232, 178, 76)),
+        ("アンタレス", "Antares (M1.5Iab)", "紅橙・巨大な赤色超巨星", 1.75, 1.00, 72, (255, 226, 174), (255, 112, 44),  (206, 36, 24)),
+    ]
+
+    for i, (jp, en, desc, r_mul, y_sc, spk, c_core, c_mid, c_cor) in enumerate(stars):
+        cx = 178 + i * 334
+        cy = 246
+        px0, py0, px1, py1 = 28 + i * 334, 82, 328 + i * 334, 466
+        ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        od = ImageDraw.Draw(ov, "RGBA")
+        od.rounded_rectangle((px0, py0, px1, py1), radius=10, fill=(10, 10, 28, 110), outline=rgba(c_mid, 200), width=2)
+        canvas.alpha_composite(ov)
+
+        # Soft circular atmospheric bloom
+        rad_base = 22.0 * r_mul
+        bloom = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        bp = bloom.load()
+        br_max = int(rad_base * 2.55)
+        for dy in range(-br_max, br_max + 1):
+            for dx in range(-br_max, br_max + 1):
+                dd = math.hypot(dx, dy / max(0.5, y_sc))
+                if dd <= br_max:
+                    u = 1.0 - dd / br_max
+                    bp[cx + dx, cy + dy] = rgba(lerp_rgb(c_cor, c_mid, u * u), (u ** 1.8) * 145)
+        canvas.alpha_composite(bloom)
+
+        # 4-point primary diffraction spikes + fainter diagonal rays
+        sp_img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        sd = ImageDraw.Draw(sp_img, "RGBA")
+        for ang_deg, slen, sw, al, col in [
+            (0, spk, 5, 225, c_mid), (90, spk, 5, 225, c_mid),
+            (180, spk, 5, 225, c_mid), (270, spk, 5, 225, c_mid),
+            (45, spk * 0.48, 3, 145, c_cor), (135, spk * 0.48, 3, 145, c_cor),
+            (225, spk * 0.48, 3, 145, c_cor), (315, spk * 0.48, 3, 145, c_cor),
+        ]:
+            ar = math.radians(ang_deg)
+            dx, dy = math.cos(ar), math.sin(ar)
+            nx, ny = -dy * sw, dx * sw
+            sd.polygon([(cx + nx, cy + ny), (cx - nx, cy - ny), (cx + dx * slen, cy + dy * slen)], fill=rgba(col, al))
+        canvas.alpha_composite(sp_img)
+
+        # Multi-layer star disc
+        disc = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        dd = ImageDraw.Draw(disc, "RGBA")
+        ry_m = rad_base * 0.88 * y_sc
+        dd.ellipse((cx - rad_base * 0.88, cy - ry_m, cx + rad_base * 0.88, cy + ry_m), fill=rgba(c_mid, 225))
+        ry_c = rad_base * 0.56 * y_sc
+        dd.ellipse((cx - rad_base * 0.56, cy - ry_c, cx + rad_base * 0.56, cy + ry_c), fill=rgba(c_core, 255))
+        canvas.alpha_composite(disc)
+
+        bg_draw.text((px0 + 22, py1 - 86), f"{jp}  /  {en}", font=f_sec, fill=rgba(c_core))
+        bg_draw.text((px0 + 22, py1 - 58), desc, font=f_sm, fill=rgba(c_mid))
+        bg_draw.text((px0 + 22, py1 - 34), "技・メッセージ・MP/CT消費なし", font=f_sm, fill=(182, 198, 224))
+
+    bg_draw.text((28, H - 36), "※ 異空間の外（壁・天井の向こう側）へエンティティとして配置され触れられません。退出→再入場で消滅します。", font=f_sm, fill=(192, 212, 240))
+
+    for out in (PREV_BUILD, PREV_ART):
+        canvas.save(out / "pocket_stars_preview.png")
+    print(f"Saved pocket_stars_preview.png to {PREV_BUILD}")
+
+
 def main() -> None:
     frames = {
         "sirius_lance": make_sirius_lance(),
@@ -696,7 +782,8 @@ def main() -> None:
     render_preview(frames)
     render_vega_ritual_preview()
     render_antares_barrier_preview(frames["antares_core"][3])
-    print("Generated 4 animated 2D star-named weapon assets + Vega ritual & Antares barrier previews.")
+    render_pocket_stars_preview()
+    print("Generated 4 animated 2D star-named weapon assets + Vega, Antares & Pocket Stars previews.")
 
 
 if __name__ == "__main__":

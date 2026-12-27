@@ -24,6 +24,7 @@
     "solarion:furnace_core_block",
     "solarion:volcano_lava_still",
     "solarion:volcano_glass",
-    "solarion:forge_upgrade_bench"
+    "solarion:forge_upgrade_bench",
+    "solarion:celestial_orb_block"
   ]
 }

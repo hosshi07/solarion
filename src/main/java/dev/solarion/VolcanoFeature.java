@@ -39,6 +39,7 @@ final class VolcanoFeature extends Feature<NoneFeatureConfiguration> {
             else exterior(chunk,cursor,dx,dz,r,ground);
             works(chunk,cursor,dx,dz,r);
             serviceRoute(chunk,cursor,dx,dz,r);
+            partitions(chunk,cursor,dx,dz,r);
             if(dx==-DATA.shaft()-WORKS.depth()+2 && dz==0){
                 for(int lap=0;lap<3;lap++){
                     cursor.setY(DATA.path(dx,dz,lap)+1);
@@ -63,6 +64,27 @@ final class VolcanoFeature extends Feature<NoneFeatureConfiguration> {
             put(chunk,cursor,p.getY(),PEDESTAL.get());
         }
         return true;
+    }
+
+    // Reinforced inspection decks. Keep the descending stairs and their headroom open.
+    private static void partitions(ChunkAccess chunk,BlockPos.MutableBlockPos p,int x,int z,double r){
+        if(r<=DATA.lavaRadius()+1 || r>DATA.shaft())return;
+        int inner=DATA.shaft()-DATA.width();
+        for(int lap=1;lap<=2;lap++){
+            int y=DATA.entrance()-lap*DATA.drop();
+            int below=DATA.path(x,z,lap);
+            if((r<inner || below<y-6) && chunk.getBlockState(p.setY(y-1)).isAir()){
+                boolean spoke=x==0 || z==0 || Math.abs(x)==Math.abs(z);
+                Block material=spoke?GRATE.get():Math.abs(r-DATA.arenaRadius())<.6?CORE.get():
+                        r<inner-1?GLASS.get():CASING.get();
+                put(chunk,p,y-1,material);
+            }
+            if(z==DATA.gateZ() && x>=inner-1){
+                boolean post=x==inner-1 || x==DATA.shaft()-1;
+                for(int h=1;h<=6;h++)
+                    put(chunk,p,y+h,post || h==6 ? (h==1 || h==5?CORE.get():CASING.get()) : SEAL.get());
+            }
+        }
     }
 
     // Neighboring tree features can still write into a finished column before its first load.

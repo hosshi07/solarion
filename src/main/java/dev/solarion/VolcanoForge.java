@@ -73,7 +73,48 @@ public final class VolcanoForge extends SavedData {
         return p.isAlive() && !p.isSpectator() && p.level().dimension()==Level.OVERWORLD
                 && Math.abs(p.getY()-base.getY()-1)<=DATA.verticalRange()
                 && base.closerToCenterThan(p.position(),DATA.activation())
-                && (!a.boss() || ForgeProgress.stage(Solarion.persisted(p))==a.layer());
+                && ForgeProgress.canEnter(Solarion.persisted(p),a.layer());
+    }
+
+    static boolean pedestal(ServerLevel w,BlockPos pos){
+        return (w.getBlockState(pos).is(VolcanoBlocks.PEDESTAL.get()) ||
+                w.getBlockState(pos).is(Blocks.CHISELED_POLISHED_BLACKSTONE))
+                && w.getBlockState(pos.below()).is(Blocks.SHROOMLIGHT);
+    }
+
+    // Covers flight, broken floors, teleports and volcanoes generated before the gates existed.
+    @SubscribeEvent public static void guard(TickEvent.PlayerTickEvent event){
+        if(event.phase!=TickEvent.Phase.END || !(event.player instanceof ServerPlayer p)
+                || !p.isAlive() || p.isSpectator() || p.level().dimension()!=Level.OVERWORLD
+                || p.getY()<DATA.floor()-1 || p.getY()>=DATA.entrance()-DATA.drop())return;
+        var c=DATA.center(p.getBlockX(),p.getBlockZ());
+        if(Math.hypot(p.getX()-c.getX()-.5,p.getZ()-c.getZ()-.5)>DATA.shaft()+VolcanoRules.WORKS.depth()+1)return;
+        int layer=ForgeProgress.stage(Solarion.persisted(p));
+        if(layer>=2)return;
+        var base=DATA.guardian(c,layer);
+        var w=p.serverLevel();
+        if(p.getY()>=base.getY() || !w.hasChunkAt(base) || !pedestal(w,base))return;
+        var safe=landing(w,base);
+        if(safe==null)safe=DATA.gateway(c.getX(),c.getZ()).above();
+        p.stopRiding();
+        p.teleportTo(safe.getX()+.5,safe.getY(),safe.getZ()+.5);
+        p.setDeltaMovement(0,0,0);
+        p.hurtMarked=true;
+        p.fallDistance=0;
+        p.displayClientMessage(Component.translatable("message.solarion.forge_locked_"+layer),true);
+    }
+
+    static BlockPos landing(ServerLevel w,BlockPos base){
+        for(var pos:BlockPos.spiralAround(base.offset(0,1,-DATA.entryWidth()/2),DATA.entryWidth()/2,
+                net.minecraft.core.Direction.WEST,net.minecraft.core.Direction.NORTH)){
+            var floor=w.getBlockState(pos.below());
+            if((floor.is(VolcanoBlocks.BRICK.get()) || floor.is(VolcanoBlocks.GRATE.get())
+                    || floor.is(Blocks.POLISHED_BLACKSTONE_BRICKS) || floor.is(Blocks.BLACKSTONE)
+                    || floor.is(VolcanoBlocks.PEDESTAL.get()) || floor.is(Blocks.CHISELED_POLISHED_BLACKSTONE))
+                    && w.getBlockState(pos).isAir() && w.getBlockState(pos.above()).isAir())
+                return pos.immutable();
+        }
+        return null;
     }
 
     @SubscribeEvent public static void freshChunk(net.minecraftforge.event.level.ChunkEvent.Load event){
@@ -107,8 +148,7 @@ public final class VolcanoForge extends SavedData {
 
     private void spawn(ServerLevel w,VolcanoRules.Anchor a){
         var pos=a.floor();
-        if(!w.hasChunkAt(pos) || !(w.getBlockState(pos).is(Blocks.CHISELED_POLISHED_BLACKSTONE) || w.getBlockState(pos).is(VolcanoBlocks.PEDESTAL.get()))
-                || !w.getBlockState(pos.below()).is(Blocks.SHROOMLIGHT))return;
+        if(!w.hasChunkAt(pos) || !pedestal(w,pos))return;
         var entry=records.getCompound(key(a));
         if(entry.getLong("next")>w.getGameTime())return;
         var body=TYPES_BY_LAYER.get(a.layer()+(a.boss()?3:0)).get().create(w);
@@ -151,11 +191,14 @@ public final class VolcanoForge extends SavedData {
         var entry=state.records.getCompound(key(a));
         if(a.boss() && attacker(event.getSource())!=null){
             for(var p:w.players()){
-                if(eligible(p,a) && entry.getBoolean(p.getStringUUID()) &&
-                        ForgeProgress.complete(Solarion.persisted(p),a.layer())){
+                if(!eligible(p,a) || !entry.getBoolean(p.getStringUUID()))continue;
+                var player=Solarion.persisted(p);
+                if(ForgeProgress.complete(player,a.layer())){
                     ForgeGear.reward(p,a.layer());
                     p.displayClientMessage(Component.translatable("message.solarion.forge_stage_"+(a.layer()+1)),true);
                 }
+                ForgeProgress.checkpoint(player,a.layer(),a.floor());
+                Navigation.send(p);
             }
         }else if(!a.boss() && attacker(event.getSource())!=null && w.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBLOOT)){
             b.spawnAtLocation(new net.minecraft.world.item.ItemStack(ForgeGear.SHARD.get(),ForgingRules.DATA.battles().get(a.layer()).shards()));

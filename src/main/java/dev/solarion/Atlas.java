@@ -21,6 +21,7 @@ final class Atlas {
     static void receive(CompoundTag tag) {
         if (MC.level==null || !MC.level.dimension().location().toString().equals(tag.getString("dim"))) return;
         data=tag;
+        if(MC.player!=null)MC.player.getPersistentData().putInt(ForgeSeal.CLIENT_STAGE,tag.getInt("forgeStage"));
         stops=CrystalMarkers.read(tag.getCompound("crystals"));
         Terrain.open(data.getUUID("id"),MC.level.dimension().location());
     }

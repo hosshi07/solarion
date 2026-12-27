@@ -245,4 +245,102 @@ public class AstralCavernTest {
         }
         assertFalse("Blade starlight frames must animate across time", java.util.Arrays.equals(frame0, frame6));
     }
+
+    @Test
+    public void tzitzimitlAssetsBossBarSigilAndOrbTriggerAreComplete() throws IOException {
+        var spec = AstralCavernRules.DATA.mobs().tzitzimitl();
+        assertTrue(spec.hp() >= 300.0);
+        assertTrue(spec.summonTicks() >= 20);
+        assertTrue(spec.height() > 3.0f);
+
+        // Floating Star Core must be pickaxe-mineable (and bare-hand breakable without requiresCorrectToolForDrops)
+        var pickaxe = readText("/data/minecraft/tags/blocks/mineable/pickaxe.json");
+        assertTrue("celestial_orb_block must be in pickaxe tag", pickaxe.contains("solarion:celestial_orb_block"));
+
+        // 3D model + 256x256 base & glow textures
+        var geo = JsonParser.parseString(readText("/assets/solarion/models/entity/tzitzimitl.geo.json")).getAsJsonObject();
+        assertEquals(256, geo.getAsJsonArray("texture_size").get(0).getAsInt());
+        assertTrue(geo.getAsJsonArray("parts").size() >= 6);
+        for (String fp : List.of("/assets/solarion/textures/entity/tzitzimitl.png",
+                "/assets/solarion/textures/entity/tzitzimitl_glow.png")) {
+            try (var in = getClass().getResourceAsStream(fp)) {
+                assertNotNull("Missing texture: " + fp, in);
+                var img = javax.imageio.ImageIO.read(in);
+                assertEquals(256, img.getWidth());
+                assertEquals(256, img.getHeight());
+            }
+        }
+
+        // Custom boss health bar theme & textures
+        var theme = BossBars.DATA.themes().get(net.minecraft.resources.ResourceLocation.tryParse("solarion:tzitzimitl"));
+        assertNotNull("Missing boss bar theme for tzitzimitl", theme);
+        for (var pair : List.of(
+                new Object[]{theme.ends(), 80, 40},
+                new Object[]{theme.center(), 28, 13},
+                new Object[]{theme.fill(), 192, 10})) {
+            var rl = (net.minecraft.resources.ResourceLocation) pair[0];
+            try (var in = getClass().getResourceAsStream("/assets/" + rl.getNamespace() + "/" + rl.getPath())) {
+                assertNotNull("Missing boss bar image: " + rl, in);
+                var img = javax.imageio.ImageIO.read(in);
+                assertEquals(pair[1], img.getWidth());
+                assertEquals(pair[2], img.getHeight());
+            }
+        }
+
+        // Counter-rotating summon magic circle
+        try (var reader = new InputStreamReader(
+                java.util.Objects.requireNonNull(getClass().getResourceAsStream("/assets/solarion/vfx/sigils.json")),
+                StandardCharsets.UTF_8)) {
+            var pattern = SigilArt.read(reader).compile("tzitzimitl_summon_sigil");
+            assertEquals((double) spec.summonTicks(), pattern.style().assemble(), 0.01);
+            boolean pos = false, neg = false;
+            for (var piece : pattern.near()) {
+                if (piece.part().idleSpin() > 0) pos = true;
+                if (piece.part().idleSpin() < 0) neg = true;
+            }
+            assertTrue("tzitzimitl_summon_sigil must counter-rotate", pos && neg);
+            assertTrue("tzitzimitl_summon_sigil scale should be compact", pattern.style().scale() <= 5.0);
+        }
+
+        // Cosmic Stable Audio SFX files & sounds.json entries
+        var soundsJson = JsonParser.parseString(readText("/assets/solarion/sounds.json")).getAsJsonObject();
+        for (String s : List.of("tzitzimitl_summon", "tzitzimitl_manifest", "tzitzimitl_planet_flare",
+                "tzitzimitl_planet_aoe", "tzitzimitl_planet_barrier", "tzitzimitl_supernova")) {
+            assertTrue("Missing sounds.json entry: " + s, soundsJson.has(s));
+            assertNotNull("Missing OGG file: " + s, getClass().getResourceAsStream("/assets/solarion/sounds/" + s + ".ogg"));
+        }
+
+        // Animated drop items (32x384, 12 frames) & loot table (100% / 15% / 10%)
+        var creative = readText("/solarion-creative.json");
+        for (String mat : List.of("pseudo_neutron_star", "pseudo_black_hole")) {
+            try (var in = getClass().getResourceAsStream("/assets/solarion/textures/item/" + mat + ".png")) {
+                assertNotNull("Missing item texture: " + mat, in);
+                var img = javax.imageio.ImageIO.read(in);
+                assertEquals(32, img.getWidth());
+                assertEquals(384, img.getHeight());
+            }
+            assertNotNull("Missing mcmeta: " + mat, getClass().getResourceAsStream("/assets/solarion/textures/item/" + mat + ".png.mcmeta"));
+            assertNotNull("Missing item model: " + mat, getClass().getResourceAsStream("/assets/solarion/models/item/" + mat + ".json"));
+            assertTrue("creative missing " + mat, creative.contains("\"" + mat + "\""));
+        }
+        var loot = readText("/data/solarion/loot_tables/entities/tzitzimitl.json");
+        assertTrue(loot.contains("solarion:pseudo_neutron_star"));
+        assertTrue(loot.contains("solarion:pseudo_black_hole"));
+        assertTrue(loot.contains("0.15"));
+        assertTrue(loot.contains("solarion:large_skill_crystal"));
+        assertTrue(loot.contains("0.10"));
+        assertTrue(spec.barrierHp() > 0 && spec.aoeRadius() > 2.0 && spec.supernovaTicks() >= 20);
+
+        assertTrue(creative.contains("\"tzitzimitl_spawn_egg\""));
+        assertTrue(readText("/solarion-guide.json").contains("\"solarion:tzitzimitl\""));
+        for (String locale : List.of("ja_jp", "en_us")) {
+            var lang = JsonParser.parseString(readText("/assets/solarion/lang/" + locale + ".json")).getAsJsonObject();
+            assertTrue(locale + " entity.solarion.tzitzimitl", lang.has("entity.solarion.tzitzimitl"));
+            assertTrue(locale + " entity.solarion.tzitzimitl_supernova", lang.has("entity.solarion.tzitzimitl_supernova"));
+            assertTrue(locale + " message.solarion.tzitzimitl_awaken", lang.has("message.solarion.tzitzimitl_awaken"));
+            assertTrue(locale + " item.solarion.tzitzimitl_spawn_egg", lang.has("item.solarion.tzitzimitl_spawn_egg"));
+            assertTrue(locale + " item.solarion.pseudo_neutron_star", lang.has("item.solarion.pseudo_neutron_star"));
+            assertTrue(locale + " item.solarion.pseudo_black_hole", lang.has("item.solarion.pseudo_black_hole"));
+        }
+    }
 }

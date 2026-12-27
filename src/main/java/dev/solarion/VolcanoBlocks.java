@@ -19,6 +19,7 @@ final class VolcanoBlocks {
             PEDESTAL=stone("volcano_anchor_pedestal",9), CASING=stone("furnace_casing",0),
             GRATE=stone("furnace_grate",11), CORE=stone("furnace_core_block",15),
             MOLTEN=stone("volcano_lava_still",15);
+    static final RegistryObject<Block> SEAL=BLOCKS.register("forge_seal",ForgeSeal::new);
     static final RegistryObject<Block> GLASS=BLOCKS.register("volcano_glass",()->
             new GlassBlock(Block.Properties.copy(Blocks.ORANGE_STAINED_GLASS).strength(2f).noOcclusion()));
     static final RegistryObject<Block> BENCH=BLOCKS.register("forge_upgrade_bench",()->
@@ -35,7 +36,7 @@ final class VolcanoBlocks {
                 .lightLevel(s->light)));
     }
     static void register(IEventBus bus){
-        for(var block:BLOCKS.getEntries())ITEMS.register(block.getId().getPath(),()->new BlockItem(block.get(),new Item.Properties()));
+        for(var block:BLOCKS.getEntries())if(block!=SEAL)ITEMS.register(block.getId().getPath(),()->new BlockItem(block.get(),new Item.Properties()));
         BLOCKS.register(bus);
         ITEMS.register(bus);
     }

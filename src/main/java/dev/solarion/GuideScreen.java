@@ -43,6 +43,12 @@ final class GuideScreen extends Screen {
 
     @Override public boolean isPauseScreen() { return false; }
 
+    @Override public void tick() {
+        super.tick();
+        if(book.getBoolean("debugJournal") && (minecraft.player==null || !minecraft.player.isCreative()
+                || !minecraft.player.isAlive()))onClose();
+    }
+
     @Override protected void init() {
         w = Math.min(512, width-12);
         h = Math.min(300, height-12);

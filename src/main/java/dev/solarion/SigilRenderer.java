@@ -183,7 +183,8 @@ final class SigilRenderer {
                         || "vampire_sword_gate".equals(p.definition());
                 boolean isOverhead = "demon_grimoire_sigil".equals(p.definition())
                         || "apocalypse_sky_sigil".equals(p.definition())
-                        || "vega_grand_sigil".equals(p.definition());
+                        || "vega_grand_sigil".equals(p.definition())
+                        || "tzitzimitl_summon_sigil".equals(p.definition());
                 double lift = (isOverhead || isUprightGate) ? 0.0 : Math.max(0.0, -minDepth) * style.depth() * 0.72 * scale + 0.08;
                 Vec3 anchor = p.position().add(0, lift, 0);
                 if(pocket){
@@ -218,6 +219,7 @@ final class SigilRenderer {
                         || "queens_coffin_summon_circle".equals(p.definition())
                         || "apocalypse_sky_sigil".equals(p.definition())
                         || "vega_grand_sigil".equals(p.definition())
+                        || "tzitzimitl_summon_sigil".equals(p.definition())
                         || "demon_grimoire_sigil".equals(p.definition())
                         || "red_devil_gate".equals(p.definition());
                 double seed = (p.seed() & 15) * TAU / 16;

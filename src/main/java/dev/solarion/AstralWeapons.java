@@ -95,7 +95,18 @@ final class AstralWeapons {
                     .noSave()
                     .build("solarion:antares_ward"));
 
+    static final RegistryObject<EntityType<PocketStarEntity>> POCKET_STAR = ENTITIES.register("pocket_star",
+            () -> EntityType.Builder.<PocketStarEntity>of(PocketStarEntity::new, MobCategory.MISC)
+                    .sized(0.5f, 0.5f)
+                    .clientTrackingRange(12)
+                    .updateInterval(10)
+                    .fireImmune()
+                    .noSave()
+                    .build("solarion:pocket_star"));
+
     private static final Map<UUID, AntaresWardEntity> ANTARES_WARDS = new HashMap<>();
+    private static final Map<UUID, Map<Integer, PocketStarEntity>> POCKET_STARS = new HashMap<>();
+    private static final Map<UUID, Long> POCKET_STAR_DEBOUNCE = new HashMap<>();
 
     static void register(IEventBus bus) {
         ITEMS.register(bus);
@@ -108,12 +119,6 @@ final class AstralWeapons {
     private static boolean isProtectedTerrainDim(Level level) {
         var dim = level.dimension();
         return dim.equals(Castle.KEY) || dim.equals(PocketSpace.KEY);
-    }
-
-    private static void notifyProtectedTerrainIfNeeded(ServerPlayer player) {
-        if (isProtectedTerrainDim(player.level())) {
-            player.displayClientMessage(Component.translatable("message.solarion.astral_terrain_protected"), true);
-        }
     }
 
     /** Server-authoritative safe terrain break guard respecting protected dimensions, BEs, bedrock & BreakEvent. */
@@ -203,6 +208,63 @@ final class AstralWeapons {
         if (prev != null && !prev.isRemoved()) prev.discard();
     }
 
+    private static void clearPocketStarsFor(UUID playerId) {
+        POCKET_STAR_DEBOUNCE.remove(playerId);
+        Map<Integer, PocketStarEntity> stars = POCKET_STARS.remove(playerId);
+        if (stars == null) return;
+        for (PocketStarEntity star : stars.values()) {
+            if (star != null && !star.isRemoved()) star.discard();
+        }
+    }
+
+    /** Spawns a serene, unreachable background star in Pocket Space matching the used star item. */
+    private static void spawnPocketStar(ServerPlayer player, int starKind) {
+        ServerLevel server = player.serverLevel();
+        if (!server.dimension().equals(PocketSpace.KEY)) return;
+        long now = server.getGameTime();
+        Long last = POCKET_STAR_DEBOUNCE.get(player.getUUID());
+        if (last != null && Math.abs(now - last) < 6L) return;
+        POCKET_STAR_DEBOUNCE.put(player.getUUID(), now);
+
+        var rooms = PocketSpace.Rooms.of(server);
+        var room = new PocketSpace.Room(rooms.center(player.getUUID()), rooms.side(player.getUUID()));
+        Vec3 roomCenter = Vec3.atCenterOf(room.anchor()).add(0, room.side() * 0.5, 0);
+
+        Vec3 rawLook = player.getLookAngle();
+        double dy = Math.max(0.18, rawLook.y);
+        Vec3 dir = new Vec3(rawLook.x, dy, rawLook.z).normalize();
+        double minOutside = room.side() * 0.72 + 16.0;
+        double dist = Mth.clamp(minOutside, 22.0, 52.0);
+        Vec3 pos = roomCenter.add(dir.scale(dist));
+        if (pos.y < room.anchor().getY() + 2.5) {
+            pos = new Vec3(pos.x, room.anchor().getY() + 2.5, pos.z);
+        }
+        if (room.contains(BlockPos.containing(pos))) {
+            pos = roomCenter.add(dir.scale(room.side() * 0.55 + 10.0));
+        }
+
+        Map<Integer, PocketStarEntity> stars = POCKET_STARS.computeIfAbsent(player.getUUID(), k -> new HashMap<>());
+        PocketStarEntity prev = stars.remove(starKind);
+        if (prev != null && !prev.isRemoved()) prev.discard();
+
+        PocketStarEntity star = POCKET_STAR.get().create(server);
+        if (star != null) {
+            star.setup(player.getUUID(), starKind, server.random.nextInt(10000));
+            star.moveTo(pos.x, pos.y, pos.z, 0f, 0f);
+            server.addFreshEntity(star);
+            stars.put(starKind, star);
+        }
+
+        float pitch = switch (starKind) {
+            case PocketStarEntity.STAR_SIRIUS -> 1.55f;
+            case PocketStarEntity.STAR_VEGA -> 1.35f;
+            case PocketStarEntity.STAR_ALTAIR -> 1.18f;
+            default -> 0.78f;
+        };
+        server.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME,
+                SoundSource.PLAYERS, 0.38f, pitch);
+    }
+
     // -----------------------------------------------------------------------
     // 1. SIRIUS LANCE (SPACE) — Straight 3x3 starlight piercing tunnel
     // -----------------------------------------------------------------------
@@ -221,6 +283,10 @@ final class AstralWeapons {
 
         @Override public InteractionResultHolder<ItemStack> use(Level level, Player user, InteractionHand hand) {
             ItemStack stack = user.getItemInHand(hand);
+            if (level.dimension().equals(PocketSpace.KEY)) {
+                if (user instanceof ServerPlayer player) spawnPocketStar(player, PocketStarEntity.STAR_SIRIUS);
+                return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+            }
             if (!(user instanceof ServerPlayer player)) return InteractionResultHolder.success(stack);
             if (!DebugItems.unlimited(player) && player.getCooldowns().isOnCooldown(this)) {
                 return InteractionResultHolder.pass(stack);
@@ -229,7 +295,6 @@ final class AstralWeapons {
             if (!spendMana(player, PlayerData.Affinity.SPACE, cfg.mana())) return InteractionResultHolder.fail(stack);
 
             ServerLevel server = player.serverLevel();
-            notifyProtectedTerrainIfNeeded(player);
             var data = Solarion.get(player);
             int length = (int) Math.min(cfg.maxLength(),
                     Math.round(cfg.baseLength() * AffinityScaling.range(data, PlayerData.Affinity.SPACE)));
@@ -284,6 +349,10 @@ final class AstralWeapons {
 
         @Override public InteractionResultHolder<ItemStack> use(Level level, Player user, InteractionHand hand) {
             ItemStack stack = user.getItemInHand(hand);
+            if (level.dimension().equals(PocketSpace.KEY)) {
+                if (user instanceof ServerPlayer player) spawnPocketStar(player, PocketStarEntity.STAR_VEGA);
+                return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+            }
             if (!(user instanceof ServerPlayer player)) return InteractionResultHolder.success(stack);
             if (!DebugItems.unlimited(player) && player.getCooldowns().isOnCooldown(this)) {
                 return InteractionResultHolder.pass(stack);
@@ -292,7 +361,6 @@ final class AstralWeapons {
             if (!spendMana(player, PlayerData.Affinity.NATURE, cfg.mana())) return InteractionResultHolder.fail(stack);
 
             ServerLevel server = player.serverLevel();
-            notifyProtectedTerrainIfNeeded(player);
             var data = Solarion.get(player);
             double craterRadius = Math.min(cfg.maxRadius(),
                     cfg.baseRadius() * AffinityScaling.range(data, PlayerData.Affinity.NATURE));
@@ -618,6 +686,10 @@ final class AstralWeapons {
 
         @Override public InteractionResultHolder<ItemStack> use(Level level, Player user, InteractionHand hand) {
             ItemStack stack = user.getItemInHand(hand);
+            if (level.dimension().equals(PocketSpace.KEY)) {
+                if (user instanceof ServerPlayer player) spawnPocketStar(player, PocketStarEntity.STAR_ALTAIR);
+                return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+            }
             if (!(user instanceof ServerPlayer player)) return InteractionResultHolder.success(stack);
             if (!DebugItems.unlimited(player) && player.getCooldowns().isOnCooldown(this)) {
                 return InteractionResultHolder.pass(stack);
@@ -626,7 +698,6 @@ final class AstralWeapons {
             if (!spendMana(player, PlayerData.Affinity.ORDER, cfg.mana())) return InteractionResultHolder.fail(stack);
 
             ServerLevel server = player.serverLevel();
-            notifyProtectedTerrainIfNeeded(player);
             var data = Solarion.get(player);
             int length = (int) Math.min(cfg.maxLength(),
                     Math.round(cfg.baseLength() * AffinityScaling.range(data, PlayerData.Affinity.ORDER)));
@@ -673,6 +744,10 @@ final class AstralWeapons {
 
         @Override public InteractionResultHolder<ItemStack> use(Level level, Player user, InteractionHand hand) {
             ItemStack stack = user.getItemInHand(hand);
+            if (level.dimension().equals(PocketSpace.KEY)) {
+                if (user instanceof ServerPlayer player) spawnPocketStar(player, PocketStarEntity.STAR_ANTARES);
+                return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+            }
             if (!(user instanceof ServerPlayer player)) return InteractionResultHolder.success(stack);
             if (!DebugItems.unlimited(player) && player.getCooldowns().isOnCooldown(this)) {
                 return InteractionResultHolder.pass(stack);
@@ -940,19 +1015,98 @@ final class AstralWeapons {
         ward.absorbDamage(absorbed);
     }
 
+    // -----------------------------------------------------------------------
+    // 5. POCKET STAR ENTITY — Astronomical Easter Egg Star in Pocket Space
+    // -----------------------------------------------------------------------
+    static final class PocketStarEntity extends Entity {
+        static final int STAR_SIRIUS = 0;
+        static final int STAR_VEGA = 1;
+        static final int STAR_ALTAIR = 2;
+        static final int STAR_ANTARES = 3;
+
+        private static final EntityDataAccessor<Integer> STAR_KIND =
+                SynchedEntityData.defineId(PocketStarEntity.class, EntityDataSerializers.INT);
+        private static final EntityDataAccessor<Integer> SEED =
+                SynchedEntityData.defineId(PocketStarEntity.class, EntityDataSerializers.INT);
+
+        private UUID ownerUuid;
+
+        PocketStarEntity(EntityType<? extends PocketStarEntity> type, Level level) {
+            super(type, level);
+            this.noPhysics = true;
+            this.noCulling = true;
+        }
+
+        void setup(UUID ownerUuid, int starKind, int seed) {
+            this.ownerUuid = ownerUuid;
+            entityData.set(STAR_KIND, Mth.clamp(starKind, 0, 3));
+            entityData.set(SEED, seed);
+        }
+
+        int starKind() { return entityData.get(STAR_KIND); }
+        int seed() { return entityData.get(SEED); }
+
+        @Override protected void defineSynchedData() {
+            entityData.define(STAR_KIND, STAR_SIRIUS);
+            entityData.define(SEED, 0);
+        }
+
+        @Override public AABB getBoundingBoxForCulling() {
+            return super.getBoundingBoxForCulling().inflate(12.0);
+        }
+
+        @Override public boolean isPickable() { return false; }
+
+        @Override public boolean shouldRenderAtSqrDistance(double distSqr) {
+            return distSqr < 180.0 * 180.0;
+        }
+
+        @Override public void tick() {
+            super.tick();
+            if (level().isClientSide || tickCount % 10 != 0) return;
+            if (!(level() instanceof ServerLevel server)) return;
+            ServerPlayer owner = ownerUuid != null ? server.getServer().getPlayerList().getPlayer(ownerUuid) : null;
+            if (owner == null || !owner.isAlive() || owner.serverLevel() != server
+                    || !server.dimension().equals(PocketSpace.KEY)) {
+                if (ownerUuid != null) {
+                    Map<Integer, PocketStarEntity> stars = POCKET_STARS.get(ownerUuid);
+                    if (stars != null && stars.get(starKind()) == this) {
+                        stars.remove(starKind());
+                        if (stars.isEmpty()) POCKET_STARS.remove(ownerUuid);
+                    }
+                }
+                discard();
+            }
+        }
+
+        @Override protected void readAdditionalSaveData(CompoundTag tag) {}
+        @Override protected void addAdditionalSaveData(CompoundTag tag) {}
+
+        @Override public Packet<ClientGamePacketListener> getAddEntityPacket() {
+            return NetworkHooks.getEntitySpawningPacket(this);
+        }
+    }
+
     @SubscribeEvent public static void onLogout(PlayerEvent.PlayerLoggedOutEvent e) {
         clearWardFor(e.getEntity().getUUID());
+        clearPocketStarsFor(e.getEntity().getUUID());
     }
 
     @SubscribeEvent public static void onDimChange(PlayerEvent.PlayerChangedDimensionEvent e) {
         clearWardFor(e.getEntity().getUUID());
+        clearPocketStarsFor(e.getEntity().getUUID());
     }
 
     @SubscribeEvent public static void onDeath(LivingDeathEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p) clearWardFor(p.getUUID());
+        if (e.getEntity() instanceof ServerPlayer p) {
+            clearWardFor(p.getUUID());
+            clearPocketStarsFor(p.getUUID());
+        }
     }
 
     @SubscribeEvent public static void onServerStopped(ServerStoppedEvent e) {
         ANTARES_WARDS.clear();
+        POCKET_STARS.clear();
+        POCKET_STAR_DEBOUNCE.clear();
     }
 }

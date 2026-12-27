@@ -1,0 +1,145 @@
+{
+  "textures": {
+    "rope": "solarion:block/shrine_shimenawa_rope",
+    "shide": "solarion:block/shrine_shimenawa_shide",
+    "particle": "solarion:block/shrine_shimenawa_rope"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        10,
+        6
+      ],
+      "to": [
+        16,
+        14,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rope"
+        },
+        "south": {
+          "texture": "#rope"
+        },
+        "east": {
+          "texture": "#rope"
+        },
+        "west": {
+          "texture": "#rope"
+        },
+        "up": {
+          "texture": "#rope"
+        },
+        "down": {
+          "texture": "#rope"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        10.5,
+        5.5
+      ],
+      "to": [
+        5,
+        13.5,
+        10.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rope"
+        },
+        "south": {
+          "texture": "#rope"
+        },
+        "east": {
+          "texture": "#rope"
+        },
+        "west": {
+          "texture": "#rope"
+        },
+        "up": {
+          "texture": "#rope"
+        },
+        "down": {
+          "texture": "#rope"
+        }
+      }
+    },
+    {
+      "from": [
+        11,
+        10.5,
+        5.5
+      ],
+      "to": [
+        14,
+        13.5,
+        10.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rope"
+        },
+        "south": {
+          "texture": "#rope"
+        },
+        "east": {
+          "texture": "#rope"
+        },
+        "west": {
+          "texture": "#rope"
+        },
+        "up": {
+          "texture": "#rope"
+        },
+        "down": {
+          "texture": "#rope"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        2,
+        7.9
+      ],
+      "to": [
+        6,
+        10,
+        8.1
+      ],
+      "faces": {
+        "north": {
+          "texture": "#shide"
+        },
+        "south": {
+          "texture": "#shide"
+        }
+      }
+    },
+    {
+      "from": [
+        10,
+        3,
+        7.9
+      ],
+      "to": [
+        14,
+        10,
+        8.1
+      ],
+      "faces": {
+        "north": {
+          "texture": "#shide"
+        },
+        "south": {
+          "texture": "#shide"
+        }
+      }
+    }
+  ]
+}

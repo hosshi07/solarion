@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "solarion:block/shrine_vermilion_pillar_top",
+    "side": "solarion:block/shrine_vermilion_pillar"
+  }
+}

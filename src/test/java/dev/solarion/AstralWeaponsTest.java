@@ -87,12 +87,17 @@ public class AstralWeaponsTest {
                 java.nio.file.Path.of("src/main/java/dev/solarion/AstralWeapons.java"), StandardCharsets.UTF_8);
         assertFalse("Must not use undefined message.solarion.no_mana key",
                 weaponsSrc.contains("message.solarion.no_mana"));
+        assertFalse("Must not emit protected-terrain chat notice",
+                weaponsSrc.contains("notifyProtectedTerrainIfNeeded"));
+        assertTrue("Must intercept PocketSpace.KEY for star items",
+                weaponsSrc.contains("spawnPocketStar("));
         assertTrue("Must use defined message.solarion.mana key",
                 weaponsSrc.contains("message.solarion.mana"));
         for (String locale : List.of("ja_jp", "en_us")) {
             var lang = JsonParser.parseString(readText("/assets/solarion/lang/" + locale + ".json")).getAsJsonObject();
             assertTrue(locale + " missing message.solarion.mana", lang.has("message.solarion.mana"));
             assertTrue(locale + " missing entity.solarion.antares_ward", lang.has("entity.solarion.antares_ward"));
+            assertTrue(locale + " missing entity.solarion.pocket_star", lang.has("entity.solarion.pocket_star"));
         }
 
         // Vega recipe uses hymetius instead of nebula_pearl

@@ -70,6 +70,10 @@ record VolcanoRules(int originX,int originZ,int spacing,int radius,int foot,int 
         double progress=Math.max(0,Math.min(1,(turn-.055)/.89));
         return entrance()-lap*drop-(int)Math.round(progress*drop);
     }
+    BlockPos guardian(BlockPos center,int layer){
+        return center.offset(layer==2?arenaRadius:shaft-width/2,(2-layer)*drop,0);
+    }
+    int gateZ(){return entryWidth/2+3;}
     List<Anchor> anchors(BlockPos center){
         var out=new ArrayList<Anchor>();
         int r=shaft-width/2;
@@ -80,7 +84,7 @@ record VolcanoRules(int originX,int originZ,int spacing,int radius,int foot,int 
                 int x=(int)Math.round(r*Math.cos(a)),z=(int)Math.round(r*Math.sin(a));
                 out.add(new Anchor(center.offset(x,path(x,z,i)-floor,z),i,false));
             }
-            out.add(new Anchor(center.offset(i==2?arenaRadius:r,(2-i)*drop,0),i,true));
+            out.add(new Anchor(guardian(center,i),i,true));
         }
         return List.copyOf(out);
     }

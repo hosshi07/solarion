@@ -7,6 +7,31 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class VolcanoTest {
+    @Test public void gatesAndCheckpointsArePersonalAndReplaySafe(){
+        var player=new CompoundTag();
+        var visitor=new CompoundTag();
+        var r=VolcanoRules.DATA;
+        var center=r.center(0,0);
+        for(int i=0;i<3;i++){
+            var base=r.guardian(center,i);
+            assertTrue(ForgeProgress.canEnter(player,i));
+            assertFalse(ForgeProgress.canEnter(player,i+1));
+            ForgeProgress.checkpoint(player,i,base);
+            assertNull(ForgeProgress.arena(player,i));
+            assertTrue(ForgeProgress.complete(player,i));
+            ForgeProgress.checkpoint(player,i,base);
+            player=player.copy();
+            for(int j=0;j<=i;j++){
+                assertTrue(ForgeProgress.canEnter(player,j));
+                assertFalse(ForgeProgress.complete(player,j));
+                assertEquals(r.guardian(center,j),ForgeProgress.arena(player,j));
+                assertNull(ForgeProgress.arena(visitor,j));
+            }
+            assertEquals(i+1,ForgeProgress.stage(player));
+            assertFalse(ForgeProgress.canEnter(visitor,1));
+        }
+    }
+
     @Test public void upgradeCostsAndMilestonesFollowData(){
         var r=ForgingRules.DATA;
         assertEquals(0,r.sockets(0));

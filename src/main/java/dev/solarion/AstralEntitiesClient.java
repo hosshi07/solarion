@@ -61,6 +61,9 @@ final class AstralEntitiesClient {
         }
     }
     private static final float GITO_SCALE = 1.32f; // 4.04 blocks to helm crown (~4.66 blocks w/ flame crest)
+    private static final ResourceLocation TZITZI_TEX = AstralCavern.id("textures/entity/tzitzimitl.png");
+    private static final ResourceLocation TZITZI_GLOW = AstralCavern.id("textures/entity/tzitzimitl_glow.png");
+    private static final float TZITZI_SCALE = 1.24f; // ~3.88B body / ~4.29B w/ crown halo spike
 
     static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(AstralEntities.STARMAN.get(), ctx -> {
@@ -102,6 +105,136 @@ final class AstralEntitiesClient {
         });
         event.registerEntityRenderer(AstralWeapons.VEGA_STAR.get(), VegaStarRenderer::new);
         event.registerEntityRenderer(AstralWeapons.ANTARES_WARD.get(), AntaresWardRenderer::new);
+        event.registerEntityRenderer(AstralWeapons.POCKET_STAR.get(), PocketStarRenderer::new);
+        event.registerEntityRenderer(AstralEntities.TZITZIMITL.get(), ctx -> {
+            var r = new MobRenderer<AstralEntities.TzitzimitlEntity, TzitzimitlModel>(ctx, new TzitzimitlModel(), 1.05f) {
+                @Override public ResourceLocation getTextureLocation(AstralEntities.TzitzimitlEntity e) {
+                    return TZITZI_TEX;
+                }
+                @Override protected void scale(AstralEntities.TzitzimitlEntity e, PoseStack stack, float partial) {
+                    stack.scale(TZITZI_SCALE, TZITZI_SCALE, TZITZI_SCALE);
+                }
+                @Override public void render(AstralEntities.TzitzimitlEntity e, float yaw, float partial,
+                                             PoseStack stack, MultiBufferSource buffers, int packedLight) {
+                    super.render(e, yaw, partial, stack, buffers, packedLight);
+                    renderTzitzimitlOrbitals(e, partial, stack, this.entityRenderDispatcher.cameraOrientation());
+                }
+            };
+            r.addLayer(new EyesLayer<>(r) {
+                private final RenderType glow = RenderType.eyes(TZITZI_GLOW);
+                @Override public RenderType renderType() { return glow; }
+            });
+            return r;
+        });
+        event.registerEntityRenderer(AstralEntities.TZITZIMITL_SUMMON.get(), TzitzimitlSummonRenderer::new);
+        event.registerEntityRenderer(AstralEntities.TZITZIMITL_SUPERNOVA.get(), TzitzimitlSupernovaRenderer::new);
+    }
+
+    private static void renderTzitzimitlOrbitals(AstralEntities.TzitzimitlEntity e, float partial,
+                                                 PoseStack stack, org.joml.Quaternionf camRot) {
+        float t = e.tickCount + partial;
+        float speed = e.buffTicks() > 0 ? 0.068f : 0.036f;
+        int active = e.activePlanet();
+        float orbitR = 2.15f;
+        float orbitY = 2.05f;
+
+        // Idle colors (subdued glow) -> Flare colors (bright skill telegraph)
+        int[][] idleRgb = {
+                {184, 72, 48},   // 0: Crimson-Orange (AoE)
+                {44, 138, 120},  // 1: Emerald-Teal (Barrier)
+                {180, 138, 52},  // 2: Golden-Amber (Buff)
+                {76, 66, 168}    // 3: Violet-Sapphire (Volley)
+        };
+        int[][] flareRgb = {
+                {255, 106, 50},
+                {90, 242, 220},
+                {255, 226, 104},
+                {160, 142, 255}
+        };
+
+        stack.pushPose();
+        Matrix4f mat = stack.last().pose();
+
+        RenderSystem.enableBlend();
+        RenderSystem.blendFuncSeparate(
+                GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
+                GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+        RenderSystem.disableCull();
+        RenderSystem.depthMask(false);
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+
+        Tesselator tess = Tesselator.getInstance();
+        BufferBuilder buf = tess.getBuilder();
+        buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+
+        // Faint horizontal orbital guide trace
+        VegaStarRenderer.drawFlatRing(buf, mat, orbitY, orbitR - 0.03f, orbitR + 0.03f, 124, 152, 210, 48);
+
+        // 4 horizontally orbiting color-coded planets (subdued at rest, bright flare when casting)
+        for (int i = 0; i < 4; i++) {
+            float a = t * speed + i * Mth.HALF_PI;
+            float px = Mth.cos(a) * orbitR;
+            float pz = Mth.sin(a) * orbitR;
+            float py = orbitY + Mth.sin(t * 0.08f + i * 1.6f) * 0.10f;
+            boolean flaring = (active == i);
+
+            mat.translate(px, py, pz);
+            if (flaring) {
+                float pulse = 0.92f + 0.18f * Mth.sin(t * 0.55f);
+                float r = 0.42f * pulse;
+                VegaStarRenderer.emitSphere(buf, mat, r * 0.55f, 10, 6, 255, 255, 255, 250, t * 0.08f);
+                VegaStarRenderer.emitSphere(buf, mat, r, 12, 8, flareRgb[i][0], flareRgb[i][1], flareRgb[i][2], 235, -t * 0.06f);
+                VegaStarRenderer.emitSphere(buf, mat, r * 1.55f, 10, 6, flareRgb[i][0], flareRgb[i][1], flareRgb[i][2], 95, 0f);
+                VegaStarRenderer.drawFlatRing(buf, mat, 0f, r * 1.35f, r * 1.62f, flareRgb[i][0], flareRgb[i][1], flareRgb[i][2], 185);
+            } else {
+                // Subdued calm glow so idle planets stay distinct & tasteful
+                VegaStarRenderer.emitSphere(buf, mat, 0.22f, 10, 6, idleRgb[i][0], idleRgb[i][1], idleRgb[i][2], 135, t * 0.02f);
+                VegaStarRenderer.emitSphere(buf, mat, 0.30f, 8, 5, flareRgb[i][0], flareRgb[i][1], flareRgb[i][2], 42, 0f);
+            }
+            mat.translate(-px, -py, -pz);
+
+            if (flaring) {
+                stack.pushPose();
+                stack.translate(px, py, pz);
+                stack.mulPose(camRot);
+                Matrix4f bm = stack.last().pose();
+                PocketStarRenderer.emitSpike(buf, bm, 1.35f, 0.09f, 255, 255, 255, flareRgb[i][0], flareRgb[i][1], flareRgb[i][2], 235);
+                stack.popPose();
+            }
+        }
+
+        // Emerald-teal polygonal barrier shell while barrierHp > 0
+        if (e.barrierHp() > 0f) {
+            float pulse = 0.96f + 0.04f * Mth.sin(t * 0.16f);
+            stack.pushPose();
+            stack.translate(0.0, 2.0, 0.0);
+            AntaresWardRenderer.emitEllipsoidShell(buf, stack.last().pose(),
+                    1.55f * pulse, 2.30f * pulse, 1.55f * pulse,
+                    10, 6, t * 0.015f, 52, 188, 172, 34, 118, 248, 232, 130);
+            stack.popPose();
+        }
+
+        // Golden empowerment aura ring while buffTicks > 0
+        if (e.buffTicks() > 0) {
+            VegaStarRenderer.drawFlatRing(buf, mat, 0.28f, 1.65f, 1.98f, 255, 224, 108, 145);
+        }
+
+        // Expanding crimson-orange AoE shockwave ring
+        int pulseAge = e.aoePulse();
+        if (pulseAge > 0) {
+            float u = 1f - pulseAge / 16f;
+            float rad = Mth.lerp(1f - (1f - u) * (1f - u), 1.4f, (float) AstralCavern.SETTINGS.mobs().tzitzimitl().aoeRadius() * 1.1f);
+            int al = (int) (220 * (1f - u * u));
+            VegaStarRenderer.drawFlatRing(buf, mat, 0.45f, rad * 0.80f, rad, 255, 106, 50, al);
+            VegaStarRenderer.drawFlatRing(buf, mat, 0.52f, rad * 0.90f, rad * 1.04f, 255, 236, 176, al);
+        }
+
+        tess.end();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.depthMask(true);
+        RenderSystem.enableCull();
+        RenderSystem.disableBlend();
+        stack.popPose();
     }
 
     private static final class AnimatedStarfieldLayer extends RenderLayer<AstralEntities.StarmanEntity, StarmanModel> {
@@ -792,6 +925,421 @@ final class AstralEntitiesClient {
                 buf.vertex(mat, x1, y1 + hw1, z1).color(162, 228, 255, al1).endVertex();
                 buf.vertex(mat, x1, y1 - hw1, z1).color(162, 228, 255, al1).endVertex();
             }
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // 6. POCKET STAR RENDERER — Pure Astronomical Stars in Pocket Space Sky
+    // -----------------------------------------------------------------------
+    private static final class PocketStarRenderer extends EntityRenderer<AstralWeapons.PocketStarEntity> {
+        private static final ResourceLocation WHITE_TEX =
+                ResourceLocation.fromNamespaceAndPath("minecraft", "textures/misc/white.png");
+
+        PocketStarRenderer(EntityRendererProvider.Context ctx) {
+            super(ctx);
+            this.shadowRadius = 0.0f;
+        }
+
+        @Override public ResourceLocation getTextureLocation(AstralWeapons.PocketStarEntity entity) {
+            return WHITE_TEX;
+        }
+
+        @Override public boolean shouldRender(AstralWeapons.PocketStarEntity entity, Frustum camera,
+                                              double camX, double camY, double camZ) {
+            return entity.distanceToSqr(camX, camY, camZ) < 180.0 * 180.0;
+        }
+
+        @Override public void render(AstralWeapons.PocketStarEntity e, float yaw, float partial,
+                                     PoseStack stack, MultiBufferSource buffers, int packedLight) {
+            int kind = e.starKind();
+            float t = e.tickCount + partial + (e.seed() % 360) * 0.25f;
+
+            // Spectral class palettes & sizes (A1V Sirius, A0V Vega, A7V oblate Altair, M1.5Iab Antares)
+            float radius, yScale, spikeMult, speed;
+            int coreR, coreG, coreB, midR, midG, midB, corR, corG, corB;
+            switch (kind) {
+                case AstralWeapons.PocketStarEntity.STAR_VEGA -> {
+                    radius = 1.18f; yScale = 1.0f; spikeMult = 4.6f; speed = 0.06f;
+                    coreR = 246; coreG = 252; coreB = 255;
+                    midR = 124; midG = 206; midB = 255;
+                    corR = 40; corG = 114; corB = 255;
+                }
+                case AstralWeapons.PocketStarEntity.STAR_ALTAIR -> {
+                    radius = 1.06f; yScale = 0.86f; spikeMult = 4.0f; speed = 0.075f;
+                    coreR = 255; coreG = 254; coreB = 238;
+                    midR = 255; midG = 232; midB = 160;
+                    corR = 232; corG = 178; corB = 76;
+                }
+                case AstralWeapons.PocketStarEntity.STAR_ANTARES -> {
+                    radius = 1.75f; yScale = 1.0f; spikeMult = 3.6f; speed = 0.032f;
+                    coreR = 255; coreG = 226; coreB = 174;
+                    midR = 255; midG = 112; midB = 44;
+                    corR = 206; corG = 36; corB = 24;
+                }
+                default -> { // STAR_SIRIUS — brightest blue-white star
+                    radius = 1.30f; yScale = 1.0f; spikeMult = 5.4f; speed = 0.085f;
+                    coreR = 255; coreG = 255; coreB = 255;
+                    midR = 188; midG = 234; midB = 255;
+                    corR = 88; corG = 180; corB = 255;
+                }
+            }
+
+            float scint = 0.90f + 0.12f * Mth.sin(t * speed) + 0.04f * Mth.sin(t * speed * 2.3f);
+            float r = radius * (0.96f + 0.05f * scint);
+
+            RenderSystem.enableBlend();
+            RenderSystem.blendFuncSeparate(
+                    GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
+                    GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+            RenderSystem.disableCull();
+            RenderSystem.depthMask(false);
+            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+
+            Tesselator tess = Tesselator.getInstance();
+            BufferBuilder buf = tess.getBuilder();
+            buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+
+            // 1) Pure luminous 3D star sphere (oblate for rapid-rotating Altair)
+            stack.pushPose();
+            stack.scale(1.0f, yScale, 1.0f);
+            Matrix4f sm = stack.last().pose();
+            VegaStarRenderer.emitSphere(buf, sm, r * 0.56f, 14, 10, coreR, coreG, coreB, 250, t * 0.01f);
+            VegaStarRenderer.emitSphere(buf, sm, r * 0.88f, 14, 10, midR, midG, midB, (int) (185 * scint), -t * 0.015f);
+            VegaStarRenderer.emitSphere(buf, sm, r * 1.38f, 12, 8, corR, corG, corB, (int) (72 * scint), t * 0.008f);
+            stack.popPose();
+
+            // 2) Camera-facing crisp diffraction spikes & soft circular atmospheric bloom
+            stack.pushPose();
+            stack.mulPose(this.entityRenderDispatcher.cameraOrientation());
+            Matrix4f bm = stack.last().pose();
+            float bloom = r * 2.45f * scint;
+            emitBillboardHalo(buf, bm, bloom, corR, corG, corB, 56);
+            emitBillboardHalo(buf, bm, bloom * 0.55f, midR, midG, midB, 96);
+            float spikeLen = r * spikeMult * scint;
+            float spikeW = r * 0.14f;
+            emitSpike(buf, bm, spikeLen, spikeW, coreR, coreG, coreB, midR, midG, midB, 225);
+            emitSpike(buf, bm, spikeLen * 0.48f, spikeW * 0.72f, coreR, coreG, coreB, corR, corG, corB, 140, Mth.PI * 0.25f);
+            stack.popPose();
+
+            tess.end();
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.depthMask(true);
+            RenderSystem.enableCull();
+            RenderSystem.disableBlend();
+        }
+
+        private static void emitBillboardHalo(BufferBuilder buf, Matrix4f m, float rad, int r, int g, int b, int a) {
+            int segs = 16;
+            for (int i = 0; i < segs; i++) {
+                float a0 = (float) (i * Math.PI * 2.0 / segs);
+                float a1 = (float) ((i + 1) * Math.PI * 2.0 / segs);
+                buf.vertex(m, 0, 0, 0).color(r, g, b, a).endVertex();
+                buf.vertex(m, Mth.cos(a0) * rad, Mth.sin(a0) * rad, 0).color(r, g, b, 0).endVertex();
+                buf.vertex(m, Mth.cos(a1) * rad, Mth.sin(a1) * rad, 0).color(r, g, b, 0).endVertex();
+                buf.vertex(m, 0, 0, 0).color(r, g, b, a).endVertex();
+            }
+        }
+
+        private static void emitSpike(BufferBuilder buf, Matrix4f m, float len, float halfW,
+                                      int cr, int cg, int cb, int tr, int tg, int tb, int alpha) {
+            emitSpike(buf, m, len, halfW, cr, cg, cb, tr, tg, tb, alpha, 0f);
+        }
+
+        private static void emitSpike(BufferBuilder buf, Matrix4f m, float len, float halfW,
+                                      int cr, int cg, int cb, int tr, int tg, int tb, int alpha, float rot) {
+            for (int i = 0; i < 4; i++) {
+                float a = rot + i * Mth.HALF_PI;
+                float dx = Mth.cos(a), dy = Mth.sin(a);
+                float nx = -dy * halfW, ny = dx * halfW;
+                buf.vertex(m, nx, ny, 0).color(cr, cg, cb, alpha).endVertex();
+                buf.vertex(m, -nx, -ny, 0).color(cr, cg, cb, alpha).endVertex();
+                buf.vertex(m, dx * len, dy * len, 0).color(tr, tg, tb, 0).endVertex();
+                buf.vertex(m, dx * len, dy * len, 0).color(tr, tg, tb, 0).endVertex();
+            }
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. TZITZIMITL — Sculpted Mesoamerican Eclipse-Skeleton Star Deity Model
+    // -----------------------------------------------------------------------
+    static final class TzitzimitlModel extends HierarchicalModel<AstralEntities.TzitzimitlEntity> {
+        private final ModelPart root;
+        private final Map<String, ModelPart> bones = new HashMap<>();
+        private final Map<String, PartPose> rest = new HashMap<>();
+
+        TzitzimitlModel() {
+            JsonObject geo = GitogremitokModel.readGeo("/assets/solarion/models/entity/tzitzimitl.geo.json");
+            int texW = geo.getAsJsonArray("texture_size").get(0).getAsInt();
+            int texH = geo.getAsJsonArray("texture_size").get(1).getAsInt();
+            var mesh = new MeshDefinition();
+            var meshRoot = mesh.getRoot();
+            Map<String, PartDefinition> defs = new HashMap<>();
+            var partsArr = geo.getAsJsonArray("parts");
+
+            for (var el : partsArr) {
+                JsonObject p = el.getAsJsonObject();
+                String pname = p.get("name").getAsString();
+                JsonArray piv = p.getAsJsonArray("pivot");
+                PartPose pose = PartPose.offset(piv.get(0).getAsFloat(), piv.get(1).getAsFloat(), piv.get(2).getAsFloat());
+                PartDefinition parentDef = p.has("parent") && !p.get("parent").isJsonNull()
+                        ? defs.getOrDefault(p.get("parent").getAsString(), meshRoot)
+                        : meshRoot;
+                defs.put(pname, parentDef.addOrReplaceChild(pname, CubeListBuilder.create(), pose));
+                rest.put(pname, pose);
+            }
+            int idx = 0;
+            for (var el : partsArr) {
+                JsonObject p = el.getAsJsonObject();
+                PartDefinition dst = defs.get(p.get("name").getAsString());
+                for (var bEl : p.getAsJsonArray("boxes")) {
+                    GitogremitokModel.addGeoBox(dst, "t" + (idx++), bEl.getAsJsonObject());
+                }
+            }
+            this.root = LayerDefinition.create(mesh, texW, texH).bakeRoot();
+            for (var el : partsArr) {
+                JsonObject p = el.getAsJsonObject();
+                String pname = p.get("name").getAsString();
+                bones.put(pname, GitogremitokModel.resolve(root, p, partsArr));
+            }
+        }
+
+        @Override public ModelPart root() { return root; }
+
+        private void reset(String key) {
+            var p = bones.get(key);
+            var r = rest.get(key);
+            if (p != null && r != null) p.loadPose(r);
+        }
+
+        @Override public void setupAnim(AstralEntities.TzitzimitlEntity e, float s, float a, float age, float yaw, float pitch) {
+            for (String key : bones.keySet()) reset(key);
+            int act = e.action();
+            float p = act > 0 ? Mth.sin(e.actionProgress() * Mth.PI) : 0f;
+            float claw = act == 1 ? p : 0f;
+            float cast = act == 2 ? p : 0f;
+
+            var body = bones.get("body");
+            var head = bones.get("head");
+            var halo = bones.get("crown_halo");
+            var ra = bones.get("right_arm");
+            var la = bones.get("left_arm");
+            var cb = bones.get("cloak_back");
+            var cl = bones.get("cloak_left");
+            var cr = bones.get("cloak_right");
+            var spine = bones.get("lower_spine");
+
+            float hover = Mth.sin(age * 0.08f) * 1.15f;
+            if (body != null) {
+                body.y += hover;
+                body.xRot = 0.06f + a * 0.14f + claw * 0.18f - cast * 0.12f;
+                body.yRot = claw * -0.32f;
+            }
+            if (head != null) {
+                head.yRot = yaw * Mth.DEG_TO_RAD * 0.8f;
+                head.xRot = pitch * Mth.DEG_TO_RAD * 0.7f;
+            }
+            if (halo != null) {
+                halo.zRot = age * 0.028f + cast * 0.35f;
+            }
+            if (ra != null) {
+                ra.xRot = -0.22f + Mth.sin(age * 0.07f) * 0.08f - claw * 1.45f - cast * 1.15f;
+                ra.zRot = 0.14f + claw * 0.28f + cast * 0.32f;
+            }
+            if (la != null) {
+                la.xRot = -0.22f - Mth.sin(age * 0.07f) * 0.08f - claw * 0.55f - cast * 1.15f;
+                la.zRot = -0.14f - cast * 0.32f;
+            }
+            float sway = Mth.sin(age * 0.10f) * 0.10f;
+            if (cb != null) cb.xRot = 0.16f + a * 0.35f + sway;
+            if (cl != null) cl.zRot = -0.08f - sway * 0.6f;
+            if (cr != null) cr.zRot = 0.08f + sway * 0.6f;
+            if (spine != null) spine.zRot = Mth.sin(age * 0.09f) * 0.05f;
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // 8. TZITZIMITL SUMMON RENDERER — Eclipse Core, Rings & Arrival Flash
+    // -----------------------------------------------------------------------
+    private static final class TzitzimitlSummonRenderer extends EntityRenderer<AstralEntities.TzitzimitlSummonEntity> {
+        private static final ResourceLocation WHITE_TEX =
+                ResourceLocation.fromNamespaceAndPath("minecraft", "textures/misc/white.png");
+
+        TzitzimitlSummonRenderer(EntityRendererProvider.Context ctx) {
+            super(ctx);
+            this.shadowRadius = 0.0f;
+        }
+
+        @Override public ResourceLocation getTextureLocation(AstralEntities.TzitzimitlSummonEntity entity) {
+            return WHITE_TEX;
+        }
+
+        @Override public boolean shouldRender(AstralEntities.TzitzimitlSummonEntity entity, Frustum camera,
+                                              double camX, double camY, double camZ) {
+            return entity.distanceToSqr(camX, camY, camZ) < 140.0 * 140.0;
+        }
+
+        @Override public void render(AstralEntities.TzitzimitlSummonEntity e, float yaw, float partial,
+                                     PoseStack stack, MultiBufferSource buffers, int packedLight) {
+            float time = e.ageTicks() + partial;
+            float dur = e.durationTicks();
+            boolean done = e.manifested();
+
+            stack.pushPose();
+            stack.translate(0.0, 1.9, 0.0);
+            Matrix4f mat = stack.last().pose();
+
+            RenderSystem.enableBlend();
+            RenderSystem.blendFuncSeparate(
+                    GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
+                    GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+            RenderSystem.disableCull();
+            RenderSystem.depthMask(false);
+            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+
+            Tesselator tess = Tesselator.getInstance();
+            BufferBuilder buf = tess.getBuilder();
+            buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+
+            if (!done) {
+                float p = Mth.clamp(time / dur, 0f, 1f);
+                float ease = 1f - (1f - p) * (1f - p);
+                float pulse = 0.95f + 0.08f * Mth.sin(time * 0.35f);
+                float r = (0.35f + 1.65f * ease) * pulse;
+                // Eclipsed solar-core sphere (indigo void core + bright turquoise + gilded corona)
+                VegaStarRenderer.emitSphere(buf, mat, r * 0.56f, 14, 10, 26, 22, 74, (int) (240 * (0.4f + 0.6f * p)), time * 0.04f);
+                VegaStarRenderer.emitSphere(buf, mat, r * 0.85f, 14, 10, 136, 232, 255, (int) (140 * p), -time * 0.06f);
+                VegaStarRenderer.emitSphere(buf, mat, r * 1.15f, 12, 8, 255, 216, 120, (int) (85 * p), time * 0.03f);
+                // Counter-rotating gilded & cyan astrolabe rings
+                VegaStarRenderer.drawTiltedRing(buf, mat, r * 1.25f, r * 1.42f, time * 0.09f, 0.45f, 255, 216, 120, (int) (190 * p));
+                VegaStarRenderer.drawTiltedRing(buf, mat, r * 1.48f, r * 1.64f, -time * 0.07f, -0.52f, 136, 232, 255, (int) (175 * p));
+                // Ascending thin pillar of eclipse light
+                emitBeamColumn(buf, mat, 0.45f + 0.65f * p, -1.9f, 12.0f, 136, 232, 255, (int) (95 * p));
+            } else {
+                float t = Mth.clamp((time - dur) / AstralEntities.TzitzimitlSummonEntity.AFTERMATH_TICKS, 0f, 1f);
+                float alpha = 1f - t * t;
+                float dome = Mth.lerp(1f - (1f - t) * (1f - t), 1.6f, 7.5f);
+                VegaStarRenderer.emitSphere(buf, mat, dome, 14, 10, 136, 232, 255, (int) (120 * alpha), 0f);
+                VegaStarRenderer.emitSphere(buf, mat, dome * 0.58f, 12, 8, 255, 216, 120, (int) (160 * alpha), 0f);
+                VegaStarRenderer.drawFlatRing(buf, mat, -1.6f, dome * 0.72f, dome * 1.25f, 136, 232, 255, (int) (200 * alpha));
+            }
+
+            tess.end();
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.depthMask(true);
+            RenderSystem.enableCull();
+            RenderSystem.disableBlend();
+            stack.popPose();
+        }
+
+        private static void emitBeamColumn(BufferBuilder buf, Matrix4f mat, float r, float yBot, float yTop,
+                                           int cr, int cg, int cb, int alpha) {
+            int segs = 12;
+            for (int i = 0; i < segs; i++) {
+                float a0 = (float) (i * Math.PI * 2.0 / segs);
+                float a1 = (float) ((i + 1) * Math.PI * 2.0 / segs);
+                float x0 = Mth.cos(a0) * r, z0 = Mth.sin(a0) * r;
+                float x1 = Mth.cos(a1) * r, z1 = Mth.sin(a1) * r;
+                buf.vertex(mat, x0, yBot, z0).color(cr, cg, cb, alpha).endVertex();
+                buf.vertex(mat, x1, yBot, z1).color(cr, cg, cb, alpha).endVertex();
+                buf.vertex(mat, x1, yTop, z1).color(cr, cg, cb, 0).endVertex();
+                buf.vertex(mat, x0, yTop, z0).color(cr, cg, cb, 0).endVertex();
+            }
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // 9. TZITZIMITL SUPERNOVA RENDERER — Sparkling Heavy-Element Starlight Burst
+    // -----------------------------------------------------------------------
+    private static final class TzitzimitlSupernovaRenderer extends EntityRenderer<AstralEntities.TzitzimitlSupernovaEntity> {
+        private static final ResourceLocation WHITE_TEX =
+                ResourceLocation.fromNamespaceAndPath("minecraft", "textures/misc/white.png");
+        private static final int[][] SPARK_COLS = {
+                {255, 216, 120}, // gold
+                {124, 232, 255}, // cyan
+                {242, 250, 255}, // platinum white
+                {216, 136, 255}  // nebula violet
+        };
+
+        TzitzimitlSupernovaRenderer(EntityRendererProvider.Context ctx) {
+            super(ctx);
+            this.shadowRadius = 0.0f;
+        }
+
+        @Override public ResourceLocation getTextureLocation(AstralEntities.TzitzimitlSupernovaEntity entity) {
+            return WHITE_TEX;
+        }
+
+        @Override public boolean shouldRender(AstralEntities.TzitzimitlSupernovaEntity entity, Frustum camera,
+                                              double camX, double camY, double camZ) {
+            return entity.distanceToSqr(camX, camY, camZ) < 140.0 * 140.0;
+        }
+
+        @Override public void render(AstralEntities.TzitzimitlSupernovaEntity e, float yaw, float partial,
+                                     PoseStack stack, MultiBufferSource buffers, int packedLight) {
+            float time = e.ageTicks() + partial;
+            float dur = e.durationTicks();
+            float p = Mth.clamp(time / dur, 0f, 1f);
+            float fade = 1f - p * p;
+            float maxR = e.radius();
+
+            stack.pushPose();
+            Matrix4f mat = stack.last().pose();
+
+            RenderSystem.enableBlend();
+            RenderSystem.blendFuncSeparate(
+                    GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
+                    GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+            RenderSystem.disableCull();
+            RenderSystem.depthMask(false);
+            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+
+            Tesselator tess = Tesselator.getInstance();
+            BufferBuilder buf = tess.getBuilder();
+            buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+
+            // 1) Initial iridescent flash dome (fades smoothly over first 28 ticks)
+            if (time < 28f) {
+                float u = time / 28f;
+                float flashA = 1f - u * u;
+                float domeR = Mth.lerp(1f - (1f - u) * (1f - u), 0.8f, maxR * 1.15f);
+                VegaStarRenderer.emitSphere(buf, mat, domeR, 14, 10, 124, 232, 255, (int) (115 * flashA), 0f);
+                VegaStarRenderer.emitSphere(buf, mat, domeR * 0.64f, 12, 8, 255, 216, 120, (int) (160 * flashA), 0f);
+                VegaStarRenderer.emitSphere(buf, mat, domeR * 0.35f, 10, 6, 255, 255, 255, (int) (235 * flashA), 0f);
+            }
+
+            // 2) Counter-tilted multi-hue heavy-element nebula rings
+            float ringR = maxR * (0.45f + 0.72f * (1f - (1f - p) * (1f - p)));
+            VegaStarRenderer.drawTiltedRing(buf, mat, ringR * 0.86f, ringR, time * 0.045f, 0.35f, 124, 232, 255, (int) (175 * fade));
+            VegaStarRenderer.drawTiltedRing(buf, mat, ringR * 0.72f, ringR * 0.84f, -time * 0.055f, -0.44f, 255, 216, 120, (int) (165 * fade));
+
+            // 3) 36 twinkling heavy-element 4-point diamond sparkles drifting outward
+            var camRot = this.entityRenderDispatcher.cameraOrientation();
+            for (int i = 0; i < 36; i++) {
+                double phi = Math.acos(1.0 - 2.0 * ((i + 0.5) / 36.0));
+                double theta = Math.PI * (1.0 + Math.sqrt(5.0)) * i + time * 0.008;
+                double dist = maxR * (0.28 + 0.78 * (1.0 - Math.pow(1.0 - p, 1.6))) * (0.65 + 0.35 * ((i * 37) % 11) / 10.0);
+                double sx = Math.sin(phi) * Math.cos(theta) * dist;
+                double sy = Math.cos(phi) * dist * 0.72;
+                double sz = Math.sin(phi) * Math.sin(theta) * dist;
+                float twinkle = 0.45f + 0.55f * Math.abs(Mth.sin(time * (0.14f + (i % 5) * 0.03f) + i * 1.9f));
+                int[] col = SPARK_COLS[i % SPARK_COLS.length];
+                int al = (int) (245 * fade * twinkle);
+                if (al <= 4) continue;
+                stack.pushPose();
+                stack.translate(sx, sy, sz);
+                stack.mulPose(camRot);
+                float len = (0.22f + 0.18f * (i % 3)) * twinkle;
+                PocketStarRenderer.emitSpike(buf, stack.last().pose(), len, len * 0.22f,
+                        255, 255, 255, col[0], col[1], col[2], al);
+                stack.popPose();
+            }
+
+            tess.end();
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.depthMask(true);
+            RenderSystem.enableCull();
+            RenderSystem.disableBlend();
+            stack.popPose();
         }
     }
 }

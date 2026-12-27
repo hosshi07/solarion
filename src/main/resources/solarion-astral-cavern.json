@@ -104,6 +104,35 @@
       "waveCooldownTicks": 85,
       "waveDamage": 20.0,
       "waveRange": 10.5
+    },
+    "tzitzimitl": {
+      "hp": 520.0,
+      "damage": 20.0,
+      "armor": 10.0,
+      "knockbackResistance": 0.95,
+      "speed": 0.27,
+      "follow": 38.0,
+      "width": 1.55,
+      "height": 3.95,
+      "eyeHeight": 3.25,
+      "summonTicks": 70,
+      "boltCooldownTicks": 55,
+      "boltDamage": 16.0,
+      "boltRange": 26.0,
+      "planetCooldownTicks": 85,
+      "planetWindupTicks": 24,
+      "aoeRadius": 7.5,
+      "aoeDamage": 24.0,
+      "barrierHp": 75.0,
+      "barrierTicks": 200,
+      "buffTicks": 200,
+      "buffDamageMult": 1.30,
+      "supernovaTicks": 140,
+      "supernovaRadius": 6.0,
+      "supernovaHealAmount": 2.0,
+      "supernovaMaxHeal": 8.0,
+      "supernovaEnemyDamage": 8.0,
+      "supernovaBurstDamage": 18.0
     }
   }
 }

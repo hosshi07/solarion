@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "state=0": {
+      "model": "solarion:block/shrine_stone_lantern_0"
+    },
+    "state=1": {
+      "model": "solarion:block/shrine_stone_lantern_1"
+    },
+    "state=2": {
+      "model": "solarion:block/shrine_stone_lantern_2"
+    }
+  }
+}

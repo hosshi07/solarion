@@ -1,0 +1,26 @@
+[
+  {
+    "prompt": "Mystical ancient Japanese shrine bronze bell chime followed by shattering glowing paper seal talisman resonance, eerie supernatural hollow reverb, isolated game sound effect",
+    "seconds": 2.4,
+    "seed": 71041,
+    "out": "solarion/src/main/resources/assets/solarion/sounds/shrine_seal_break.ogg"
+  },
+  {
+    "prompt": "Supernatural ghostly nine-tailed fox spirit howl and eerie high resonant roar with cold rushing wind, Japanese horror shrine boss emergence, isolated game sound effect",
+    "seconds": 2.6,
+    "seed": 71042,
+    "out": "solarion/src/main/resources/assets/solarion/sounds/shrine_fox_roar.ogg"
+  },
+  {
+    "prompt": "Ghostly spectral blue foxfire flame whoosh, crackling spirit wisp ignition, mystical shimmer, dry isolated game sound effect",
+    "seconds": 1.6,
+    "seed": 71043,
+    "out": "solarion/src/main/resources/assets/solarion/sounds/shrine_foxfire.ogg"
+  },
+  {
+    "prompt": "Heavy sweeping supernatural tail shockwave slash through cold night air, silky fur whip layered with deep spirit bass thump, isolated game sound effect",
+    "seconds": 1.8,
+    "seed": 71044,
+    "out": "solarion/src/main/resources/assets/solarion/sounds/shrine_tail_sweep.ogg"
+  }
+]

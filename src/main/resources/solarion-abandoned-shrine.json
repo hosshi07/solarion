@@ -1,0 +1,77 @@
+{
+  "minDistance": 160,
+  "maxDistance": 288,
+  "attempts": 32,
+  "chunkWait": 400,
+  "maxRelief": 12,
+  "interval": 10,
+  "activation": 48,
+  "approach": 10,
+  "hallRadius": 4,
+  "hallHeight": 8,
+  "reach": 5,
+  "leash": 32,
+  "ordinaryRespawn": 1200,
+  "recoveryTicks": 100,
+  "revivalTicks": 12000,
+  "personalFirst": true,
+  "hall": [
+    0,
+    -13
+  ],
+  "chest": [
+    0,
+    -15
+  ],
+  "shrines": [
+    [
+      -15,
+      -3
+    ],
+    [
+      15,
+      -3
+    ],
+    [
+      0,
+      15
+    ]
+  ],
+  "boss": [
+    0,
+    -7
+  ],
+  "patrol": [
+    [
+      -8,
+      5
+    ],
+    [
+      8,
+      5
+    ],
+    [
+      0,
+      1
+    ]
+  ],
+  "guardians": [
+    "solarion:shrine_oni",
+    "solarion:shrine_tengu",
+    "solarion:shrine_kappa"
+  ],
+  "bossType": "solarion:shrine_nine_tails",
+  "ordinary": [
+    "solarion:shrine_lantern",
+    "solarion:shrine_umbrella",
+    "solarion:shrine_one_eye"
+  ],
+  "first": {
+    "item": "solarion:shrine_fox_form",
+    "count": 1
+  },
+  "repeat": {
+    "item": "solarion:shrine_material",
+    "count": 1
+  }
+}

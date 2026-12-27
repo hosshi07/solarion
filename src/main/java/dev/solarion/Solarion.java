@@ -33,9 +33,11 @@ public final class Solarion {
         HereticForest.register(context.getModEventBus());
         AstralCavern.register(context.getModEventBus());
         LawTempleContent.register(context.getModEventBus());
+        ShrineDungeon.register(context.getModEventBus());
         Magic.register(context.getModEventBus());
         BranchRuntime.EFFECTS.register(context.getModEventBus());
         FormDefinitions.registerBuiltins();
+        ShrineFoxForm.register();
         FormSummon.register(context.getModEventBus());
         Content.register(context.getModEventBus());
         PlayerSync.register();

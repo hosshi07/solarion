@@ -147,10 +147,10 @@ final class AstralCavern {
                     .emissiveRendering((s, l, p) -> true)));
 
     static final RegistryObject<Block> CELESTIAL_ORB_BLOCK = BLOCKS.register("celestial_orb_block", () ->
-            new CelestialOrbBlock(BlockBehaviour.Properties.copy(Blocks.AMETHYST_BLOCK)
+            new CelestialOrbBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.GOLD)
                     .sound(SoundType.AMETHYST)
-                    .strength(1.6f, 4.0f)
+                    .strength(1.1f, 4.0f)
                     .noOcclusion()
                     .lightLevel(s -> SETTINGS.lights().celestialOrb())
                     .emissiveRendering((s, l, p) -> true)));
@@ -173,6 +173,22 @@ final class AstralCavern {
                 @Override public void appendHoverText(net.minecraft.world.item.ItemStack stack, Level level,
                                                       List<Component> lines, net.minecraft.world.item.TooltipFlag flag) {
                     lines.add(Component.translatable("tooltip.solarion.hymetius"));
+                }
+            });
+
+    static final RegistryObject<Item> PSEUDO_NEUTRON_STAR = ITEMS.register("pseudo_neutron_star", () ->
+            new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)) {
+                @Override public void appendHoverText(net.minecraft.world.item.ItemStack stack, Level level,
+                                                      List<Component> lines, net.minecraft.world.item.TooltipFlag flag) {
+                    lines.add(Component.translatable("tooltip.solarion.pseudo_neutron_star"));
+                }
+            });
+
+    static final RegistryObject<Item> PSEUDO_BLACK_HOLE = ITEMS.register("pseudo_black_hole", () ->
+            new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)) {
+                @Override public void appendHoverText(net.minecraft.world.item.ItemStack stack, Level level,
+                                                      List<Component> lines, net.minecraft.world.item.TooltipFlag flag) {
+                    lines.add(Component.translatable("tooltip.solarion.pseudo_black_hole"));
                 }
             });
 

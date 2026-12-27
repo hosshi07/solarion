@@ -1,7 +1,7 @@
 {
   "neutral": [1.0, 1.0, 1.0, 1.0],
   "resistances": {},
-  "bosses": ["solarion:archangel", "solarion:crystal_golem", "solarion:flower_guardian", "minecraft:wither", "minecraft:ender_dragon"],
+  "bosses": ["solarion:archangel", "solarion:crystal_golem", "solarion:flower_guardian", "solarion:tzitzimitl", "solarion:shrine_nine_tails", "minecraft:wither", "minecraft:ender_dragon"],
   "tactics": {
     "solarion:crystal_golem": "crystal_golem",
     "solarion:flower_guardian": "guardian",
@@ -25,6 +25,14 @@
     "solarion:angel_support": "angel_support",
     "solarion:angel_guardian": "angel_guardian",
     "solarion:archangel": "archangel",
+    "solarion:tzitzimitl": "tzitzimitl",
+    "solarion:shrine_oni": "shrine_oni",
+    "solarion:shrine_tengu": "shrine_tengu",
+    "solarion:shrine_kappa": "shrine_kappa",
+    "solarion:shrine_lantern": "shrine_lantern",
+    "solarion:shrine_umbrella": "shrine_umbrella",
+    "solarion:shrine_one_eye": "shrine_one_eye",
+    "solarion:shrine_nine_tails": "shrine_nine_tails",
     "minecraft:zombie": "zombie",
     "minecraft:husk": "zombie",
     "minecraft:skeleton": "skeleton",

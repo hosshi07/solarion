@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        { "type": "minecraft:item", "name": "solarion:pseudo_neutron_star" }
+      ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.15 }],
+      "entries": [
+        { "type": "minecraft:item", "name": "solarion:pseudo_black_hole" }
+      ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.10 }],
+      "entries": [
+        { "type": "minecraft:item", "name": "solarion:large_skill_crystal" }
+      ]
+    }
+  ]
+}

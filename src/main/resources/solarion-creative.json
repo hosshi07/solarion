@@ -21,7 +21,7 @@
       "nocturne_veil", "nocturne_coat", "nocturne_slacks", "nocturne_boots", "nightwing_mantle",
       "chalk_helmet", "chalk_chestplate", "chalk_leggings", "chalk_boots",
       "holy_cross", "fang_chalice", "angel_feather_charm",
-      "star_mantle", "noble_blood", "queens_rose", "crimson_elixir", "mana_potion", "sanctuary_elixir", "abundant_blessing", "nectar_vial", "rainbow_berry", "rainbow_berry_jam"
+      "star_mantle", "noble_blood", "queens_rose", "shrine_fox_form", "crimson_elixir", "mana_potion", "sanctuary_elixir", "abundant_blessing", "nectar_vial", "rainbow_berry", "rainbow_berry_jam"
     ]
   },
   {
@@ -34,7 +34,7 @@
       "small_skill_crystal", "large_skill_crystal", "guardian_core",
       "voltaic_bolt", "silvered_fang", "crimson_vial", "grave_ash", "silver_ingot", "crimson_gem",
       "vampire_fang", "torn_grimoire", "nosferatu_orb", "nosferatu_pure_blood", "luxurious_wings", "elisabeth_heart",
-      "stardust", "comet_shard", "nebula_pearl", "hymetius",
+      "stardust", "comet_shard", "nebula_pearl", "hymetius", "pseudo_neutron_star", "pseudo_black_hole", "shrine_material",
       "flower_nectar", "starlight_pollen",
       "mana_core", "crystal_shell", "pure_crystal", "radiant_violet_core", "luminous_matrix", "mana_concentrate", "aether_bottle", "aether_bucket", "law_chalk_fragment", "angel_feather", "seal_of_law", "archangel_halo_fragment", "archangel_core", "nature_essence", "nature_prism", "space_essence", "space_prism", "order_essence", "order_prism", "chaos_essence", "chaos_prism"
     ]
@@ -52,7 +52,8 @@
       "iron_fence", "castle_balustrade", "gravestone", "stone_cross",
       "arcane_bookshelf", "royal_pedestal", "gothic_lantern", "bloodflame_lantern", "bloodflame_brazier", "gothic_chandelier",
       "pearl_shale", "banded_shale", "shale_scree", "pale_crystal", "azure_crystal", "violet_crystal",
-      "astral_voidstone", "starflow_stone", "nebula_crystal_block", "stardust_moss", "star_rift_block", "starlight_cluster", "celestial_orb_block", "stardust_vine"
+      "astral_voidstone", "starflow_stone", "nebula_crystal_block", "stardust_moss", "star_rift_block", "starlight_cluster", "celestial_orb_block", "stardust_vine",
+      "shrine_vermilion_pillar", "shrine_weathered_planks", "shrine_mossy_stone", "shrine_roof_tile", "shrine_stone_lantern", "shrine_shimenawa", "shrine_seal_barrier", "shrine_foxfire_brazier", "shrine_treasure_chest"
     ]
   },
   {
@@ -65,7 +66,8 @@
       "agra_spawn_egg", "satarat_spawn_egg", "guapal_spawn_egg", "abyssal_demon_spawn_egg", "elisabeth_spawn_egg",
       "nature_elemental_spawn_egg", "space_elemental_spawn_egg", "order_elemental_spawn_egg", "chaos_elemental_spawn_egg", "shard_beetle_spawn_egg", "crystal_golem_spawn_egg",
       "angel_judgment_spawn_egg", "angel_prayer_spawn_egg", "angel_support_spawn_egg", "angel_guardian_spawn_egg", "archangel_spawn_egg",
-      "starman_spawn_egg", "outer_fish_spawn_egg", "gitogremitok_spawn_egg"
+      "starman_spawn_egg", "outer_fish_spawn_egg", "gitogremitok_spawn_egg", "tzitzimitl_spawn_egg",
+      "shrine_oni_spawn_egg", "shrine_tengu_spawn_egg", "shrine_kappa_spawn_egg", "shrine_lantern_spawn_egg", "shrine_umbrella_spawn_egg", "shrine_one_eye_spawn_egg", "shrine_nine_tails_spawn_egg"
     ]
   }
 ]
