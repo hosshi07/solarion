@@ -705,6 +705,337 @@ def build_animations() -> dict[str, Any]:
         f["ribbon_left_tip"] = {"rotation": [16.0 * shock - 10.0 * settle, 0.0, -6.0 * settle]}
         return f
 
+    # --- 5. ATTACK_MELEE (0.70s — synced to ACTION_BLOOD_ORB 14t, release fires at 6t = 0.30s) ---
+    def attack_melee_frame(t: float) -> dict[str, Any]:
+        # Phase 1: Windup 0.00 -> 0.25s (coil back & twist right)
+        # Phase 2: Release 0.25 -> 0.38s (sharp claw swipe across, peak at 0.30s)
+        # Phase 3: Recovery 0.38 -> 0.70s (return smoothly while hair/skirt trail)
+        def bump(start: float, peak: float, end: float, tt: float) -> float:
+            if tt <= start or tt >= end:
+                return 0.0
+            if tt < peak:
+                return smoothstep((tt - start) / max(1e-4, peak - start))
+            return 1.0 - smoothstep((tt - peak) / max(1e-4, end - peak))
+
+        def env_lag(delay: float) -> float:
+            return bump(delay, 0.32 + delay * 0.65, 0.70, t)
+
+        wind = bump(0.0, 0.22, 0.32, t)
+        strike = bump(0.20, 0.30, 0.56, t)
+        slash_ext = bump(0.24, 0.36, 0.68, t)
+        settle_w = smoothstep((t - 0.52) / 0.18) if t > 0.52 else 0.0
+        end_fade = 1.0 - settle_w
+
+        w_arm_l = bump(0.02, 0.24, 0.58, t)
+        wg_up = -12.0 * wind + 16.0 * bump(0.22, 0.34, 0.62, t)
+        wg_fa = -10.0 * bump(0.05, 0.27, 0.40, t) + 14.0 * bump(0.27, 0.39, 0.66, t)
+        wg_f1 = 10.0 * bump(0.28, 0.42, 0.69, t)
+        wg_f2 = 8.5 * bump(0.31, 0.44, 0.70, t)
+        wg_f3 = 7.0 * bump(0.34, 0.46, 0.70, t)
+
+        # Delayed follow-through envelopes for hair, chain, ribbons & skirt (root -> mid -> tip)
+        lag0 = env_lag(0.00)
+        lag1 = env_lag(0.05)
+        lag2 = env_lag(0.11)
+        lag3 = env_lag(0.16)
+        sw_dir = -wind + slash_ext * 1.15
+
+        f: dict[str, Any] = {}
+        f["body"] = {
+            "position": [0.0, -0.45 * wind + 0.15 * strike, 0.0],
+            "rotation": [-8.0 * wind + 12.0 * strike, 18.0 * wind - 22.0 * strike, -4.0 * wind + 5.0 * strike],
+        }
+        f["head"] = {
+            "rotation": [-4.0 * wind + 6.0 * strike, -12.0 * wind + 14.0 * strike, 2.5 * wind - 3.0 * strike],
+        }
+        f["right_leg"] = {"rotation": [10.0 * wind - 8.0 * strike, 0.0, 2.0 * wind]}
+        f["left_leg"] = {"rotation": [-8.0 * wind + 10.0 * strike, 0.0, -2.0 * wind]}
+
+        f["right_arm"] = {
+            "rotation": [-4.0 - 52.0 * wind - 92.0 * bump(0.22, 0.30, 0.44, t) - 42.0 * bump(0.32, 0.42, 0.66, t),
+                         16.0 * wind - 24.0 * slash_ext,
+                         9.0 + 25.0 * wind - 3.0 * slash_ext],
+        }
+        f["right_forearm"] = {
+            "rotation": [-16.0 - 28.0 * wind + 8.0 * strike, 0.0, 0.0],
+        }
+        f["left_arm"] = {
+            "rotation": [-4.0 - 18.0 * w_arm_l + 14.0 * strike, -8.0 * strike, -9.0 - 14.0 * w_arm_l],
+        }
+        f["left_forearm"] = {"rotation": [-16.0 - 14.0 * w_arm_l, 0.0, 0.0]}
+
+        f["collar_center"] = {"rotation": [4.5 * lag1, 0.0, -2.0 * sw_dir]}
+        f["collar_right"] = {"rotation": [3.5 * lag1, 0.0, 3.0 * lag1]}
+        f["collar_left"] = {"rotation": [3.5 * lag1, 0.0, -3.0 * lag1]}
+        f["hip_frill_right"] = {"rotation": [4.0 * lag1, 0.0, 6.0 * lag1]}
+        f["hip_frill_left"] = {"rotation": [4.0 * lag1, 0.0, -5.0 * lag1]}
+
+        f["wing_upper_right"] = {"rotation": [0.0, -wg_up, wg_up * 0.45]}
+        f["wing_forearm_right"] = {"rotation": [0.0, -wg_fa, wg_fa * 0.42]}
+        f["wing_finger_out_right"] = {"rotation": [0.0, 0.0, wg_f1]}
+        f["wing_finger_mid_right"] = {"rotation": [0.0, 0.0, wg_f2]}
+        f["wing_finger_in_right"] = {"rotation": [0.0, 0.0, wg_f3]}
+        f["wing_upper_left"] = {"rotation": [0.0, wg_up * 0.92, -wg_up * 0.40]}
+        f["wing_forearm_left"] = {"rotation": [0.0, wg_fa * 0.92, -wg_fa * 0.38]}
+        f["wing_finger_out_left"] = {"rotation": [0.0, 0.0, -wg_f1 * 0.92]}
+        f["wing_finger_mid_left"] = {"rotation": [0.0, 0.0, -wg_f2 * 0.92]}
+        f["wing_finger_in_left"] = {"rotation": [0.0, 0.0, -wg_f3 * 0.92]}
+
+        # Asymmetric root -> mid -> tip hair whip & skirt lag
+        f["hair_back_center"] = {"rotation": [9.0 * lag1, 0.0, -9.0 * sw_dir * end_fade]}
+        f["hair_back_center_mid"] = {"rotation": [12.0 * lag2, 0.0, -12.0 * bump(0.05, 0.38, 0.70, t) * (1.0 - 2.0 * wind)]}
+        f["hair_back_center_tip"] = {"rotation": [16.0 * lag3, 0.0, -15.0 * bump(0.10, 0.44, 0.70, t)]}
+
+        f["hair_back_inner_r"] = {"rotation": [8.0 * bump(0.02, 0.32, 0.68, t), 0.0, 8.0 * lag1]}
+        f["hair_back_inner_r_mid"] = {"rotation": [11.5 * bump(0.07, 0.38, 0.70, t), 0.0, 10.5 * lag2]}
+        f["hair_back_inner_r_tip"] = {"rotation": [14.5 * bump(0.13, 0.44, 0.70, t), 0.0, 12.5 * lag3]}
+
+        f["hair_back_inner_l"] = {"rotation": [7.5 * bump(0.04, 0.34, 0.69, t), 0.0, -6.5 * lag1]}
+        f["hair_back_inner_l_mid"] = {"rotation": [10.5 * bump(0.09, 0.40, 0.70, t), 0.0, -9.0 * lag2]}
+        f["hair_back_inner_l_tip"] = {"rotation": [13.5 * bump(0.15, 0.46, 0.70, t), 0.0, -11.5 * lag3]}
+
+        f["hair_back_outer_r"] = {"rotation": [8.5 * lag1, 0.0, 11.0 * bump(0.03, 0.35, 0.69, t)]}
+        f["hair_back_outer_r_tip"] = {"rotation": [13.0 * lag2, 0.0, 14.0 * bump(0.09, 0.42, 0.70, t)]}
+        f["hair_back_outer_l"] = {"rotation": [7.5 * bump(0.05, 0.36, 0.69, t), 0.0, -9.5 * bump(0.05, 0.37, 0.69, t)]}
+        f["hair_back_outer_l_tip"] = {"rotation": [12.0 * lag3, 0.0, -13.0 * bump(0.11, 0.44, 0.70, t)]}
+
+        f["side_hair_right"] = {"rotation": [7.0 * lag1, 0.0, 8.5 * lag1]}
+        f["side_hair_right_tip"] = {"rotation": [11.5 * lag2, 0.0, 12.0 * lag2]}
+        f["side_hair_left"] = {"rotation": [6.5 * bump(0.04, 0.35, 0.69, t), 0.0, -7.5 * bump(0.04, 0.35, 0.69, t)]}
+        f["side_hair_left_tip"] = {"rotation": [10.5 * lag3, 0.0, -10.5 * lag3]}
+
+        f["ornament_chain"] = {"rotation": [9.0 * lag1, 0.0, -10.0 * lag1]}
+        f["ornament_chain_drop"] = {"rotation": [14.0 * lag2, 0.0, -16.0 * lag2]}
+
+        f["ribbon_right"] = {"rotation": [10.0 * lag1, 0.0, 9.0 * lag1]}
+        f["ribbon_right_tip"] = {"rotation": [15.5 * lag2, 0.0, 14.0 * lag2]}
+        f["ribbon_left"] = {"rotation": [9.0 * bump(0.05, 0.36, 0.69, t), 0.0, -8.5 * bump(0.05, 0.36, 0.69, t)]}
+        f["ribbon_left_tip"] = {"rotation": [14.0 * lag3, 0.0, -12.5 * lag3]}
+
+        f["skirt_front_right"] = {"rotation": [-12.0 * bump(0.18, 0.34, 0.66, t), 0.0, 5.5 * lag1]}
+        f["skirt_front_left"] = {"rotation": [-9.5 * bump(0.22, 0.38, 0.68, t), 0.0, -5.0 * lag2]}
+        f["skirt_side_right"] = {"rotation": [4.0 * lag1, 0.0, 11.0 * lag1]}
+        f["skirt_side_left"] = {"rotation": [4.0 * lag2, 0.0, -10.0 * lag2]}
+        f["skirt_back_upper"] = {"rotation": [10.5 * lag0, 0.0, -7.5 * sw_dir * end_fade]}
+        f["skirt_train"] = {"rotation": [16.0 * lag2, 0.0, -11.5 * bump(0.08, 0.42, 0.70, t)]}
+        return f
+
+    # --- 6. ATTACK_CAST (3.15s — synced to ACTION_VAMPIRE_SWORD 63t: windup 0..0.80, fire 0.80..2.40, rec 2.40..3.15) ---
+    def attack_cast_frame(t: float) -> dict[str, Any]:
+        rise = smoothstep(t / 0.68) * (1.0 - smoothstep((t - 2.38) / 0.77))
+        wind = smoothstep(t / 0.55) * (1.0 - smoothstep((t - 0.72) / 0.24))
+        rel = smoothstep((t - 0.74) / 0.22) * (1.0 - smoothstep((t - 2.32) / 0.80))
+        pulse = sin_w(t, 0.80) * rel
+        end_fade = 1.0 - smoothstep((t - 2.75) / 0.40)
+
+        # Wings open moderately during windup, then fold decisively inward on cast release
+        def wing_env(lag: float) -> tuple[float, float]:
+            tt = max(0.0, t - lag)
+            w_o = smoothstep(tt / 0.55) * (1.0 - smoothstep((tt - 0.72) / 0.26))
+            w_c = smoothstep((tt - 0.76) / 0.24) * (1.0 - smoothstep((tt - 2.32) / 0.75))
+            return w_o, w_c
+
+        wo0, wc0 = wing_env(0.00)
+        wo1, wc1 = wing_env(0.14)
+        wo2, wc2 = wing_env(0.24)
+        wo3, wc3 = wing_env(0.30)
+
+        # Hair & skirt float with distinct desynchronized waves during levitating cast
+        f: dict[str, Any] = {}
+        f["body"] = {
+            "position": [0.0, 1.5 * rise + 0.28 * sin_w(t, 1.05) * rise, 0.0],
+            "rotation": [-6.0 * wind + 5.0 * rel, 10.0 * wind - 10.0 * rel, 2.0 * sin_w(t, 1.575) * rise],
+        }
+        f["head"] = {
+            "rotation": [-5.0 * wind + 3.0 * rel, -6.0 * wind + 6.0 * rel, 1.5 * sin_w(t, 1.575, 0.25) * rise],
+        }
+        f["right_leg"] = {"rotation": [12.0 * rise + 2.5 * sin_w(t, 1.05, 0.2) * rise, 0.0, 2.5 * rise]}
+        f["left_leg"] = {"rotation": [6.0 * rise - 2.5 * sin_w(t, 1.05, 0.2) * rise, 0.0, -2.5 * rise]}
+
+        f["right_arm"] = {
+            "rotation": [-4.0 - 130.0 * wind - 84.0 * rel + 5.0 * pulse,
+                         -8.0 * rel,
+                         9.0 + 13.0 * wind - 1.0 * rel],
+        }
+        f["right_forearm"] = {"rotation": [-16.0 - 6.0 * wind + 6.0 * rel - 3.0 * pulse, 0.0, 0.0]}
+        f["left_arm"] = {
+            "rotation": [-4.0 - 12.0 * rise + 4.0 * sin_w(t, 1.05, 0.4) * rise,
+                         0.0,
+                         -9.0 - 5.0 * rise],
+        }
+        f["left_forearm"] = {"rotation": [-16.0 - 18.0 * rise, 0.0, 0.0]}
+
+        f["collar_center"] = {"rotation": [4.5 * rise + 1.5 * pulse, 0.0, 0.0]}
+        f["collar_right"] = {"rotation": [3.5 * rise, 0.0, 3.0 * rise]}
+        f["collar_left"] = {"rotation": [3.5 * rise, 0.0, -3.0 * rise]}
+        f["hip_frill_right"] = {"rotation": [5.0 * rise, 0.0, 7.5 * rise]}
+        f["hip_frill_left"] = {"rotation": [5.0 * rise, 0.0, -7.5 * rise]}
+
+        w_r_y = -17.0 * wo0 + 12.0 * wc0
+        w_r_z = 10.0 * wo0 - 8.0 * wc0
+        wf_r_y = -15.0 * wo1 + 11.0 * wc1
+        wf_r_z = 8.5 * wo1 - 7.0 * wc1
+        f["wing_upper_right"] = {"rotation": [0.0, w_r_y, w_r_z]}
+        f["wing_forearm_right"] = {"rotation": [0.0, wf_r_y, wf_r_z]}
+        f["wing_finger_out_right"] = {"rotation": [0.0, 0.0, 9.0 * wo2 - 6.5 * wc2]}
+        f["wing_finger_mid_right"] = {"rotation": [0.0, 0.0, 7.5 * wo3 - 5.5 * wc3]}
+        f["wing_finger_in_right"] = {"rotation": [0.0, 0.0, 6.0 * wo3 - 4.5 * wc3]}
+
+        # Slight L/R phase asymmetry
+        wo0l, wc0l = wing_env(0.04)
+        wo1l, wc1l = wing_env(0.18)
+        f["wing_upper_left"] = {"rotation": [0.0, 17.0 * wo0l - 12.0 * wc0l, -10.0 * wo0l + 8.0 * wc0l]}
+        f["wing_forearm_left"] = {"rotation": [0.0, 15.0 * wo1l - 11.0 * wc1l, -8.5 * wo1l + 7.0 * wc1l]}
+        f["wing_finger_out_left"] = {"rotation": [0.0, 0.0, -9.0 * wo2 + 6.5 * wc2]}
+        f["wing_finger_mid_left"] = {"rotation": [0.0, 0.0, -7.5 * wo3 + 5.5 * wc3]}
+        f["wing_finger_in_left"] = {"rotation": [0.0, 0.0, -6.0 * wo3 + 4.5 * wc3]}
+
+        # Desynchronized floating hair strands & skirt panels
+        f["hair_back_center"] = {"rotation": [(12.0 + 3.5 * sin_w(t, 1.05)) * rise, 0.0, 2.5 * sin_w(t, 1.575, 0.2) * end_fade * rise]}
+        f["hair_back_center_mid"] = {"rotation": [(15.0 + 4.5 * sin_w(t, 1.05, 0.22)) * rise, 0.0, 3.2 * sin_w(t, 1.575, 0.45) * rise]}
+        f["hair_back_center_tip"] = {"rotation": [(19.0 + 6.0 * sin_w(t, 1.05, 0.44)) * rise, 0.0, 4.2 * sin_w(t, 1.575, 0.70) * rise]}
+
+        f["hair_back_inner_r"] = {"rotation": [(11.0 + 3.0 * sin_w(t, 0.90, 0.15)) * rise, 0.0, 5.5 * rise + 2.0 * sin_w(t, 1.26) * rise]}
+        f["hair_back_inner_r_mid"] = {"rotation": [(14.0 + 4.2 * sin_w(t, 0.90, 0.35)) * rise, 0.0, 6.5 * rise + 2.6 * sin_w(t, 1.26, 0.25) * rise]}
+        f["hair_back_inner_r_tip"] = {"rotation": [(17.5 + 5.4 * sin_w(t, 0.90, 0.55)) * rise, 0.0, 8.0 * rise + 3.4 * sin_w(t, 1.26, 0.50) * rise]}
+
+        f["hair_back_inner_l"] = {"rotation": [(11.5 + 3.2 * sin_w(t, 1.05, 0.55)) * rise, 0.0, -5.5 * rise - 2.0 * sin_w(t, 1.575, 0.6) * rise]}
+        f["hair_back_inner_l_mid"] = {"rotation": [(14.5 + 4.2 * sin_w(t, 1.05, 0.78)) * rise, 0.0, -6.5 * rise - 2.6 * sin_w(t, 1.575, 0.85) * rise]}
+        f["hair_back_inner_l_tip"] = {"rotation": [(18.0 + 5.4 * sin_w(t, 1.05, 1.00)) * rise, 0.0, -8.0 * rise - 3.4 * sin_w(t, 1.575, 1.1) * rise]}
+
+        f["hair_back_outer_r"] = {"rotation": [(12.5 + 3.4 * sin_w(t, 0.7875, 0.1)) * rise, 0.0, 8.5 * rise]}
+        f["hair_back_outer_r_tip"] = {"rotation": [(16.5 + 5.0 * sin_w(t, 0.7875, 0.32)) * rise, 0.0, 11.0 * rise]}
+        f["hair_back_outer_l"] = {"rotation": [(12.0 + 3.4 * sin_w(t, 0.90, 0.45)) * rise, 0.0, -8.5 * rise]}
+        f["hair_back_outer_l_tip"] = {"rotation": [(16.0 + 5.0 * sin_w(t, 0.90, 0.68)) * rise, 0.0, -11.0 * rise]}
+
+        f["side_hair_right"] = {"rotation": [(8.0 + 2.8 * sin_w(t, 1.05, 0.18)) * rise, 0.0, 6.0 * rise]}
+        f["side_hair_right_tip"] = {"rotation": [(12.0 + 4.4 * sin_w(t, 1.05, 0.40)) * rise, 0.0, 8.5 * rise]}
+        f["side_hair_left"] = {"rotation": [(8.5 + 2.8 * sin_w(t, 0.90, 0.50)) * rise, 0.0, -6.0 * rise]}
+        f["side_hair_left_tip"] = {"rotation": [(12.5 + 4.4 * sin_w(t, 0.90, 0.72)) * rise, 0.0, -8.5 * rise]}
+
+        f["ornament_chain"] = {"rotation": [9.0 * rise + 2.5 * sin_w(t, 0.7875) * rise, 0.0, -5.0 * rise]}
+        f["ornament_chain_drop"] = {"rotation": [12.0 * rise + 4.0 * sin_w(t, 0.7875, 0.22) * rise, 0.0, -8.0 * rise]}
+
+        f["ribbon_right"] = {"rotation": [(14.0 + 4.0 * sin_w(t, 1.05, 0.10)) * rise, 0.0, 7.0 * rise]}
+        f["ribbon_right_tip"] = {"rotation": [(19.0 + 6.5 * sin_w(t, 1.05, 0.34)) * rise, 0.0, 10.5 * rise]}
+        f["ribbon_left"] = {"rotation": [(13.5 + 4.0 * sin_w(t, 0.90, 0.42)) * rise, 0.0, -7.0 * rise]}
+        f["ribbon_left_tip"] = {"rotation": [(18.5 + 6.5 * sin_w(t, 0.90, 0.66)) * rise, 0.0, -10.5 * rise]}
+
+        f["skirt_front_right"] = {"rotation": [-9.5 * rise + 2.0 * sin_w(t, 1.575) * rise, 0.0, 5.0 * rise]}
+        f["skirt_front_left"] = {"rotation": [-9.5 * rise + 2.0 * sin_w(t, 1.575, 0.6) * rise, 0.0, -5.0 * rise]}
+        f["skirt_side_right"] = {"rotation": [3.5 * rise, 0.0, (11.0 + 3.0 * sin_w(t, 1.05, 0.2)) * rise]}
+        f["skirt_side_left"] = {"rotation": [3.5 * rise, 0.0, (-11.0 - 3.0 * sin_w(t, 1.05, 0.8)) * rise]}
+        f["skirt_back_upper"] = {"rotation": [(11.0 + 2.5 * sin_w(t, 1.05)) * rise, 0.0, 0.0]}
+        f["skirt_train"] = {"rotation": [(16.0 + 4.5 * sin_w(t, 1.05, 0.30)) * rise, 0.0, 0.0]}
+        return f
+
+    # --- 7. ATTACK_AREA (1.80s — synced to ACTION_BLOOD_SEA 36t, impact at 18t = 0.90s; reused for APOCALYPSE_DEPLOY) ---
+    def attack_area_frame(t: float) -> dict[str, Any]:
+        # Phase 1: Windup 0.00 -> 0.85s (majestic rise, arms & wings flared to full span)
+        # Phase 2: Release 0.85 -> 1.08s (thunderous wing slam downstroke at t=0.90s!)
+        # Phase 3: Recovery 1.08 -> 1.80s (shockwave gusts hair, ribbons & skirt wide outward)
+        def bump(start: float, peak: float, end: float, tt: float) -> float:
+            if tt <= start or tt >= end:
+                return 0.0
+            if tt < peak:
+                return smoothstep((tt - start) / max(1e-4, peak - start))
+            return 1.0 - smoothstep((tt - peak) / max(1e-4, end - peak))
+
+        wind = smoothstep(t / 0.65) * (1.0 - smoothstep((t - 0.78) / 0.14))
+        slam = bump(0.78, 0.96, 1.56, t)
+        gust0 = bump(0.84, 1.10, 1.76, t)
+        gust1 = bump(0.90, 1.18, 1.80, t)
+        gust2 = bump(0.96, 1.26, 1.80, t)
+        gust3 = bump(1.02, 1.34, 1.80, t)
+
+        def w_flare(lag: float) -> tuple[float, float]:
+            tt = max(0.0, t - lag)
+            up = smoothstep(tt / 0.62) * (1.0 - smoothstep((tt - 0.76) / 0.16))
+            dn = bump(0.78, 0.98, 1.58, tt)
+            return up, dn
+
+        wu0, wd0 = w_flare(0.00)
+        wu1, wd1 = w_flare(0.11)
+        wu2, wd2 = w_flare(0.20)
+        wu3, wd3 = w_flare(0.26)
+
+        f: dict[str, Any] = {}
+        f["body"] = {
+            "position": [0.0, 2.2 * wind - 0.8 * slam, 0.0],
+            "rotation": [-10.0 * wind + 16.0 * slam, 0.0, 1.4 * sin_w(t, 0.90) * wind],
+        }
+        f["head"] = {
+            "rotation": [-8.0 * wind + 11.0 * slam, 0.0, 1.2 * sin_w(t, 1.80, 0.2) * (wind + slam)],
+        }
+        f["right_leg"] = {"rotation": [12.0 * wind - 6.0 * slam, 0.0, 3.0 * wind]}
+        f["left_leg"] = {"rotation": [8.0 * wind + 6.0 * slam, 0.0, -3.0 * wind]}
+
+        # Both arms spread wide & high, then plunge down/outward
+        f["right_arm"] = {"rotation": [-4.0 - 114.0 * wind - 32.0 * slam, 0.0, 9.0 + 47.0 * wind + 23.0 * slam]}
+        f["right_forearm"] = {"rotation": [-16.0 + 2.0 * wind - 12.0 * slam, 0.0, 0.0]}
+        f["left_arm"] = {"rotation": [-4.0 - 114.0 * wind - 32.0 * slam, 0.0, -9.0 - 47.0 * wind - 23.0 * slam]}
+        f["left_forearm"] = {"rotation": [-16.0 + 2.0 * wind - 12.0 * slam, 0.0, 0.0]}
+
+        f["collar_center"] = {"rotation": [5.0 * wind + 7.5 * gust1, 0.0, 0.0]}
+        f["collar_right"] = {"rotation": [4.0 * wind + 5.5 * gust1, 0.0, 5.5 * gust1]}
+        f["collar_left"] = {"rotation": [4.0 * wind + 5.5 * gust1, 0.0, -5.5 * gust1]}
+        f["hip_frill_right"] = {"rotation": [5.0 * wind + 6.5 * gust1, 0.0, 12.0 * gust1]}
+        f["hip_frill_left"] = {"rotation": [5.0 * wind + 6.5 * gust1, 0.0, -12.0 * gust1]}
+
+        # Commanding full-span wings -> thunderous downward beat with forearm/finger lag
+        f["wing_upper_right"] = {"rotation": [0.0, -26.0 * wu0 + 22.0 * wd0, 20.0 * wu0 - 24.0 * wd0]}
+        f["wing_forearm_right"] = {"rotation": [0.0, -14.0 * wu1 + 18.0 * wd1, 18.0 * wu1 - 18.0 * wd1]}
+        f["wing_finger_out_right"] = {"rotation": [0.0, 0.0, 16.0 * wu2 - 14.0 * wd2]}
+        f["wing_finger_mid_right"] = {"rotation": [0.0, 0.0, 13.0 * wu3 - 11.5 * wd3]}
+        f["wing_finger_in_right"] = {"rotation": [0.0, 0.0, 10.0 * wu3 - 9.0 * wd3]}
+
+        wu0l, wd0l = w_flare(0.03)
+        wu1l, wd1l = w_flare(0.14)
+        f["wing_upper_left"] = {"rotation": [0.0, 26.0 * wu0l - 22.0 * wd0l, -20.0 * wu0l + 24.0 * wd0l]}
+        f["wing_forearm_left"] = {"rotation": [0.0, 14.0 * wu1l - 18.0 * wd1l, -18.0 * wu1l + 18.0 * wd1l]}
+        f["wing_finger_out_left"] = {"rotation": [0.0, 0.0, -16.0 * wu2 + 14.0 * wd2]}
+        f["wing_finger_mid_left"] = {"rotation": [0.0, 0.0, -13.0 * wu3 + 11.5 * wd3]}
+        f["wing_finger_in_left"] = {"rotation": [0.0, 0.0, -10.0 * wu3 + 9.0 * wd3]}
+
+        # Rising dark aura lift during windup, then dramatic outward shockwave flare with asymmetric delays!
+        f["hair_back_center"] = {"rotation": [12.0 * wind + 18.0 * gust1, 0.0, 3.0 * sin_w(t, 0.90) * gust1]}
+        f["hair_back_center_mid"] = {"rotation": [15.0 * wind + 22.0 * gust2, 0.0, 4.0 * sin_w(t, 0.90, 0.16) * gust2]}
+        f["hair_back_center_tip"] = {"rotation": [18.0 * wind + 26.0 * gust3, 0.0, 5.0 * sin_w(t, 0.90, 0.30) * gust3]}
+
+        f["hair_back_inner_r"] = {"rotation": [11.0 * wind + 19.0 * bump(0.86, 1.12, 1.78, t), 0.0, 9.0 * gust1]}
+        f["hair_back_inner_r_mid"] = {"rotation": [14.0 * wind + 22.5 * bump(0.93, 1.20, 1.80, t), 0.0, 11.5 * gust2]}
+        f["hair_back_inner_r_tip"] = {"rotation": [17.0 * wind + 25.5 * gust3, 0.0, 14.0 * gust3]}
+
+        f["hair_back_inner_l"] = {"rotation": [11.5 * wind + 18.0 * bump(0.89, 1.15, 1.79, t), 0.0, -8.5 * gust1]}
+        f["hair_back_inner_l_mid"] = {"rotation": [14.5 * wind + 21.5 * bump(0.96, 1.24, 1.80, t), 0.0, -11.0 * gust2]}
+        f["hair_back_inner_l_tip"] = {"rotation": [17.5 * wind + 24.5 * bump(1.04, 1.36, 1.80, t), 0.0, -13.5 * gust3]}
+
+        f["hair_back_outer_r"] = {"rotation": [12.0 * wind + 18.5 * gust1, 0.0, 13.0 * gust1]}
+        f["hair_back_outer_r_tip"] = {"rotation": [16.0 * wind + 23.5 * gust2, 0.0, 17.0 * gust2]}
+        f["hair_back_outer_l"] = {"rotation": [11.5 * wind + 17.5 * bump(0.88, 1.16, 1.79, t), 0.0, -12.5 * bump(0.88, 1.16, 1.79, t)]}
+        f["hair_back_outer_l_tip"] = {"rotation": [15.5 * wind + 22.5 * gust3, 0.0, -16.5 * gust3]}
+
+        f["side_hair_right"] = {"rotation": [8.5 * wind + 14.0 * gust1, 0.0, 11.0 * gust1]}
+        f["side_hair_right_tip"] = {"rotation": [12.0 * wind + 18.0 * gust2, 0.0, 15.0 * gust2]}
+        f["side_hair_left"] = {"rotation": [9.0 * wind + 13.5 * bump(0.88, 1.15, 1.79, t), 0.0, -10.5 * bump(0.88, 1.15, 1.79, t)]}
+        f["side_hair_left_tip"] = {"rotation": [12.5 * wind + 17.5 * gust3, 0.0, -14.5 * gust3]}
+
+        f["ornament_chain"] = {"rotation": [10.0 * wind + 16.0 * gust1, 0.0, -10.0 * gust1]}
+        f["ornament_chain_drop"] = {"rotation": [14.0 * wind + 22.0 * gust2, 0.0, -16.0 * gust2]}
+
+        f["ribbon_right"] = {"rotation": [14.0 * wind + 20.0 * gust1, 0.0, 10.0 * gust1]}
+        f["ribbon_right_tip"] = {"rotation": [19.0 * wind + 26.0 * gust2, 0.0, 14.5 * gust2]}
+        f["ribbon_left"] = {"rotation": [13.5 * wind + 19.0 * bump(0.89, 1.16, 1.79, t), 0.0, -9.5 * bump(0.89, 1.16, 1.79, t)]}
+        f["ribbon_left_tip"] = {"rotation": [18.5 * wind + 25.0 * gust3, 0.0, -14.0 * gust3]}
+
+        f["skirt_front_right"] = {"rotation": [-10.0 * wind - 22.0 * gust0, 0.0, 9.0 * gust1]}
+        f["skirt_front_left"] = {"rotation": [-10.0 * wind - 21.0 * bump(0.87, 1.13, 1.78, t), 0.0, -8.5 * bump(0.87, 1.13, 1.78, t)]}
+        f["skirt_side_right"] = {"rotation": [3.5 * wind, 0.0, 12.0 * wind + 20.0 * gust1]}
+        f["skirt_side_left"] = {"rotation": [3.5 * wind, 0.0, -12.0 * wind - 19.5 * bump(0.88, 1.15, 1.79, t)]}
+        f["skirt_back_upper"] = {"rotation": [10.0 * wind + 16.0 * gust0, 0.0, 0.0]}
+        f["skirt_train"] = {"rotation": [15.0 * wind + 24.0 * gust2, 0.0, 0.0]}
+        return f
+
     return {
         "format_version": "1.8.0",
         "animations": {
@@ -712,6 +1043,9 @@ def build_animations() -> dict[str, Any]:
             "animation.elisabeth.walk": sample_clip(1.4, 0.07, True, walk_frame),
             "animation.elisabeth.hurt": sample_clip(0.5, 0.05, False, hurt_frame),
             "animation.elisabeth.death": sample_clip(0.95, 0.05, "hold_on_last_frame", death_frame),
+            "animation.elisabeth.attack_melee": sample_clip(0.7, 0.05, False, attack_melee_frame),
+            "animation.elisabeth.attack_cast": sample_clip(3.15, 0.07, False, attack_cast_frame),
+            "animation.elisabeth.attack_area": sample_clip(1.8, 0.05, False, attack_area_frame),
         },
     }
 
@@ -1036,6 +1370,45 @@ def render_motion_sheet(geo: dict[str, Any], anims: dict[str, Any], tex, glow) -
     save_sheet(sheet, "elisabeth_geckolib_motion_preview.png")
 
 
+def render_attack_sheet(geo: dict[str, Any], anims: dict[str, Any], tex, glow) -> None:
+    def pose_quads(clip_name: str, t: float):
+        clip = anims["animations"][f"animation.elisabeth.{clip_name}"]
+        rt, ps = eval_clip_pose(clip, t)
+        return collect_geo_quads(geo, rt, ps)
+
+    pw, ph = 360, 340
+    sheet = Image.new("RGB", (pw * 4 + 50, ph * 3 + 150), (12, 9, 18))
+    draw = ImageDraw.Draw(sheet)
+    tf, lf = get_font(22), get_font(14)
+    draw.text((18, 14), "Queen Elisabeth — GeckoLib Attack Motions (Melee / Cast / Area — Windup, Release, Recovery)",
+              font=tf, fill=(246, 224, 180))
+
+    panels = [
+        # Row 1: MELEE (ACTION_BLOOD_ORB, 0.70s)
+        ("MELEE: Front Windup (0.20s)",  "attack_melee", 0.20,   -12.0,  6.0, (0.0, 1.32, 0.0), 74),
+        ("MELEE: Front Release (0.30s)", "attack_melee", 0.30,   -12.0,  6.0, (0.0, 1.32, 0.0), 74),
+        ("MELEE: Side Release (0.35s)",  "attack_melee", 0.35,   -90.0,  6.0, (0.0, 1.32, 0.0), 74),
+        ("MELEE: Back Recovery (0.50s)", "attack_melee", 0.50,   172.0,  6.0, (0.0, 1.32, 0.0), 74),
+        # Row 2: CAST (ACTION_VAMPIRE_SWORD, 3.15s)
+        ("CAST: Front Windup (0.65s)",   "attack_cast",  0.65,   -12.0,  6.0, (0.0, 1.40, 0.0), 70),
+        ("CAST: Front Release (1.25s)",  "attack_cast",  1.25,   -12.0,  6.0, (0.0, 1.40, 0.0), 70),
+        ("CAST: Side Windup (0.65s)",    "attack_cast",  0.65,   -90.0,  6.0, (0.0, 1.40, 0.0), 70),
+        ("CAST: Back Release (1.25s)",   "attack_cast",  1.25,   172.0,  6.0, (0.0, 1.40, 0.0), 70),
+        # Row 3: AREA (ACTION_BLOOD_SEA / APOCALYPSE_DEPLOY, 1.80s)
+        ("AREA: Front Windup (0.75s)",   "attack_area",  0.75,   -12.0,  8.0, (0.0, 1.45, 0.0), 66),
+        ("AREA: Front Release (0.95s)",  "attack_area",  0.95,   -12.0,  8.0, (0.0, 1.35, 0.0), 66),
+        ("AREA: Side Recovery (1.20s)",  "attack_area",  1.20,   -90.0,  8.0, (0.0, 1.35, 0.0), 68),
+        ("AREA: Back Windup (0.75s)",    "attack_area",  0.75,   172.0,  8.0, (0.0, 1.45, 0.0), 66),
+    ]
+    for i, (label, cname, ct, yaw, pitch, tgt, ppb) in enumerate(panels):
+        p = rasterize(pose_quads(cname, ct), tex, glow, pw, ph, yaw, pitch, tgt, ppb, floor_y=0.0)
+        gx = 10 + (i % 4) * (pw + 10)
+        gy = 56 + (i // 4) * (ph + 28)
+        sheet.paste(p, (gx, gy))
+        draw.text((gx + 8, gy + ph + 4), label, font=lf, fill=(235, 198, 128))
+    save_sheet(sheet, "elisabeth_geckolib_attack_preview.png")
+
+
 def main() -> None:
     base_geo = json.loads(GEO_PATH.read_text(encoding="utf-8"))
     geo = refine_geo(base_geo)
@@ -1053,6 +1426,7 @@ def main() -> None:
     glow = np.array(Image.open(TEX_DIR / "elisabeth_glow.png").convert("RGBA"))
     render_views_sheet(geo, anims, tex, glow)
     render_motion_sheet(geo, anims, tex, glow)
+    render_attack_sheet(geo, anims, tex, glow)
 
 
 if __name__ == "__main__":

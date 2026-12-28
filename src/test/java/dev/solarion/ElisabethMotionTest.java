@@ -29,7 +29,7 @@ public class ElisabethMotionTest {
             if (parent != null) assertTrue(names.contains(parent.getAsString()));
         }
         var clips = asset("animations/elisabeth.animation.json").getAsJsonObject("animations");
-        for (String name : List.of("idle", "walk", "hurt", "death")) {
+        for (String name : List.of("idle", "walk", "hurt", "death", "attack_melee", "attack_cast", "attack_area")) {
             var clip = clips.getAsJsonObject("animation.elisabeth." + name);
             assertNotNull(name, clip);
             assertTrue(clip.get("animation_length").getAsDouble() > 0);
@@ -86,7 +86,7 @@ public class ElisabethMotionTest {
                 "side_hair_right", "side_hair_left", "ornament_chain_drop",
                 "ribbon_right_tip", "ribbon_left_tip", "skirt_back_upper", "skirt_train");
 
-        for (String name : List.of("idle", "walk", "hurt", "death")) {
+        for (String name : List.of("idle", "walk", "hurt", "death", "attack_melee", "attack_cast", "attack_area")) {
             var tracks = clips.getAsJsonObject("animation.elisabeth." + name).getAsJsonObject("bones");
             for (String b : mustAnimate) {
                 assertTrue(name + " missing track for " + b, tracks.has(b));
@@ -122,6 +122,82 @@ public class ElisabethMotionTest {
                 }
             }
         }
+    }
+
+    @Test public void attackClipsHaveDistinctPhasesDesyncAndActionMappings() throws IOException {
+        var clips = asset("animations/elisabeth.animation.json").getAsJsonObject("animations");
+
+        // Exact durations synced to CastleStage3 server action ticks
+        assertEquals(0.70, clips.getAsJsonObject("animation.elisabeth.attack_melee").get("animation_length").getAsDouble(), 0.001);
+        assertEquals(3.15, clips.getAsJsonObject("animation.elisabeth.attack_cast").get("animation_length").getAsDouble(), 0.001);
+        assertEquals(1.80, clips.getAsJsonObject("animation.elisabeth.attack_area").get("animation_length").getAsDouble(), 0.001);
+
+        // Distinct motion contrast between windup, release, and recovery + desynchronized secondary chains
+        Object[][] phaseSamples = {
+                {"attack_melee", "0.2", "0.3", "0.55"},
+                {"attack_cast",  "0.63", "1.26", "2.8"},
+                {"attack_area",  "0.75", "0.95", "1.25"},
+        };
+        for (Object[] ps : phaseSamples) {
+            String cname = (String) ps[0];
+            var bones = clips.getAsJsonObject("animation.elisabeth." + cname).getAsJsonObject("bones");
+            assertPhaseContrast(bones, cname, (String) ps[1], (String) ps[2], (String) ps[3]);
+            assertTrajectoriesDiffer(bones, "hair_back_center", "hair_back_center_tip");
+            assertTrajectoriesDiffer(bones, "hair_back_inner_r", "hair_back_inner_l");
+            assertTrajectoriesDiffer(bones, "wing_upper_right", "wing_forearm_right");
+            assertTrajectoriesDiffer(bones, "skirt_back_upper", "skirt_train");
+        }
+
+        // Action mapping verification (preserving mist, Red Devil spear prop, and continuous Apocalypse Rain)
+        assertNotNull(ElisabethMotion.attack(CastleStage3.Elisabeth.ACTION_BLOOD_ORB));
+        assertNotNull(ElisabethMotion.attack(CastleStage3.Elisabeth.ACTION_VAMPIRE_SWORD));
+        assertNotNull(ElisabethMotion.attack(CastleStage3.Elisabeth.ACTION_BLOOD_SEA));
+        assertNotNull(ElisabethMotion.attack(CastleStage3.Elisabeth.ACTION_APOCALYPSE_DEPLOY));
+        assertNull(ElisabethMotion.attack(CastleStage3.Elisabeth.ACTION_IDLE));
+        assertNull(ElisabethMotion.attack(CastleStage3.Elisabeth.ACTION_MIST_TRAVEL));
+        assertNull(ElisabethMotion.attack(CastleStage3.Elisabeth.ACTION_RED_DEVIL_CHARGE));
+        assertNull(ElisabethMotion.attack(CastleStage3.Elisabeth.ACTION_RED_DEVIL_THROW));
+        assertNull(ElisabethMotion.attack(CastleStage3.Elisabeth.ACTION_APOCALYPSE_RAIN));
+    }
+
+    @Test public void attackClockSeeksDirectlyToExistingReleaseEvents() {
+        var cfg = CastleMobsRules.DATA.elisabeth();
+        int sea = cfg.bloodSeaWindupTicks();
+        int gate = cfg.vampireSwordWindupTicks();
+        int first = gate + cfg.vampireSwordDeployDelayTicks();
+        int last = first + (cfg.vampireSwordCount() - 1) * cfg.vampireSwordCircleIntervalTicks();
+        int end = last + cfg.vampireSwordCircleIntervalTicks() + 10;
+        int sword = CastleStage3.Elisabeth.ACTION_VAMPIRE_SWORD;
+        assertEquals(6, ElisabethMotion.clipTick(CastleStage3.Elisabeth.ACTION_BLOOD_ORB, 6, 14, cfg), 0);
+        assertEquals(19, ElisabethMotion.clipTick(CastleStage3.Elisabeth.ACTION_BLOOD_SEA, sea, sea+18, cfg), 0);
+        assertEquals(16, ElisabethMotion.clipTick(sword, gate, end, cfg), 0);
+        assertEquals(20, ElisabethMotion.clipTick(sword, first, end, cfg), 0);
+        assertEquals(first == last ? 20 : 48, ElisabethMotion.clipTick(sword, last, end, cfg), 0);
+        assertEquals(63, ElisabethMotion.clipTick(sword, end, end, cfg), 0);
+        int deploy = cfg.apocalypseDeployTicks();
+        assertEquals(19, ElisabethMotion.clipTick(CastleStage3.Elisabeth.ACTION_APOCALYPSE_DEPLOY, deploy, deploy, cfg), 0);
+        double previous = -1;
+        for (double t = 0; t <= end; t += 0.25) {
+            double position = ElisabethMotion.clipTick(sword, t, end, cfg);
+            assertTrue(position >= previous && position <= 63);
+            previous = position;
+        }
+    }
+
+    private static void assertPhaseContrast(JsonObject bones, String clip, String tWind, String tRel, String tRec) {
+        for (String b : List.of("body", "right_arm", "wing_upper_right", "hair_back_center", "skirt_train")) {
+            var rot = bones.getAsJsonObject(b).getAsJsonObject("rotation");
+            double dWR = maxVecDiff(rot.getAsJsonArray(tWind), rot.getAsJsonArray(tRel));
+            double dRR = maxVecDiff(rot.getAsJsonArray(tRel), rot.getAsJsonArray(tRec));
+            assertTrue(clip + "/" + b + " windup->release too static (" + tWind + "->" + tRel + "): " + dWR, dWR > 2.0);
+            assertTrue(clip + "/" + b + " release->recovery too static (" + tRel + "->" + tRec + "): " + dRR, dRR > 1.5);
+        }
+    }
+
+    private static double maxVecDiff(JsonArray a, JsonArray b) {
+        double m = 0.0;
+        for (int i = 0; i < 3; i++) m = Math.max(m, Math.abs(a.get(i).getAsDouble() - b.get(i).getAsDouble()));
+        return m;
     }
 
     private static String formatKey(double t) {
