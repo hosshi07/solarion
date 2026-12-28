@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "solarion:shrine_material"
+    },
+    {
+      "item": "minecraft:iron_bars"
+    },
+    {
+      "item": "minecraft:soul_campfire"
+    }
+  ],
+  "result": {
+    "item": "solarion:shrine_foxfire_brazier"
+  }
+}

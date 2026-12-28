@@ -36,7 +36,7 @@ final class AtlasScreen extends Screen {
             fit(g,net.minecraft.network.chat.Component.literal(stop.name()),left+29,y+3,drawer()-39,color("gold"));
             fit(g,text("xyz",stop.pos().getX(),stop.pos().getY(),stop.pos().getZ()),left+29,y+14,drawer()-39,color("neighbor"));
         }
-        if(stops.size()>capacity()) fit(g,text("marker_count",first+1,end,stops.size()),left+7,height-58,drawer()-14,color("neighbor"));
+        if(stops.size()>capacity()) fit(g,Gamepad.icons()?GamepadScreen.label("count",first+1,end,stops.size(),PadHints.icon(4),PadHints.icon(5)):text("marker_count",first+1,end,stops.size()),left+7,height-58,drawer()-14,color("neighbor"));
     }
     private int drawer() { return Math.min(150,width/3); }
     AtlasScreen() { super(text("title")); }
@@ -116,7 +116,7 @@ final class AtlasScreen extends Screen {
                         (death?point("death"):pin).asLong()));
                 return true;
             }
-            if(button==1 && pin!=null && hasShiftDown()) {
+            if(button==1 && pin!=null && (hasShiftDown() || Gamepad.editingPin())) {
                 minecraft.setScreen(new PinEditor(this,pin));
                 return true;
             }
@@ -142,7 +142,7 @@ final class AtlasScreen extends Screen {
         frame(g,v.x()-2,v.y()-2,v.w()+4,v.h()+4,color("rim"),color("panel"),color("well"));
         icons=v.draw(g,true);
         g.drawString(font,text("north"),20,40,color("gold"));
-        if (width>490) fit(g,text("controls"),239,height-31,width-370,color("neighbor"));
+        if (width>490) fit(g,Gamepad.icons()?GamepadScreen.label("atlas",PadHints.icon(0),PadHints.icon(4),PadHints.icon(5),PadHints.icon(2)):text("controls"),239,height-31,width-370,color("neighbor"));
         warp.active=minecraft.level.dimension()!=PocketSpace.KEY;
         if(!warp.active) travelOpen=false;
         warp.selected=travelOpen;
@@ -197,7 +197,7 @@ final class AtlasScreen extends Screen {
                 if(!name.isEmpty()) lines.add(net.minecraft.network.chat.Component.literal(name).withStyle(s->s.withColor(tint(pin))));
                 lines.add(text("pin",pin.getX(),pin.getZ()));
                 lines.add(text("PIN".equals(data.getString("route")) && pin.equals(destination())?"stop_marker":"guide"));
-                lines.add(text("edit_hint"));
+                lines.add(Gamepad.icons()?GamepadScreen.label("edit",PadHints.icon(9),PadHints.icon(2)):text("edit_hint"));
                 g.renderComponentTooltip(font,lines,mx,my);
             } else if(crystal("volcanoWarp",mx,my)) g.renderTooltip(font,text("volcano"),mx,my);
             else if(crystal("templeWarp",mx,my)) g.renderTooltip(font,text("templeWarp"),mx,my);

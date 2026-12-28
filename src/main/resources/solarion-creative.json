@@ -7,8 +7,8 @@
       "butterfly_wand", "agra_staff", "judgment_bell", "angelic_staff",
       "demon_grimoire", "violet_lightning_grimoire",
       "silver_bullet", "voltaic_censer", "red_crystal", "satarat_bell", "bell_of_memories", "walpurgis_night", "queens_coffin",
-      "red_flower_blade", "silver_knife", "fang_claws", "sword_of_light", "angelic_lance", "chalk_aegis", "nature_magic_sword", "space_magic_sword", "order_magic_sword", "chaos_magic_sword", "dark_knight_sword", "guapal_scythe", "demon_heart_greatsword", "kurenai", "demon_lord_spear", "crimson_wing_fan", "crystal_golem_gauntlet",
-      "sirius_lance", "vega_breaker", "altair_cleaver", "antares_core"
+      "red_flower_blade", "silver_knife", "fang_claws", "sword_of_light", "angelic_lance", "chalk_aegis", "nature_magic_sword", "space_magic_sword", "order_magic_sword", "chaos_magic_sword", "dark_knight_sword", "guapal_scythe", "demon_heart_greatsword", "kurenai", "demon_lord_spear", "crimson_wing_fan", "crystal_golem_gauntlet", "nebula_sword", "galaxia",
+      "sirius_lance", "vega_breaker", "altair_cleaver", "antares_core", "nova_sirius_lance", "nova_altair_cleaver", "nova_vega_breaker", "nova_antares_core"
     ]
   },
   {
@@ -31,6 +31,8 @@
       "forge_upgrade_bench", "volcano_slag_shard", "forged_ember_ingot", "tempering_catalyst", "magma_beast_fang", "smith_spirit_ember", "furnace_heart_core",
       "guiding_petal", "ascension_beacon", "pocket_key", "elisabeth_invitation", "queens_return", "guardian_seed", "flower_box", "white_box", "purple_box", "magic_workbench",
       "travel_crystal", "weapon_stand",
+      "chart_petal", "chart_forest", "chart_ruin", "chart_cemetery", "chart_shrine", "chart_astral",
+      "merchant_satchel", "wayfarer_lantern", "town_compass", "miner_charm", "collector_magnet",
       "small_skill_crystal", "large_skill_crystal", "guardian_core",
       "voltaic_bolt", "silvered_fang", "crimson_vial", "grave_ash", "silver_ingot", "crimson_gem",
       "vampire_fang", "torn_grimoire", "nosferatu_orb", "nosferatu_pure_blood", "luxurious_wings", "elisabeth_heart",
@@ -54,7 +56,10 @@
       "pearl_shale", "banded_shale", "shale_scree", "pale_crystal", "azure_crystal", "violet_crystal",
       "astral_voidstone", "starflow_stone", "nebula_crystal_block", "stardust_moss", "star_rift_block", "starlight_cluster", "celestial_orb_block", "stardust_vine",
       "shrine_vermilion_pillar", "shrine_weathered_planks", "shrine_mossy_stone", "shrine_roof_tile", "shrine_stone_lantern", "shrine_shimenawa", "shrine_seal_barrier", "shrine_foxfire_brazier", "shrine_treasure_chest",
-      "shrine_mossy_stairs", "shrine_mossy_slab", "shrine_roof_stairs", "shrine_roof_slab", "shrine_torii_beam", "shrine_ofuda_pillar", "shrine_cedar_lattice", "shrine_komainu", "shrine_offering_box", "shrine_ema_rack"
+      "shrine_mossy_stairs", "shrine_mossy_slab", "shrine_roof_stairs", "shrine_roof_slab", "shrine_torii_beam", "shrine_ofuda_pillar", "shrine_cedar_lattice", "shrine_komainu", "shrine_offering_box", "shrine_ema_rack", "shrine_gravel",
+      "trade_plaster_wall", "trade_timber_beam", "trade_stone_plinth", "trade_cobble", "trade_cobble_mosaic", "trade_roof_tile", "trade_roof_stairs", "trade_roof_slab",
+      "trade_awning_emerald", "trade_awning_cobalt", "trade_awning_plum", "trade_awning_ochre",
+      "trade_counter", "trade_sign_consumables", "trade_sign_materials", "trade_sign_books", "trade_sign_utilities", "trade_streetlamp"
     ]
   },
   {
@@ -68,7 +73,8 @@
       "nature_elemental_spawn_egg", "space_elemental_spawn_egg", "order_elemental_spawn_egg", "chaos_elemental_spawn_egg", "shard_beetle_spawn_egg", "crystal_golem_spawn_egg",
       "angel_judgment_spawn_egg", "angel_prayer_spawn_egg", "angel_support_spawn_egg", "angel_guardian_spawn_egg", "archangel_spawn_egg",
       "starman_spawn_egg", "outer_fish_spawn_egg", "gitogremitok_spawn_egg", "tzitzimitl_spawn_egg",
-      "shrine_oni_spawn_egg", "shrine_tengu_spawn_egg", "shrine_kappa_spawn_egg", "shrine_lantern_spawn_egg", "shrine_umbrella_spawn_egg", "shrine_one_eye_spawn_egg", "shrine_nine_tails_spawn_egg"
+      "shrine_oni_spawn_egg", "shrine_tengu_spawn_egg", "shrine_kappa_spawn_egg", "shrine_lantern_spawn_egg", "shrine_umbrella_spawn_egg", "shrine_one_eye_spawn_egg", "shrine_nine_tails_spawn_egg",
+      "forge_upper_spawn_egg", "forge_middle_spawn_egg", "forge_deep_spawn_egg", "forge_guardian_one_spawn_egg", "forge_guardian_two_spawn_egg", "furnace_heart_spawn_egg"
     ]
   }
 ]

@@ -79,7 +79,7 @@ final class ShrineClient {
                 float yaw = Mth.lerp(pt, player.yBodyRotO, player.yBodyRot);
                 float walk = player.walkAnimation.position(pt);
                 float walkSpd = player.walkAnimation.speed(pt);
-                float scale = ShrineMobsRules.DATA.nineTails().scale();
+                float scale = 1.38f;
 
                 formFoxModel.animate(age, walk, walkSpd, 0, player.getXRot() * 0.5f, 0f);
 
@@ -112,9 +112,9 @@ final class ShrineClient {
 
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        registerYokai(event, ShrineDungeon.ONI.get(), "shrine_oni", ShrineGeoModel.AnimKind.ONI, 0.65f, 1.0f);
-        registerYokai(event, ShrineDungeon.TENGU.get(), "shrine_tengu", ShrineGeoModel.AnimKind.TENGU, 0.55f, 1.0f);
-        registerYokai(event, ShrineDungeon.KAPPA.get(), "shrine_kappa", ShrineGeoModel.AnimKind.KAPPA, 0.50f, 1.0f);
+        registerYokai(event, ShrineDungeon.ONI.get(), "shrine_oni", ShrineGeoModel.AnimKind.ONI, 0.72f, 1.12f);
+        registerYokai(event, ShrineDungeon.TENGU.get(), "shrine_tengu", ShrineGeoModel.AnimKind.TENGU, 0.62f, 1.08f);
+        registerYokai(event, ShrineDungeon.KAPPA.get(), "shrine_kappa", ShrineGeoModel.AnimKind.KAPPA, 0.56f, 1.06f);
         registerYokai(event, ShrineDungeon.LANTERN.get(), "shrine_lantern", ShrineGeoModel.AnimKind.LANTERN, 0.38f, 1.0f);
         registerYokai(event, ShrineDungeon.UMBRELLA.get(), "shrine_umbrella", ShrineGeoModel.AnimKind.UMBRELLA, 0.42f, 1.0f);
         registerYokai(event, ShrineDungeon.ONE_EYE.get(), "shrine_one_eye", ShrineGeoModel.AnimKind.ONE_EYE, 0.35f, 1.0f);
@@ -123,10 +123,10 @@ final class ShrineClient {
 
         // Boss Spectral Clone (translucent eerie cyan-white)
         event.registerEntityRenderer(ShrineDungeon.FOX_CLONE.get(), ctx ->
-                new TranslucentFoxRenderer<>(ctx, 0.72f, 0.98f));
+                new TranslucentFoxRenderer<>(ctx, 0.85f, 1.22f));
         // Player Transformation Fox Ally (translucent cyan-white)
         event.registerEntityRenderer(ShrineDungeon.FOX_ALLY.get(), ctx ->
-                new TranslucentFoxRenderer<>(ctx, 0.68f, 0.92f));
+                new TranslucentFoxRenderer<>(ctx, 0.80f, 1.12f));
         // Foxfire Orb projectile
         event.registerEntityRenderer(ShrineDungeon.FOXFIRE_ORB.get(), FoxfireOrbRenderer::new);
     }
@@ -382,44 +382,56 @@ final class ShrineClient {
                 case ONI -> {
                     rot("left_leg", walk, 0, 0);
                     rot("right_leg", -walk, 0, 0);
-                    rot("left_arm", -walk * 0.7f, 0, -0.05f + sway * 0.04f);
-                    rot("right_arm", action == 1 ? -1.85f : (walk * 0.7f - 0.15f), 0, 0.05f);
+                    rot("left_arm", -walk * 0.7f, 0, -0.06f + sway * 0.05f);
+                    rot("right_arm", action == 1 ? -1.95f : (walk * 0.7f - 0.16f), 0, 0.06f);
+                    rot("body", action == 1 ? 0.16f : (sway * 0.025f), 0, 0);
                 }
                 case TENGU -> {
                     var body = bones.get("body");
                     if (body != null) body.y += sway * 1.1f;
-                    float flap = Mth.sin(age * 0.24f) * (action == 2 ? 0.55f : 0.28f);
-                    rot("left_wing", 0, flap, 0);
-                    rot("right_wing", 0, -flap, 0);
+                    float flap = Mth.sin(age * 0.24f) * (action == 2 ? 0.60f : 0.32f);
+                    rot("left_wing", 0, flap, -flap * 0.22f);
+                    rot("right_wing", 0, -flap, flap * 0.22f);
                     rot("left_leg", walk * 0.5f, 0, 0);
                     rot("right_leg", -walk * 0.5f, 0, 0);
-                    rot("right_arm", action == 1 ? -0.95f : -0.25f, 0, 0);
+                    rot("right_arm", action == 1 ? -1.05f : -0.25f, action == 1 ? 0.28f : 0f, 0);
                 }
                 case KAPPA -> {
                     rot("left_leg", walk, 0, 0);
                     rot("right_leg", -walk, 0, 0);
-                    rot("left_arm", action == 1 ? -1.35f : -walk * 0.8f, 0, 0);
-                    rot("right_arm", action == 1 ? -1.35f : walk * 0.8f, 0, 0);
+                    rot("body", action == 1 ? 0.18f : 0.05f + sway * 0.02f, 0, 0);
+                    rot("left_arm", action == 1 ? -1.45f : -walk * 0.85f, 0, -0.05f);
+                    rot("right_arm", action == 1 ? -1.45f : walk * 0.85f, 0, 0.05f);
                 }
                 case LANTERN -> {
                     var body = bones.get("body");
                     if (body != null) body.y += sway * 1.8f;
-                    rot("tongue", Mth.sin(age * 0.22f) * 0.28f, 0, Mth.cos(age * 0.16f) * 0.12f);
-                    rot("tassel", 0, 0, Mth.sin(age * 0.14f) * 0.22f);
+                    rot("jaw", action == 1 ? 0.38f : Math.max(0f, Mth.sin(age * 0.18f)) * 0.22f, 0, 0);
+                    rot("tongue", Mth.sin(age * 0.24f) * 0.30f, 0, Mth.cos(age * 0.18f) * 0.14f);
+                    rot("tassel", 0, 0, Mth.sin(age * 0.14f) * 0.24f);
+                    var wl = bones.get("wisp_left");
+                    if (wl != null) wl.y += Mth.sin(age * 0.20f) * 1.8f;
+                    var wr = bones.get("wisp_right");
+                    if (wr != null) wr.y += Mth.cos(age * 0.20f) * 1.8f;
                 }
                 case UMBRELLA -> {
                     var body = bones.get("body");
                     if (body != null) {
                         body.y -= Math.abs(Mth.sin(age * 0.26f)) * (action == 1 ? 3.5f : 1.2f);
-                        body.yRot += Mth.sin(age * 0.12f) * 0.20f;
+                        body.yRot += Mth.sin(age * 0.12f) * 0.22f;
+                        body.zRot += Mth.sin(age * 0.20f) * 0.08f;
                     }
-                    rot("tongue", Mth.sin(age * 0.28f) * 0.25f, 0, 0);
+                    rot("left_arm", -0.35f + Mth.sin(age * 0.22f) * 0.22f, 0, -0.18f);
+                    rot("right_arm", -0.35f - Mth.sin(age * 0.22f) * 0.22f, 0, 0.18f);
+                    rot("tongue", Mth.sin(age * 0.28f) * 0.28f, 0, 0);
                 }
                 case ONE_EYE -> {
                     rot("left_leg", walk * 1.25f, 0, 0);
                     rot("right_leg", -walk * 1.25f, 0, 0);
-                    rot("left_arm", -walk * 0.9f, 0, -0.08f);
-                    rot("right_arm", walk * 0.9f, 0, 0.08f);
+                    rot("left_arm", -walk * 0.9f, 0, -0.10f);
+                    rot("right_arm", walk * 0.9f, 0, 0.10f);
+                    var w = bones.get("wisp");
+                    if (w != null) w.y += Mth.sin(age * 0.22f) * 1.6f;
                 }
                 case NINE_TAILS -> {
                     rot("front_left_leg", walk, 0, 0);
@@ -429,13 +441,25 @@ final class ShrineClient {
                     if (action == 4) {
                         rot("body", -0.18f, 0, 0);
                     }
-                    // Majestic sweeping 9-tail independent breathing & fan animation!
+                    // Floating divine shoulder spirit orbs
+                    var ol = bones.get("orb_left");
+                    if (ol != null) {
+                        ol.y += Mth.sin(age * 0.14f) * 2.0f;
+                        ol.yRot += age * 0.04f;
+                    }
+                    var or = bones.get("orb_right");
+                    if (or != null) {
+                        or.y += Mth.cos(age * 0.14f) * 2.0f;
+                        or.yRot -= age * 0.04f;
+                    }
+                    // Majestic colossal sweeping 9-tail halo!
                     for (int i = 0; i < 9; i++) {
                         int d = i - 4;
-                        float fan = d * 14.0f * Mth.DEG_TO_RAD;
-                        float lift = -(18.0f - Math.abs(d) * 3.5f) * Mth.DEG_TO_RAD;
-                        float wave = Mth.sin(age * 0.12f + i * 0.65f) * (action == 4 ? 0.26f : 0.10f);
-                        rot("tail_" + i, lift + wave * 0.65f, fan + wave * 0.45f, fan + wave * 0.25f);
+                        float fan = d * 16.0f * Mth.DEG_TO_RAD;
+                        float roll = d * 15.0f * Mth.DEG_TO_RAD;
+                        float lift = -(18.0f - Math.abs(d) * 3.0f) * Mth.DEG_TO_RAD;
+                        float wave = Mth.sin(age * 0.11f + i * 0.62f) * (action == 4 ? 0.28f : 0.10f);
+                        rot("tail_" + i, lift + wave * 0.60f, fan + wave * 0.42f, roll + wave * 0.22f);
                     }
                 }
             }

@@ -76,6 +76,15 @@ final class TravelCrystal extends Block implements EntityBlock {
             setDirty();
             return true;
         }
+        void discover(ServerPlayer p){
+            for(String key:entries.getAllKeys()){
+                long packed=entries.getCompound(key).getLong("pos");
+                var at=BlockPos.of(packed);
+                if(at.closerToCenterThan(p.position(),Adventure.DATA.discovery()) && p.level().hasChunkAt(at)
+                        && p.level().getBlockState(at).is(Meadow.TRAVEL.get()) && register(packed,p.getUUID()))
+                    p.displayClientMessage(Component.translatable("map.solarion.registered"),true);
+            }
+        }
         void remove(long pos){entries.remove(Long.toString(pos));setDirty();}
         CompoundTag list(UUID player) {
             var result=new CompoundTag();

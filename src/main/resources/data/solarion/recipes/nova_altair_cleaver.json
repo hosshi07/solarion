@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    { "item": "solarion:pseudo_neutron_star" },
+    { "item": "solarion:altair_cleaver" }
+  ],
+  "result": {
+    "item": "solarion:nova_altair_cleaver",
+    "count": 1
+  }
+}

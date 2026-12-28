@@ -87,7 +87,7 @@ final class ForgeScreen extends AbstractContainerScreen<ForgeMenu> {
             if(hot)hints.add(text("reset_hint",DATA.reset()));
         }
         int size=Math.min(PAGE,icons.size());
-        if(icons.size()>PAGE && mx>=15 && mx<146 && my>=94 && my<120)hints.add(text("scroll"));
+        if(icons.size()>PAGE && mx>=15 && mx<146 && my>=94 && my<120)hints.add(Gamepad.icons()?GamepadScreen.label("scroll",PadHints.icon(4),PadHints.icon(5)):text("scroll"));
         for(int i=0;i<size;i++){
             int id=first+i,x=80-size*13+26*i+1;
             String key=icons.get(id);

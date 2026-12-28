@@ -26,21 +26,25 @@ final class TempleTrials {
         var direction=Direction.byName(RULE.runeOrder().get(index));
         return tablet.below().relative(direction,RULE.runeDistance());
     }
+    static boolean through(BlockPos pad,Vec3 last,Vec3 now){
+        var cfg=Adventure.DATA;
+        var center=Vec3.atBottomCenterOf(pad);
+        var delta=now.subtract(last);
+        double t=delta.horizontalDistanceSqr()==0?1:net.minecraft.util.Mth.clamp(
+                ((center.x-last.x)*delta.x+(center.z-last.z)*delta.z)/delta.horizontalDistanceSqr(),0,1);
+        var point=last.add(delta.scale(t)).subtract(center);
+        return point.y>=-0.5 && point.y<=cfg.ringHeight() && point.horizontalDistanceSqr()<=cfg.ringRadius()*cfg.ringRadius();
+    }
     static void tick(ServerLevel w,LawTemple site){
         if(site.open() || site.seals().size()!=3)return;
         var north=site.seals().get(1);
-        boolean light=false;
+
         for(var p:w.players()){
             if(!p.isAlive() || p.isSpectator() || AscensionBeacon.active(p))continue;
-            // Also exclude flight, pearls and other ways through the high clerestory.
-            var delta=p.blockPosition().subtract(site.center);
-            int radius=site.wallRadius();
-            if(!p.isCreative() && Math.abs(delta.getX())<radius && Math.abs(delta.getZ())<radius
-                    && delta.getY()>0 && delta.getY()<=TempleRules.DATA.vaultHeight()){
-                p.stopRiding();
-                p.teleportTo(site.entry.getX()+.5,site.entry.getY(),site.entry.getZ()+.5);
-                p.fallDistance=0;
-                LawTemple.message(p,"law_locked");
+            if(w.getGameTime()%100==0 && site.contains(p.blockPosition())
+                    && site.seals().stream().noneMatch(pos->pos.closerToCenterThan(p.position(),RULE.trialRange()))){
+                int next=!site.cleared(0)?0:!site.cleared(1)?1:2;
+                LawTemple.message(p,"law_next_"+next,site.count());
             }
             if(w.getGameTime()%60==0)for(int i=0;i<3;i++)
                 if(!site.cleared(i) && site.seals().get(i).closerToCenterThan(p.position(),RULE.trialRange()))hint(p,site,i);
@@ -48,16 +52,7 @@ final class TempleTrials {
             int step=site.trials.getInt("runes");
             if(step>=RULE.runeOrder().size()){site.complete(w,1);return;}
             var pad=rune(north,step);
-            if(!light && w.getGameTime()%4==0){
-                light=true;
-                for(int i=0;i<12;i++){
-                    double angle=i*Math.PI/6;
-                    w.sendParticles(ParticleTypes.END_ROD,pad.getX()+.5+.65*Math.cos(angle),pad.getY()+.12,
-                            pad.getZ()+.5+.65*Math.sin(angle),1,0,.05,0,.01);
-                }
-                w.sendParticles(ParticleTypes.END_ROD,pad.getX()+.5,pad.getY()+.8,pad.getZ()+.5,5,.15,.5,.15,.02);
-            }
-            if(!p.onGround() || !p.blockPosition().equals(pad))continue;
+            if(!through(pad,new Vec3(p.xo,p.yo,p.zo),p.position()))continue;
             site.trials.putInt("runes",++step);
             site.setDirty();
             w.playSound(null,pad,net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME,

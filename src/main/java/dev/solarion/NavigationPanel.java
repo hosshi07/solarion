@@ -21,8 +21,8 @@ final class NavigationPanel {
         w=width-side-20;
         mapX=x+width-side-6;
         mapY=y+6;
-        for (var route:new Route[]{Route.MEADOW,Route.CAVE,Route.VAULT,Route.TEMPLE,Route.VOLCANO}) {
-            int icon=switch(route) { case MEADOW->8; case CAVE->GuideButton.CAVE; case TEMPLE->GuideButton.CRYSTAL; case VOLCANO->GuideButton.CAVE; default->GuideButton.VAULT; };
+        for (var route:new Route[]{Route.TOWN,Route.MEADOW,Route.CAVE,Route.VAULT,Route.TEMPLE,Route.VOLCANO,Route.CHART_PETAL,Route.CHART_FOREST,Route.CHART_RUIN,Route.CHART_CEMETERY,Route.CHART_SHRINE,Route.CHART_ASTRAL}) {
+            int icon=switch(route) { case TOWN->GuideButton.FLAG; case MEADOW->8; case CAVE->GuideButton.CAVE; case TEMPLE->GuideButton.CRYSTAL; case VOLCANO->GuideButton.CAVE; default->GuideButton.VAULT; };
             var button=new GuideButton(text("start"),icon,x,y,w,26,b->PlayerSync.route(route));
             button.navigation=true;
             button.visible=false;
@@ -32,13 +32,13 @@ final class NavigationPanel {
         }
     }
 
-    private boolean saved;
+    private int tab;
     private int offset;
     private record Entry(net.minecraft.core.BlockPos pos,boolean death,double distance) {}
     private final java.util.List<Entry> entries=new java.util.ArrayList<>();
     private int rows(){return Math.max(1,(h-44)/27);}
     void scroll(int step) {
-        if(saved) offset=net.minecraft.util.Mth.clamp(offset+step,0,Math.max(0,entries.size()-rows()));
+        if(tab==2) offset=net.minecraft.util.Mth.clamp(offset+step,0,Math.max(0,entries.size()-rows()));
     }
     private Entry entry(net.minecraft.core.BlockPos pos,boolean death) {
         var p=Minecraft.getInstance().player;
@@ -89,11 +89,11 @@ final class NavigationPanel {
 
     boolean openMap(double mx,double my) {
         if(mx>=x && mx<x+w && my>=y && my<y+21) {
-            saved=mx>=x+w/2;
+            tab=Math.min(2,(int)(mx-x)*3/w);
             buttons.values().forEach(b->{b.visible=false;b.active=false;});
             return true;
         }
-        if(saved && mx>=x && mx<x+w && my>=y+26) {
+        if(tab==2 && mx>=x && mx<x+w && my>=y+26) {
             int index=(int)(my-y-26)/27;
             if(index<rows() && index+offset<entries.size()) {
                 var item=entries.get(index+offset);
@@ -123,18 +123,30 @@ final class NavigationPanel {
         if (!visible) return;
         var mc=Minecraft.getInstance();
         var p=mc.player;
-        for(int i=0;i<2;i++) {
-            int left=x+i*(w/2);
-            boolean on=saved==(i==1);
-            frame(g,left,y,w/2-1,21,color(on?"gold":"rim"),color(on?"chosen":"button"),color("ink"));
-            var label=text(i==0?"goals":"markers");
-            fit(g,label,left+Math.max(3,(w/2-mc.font.width(label))/2),y+6,w/2-7,color(on?"gold":"paper"));
+        for(int i=0;i<3;i++) {
+            int left=x+i*w/3,span=x+(i+1)*w/3-left;
+            boolean on=tab==i;
+            frame(g,left,y,span-1,21,color(on?"gold":"rim"),color(on?"chosen":"button"),color("ink"));
+            var label=text(i==0?"goals":i==1?"charts":"markers_short");
+            fit(g,label,left+Math.max(3,(span-mc.font.width(label))/2),y+6,span-6,color(on?"gold":"paper"));
         }
-        if(saved) markers(g,mx,my);
+        if(tab==2) markers(g,mx,my);
+        else if(tab==1){
+            int next=y+25;
+            var known=data.getCompound("charts");
+            int gap=Math.min(32,(h-25)/Math.max(1,known.size()));
+            for(var chart:TownChart.ALL)if(known.getBoolean(chart.key())){
+                buttons.get(chart.route()).setHeight(Math.min(26,gap-1));
+                row(chart.route(),chart.key(),next);
+                next+=gap;
+            }
+            if(known.isEmpty())g.drawWordWrap(mc.font,text("charts_empty"),x+4,y+34,w-8,color("neighbor"));
+        }
         else {
             int next=y+25;
-            int gap=Math.min(40,(h-25)/(3+(data.getBoolean("templeGoal")?1:0)+(data.contains("volcano")?1:0)));
+            int gap=Math.min(40,(h-25)/(4+(data.getBoolean("templeGoal")?1:0)+(data.contains("volcano")?1:0)));
             for(var button:buttons.values())button.setHeight(Math.min(26,gap-1));
+            if(data.contains("town")){row(Route.TOWN,"town",next);next+=gap;}
             row(Route.MEADOW,"meadow",next);
             next+=gap;
             if(data.getBoolean("goal")) {

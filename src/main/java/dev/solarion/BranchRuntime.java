@@ -300,6 +300,7 @@ public final class BranchRuntime {
                     }))continue;
             if(w.clip(new ClipContext(p.getEyePosition(),to.add(0,p.getEyeHeight(),0),
                     ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p)).getType()!=HitResult.Type.MISS)continue;
+            if(Wards.locked(p,to))continue;
             p.teleportTo(to.x,to.y,to.z);
             p.fallDistance=0;
             break;

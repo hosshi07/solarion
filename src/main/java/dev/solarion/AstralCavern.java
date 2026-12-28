@@ -278,7 +278,7 @@ final class AstralCavern {
         return new AstralCavernRules.ChamberNode(n.cx(), cy, n.cz(), n.rx(), n.ry(), n.rz());
     }
 
-    private static BlockPos findNearestAstralCavern(ServerLevel level, BlockPos origin) {
+    static BlockPos findNearestAstralCavern(ServerLevel level, BlockPos origin) {
         int cell = SETTINGS.layout().cellSize();
         int gx = Math.floorDiv(origin.getX(), cell), gz = Math.floorDiv(origin.getZ(), cell);
         for (int ring = 0; ring <= 6400 / cell; ring++) {
@@ -293,7 +293,7 @@ final class AstralCavern {
         return null;
     }
 
-    private static void sendLocateSuccess(CommandSourceStack source, String biomeId, BlockPos origin, BlockPos found) {
+    static void sendLocateSuccess(CommandSourceStack source, String biomeId, BlockPos origin, BlockPos found) {
         int dist = Mth.floor(Math.hypot(found.getX() - origin.getX(), found.getZ() - origin.getZ()));
         Component coords = ComponentUtils.wrapInSquareBrackets(
                 Component.translatable("chat.coordinates", found.getX(), found.getY(), found.getZ())

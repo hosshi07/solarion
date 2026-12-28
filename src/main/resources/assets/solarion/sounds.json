@@ -412,5 +412,37 @@
   "queens_rose_detransform": {
     "subtitle": "subtitle.solarion.queens_rose_detransform",
     "sounds": ["solarion:queens_rose_detransform"]
+  },
+  "nova_altair_orbit": {
+    "subtitle": "subtitle.solarion.nova_altair_orbit",
+    "sounds": ["solarion:nova_altair_orbit"]
+  },
+  "nova_altair_burst": {
+    "subtitle": "subtitle.solarion.nova_altair_burst",
+    "sounds": ["solarion:nova_altair_burst"]
+  },
+  "nova_vega_sigil": {
+    "subtitle": "subtitle.solarion.nova_vega_sigil",
+    "sounds": ["solarion:nova_vega_sigil"]
+  },
+  "nova_vega_charge": {
+    "subtitle": "subtitle.solarion.nova_vega_charge",
+    "sounds": ["solarion:nova_vega_charge"]
+  },
+  "nova_vega_descent": {
+    "subtitle": "subtitle.solarion.nova_vega_descent",
+    "sounds": ["solarion:nova_vega_descent"]
+  },
+  "nova_vega_impact": {
+    "subtitle": "subtitle.solarion.nova_vega_impact",
+    "sounds": ["solarion:nova_vega_impact"]
+  },
+  "galaxia_nebula_charge": {
+    "subtitle": "subtitle.solarion.galaxia_nebula_charge",
+    "sounds": ["solarion:galaxia_nebula_charge"]
+  },
+  "galaxia_hypernova": {
+    "subtitle": "subtitle.solarion.galaxia_hypernova",
+    "sounds": ["solarion:galaxia_hypernova"]
   }
 }

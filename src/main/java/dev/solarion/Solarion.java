@@ -21,6 +21,7 @@ public final class Solarion {
     private static final InitialValues INITIAL = new InitialValues();
 
     public Solarion(FMLJavaModLoadingContext context) {
+        context.registerConfig(ModConfig.Type.CLIENT, PadConfig.SPEC, "solarion-controller.toml");
         context.registerConfig(ModConfig.Type.CLIENT, ViewPreferences.SPEC, "solarion-view.toml");
         context.registerConfig(ModConfig.Type.SERVER, INITIAL.spec);
         context.registerConfig(ModConfig.Type.SERVER, MagicConfig.SPEC, "solarion-magic.toml");
@@ -35,6 +36,7 @@ public final class Solarion {
         AstralCavern.register(context.getModEventBus());
         LawTempleContent.register(context.getModEventBus());
         ShrineDungeon.register(context.getModEventBus());
+        TradeTownContent.register(context.getModEventBus());
         Magic.register(context.getModEventBus());
         BranchRuntime.EFFECTS.register(context.getModEventBus());
         FormDefinitions.registerBuiltins();
@@ -57,7 +59,10 @@ public final class Solarion {
                 LOGGER.error("Cannot read Solarion data for {}, leaving save untouched", player.getUUID(), e);
                 return;
             }
-            var advanced = GrowthConfig.advance(GrowthConfig.rules().migrate(data), Encounters.cap(player));
+            int cap=Encounters.cap(player);
+            var bounded=data.limitBank(cap,GrowthConfig.XP.get());
+            if(bounded!=data)persisted(player).putLong("solarionXpBeforeLimit",data.experience());
+            var advanced = GrowthConfig.advance(GrowthConfig.rules().migrate(bounded), cap);
             if (advanced != data) persisted(player).put(ID, advanced.save());
             if(event instanceof PlayerEvent.PlayerLoggedInEvent) Growth.loginHealth(player,advanced);
             else Growth.applyHealth(player, advanced);
@@ -104,7 +109,10 @@ public final class Solarion {
         var old = get(player);
         var next = change.apply(old);
         if (next == old) return;
-        if (next.experience() > old.experience()) next = GrowthConfig.advance(next, Encounters.cap(player));
+        if (next.experience() > old.experience()) {
+            int cap=Encounters.cap(player);
+            next=GrowthConfig.advance(next.limitBank(cap,GrowthConfig.XP.get()),cap);
+        }
         persisted(player).put(ID, next.save());
         if(next.space()>old.space()) PocketSpace.growInside(player);
         boolean evolved = !next.evolutions().equals(old.evolutions());

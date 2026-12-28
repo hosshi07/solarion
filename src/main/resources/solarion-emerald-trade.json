@@ -1,0 +1,260 @@
+{
+  "minDistance": 64,
+  "maxDistance": 112,
+  "width": 39,
+  "depth": 35,
+  "attempts": 64,
+  "waitTicks": 400,
+  "relief": 6,
+  "reach": 6,
+  "merchants": [
+    {
+      "id": "consumables",
+      "x": -9,
+      "z": -8
+    },
+    {
+      "id": "materials",
+      "x": 9,
+      "z": -8
+    },
+    {
+      "id": "books",
+      "x": -9,
+      "z": 8
+    },
+    {
+      "id": "utilities",
+      "x": 9,
+      "z": 8
+    }
+  ],
+  "offers": [
+    {"id": "con_bread", "merchant": "consumables", "item": "minecraft:bread", "book": "", "count": 4, "price": 1, "buyback": 0, "stock": -1, "wins": []},
+    {"id": "con_beef", "merchant": "consumables", "item": "minecraft:cooked_beef", "book": "", "count": 4, "price": 2, "buyback": 0, "stock": -1, "wins": []},
+    {"id": "con_torch", "merchant": "consumables", "item": "minecraft:torch", "book": "", "count": 16, "price": 1, "buyback": 0, "stock": -1, "wins": []},
+    {"id": "con_arrow", "merchant": "consumables", "item": "minecraft:arrow", "book": "", "count": 16, "price": 2, "buyback": 0, "stock": -1, "wins": []},
+    {"id": "con_rainbow_berry", "merchant": "consumables", "item": "solarion:rainbow_berry", "book": "", "count": 3, "price": 2, "buyback": 0, "stock": -1, "wins": []},
+    {"id": "con_nectar_vial", "merchant": "consumables", "item": "solarion:nectar_vial", "book": "", "count": 2, "price": 3, "buyback": 0, "stock": -1, "wins": []},
+    {"id": "con_golden_carrot", "merchant": "consumables", "item": "minecraft:golden_carrot", "book": "", "count": 4, "price": 4, "buyback": 0, "stock": -1, "wins": []},
+    {"id": "con_berry_jam", "merchant": "consumables", "item": "solarion:rainbow_berry_jam", "book": "", "count": 1, "price": 4, "buyback": 0, "stock": -1, "wins": []},
+    {"id": "con_golden_apple", "merchant": "consumables", "item": "minecraft:golden_apple", "book": "", "count": 1, "price": 6, "buyback": 0, "stock": -1, "wins": ["solarion:flower_guardian"]},
+    {"id": "con_xp_bottle", "merchant": "consumables", "item": "minecraft:experience_bottle", "book": "", "count": 4, "price": 8, "buyback": 0, "stock": -1, "wins": ["solarion:flower_guardian"]},
+    {"id": "con_crimson_elixir", "merchant": "consumables", "item": "solarion:crimson_elixir", "book": "", "count": 1, "price": 7, "buyback": 0, "stock": -1, "wins": ["solarion:flower_guardian"]},
+    {"id": "con_mana_potion", "merchant": "consumables", "item": "solarion:mana_potion", "book": "", "count": 1, "price": 5, "buyback": 0, "stock": -1, "wins": ["solarion:crystal_golem"]},
+    {"id": "con_mana_potion_3", "merchant": "consumables", "item": "solarion:mana_potion", "book": "", "count": 3, "price": 13, "buyback": 0, "stock": -1, "wins": ["solarion:crystal_golem"]},
+    {"id": "con_abundant", "merchant": "consumables", "item": "solarion:abundant_blessing", "book": "", "count": 1, "price": 10, "buyback": 0, "stock": -1, "wins": ["solarion:crystal_golem"]},
+    {"id": "con_sanctuary", "merchant": "consumables", "item": "solarion:sanctuary_elixir", "book": "", "count": 1, "price": 14, "buyback": 0, "stock": -1, "wins": ["solarion:archangel"]},
+    {"id": "mat_light_bloom", "merchant": "materials", "item": "solarion:light_bloom", "book": "", "count": 4, "price": 2, "buyback": 1, "stock": -1, "wins": ["solarion:flower_guardian"]},
+    {"id": "mat_flower_nectar", "merchant": "materials", "item": "solarion:flower_nectar", "book": "", "count": 4, "price": 2, "buyback": 1, "stock": -1, "wins": ["solarion:flower_guardian"]},
+    {"id": "mat_starlight_pol", "merchant": "materials", "item": "solarion:starlight_pollen", "book": "", "count": 4, "price": 3, "buyback": 1, "stock": -1, "wins": ["solarion:flower_guardian"]},
+    {"id": "mat_amethyst", "merchant": "materials", "item": "minecraft:amethyst_shard", "book": "", "count": 4, "price": 3, "buyback": 1, "stock": -1, "wins": []},
+    {"id": "mat_iron", "merchant": "materials", "item": "minecraft:iron_ingot", "book": "", "count": 4, "price": 3, "buyback": 1, "stock": -1, "wins": []},
+    {"id": "mat_gold", "merchant": "materials", "item": "minecraft:gold_ingot", "book": "", "count": 2, "price": 4, "buyback": 2, "stock": -1, "wins": []},
+    {"id": "mat_leather", "merchant": "materials", "item": "minecraft:leather", "book": "", "count": 4, "price": 2, "buyback": 1, "stock": -1, "wins": []},
+    {"id": "mat_glass", "merchant": "materials", "item": "minecraft:glass", "book": "", "count": 8, "price": 2, "buyback": 1, "stock": -1, "wins": []},
+    {"id": "mat_silver", "merchant": "materials", "item": "solarion:silver_ingot", "book": "", "count": 2, "price": 5, "buyback": 2, "stock": -1, "wins": ["solarion:flower_guardian"]},
+    {"id": "mat_grave_ash", "merchant": "materials", "item": "solarion:grave_ash", "book": "", "count": 4, "price": 4, "buyback": 1, "stock": -1, "wins": ["solarion:flower_guardian"]},
+    {"id": "mat_crimson_vial", "merchant": "materials", "item": "solarion:crimson_vial", "book": "", "count": 2, "price": 6, "buyback": 2, "stock": -1, "wins": ["solarion:flower_guardian"]},
+    {"id": "mat_pearl_shale", "merchant": "materials", "item": "solarion:pearl_shale", "book": "", "count": 8, "price": 3, "buyback": 1, "stock": -1, "wins": ["solarion:crystal_golem"]},
+    {"id": "mat_pale_crystal", "merchant": "materials", "item": "solarion:pale_crystal", "book": "", "count": 2, "price": 5, "buyback": 2, "stock": -1, "wins": ["solarion:crystal_golem"]},
+    {"id": "mat_nature_ess", "merchant": "materials", "item": "solarion:nature_essence", "book": "", "count": 2, "price": 6, "buyback": 2, "stock": -1, "wins": ["solarion:crystal_golem"]},
+    {"id": "mat_space_ess", "merchant": "materials", "item": "solarion:space_essence", "book": "", "count": 2, "price": 6, "buyback": 2, "stock": -1, "wins": ["solarion:crystal_golem"]},
+    {"id": "mat_order_ess", "merchant": "materials", "item": "solarion:order_essence", "book": "", "count": 2, "price": 6, "buyback": 2, "stock": -1, "wins": ["solarion:crystal_golem"]},
+    {"id": "mat_chaos_ess", "merchant": "materials", "item": "solarion:chaos_essence", "book": "", "count": 2, "price": 6, "buyback": 2, "stock": -1, "wins": ["solarion:crystal_golem"]},
+    {"id": "mat_diamond", "merchant": "materials", "item": "minecraft:diamond", "book": "", "count": 1, "price": 8, "buyback": 3, "stock": -1, "wins": ["solarion:flower_guardian"]},
+    {"id": "mat_luminous_mat", "merchant": "materials", "item": "solarion:luminous_matrix", "book": "", "count": 2, "price": 8, "buyback": 3, "stock": -1, "wins": ["solarion:crystal_golem"]},
+    {"id": "mat_mana_conc", "merchant": "materials", "item": "solarion:mana_concentrate", "book": "", "count": 2, "price": 9, "buyback": 3, "stock": -1, "wins": ["solarion:crystal_golem"]},
+    {"id": "mat_law_chalk", "merchant": "materials", "item": "solarion:law_chalk_fragment", "book": "", "count": 2, "price": 9, "buyback": 3, "stock": -1, "wins": ["solarion:archangel"]},
+    {"id": "mat_angel_feather", "merchant": "materials", "item": "solarion:angel_feather", "book": "", "count": 2, "price": 10, "buyback": 4, "stock": -1, "wins": ["solarion:archangel"]},
+    {"id": "mat_stardust", "merchant": "materials", "item": "solarion:stardust", "book": "", "count": 2, "price": 10, "buyback": 4, "stock": -1, "wins": ["solarion:tzitzimitl"]},
+    {"id": "mat_seal_of_law", "merchant": "materials", "item": "solarion:seal_of_law", "book": "", "count": 1, "price": 14, "buyback": 5, "stock": -1, "wins": ["solarion:archangel"]},
+    {"id": "mat_comet_shard", "merchant": "materials", "item": "solarion:comet_shard", "book": "", "count": 1, "price": 16, "buyback": 6, "stock": -1, "wins": ["solarion:tzitzimitl"]},
+    {"id": "mat_volcano_slag", "merchant": "materials", "item": "solarion:volcano_slag_shard", "book": "", "count": 2, "price": 14, "buyback": 5, "stock": -1, "wins": ["solarion:forge_guardian_one"]},
+    {"id": "mat_shrine_mat", "merchant": "materials", "item": "solarion:shrine_material", "book": "", "count": 2, "price": 12, "buyback": 4, "stock": -1, "wins": ["solarion:shrine_nine_tails"]},
+    {"id": "chart_petal", "merchant": "books", "item": "solarion:chart_petal", "book": "", "count": 1, "price": 10, "buyback": 0, "stock": -1, "wins": []},
+    {"id": "chart_forest", "merchant": "books", "item": "solarion:chart_forest", "book": "", "count": 1, "price": 23, "buyback": 0, "stock": -1, "wins": []},
+    {"id": "chart_ruin", "merchant": "books", "item": "solarion:chart_ruin", "book": "", "count": 1, "price": 24, "buyback": 0, "stock": -1, "wins": []},
+    {"id": "chart_cemetery", "merchant": "books", "item": "solarion:chart_cemetery", "book": "", "count": 1, "price": 24, "buyback": 0, "stock": -1, "wins": []},
+    {"id": "chart_shrine", "merchant": "books", "item": "solarion:chart_shrine", "book": "", "count": 1, "price": 30, "buyback": 0, "stock": -1, "wins": []},
+    {"id": "chart_astral", "merchant": "books", "item": "solarion:chart_astral", "book": "", "count": 1, "price": 50, "buyback": 0, "stock": -1, "wins": []},
+    {"id": "book_meadow", "merchant": "books", "item": "", "book": "meadow_recipes", "count": 1, "price": 12, "buyback": 0, "stock": 1, "wins": ["solarion:flower_guardian"]},
+    {"id": "book_heretic", "merchant": "books", "item": "", "book": "heretic_recipes", "count": 1, "price": 28, "buyback": 0, "stock": 1, "wins": ["solarion:flower_guardian"]},
+    {"id": "book_cave", "merchant": "books", "item": "", "book": "cave_recipes", "count": 1, "price": 42, "buyback": 0, "stock": 1, "wins": ["solarion:crystal_golem"]},
+    {"id": "book_temple", "merchant": "books", "item": "", "book": "temple_recipes", "count": 1, "price": 64, "buyback": 0, "stock": 1, "wins": ["solarion:archangel"]},
+    {"id": "util_bundle", "merchant": "utilities", "item": "minecraft:bundle", "book": "", "count": 1, "price": 8, "buyback": 0, "stock": -1, "wins": []},
+    {"id": "util_compass", "merchant": "utilities", "item": "solarion:town_compass", "book": "", "count": 1, "price": 10, "buyback": 0, "stock": -1, "wins": []},
+    {"id": "util_lantern", "merchant": "utilities", "item": "solarion:wayfarer_lantern", "book": "", "count": 1, "price": 14, "buyback": 0, "stock": -1, "wins": []},
+    {"id": "util_satchel", "merchant": "utilities", "item": "solarion:merchant_satchel", "book": "", "count": 1, "price": 18, "buyback": 0, "stock": -1, "wins": []},
+    {"id": "util_miner_charm", "merchant": "utilities", "item": "solarion:miner_charm", "book": "", "count": 1, "price": 32, "buyback": 0, "stock": -1, "wins": ["solarion:flower_guardian"]},
+    {"id": "util_magnet", "merchant": "utilities", "item": "solarion:collector_magnet", "book": "", "count": 1, "price": 48, "buyback": 0, "stock": -1, "wins": ["solarion:crystal_golem"]},
+    {"id": "book_castle", "merchant": "books", "item": "", "book": "castle_recipes", "count": 1, "price": 56, "buyback": 0, "stock": 1, "wins": ["solarion:elisabeth"]},
+    {"id": "book_astral", "merchant": "books", "item": "", "book": "astral_recipes", "count": 1, "price": 60, "buyback": 0, "stock": 1, "wins": ["solarion:tzitzimitl"]},
+    {"id": "book_shrine", "merchant": "books", "item": "", "book": "shrine_recipes", "count": 1, "price": 36, "buyback": 0, "stock": 1, "wins": ["solarion:shrine_nine_tails"]},
+    {"id": "book_kiln", "merchant": "books", "item": "", "book": "kiln_recipes", "count": 1, "price": 32, "buyback": 0, "stock": 1, "wins": ["solarion:forge_guardian_one"]},
+    {"id": "book_smelter", "merchant": "books", "item": "", "book": "smelter_recipes", "count": 1, "price": 44, "buyback": 0, "stock": 1, "wins": ["solarion:forge_guardian_two"]},
+    {"id": "book_furnace", "merchant": "books", "item": "", "book": "furnace_recipes", "count": 1, "price": 68, "buyback": 0, "stock": 1, "wins": ["solarion:furnace_heart"]},
+    {"id": "mat_crimson_gem", "merchant": "materials", "item": "solarion:crimson_gem", "book": "", "count": 1, "price": 18, "buyback": 7, "stock": -1, "wins": ["solarion:elisabeth"]},
+    {"id": "mat_nebula_pearl", "merchant": "materials", "item": "solarion:nebula_pearl", "book": "", "count": 1, "price": 22, "buyback": 8, "stock": -1, "wins": ["solarion:tzitzimitl"]},
+    {"id": "mat_volcano_scoria", "merchant": "materials", "item": "solarion:volcano_scoria", "book": "", "count": 1, "price": 9, "buyback": 3, "stock": -1, "wins": ["solarion:forge_guardian_two"]},
+    {"id": "mat_volcano_basalt", "merchant": "materials", "item": "solarion:volcano_basalt", "book": "", "count": 1, "price": 8, "buyback": 3, "stock": -1, "wins": ["solarion:furnace_heart"]}
+  ],
+  "books": {
+    "meadow_recipes": {
+      "wins": [
+        "solarion:flower_guardian"
+      ],
+      "journal": [
+        "solarion:nectar_vial",
+        "solarion:starlight_lantern",
+        "solarion:rainbow_berry_jam"
+      ],
+      "recipes": [
+        "solarion:nectar_vial",
+        "solarion:starlight_lantern",
+        "solarion:rainbow_berry_jam"
+      ]
+    },
+    "heretic_recipes": {
+      "wins": [
+        "solarion:flower_guardian"
+      ],
+      "journal": [
+        "solarion:silver_knife",
+        "solarion:holy_cross",
+        "solarion:fang_claws",
+        "solarion:voltaic_censer",
+        "solarion:crimson_elixir"
+      ],
+      "recipes": [
+        "solarion:silver_knife",
+        "solarion:holy_cross",
+        "solarion:fang_claws",
+        "solarion:voltaic_censer",
+        "solarion:crimson_elixir"
+      ]
+    },
+    "cave_recipes": {
+      "wins": [
+        "solarion:crystal_golem"
+      ],
+      "journal": [
+        "solarion:mana_potion",
+        "solarion:abundant_blessing",
+        "solarion:white_box",
+        "solarion:weapon_stand"
+      ],
+      "recipes": [
+        "solarion:mana_potion",
+        "solarion:abundant_blessing",
+        "solarion:white_box",
+        "solarion:weapon_stand"
+      ]
+    },
+    "temple_recipes": {
+      "wins": [
+        "solarion:archangel"
+      ],
+      "journal": [
+        "solarion:angelic_lance",
+        "solarion:chalk_aegis",
+        "solarion:angelic_staff",
+        "solarion:sanctuary_elixir",
+        "solarion:angel_feather_charm"
+      ],
+      "recipes": [
+        "solarion:angelic_lance",
+        "solarion:chalk_aegis",
+        "solarion:angelic_staff",
+        "solarion:sanctuary_elixir",
+        "solarion:angel_feather_charm"
+      ]
+    },
+    "castle_recipes": {
+      "wins": [
+        "solarion:elisabeth"
+      ],
+      "journal": [
+        "solarion:kurenai",
+        "solarion:red_crystal",
+        "solarion:fang_chalice",
+        "solarion:nocturne_veil"
+      ],
+      "recipes": [
+        "solarion:kurenai",
+        "solarion:red_crystal",
+        "solarion:fang_chalice",
+        "solarion:nocturne_veil"
+      ]
+    },
+    "astral_recipes": {
+      "wins": [
+        "solarion:tzitzimitl"
+      ],
+      "journal": [
+        "solarion:sirius_lance",
+        "solarion:vega_breaker",
+        "solarion:altair_cleaver",
+        "solarion:antares_core"
+      ],
+      "recipes": [
+        "solarion:sirius_lance",
+        "solarion:vega_breaker",
+        "solarion:altair_cleaver",
+        "solarion:antares_core"
+      ]
+    },
+    "shrine_recipes": {
+      "wins": [
+        "solarion:shrine_nine_tails"
+      ],
+      "journal": [
+        "solarion:shrine_stone_lantern",
+        "solarion:shrine_foxfire_brazier"
+      ],
+      "recipes": [
+        "solarion:shrine_stone_lantern",
+        "solarion:shrine_foxfire_brazier"
+      ]
+    },
+    "kiln_recipes": {
+      "wins": [
+        "solarion:forge_guardian_one"
+      ],
+      "journal": [
+        "solarion:volcano_spiral_brick",
+        "solarion:volcano_spiral_curb"
+      ],
+      "recipes": [
+        "solarion:volcano_spiral_brick",
+        "solarion:volcano_spiral_curb"
+      ]
+    },
+    "smelter_recipes": {
+      "wins": [
+        "solarion:forge_guardian_two"
+      ],
+      "journal": [
+        "solarion:volcano_glass",
+        "solarion:furnace_casing"
+      ],
+      "recipes": [
+        "solarion:volcano_glass",
+        "solarion:furnace_casing"
+      ]
+    },
+    "furnace_recipes": {
+      "wins": [
+        "solarion:furnace_heart"
+      ],
+      "journal": [
+        "solarion:furnace_grate",
+        "solarion:furnace_core_block"
+      ],
+      "recipes": [
+        "solarion:furnace_grate",
+        "solarion:furnace_core_block"
+      ]
+    }
+  }
+}

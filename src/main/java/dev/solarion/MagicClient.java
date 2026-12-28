@@ -30,7 +30,7 @@ public final class MagicClient {
     static final KeyMapping REFILL = key("form_refill", GLFW.GLFW_KEY_B);
     static final KeyMapping END_FORM = key("form_end", GLFW.GLFW_KEY_X);
     static final KeyMapping MAP = key("map", GLFW.GLFW_KEY_M);
-    private static final KeyMapping GUIDE = key("guide", GLFW.GLFW_KEY_G);
+    static final KeyMapping GUIDE = key("guide", GLFW.GLFW_KEY_G);
     private static final KeyMapping RESEARCH = key("research", GLFW.GLFW_KEY_V);
     private static boolean researchDown, refillDown;
     private static final Properties HUD = new Properties();
@@ -77,7 +77,7 @@ public final class MagicClient {
         if (switchMenu(event.getScreen(),key->key.matchesMouse(event.getButton()))) event.setCanceled(true);
     }
 
-    private static boolean switchMenu(net.minecraft.client.gui.screens.Screen screen,java.util.function.Predicate<KeyMapping> match) {
+    static boolean switchMenu(net.minecraft.client.gui.screens.Screen screen,java.util.function.Predicate<KeyMapping> match) {
         var mc=Minecraft.getInstance();
         boolean inventory=screen instanceof InventoryScreen || screen instanceof CreativeModeInventoryScreen;
         if (!inventory && !(screen instanceof GuideScreen) && !(screen instanceof AtlasScreen)) return false;
@@ -152,6 +152,12 @@ public final class MagicClient {
         if (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) PlayerSync.request(Guide.Action.TALK);
     }
 
+    static void scan(Minecraft mc){
+        CombatHud.scan();
+        mc.player.playSound(Content.sound("scan"), MagicConfig.EFFECT_VOLUME.get().floatValue(), 1);
+        PlayerSync.request(Guide.Action.RESEARCH);
+    }
+
     private static void tick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         var mc = Minecraft.getInstance();
@@ -162,9 +168,7 @@ public final class MagicClient {
         while (GUIDE.consumeClick()) if (inGame) PlayerSync.request(Guide.Action.OPEN);
         while (RESEARCH.consumeClick()) if (inGame && !researchDown) {
             researchDown=true;
-            CombatHud.scan();
-            mc.player.playSound(Content.sound("scan"), MagicConfig.EFFECT_VOLUME.get().floatValue(), 1);
-            PlayerSync.request(Guide.Action.RESEARCH);
+            scan(mc);
         }
         researchDown=inGame && RESEARCH.isDown();
         boolean enabled = inGame && !FormClient.active() && Magic.holding(mc.player);

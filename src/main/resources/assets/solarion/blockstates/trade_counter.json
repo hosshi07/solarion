@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "solarion:block/trade_counter"
+    },
+    "facing=south": {
+      "model": "solarion:block/trade_counter",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "solarion:block/trade_counter",
+      "y": 90
+    },
+    "facing=west": {
+      "model": "solarion:block/trade_counter",
+      "y": 270
+    }
+  }
+}

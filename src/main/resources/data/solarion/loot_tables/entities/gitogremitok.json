@@ -22,6 +22,11 @@
       "rolls": 1,
       "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.08 }],
       "entries": [{ "type": "minecraft:item", "name": "solarion:hymetius" }]
+    },
+    {
+      "rolls": 1,
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.05 }],
+      "entries": [{ "type": "minecraft:item", "name": "solarion:nebula_sword" }]
     }
   ]
 }

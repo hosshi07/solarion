@@ -5,11 +5,11 @@ import net.minecraftforge.common.ForgeConfigSpec;
 
 /** Local display choices only. Never included in player or world data. */
 final class ViewPreferences {
-    enum Order { DEFAULT, NAME, REVERSE, UNREAD, PINNED, LEVEL, LOW_LEVEL, XP, MISSING, MATERIALS }
+    enum Order { DEFAULT, NAME, REVERSE, UNREAD, PINNED, LEVEL, LOW_LEVEL, XP, MISSING, MATERIALS, AREA, BOSS }
     static final List<Order> ENEMIES=List.of(Order.DEFAULT,Order.NAME,Order.REVERSE,Order.UNREAD,
-            Order.PINNED,Order.LEVEL,Order.LOW_LEVEL,Order.XP);
+            Order.PINNED,Order.LEVEL,Order.LOW_LEVEL,Order.XP,Order.AREA,Order.BOSS);
     static final List<Order> RECIPES=List.of(Order.DEFAULT,Order.NAME,Order.REVERSE,Order.UNREAD,
-            Order.PINNED,Order.MISSING,Order.MATERIALS);
+            Order.PINNED,Order.MISSING,Order.MATERIALS,Order.AREA);
     static final List<Integer> SIZES=List.of(75,100,125,150,175);
     static final List<Integer> RANGES=List.of(50,75,100,150,200);
     private static final ForgeConfigSpec.Builder B=new ForgeConfigSpec.Builder();

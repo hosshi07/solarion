@@ -1,0 +1,8 @@
+{
+  "forgeStages": [
+    "solarion:forge_guardian_one",
+    "solarion:forge_guardian_two",
+    "solarion:furnace_heart"
+  ],
+  "shrineVictory": "solarion:shrine_nine_tails"
+}

@@ -25,7 +25,7 @@ final class BestiaryPanel extends JournalGrid<String> {
     private LivingEntity preview;
     private List<String> drops = List.of();
 
-    BestiaryPanel(CompoundTag book, int x, int y, int w, int h, Consumer<GuideButton> add) {
+    BestiaryPanel(CompoundTag book, int x, int y, int w, int h, Consumer<net.minecraft.client.gui.components.AbstractWidget> add) {
         super(true,book,x,y,w,h,add);
         entries = book.getCompound("entries");
         split = x+w*59/100;

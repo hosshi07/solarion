@@ -17,7 +17,7 @@ import static dev.solarion.ShrineRules.DATA;
 /** The marker is empty. Only the server menu can issue a reward, even with simultaneous viewers. */
 @Mod.EventBusSubscriber(modid=Solarion.ID)
 public final class ShrineChest extends ChestMenu {
-    private static final String RECEIVED="solarion_shrine_reward";
+    static final String RECEIVED="solarion_shrine_reward";
     private final AbandonedShrine shrine;
     private final int round;
     private final BlockPos pos;
@@ -51,12 +51,19 @@ public final class ShrineChest extends ChestMenu {
                 || !e.getPos().closerToCenterThan(p.position(),DATA.reach()))return;
         var shrine=AbandonedShrine.get(p.serverLevel());
         var cycle=shrine.cycle;
+        if(cycle.enter() && !cycle.available()){
+            // New rounds are settled at victory. This view is decorative and cannot store items.
+            p.openMenu(new SimpleMenuProvider((id,inv,user)->new ShrineChest(id,p,e.getPos(),shrine,ItemStack.EMPTY),
+                    Component.translatable("shrine.solarion.chest")));
+            return;
+        }
+        // Legacy saves can still contain a won but unclaimed chest.
         if(!cycle.available()){
             p.displayClientMessage(Component.translatable(cycle.enter()?"shrine.solarion.empty":
                     cycle.sealed()?"shrine.solarion.sealed":"shrine.solarion.fighting"),true);
             return;
         }
-        boolean first=DATA.personalFirst()?!Solarion.persisted(p).getBoolean(RECEIVED):cycle.round()==0;
+        boolean first=!Solarion.persisted(p).getBoolean(RECEIVED);
         var prize=ShrineContent.get().reward(first);
         if(prize.isEmpty()){
             p.displayClientMessage(Component.translatable("shrine.solarion.unbound"),true);
@@ -67,11 +74,11 @@ public final class ShrineChest extends ChestMenu {
     }
     @Override public boolean stillValid(Player p){
         return p==owner && p.isAlive() && !p.isSpectator() && p.level().dimension()==Level.OVERWORLD
-                && pos.closerToCenterThan(p.position(),DATA.reach()) && shrine.cycle.available() && round==shrine.cycle.round();
+                && pos.closerToCenterThan(p.position(),DATA.reach()) && shrine.cycle.enter() && round==shrine.cycle.round();
     }
     @Override public ItemStack quickMoveStack(Player p,int index){return ItemStack.EMPTY;}
     @Override public void clicked(int slot,int button,ClickType type,Player p){
-        if(slot!=4 || type!=ClickType.PICKUP && type!=ClickType.QUICK_MOVE || !stillValid(p))return;
+        if(prize.isEmpty() || slot!=4 || type!=ClickType.PICKUP && type!=ClickType.QUICK_MOVE || !stillValid(p))return;
         if(p.getInventory().getFreeSlot()<0){
             p.displayClientMessage(Component.translatable("shrine.solarion.full"),true);
             return;

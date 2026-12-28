@@ -1,0 +1,14 @@
+{
+  "discovery": 5,
+  "ringRadius": 1.55,
+  "ringHeight": 2.8,
+  "barrierView": 9,
+  "shrineRadius": 32,
+  "shrineDepth": 12,
+  "shrineHeight": 32,
+  "entranceRadius": 7,
+  "xpKnee": 12,
+  "xpSlope": 0.20,
+  "ordinaryMax": 22,
+  "bossMax": 75
+}

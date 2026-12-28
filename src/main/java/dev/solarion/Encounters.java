@@ -120,6 +120,7 @@ public final class Encounters extends SimpleJsonResourceReloadListener {
                 });
     }
 
+    static boolean bossId(String id){return progression.bosses().containsKey(id);}
     static Boss boss(LivingEntity mob) {
         return progression.bosses().get(EntityType.getKey(mob.getType()).toString());
     }
@@ -161,11 +162,11 @@ public final class Encounters extends SimpleJsonResourceReloadListener {
         var key = ResourceLocation.tryParse(id);
         if (key == null) return 0;
         var profile = profiles.get(key);
-        if (progression.bosses().containsKey(id) || "solarion:archangel".equals(id) && profile!=null) return profile.xp();
+        if (progression.bosses().containsKey(id) || "solarion:archangel".equals(id) && profile!=null) return Adventure.DATA.reward(profile.xp(),true);
         // Bosses tracked only by the guide are excluded from ordinary kill rewards.
         if (GuideData.DATA.bosses().contains(id)) return 0;
         int xp = profile == null ? rules.defaultXp() : profile.xp();
-        return rules.reward(playerLevel, enemyLevel(id), xp);
+        return rules.reward(playerLevel, enemyLevel(id), Adventure.DATA.reward(xp,false));
     }
 
     static int enemyLevel(String id) {
@@ -203,8 +204,9 @@ public final class Encounters extends SimpleJsonResourceReloadListener {
         }
         int xp = defeatXp(id, Solarion.get(player).level());
         if (xp > 0 || reward != null) {
+            long before=Solarion.get(player).experience();
             Solarion.update(player, data -> xp == 0 ? GrowthConfig.advance(data, cap(player)) : data.gainExperience(xp));
-            var defeat = Component.translatable("message.solarion.defeat",target.getName(),xp);
+            var defeat = Component.translatable("message.solarion.defeat",target.getName(),Solarion.get(player).experience()-before);
             if (!notice.getSiblings().isEmpty()) defeat.append("\n").append(notice);
             player.displayClientMessage(defeat,true);
         }

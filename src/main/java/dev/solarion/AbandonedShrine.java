@@ -34,6 +34,10 @@ public final class AbandonedShrine extends SavedData {
                 ()->new AbandonedShrine(new CompoundTag()),KEY);
     }
     public static Optional<ShrineSite> location(ServerLevel w){return Optional.ofNullable(get(w).site);}
+    static boolean searchFailed(ServerLevel w){
+        var shrine=get(w);
+        return shrine.site==null && shrine.attempt>=DATA.attempts();
+    }
     public static boolean sealed(ServerLevel w){return get(w).cycle.sealed();}
     public static boolean enterable(ServerLevel w){return get(w).cycle.enter();}
     AbandonedShrine(CompoundTag t){
@@ -80,14 +84,6 @@ public final class AbandonedShrine extends SavedData {
         boolean active=false,approach=false;
         for(var p:w.players()){
             if(!p.isAlive() || p.isSpectator())continue;
-            if(!cycle.enter() && site.inside(p.blockPosition())){
-                var out=site.boss();
-                if(!w.isEmptyBlock(out) || !w.isEmptyBlock(out.above()))out=site.center();
-                p.stopRiding();
-                p.teleportTo(out.getX()+.5,out.getY(),out.getZ()+.5);
-                p.fallDistance=0;
-                p.displayClientMessage(Component.translatable(cycle.sealed()?"shrine.solarion.sealed":"shrine.solarion.fighting"),true);
-            }
             if(site.center().closerToCenterThan(p.position(),DATA.activation()))active=true;
             if(site.hall().closerToCenterThan(p.position(),DATA.approach()))approach=true;
         }
@@ -149,6 +145,58 @@ public final class AbandonedShrine extends SavedData {
         if(w.dimension()!=Level.OVERWORLD || !actors.hasUUID(slot) || !actors.getUUID(slot).equals(mob.getUUID()))
             event.setCanceled(true);
     }
+    @SubscribeEvent(priority=EventPriority.LOWEST)
+    public static void hit(net.minecraftforge.event.entity.living.LivingDamageEvent e){
+        if(e.getAmount()<=0 || !(e.getSource().getEntity() instanceof net.minecraft.server.level.ServerPlayer p)
+                || p.isSpectator() || !(e.getEntity().level() instanceof ServerLevel w)
+                || !(BOSS.name()+0).equals(e.getEntity().getPersistentData().getString(KEY)))return;
+        var shrine=get(w);
+        if(shrine.cycle.fighting() && shrine.actors.hasUUID(BOSS.name()+0)
+                && shrine.actors.getUUID(BOSS.name()+0).equals(e.getEntity().getUUID()))
+            shrine.participate(p);
+    }
+    private void participate(net.minecraft.server.level.ServerPlayer p){
+        var members=actors.getCompound("participants");
+        if(TempleRewards.reserve(members,p.getStringUUID())){
+            actors.put("participants",members);
+            setDirty();
+        }
+    }
+    static void reserveWins(CompoundTag actors,boolean drops){
+        var wins=actors.getCompound("rewards");
+        if(drops)for(String id:actors.getCompound("participants").getAllKeys())
+            wins.putInt(id,wins.getInt(id)+1);
+        actors.put("rewards",wins);
+        actors.remove("participants");
+    }
+    @SubscribeEvent public static void deliver(TickEvent.PlayerTickEvent e){
+        if(e.phase!=TickEvent.Phase.END || !(e.player instanceof net.minecraft.server.level.ServerPlayer p)
+                || !p.isAlive() || p.isSpectator() || p.tickCount%20!=0)return;
+        var shrine=get(p.serverLevel());
+        var wins=shrine.actors.getCompound("rewards");
+        var id=p.getStringUUID();
+        var root=Solarion.persisted(p);
+        int count=wins.getInt(id);
+        if(count>0){
+            var pending=root.getCompound("shrinePending");
+            boolean first=!root.getBoolean(ShrineChest.RECEIVED);
+            for(int i=0;i<count;i++){
+                var prize=ShrineContent.get().reward(first && i==0);
+                if(prize.isEmpty())break;
+                String key=net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(prize.getItem()).toString();
+                pending.putInt(key,pending.getInt(key)+prize.getCount());
+                root.put("shrinePending",pending);
+                root.putBoolean(ShrineChest.RECEIVED,true);
+                if(i+1==count)wins.remove(id);else wins.putInt(id,count-i-1);
+                shrine.setDirty();
+            }
+        }
+        if(!root.contains("shrinePending"))return;
+        var pending=root.getCompound("shrinePending");
+        TempleRewards.deliverItems(p,pending);
+        if(pending.isEmpty())root.remove("shrinePending");
+        else if(p.tickCount%100==0)p.displayClientMessage(Component.translatable("shrine.solarion.full"),true);
+    }
     @SubscribeEvent(priority=EventPriority.LOWEST) public static void died(LivingDeathEvent event){
         if(!(event.getEntity() instanceof Mob mob) || !(mob.level() instanceof ServerLevel w)
                 || w.dimension()!=Level.OVERWORLD || !mob.getPersistentData().contains(KEY))return;
@@ -158,8 +206,16 @@ public final class AbandonedShrine extends SavedData {
         shrine.actors.remove(slot);
         if(slot.startsWith(ORDINARY.name()))shrine.actors.putLong("next"+slot,w.getGameTime()+DATA.ordinaryRespawn());
         shrine.setDirty();
-        for(int i=0;i<3;i++)if(slot.equals(GUARDIAN.name()+i) && shrine.cycle.defeat(i) && !shrine.cycle.sealed())
+        for(int i=0;i<3;i++)if(slot.equals(GUARDIAN.name()+i) && shrine.cycle.defeat(i)){
             shrine.changed(w);
-        if(slot.equals(BOSS.name()+0) && shrine.cycle.victory())shrine.changed(w);
+            ShrineArchitecture.release(w,shrine.site,i,shrine.cycle);
+        }
+        if(slot.equals(BOSS.name()+0) && shrine.cycle.victory()){
+            if(event.getSource().getEntity() instanceof net.minecraft.server.level.ServerPlayer p && !p.isSpectator())
+                shrine.participate(p);
+            reserveWins(shrine.actors,w.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBLOOT));
+            shrine.cycle.claim(shrine.cycle.round(),w.getGameTime());
+            shrine.changed(w);
+        }
     }
 }

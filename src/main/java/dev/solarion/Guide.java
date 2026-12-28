@@ -78,6 +78,8 @@ public final class Guide {
         int playerLevel = Solarion.get(player).level();
         for (String id : entries.getAllKeys()) {
             var entry = entries.getCompound(id);
+            entry.putBoolean("boss",Encounters.bossId(id) || GuideData.DATA.bosses().contains(id)
+                    || BossBars.DATA.themes().containsKey(net.minecraft.resources.ResourceLocation.tryParse(id)));
             entry.putInt("enemyLevel", Encounters.enemyLevel(id));
             entry.putInt("defeatXp", Encounters.defeatXp(id, playerLevel));
             // Old research snapshots predate personal rewards. Keep pins and read status intact.
@@ -195,10 +197,12 @@ public final class Guide {
         }
         if (count == 0) return;
         int reward = (int)Math.min(Integer.MAX_VALUE, (long)RESEARCH_XP.get() * count);
+        long before=Solarion.get(player).experience();
         Solarion.update(player, old -> old.awardResearch(reward));
+        long received=Solarion.get(player).experience()-before;
         if (count == 1) say(player, "researched", first.getType().getDescription());
         else say(player, "researched_many", count);
-        if (reward > 0) player.displayClientMessage(Component.translatable("message.solarion.research_xp", reward), true);
+        if (received > 0) player.displayClientMessage(Component.translatable("message.solarion.research_xp", received), true);
     }
 
     private static void research(ServerPlayer player, LivingEntity target) {
@@ -207,9 +211,11 @@ public final class Guide {
         var entry = describeTarget(player,target);
         int reward = RESEARCH_XP.get();
         if (record(book, id, entry)) {
+            long before=Solarion.get(player).experience();
             Solarion.update(player, old -> old.awardResearch(reward));
+            long received=Solarion.get(player).experience()-before;
             say(player, "researched", target.getType().getDescription());
-            if (reward>0) player.displayClientMessage(Component.translatable("message.solarion.research_xp",reward),true);
+            if (received>0) player.displayClientMessage(Component.translatable("message.solarion.research_xp",received),true);
         } else {
             // Refresh the last observed individual without granting another discovery reward.
             var entries = book.getCompound("entries");

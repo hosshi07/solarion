@@ -1,0 +1,12 @@
+{
+  "radius": 37,
+  "avenue": 21,
+  "lots": [-19, -8, 8, 19],
+  "maxCut": 9,
+  "maxFill": 12,
+  "residentsPerHouse": 1,
+  "buildInterval": 3,
+  "samples": 48,
+  "searchRadius": 144,
+  "structureRings": 32
+}

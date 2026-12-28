@@ -68,9 +68,9 @@ final class SkillButton extends Button {
                 if(canBuy) tip.append("\n").append(text("branch_ready").copy().withStyle(ChatFormatting.YELLOW));
             }
         }else{
-            var key=Component.keybind("key.solarion.research");
-            tip.append(text("use."+node.name(),key,Component.keybind("key.solarion.next"),
-                    Component.keybind("key.jump")).copy().withStyle(ChatFormatting.WHITE));
+            var key=PadHints.key("key.solarion.research");
+            tip.append(text("use."+node.name(),key,PadHints.key("key.solarion.next"),
+                    PadHints.key("key.jump")).copy().withStyle(ChatFormatting.WHITE));
             if (rank<node.limit()) {
                 var next=node==Node.SCAN && rank==1 ? text("effect.SCAN.2",node.at(2))
                         : node==Node.VITALS || node==Node.FORECAST ? text("effect."+node.name()+"."+(rank+1))

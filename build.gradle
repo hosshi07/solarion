@@ -12,6 +12,7 @@ minecraft {
     runs {
         configureEach {
             workingDirectory project.file('run')
+            args '--mixin.config', 'solarion.wards.json'
             mods {
                 solarion { source sourceSets.main }
             }
@@ -38,3 +39,5 @@ processResources {
 }
 
 jar.finalizedBy 'reobfJar'
+
+jar.manifest.attributes('MixinConfigs': 'solarion.wards.json')

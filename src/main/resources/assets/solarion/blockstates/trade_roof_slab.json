@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "solarion:block/trade_roof_slab"
+    },
+    "type=top": {
+      "model": "solarion:block/trade_roof_slab_top"
+    },
+    "type=double": {
+      "model": "solarion:block/trade_roof_tile"
+    }
+  }
+}

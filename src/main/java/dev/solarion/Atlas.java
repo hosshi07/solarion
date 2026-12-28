@@ -22,6 +22,7 @@ final class Atlas {
     static void receive(CompoundTag tag) {
         if (MC.level==null || !MC.level.dimension().location().toString().equals(tag.getString("dim"))) return;
         data=tag;
+        if(MC.player!=null)MC.player.getPersistentData().put(Wards.KEY,tag.getCompound(Wards.KEY));
         if(MC.player!=null)MC.player.getPersistentData().putInt(ForgeSeal.CLIENT_STAGE,tag.getInt("forgeStage"));
         stops=CrystalMarkers.read(tag.getCompound("crystals"));
         Terrain.open(data.getUUID("id"),MC.level.dimension().location());
@@ -69,7 +70,8 @@ final class Atlas {
         if(MC.level.dimension()==PocketSpace.KEY) return Component.translatable("dimension.solarion.pocket_space");
         if(MC.level.dimension()==Castle.KEY) return Component.translatable("dimension.solarion.elisabeth_castle");
         var p=MC.player;
-        for (var key:List.of("vault","cave","warp","templeWarp","temple","volcano")) {
+        if(home() && data.getBoolean("inTemple"))return text("law_site");
+        for (var key:List.of("vault","cave","warp","templeWarp","temple","volcano","town")) {
             if (home() && data.contains(key) && BlockPos.of(data.getLong(key)).closerToCenterThan(p.position(),AtlasRules.DATA.arrival()))
                 return text(key.equals("warp")?"cave":key);
         }
@@ -172,8 +174,15 @@ final class Atlas {
             var goal=hud && !ROUTE.on()?null:destination();
             String route=hud && !ROUTE.on()?"":data.getString("route");
             if (home() && (!hud || TRAVEL.on())) {
+                if(data.contains("town") && !"TOWN".equals(route))
+                    mark(g,point("town"),full?text("town"):null,0xff56eda0,used,1);
                 if(data.contains("volcano") && !"VOLCANO".equals(route))
                     mark(g,point("volcano"),full?text("volcano"):null,0xffff8237,used,data.contains("volcanoWarp")?0:1);
+                if(data.contains("lawSite"))mark(g,point("lawSite"),full?text("law_site"):null,0xffffedb0,used,1);
+                if(data.getBoolean("inTemple") || full){
+                    for(int i=0;i<3;i++)if(data.contains("trial"+i))
+                        mark(g,point("trial"+i),full?text("law_task_"+i):null,WardLight.color(i),used,2);
+                }
                 if(data.contains("templeWarp"))mark(g,point("templeWarp"),full?text("templeWarp"):null,0xffffde84,used,0);
                 if (data.contains("warp")) mark(g,point("warp"),full && !"CAVE".equals(route)?text("warp"):null,0xff69fff1,used,0);
                 if (data.contains("vault") && !"VAULT".equals(route)) mark(g,point("vault"),full?text("vault"):null,0xffffb67b,used,5);
@@ -268,6 +277,7 @@ final class Atlas {
         if (goal!=null) {
             var range=text("distance",Math.round(Math.hypot(
                     goal.getX()+.5-MC.player.getX(),goal.getZ()+.5-MC.player.getZ())));
+            if("CHART_ASTRAL".equals(data.getString("route")))return text("chart_depth",range,goal.getY());
             if(!personalRoute()) return range;
             String name=style(goal).getString("name");
             Component label="DEATH".equals(data.getString("route"))?text("death_short"):

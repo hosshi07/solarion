@@ -180,7 +180,7 @@ final class AnnaRenderer extends EntityRenderer<Anna> {
         var player = Minecraft.getInstance().player;
         if (target != null || player == null || player.isHolding(Castle.INVITATION.get())
                 || Minecraft.getInstance().options.hideGui || FormClient.active() || !anna.lookingAt(player)) return;
-        Component title = Component.translatable("message.solarion.talk", Component.keybind("key.use"))
+        Component title = Component.translatable("message.solarion.talk", PadHints.key("key.use"))
                 .withStyle(net.minecraft.ChatFormatting.GOLD);
         // Keep the prompt compact when Anna hovers beside the camera.
         pose.pushPose();

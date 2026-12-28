@@ -1,0 +1,14 @@
+[
+  {
+    "prompt": "Dark swirling cosmic nebula vortex pulling shadowy smoke and distant starlight violently inward in a tense rising spiral, deep void resonance and eerie shimmering harmonics, isolated game sound effect",
+    "seconds": 1.8,
+    "seed": 84301,
+    "out": "solarion/src/main/resources/assets/solarion/sounds/galaxia_nebula_charge.ogg"
+  },
+  {
+    "prompt": "Radiant deep-space hypernova light explosion, crisp punchy cosmic burst layered with resonant sub-bass shockwave and shimmering cyan emerald crystalline aurora chime tail, isolated game sound effect",
+    "seconds": 3.2,
+    "seed": 84302,
+    "out": "solarion/src/main/resources/assets/solarion/sounds/galaxia_hypernova.ogg"
+  }
+]

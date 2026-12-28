@@ -39,7 +39,7 @@ public final class PinnedRecipes {
     }
     private static Strip strip(ScreenEvent event) {
         var mc=Minecraft.getInstance();
-        if(pins.isEmpty() || mc.level==null || !(event.getScreen() instanceof AbstractContainerScreen<?> screen)) return null;
+        if(event.getScreen() instanceof TradeScreen || pins.isEmpty() || mc.level==null || !(event.getScreen() instanceof AbstractContainerScreen<?> screen)) return null;
         int left=screen.getGuiLeft();
         if(screen instanceof RecipeUpdateListener r && r.getRecipeBookComponent().isVisible())
             left=Math.min(left,screen.width/2-(screen.width<379?100:178));

@@ -22,6 +22,7 @@ final class ShrineCycle {
         t.putLong("resetAt",resetAt);
         t.putInt("round",round);
     }
+    int remaining(){return 3-Integer.bitCount(defeated);}
     boolean sealed(){return defeated!=7;}
     boolean pending(int index){return index>=0 && index<3 && (defeated & (1<<index))==0;}
     boolean defeat(int index){

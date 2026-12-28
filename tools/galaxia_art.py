@@ -1,0 +1,553 @@
+#!/usr/bin/env python3
+"""Generate Galaxia (ギャラクシア) 3D cosmic sword model, faceted deep-navy crystal
+atlas, 16-frame seamless swirling nebula blade texture + .mcmeta, and multi-angle
+preview image.
+
+Design strictly follows user specification:
+  - NO solid metal blade: sword blade silhouette is formed purely by undulating,
+    twisting ribbons of swirling deep-navy / blue / cyan / emerald nebula.
+  - Hilt/grip is sculpted from faceted crystal shards.
+  - From the central hilt, sharp deep-navy crystal spires sweep upward cradling
+    and covering the lower blade.
+  - Every element rotation uses valid vanilla MC angles {-45, -22.5, 0, 22.5, 45}
+    and coordinates stay strictly inside [-16, 32].
+
+Outputs:
+  - src/main/resources/assets/solarion/textures/item/galaxia_crystal.png
+  - src/main/resources/assets/solarion/textures/item/galaxia_nebula.png (+ .mcmeta)
+  - src/main/resources/assets/solarion/models/item/galaxia.json
+  - build/astral_cavern_previews/galaxia_preview.png
+  - artifact astral_cavern_previews/galaxia_preview.png
+"""
+from __future__ import annotations
+
+import json
+import math
+import random
+from pathlib import Path
+from typing import Any
+
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = Path(__file__).resolve().parent.parent
+ASSETS = ROOT / "src/main/resources/assets/solarion"
+TEX_ITM = ASSETS / "textures/item"
+MOD_ITM = ASSETS / "models/item"
+PREV_BUILD = ROOT / "build/astral_cavern_previews"
+PREV_ART = Path(r"C:\Users\hosshi\.gemini\antigravity\brain\9d24963a-da7b-4077-93d2-353cf25f61cc\astral_cavern_previews")
+
+for d in (TEX_ITM, MOD_ITM, PREV_BUILD, PREV_ART):
+    d.mkdir(parents=True, exist_ok=True)
+
+VALID_ANGLES = {-45, -22.5, 0, 22.5, 45}
+
+
+def clamp(v: float, lo: float = 0.0, hi: float = 255.0) -> int:
+    return int(max(lo, min(hi, round(v))))
+
+
+def lerp(a: tuple[int, int, int], b: tuple[int, int, int], t: float) -> tuple[int, int, int]:
+    t = max(0.0, min(1.0, t))
+    return (
+        clamp(a[0] + (b[0] - a[0]) * t),
+        clamp(a[1] + (b[1] - a[1]) * t),
+        clamp(a[2] + (b[2] - a[2]) * t),
+    )
+
+
+def load_font(sz: int) -> ImageFont.ImageFont:
+    for fp in ("C:/Windows/Fonts/meiryo.ttc", "C:/Windows/Fonts/YuGothM.ttc", "C:/Windows/Fonts/arial.ttf"):
+        if Path(fp).exists():
+            try:
+                return ImageFont.truetype(fp, sz)
+            except OSError:
+                pass
+    return ImageFont.load_default()
+
+
+def noise2d(x: float, y: float, seed: int = 0) -> float:
+    return (
+        math.sin(x * 0.77 + y * 0.41 + seed * 1.9) * 0.44
+        + math.cos(x * 0.37 - y * 0.89 + seed * 2.7) * 0.34
+        + math.sin((x - y) * 1.13 + seed * 0.8) * 0.22
+    ) * 0.5 + 0.5
+
+
+def make_crystal_atlas() -> Image.Image:
+    """64x64 faceted deep-navy / sapphire crystal atlas (4x4 tiles of 16x16, MC UV 0..4 steps).
+    Row 0: [0] navy_shard | [1] navy_dark | [2] grip_crystal | [3] core_prism
+    Row 1: [0] crystal_tip (bright sapphire-cyan gradient facet)
+    """
+    im = Image.new("RGBA", (64, 64), (10, 18, 44, 255))
+    px = im.load()
+
+    def fill_tile(tx: int, ty: int, mode: str) -> None:
+        x0, y0 = tx * 16, ty * 16
+        for ly in range(16):
+            for lx in range(16):
+                u = lx / 15.0
+                v = ly / 15.0
+                n = noise2d(lx * 0.9, ly * 0.9, tx * 11 + ty * 17 + 5)
+                border = lx == 0 or ly == 0 or lx == 15 or ly == 15
+                if mode == "navy_shard":
+                    # Diagonal faceted deep-navy crystal with luminous cyan-blue ridges
+                    facet = abs(u - 0.5) * 1.2 + (1.0 - v) * 0.38
+                    diag = 1.0 - abs((u * 0.8 + v * 0.6) - 0.72) * 2.4
+                    col = lerp((8, 15, 42), (24, 48, 108), max(0.0, 1.0 - facet * 0.85) + (n - 0.5) * 0.16)
+                    if diag > 0.55:
+                        col = lerp(col, (76, 138, 224), (diag - 0.55) * 1.35)
+                    if v < 0.22:
+                        col = lerp(col, (108, 184, 248), (0.22 - v) * 2.2)
+                    if lx in (1, 14) or ly == 1:
+                        col = lerp(col, (118, 192, 255), 0.48)
+                    if border:
+                        col = lerp((6, 10, 28), (48, 92, 168), 0.32 if ly < 5 else 0.0)
+                elif mode == "navy_dark":
+                    # Deeper obsidian-navy base crystal for dramatic contrast
+                    t = (1.0 - v) * 0.45 + (1.0 - abs(u - 0.5) * 1.8) * 0.42 + (n - 0.5) * 0.15
+                    col = lerp((5, 9, 28), (20, 38, 90), t)
+                    if abs(u - 0.5) < 0.12 and v < 0.75:
+                        col = lerp(col, (56, 114, 198), 0.55)
+                    if lx == 1 and ly < 12:
+                        col = lerp(col, (82, 148, 228), 0.45)
+                    if border:
+                        col = (4, 7, 22)
+                elif mode == "grip_crystal":
+                    # Translucent faceted indigo-sapphire crystal grip with spiral diamond bevels
+                    dia = abs(((lx + ly) % 8) - 3.5) / 3.5
+                    dia2 = abs(((lx - ly) % 8) - 3.5) / 3.5
+                    ridge = min(dia, dia2)
+                    col = lerp((12, 26, 64), (48, 102, 186), (1.0 - ridge) * 0.78 + (n - 0.5) * 0.14)
+                    if ridge < 0.18:
+                        col = lerp(col, (148, 220, 255), 0.62)
+                    if lx in (0, 15):
+                        col = (8, 16, 44)
+                elif mode == "core_prism":
+                    # Glowing sapphire-cyan-emerald prism heart at the hilt center
+                    d = math.hypot((u - 0.5) * 2.0, (v - 0.5) * 2.0)
+                    ang = math.atan2(v - 0.5, u - 0.5)
+                    star = 0.5 + 0.5 * math.cos(ang * 4.0)
+                    t = max(0.0, 1.0 - d * 0.92 + star * 0.12)
+                    col = lerp((14, 34, 88), (62, 196, 232), t)
+                    if d < 0.42:
+                        col = lerp(col, (206, 248, 255), (0.42 - d) / 0.42 * 0.85)
+                    elif v > 0.65:
+                        col = lerp(col, (56, 206, 172), (v - 0.65) * 1.1)
+                elif mode == "crystal_tip":
+                    # Upper deep-navy crystal shard edge gleaming royal-sapphire -> cyan at very apex
+                    t = max(0.0, (1.0 - v) * 0.78 + (1.0 - abs(u - 0.5) * 1.9) * 0.28)
+                    col = lerp((8, 16, 48), (48, 128, 226), t)
+                    if lx in (6, 7, 8) and v < 0.45:
+                        col = lerp(col, (132, 212, 255), 0.52)
+                    if border:
+                        col = (6, 12, 36)
+                else:
+                    col = (12, 22, 56)
+                px[x0 + lx, y0 + ly] = col + (255,)
+
+    fill_tile(0, 0, "navy_shard")
+    fill_tile(1, 0, "navy_dark")
+    fill_tile(2, 0, "grip_crystal")
+    fill_tile(3, 0, "core_prism")
+    fill_tile(0, 1, "crystal_tip")
+    im.save(TEX_ITM / "galaxia_crystal.png")
+    return im
+
+
+def make_nebula_sheet(num_frames: int = 16) -> list[Image.Image]:
+    """32x32 per frame (32x512 vertical sheet) — seamless undulating swirling nebula
+    with rich deep-navy, royal blue, cyan, emerald-green aurora ribbons & crisp stars.
+    Kept rich and high-contrast so stacked translucent layers never wash out to white.
+    """
+    sz = 32
+    sheet = Image.new("RGBA", (sz, sz * num_frames), (6, 10, 32, 0))
+    rng = random.Random(77319)
+    stars = [
+        (rng.uniform(2.0, sz - 3.0), rng.uniform(0.0, sz), rng.choice((1.0, 1.0, 2.0)),
+         rng.uniform(0.0, math.tau), rng.choice((1, 2, 3)), rng.random())
+        for _ in range(42)
+    ]
+
+    frames: list[Image.Image] = []
+    for fi in range(num_frames):
+        t = fi / float(num_frames)
+        ph = t * math.tau
+        fr = Image.new("RGBA", (sz, sz), (6, 10, 32, 0))
+        px = fr.load()
+        for y in range(sz):
+            vn = y / (sz - 1.0)
+            for x in range(sz):
+                un = x / (sz - 1.0)
+                # Graceful S-curve undulating currents drifting smoothly upward along blade
+                swirl_c1 = 0.50 + 0.25 * math.sin(vn * math.tau * 1.0 - ph)
+                swirl_c2 = 0.50 - 0.23 * math.cos(vn * math.tau * 1.0 - ph + 0.7)
+                d1 = abs(un - swirl_c1)
+                d2 = abs(un - swirl_c2)
+                band1 = max(0.0, 1.0 - d1 / 0.22)
+                band2 = max(0.0, 1.0 - d2 / 0.19)
+
+                tur = (
+                    math.sin(x * 0.34 + y * 0.20 - ph) * 0.45
+                    + math.cos(y * 0.26 - x * 0.22 + ph) * 0.35
+                    + math.sin((x - y) * 0.25 + ph) * 0.20
+                ) * 0.5 + 0.5
+
+                # Rich deep cosmic palette (avoid pastel white-out!)
+                col = lerp((4, 6, 24), (10, 22, 74), tur * 0.90)
+                col = lerp(col, (18, 56, 172), (band1 ** 1.15) * 0.92)
+                if band1 > 0.62:
+                    col = lerp(col, (42, 146, 232), ((band1 - 0.62) / 0.38) * 0.80)
+                if band2 > 0.28:
+                    k = (band2 - 0.28) / 0.72
+                    col = lerp(col, (16, 138, 134), k * 0.72)
+                if band1 > 0.88 and band2 > 0.58:
+                    col = lerp(col, (118, 218, 248), 0.68)
+
+                edge_dist = min(un, 1.0 - un) * 2.0
+                # Dense vibrant core, soft translucent feathered borders
+                core_a = max(band1 * 0.95, band2 * 0.78, 0.52 * (edge_dist ** 0.8))
+                alpha = clamp(min(1.0, core_a * min(1.0, 0.28 + 1.05 * edge_dist)) * 255.0)
+                if edge_dist < 0.08:
+                    alpha = clamp(alpha * 0.40)
+                px[x, y] = col + (max(88, alpha),)
+
+        # Crisp drifting cosmic stars
+        for sx, sy, spd, sph, twf, kind in stars:
+            cy = (sy - t * spd * sz) % sz
+            tw = 0.25 + 0.75 * (0.5 + 0.5 * math.sin(ph * twf + sph))
+            if tw < 0.35:
+                continue
+            ix, iy = int(sx) % sz, int(cy) % sz
+            if kind > 0.82:
+                sc = (224, 244, 255)
+            elif kind > 0.46:
+                sc = (96, 208, 255)
+            elif kind > 0.20:
+                sc = (82, 224, 186)
+            else:
+                sc = (128, 148, 248)
+            old = px[ix, iy]
+            px[ix, iy] = lerp(old[:3], sc, min(1.0, tw)) + (max(old[3], clamp(tw * 255)),)
+            if kind > 0.86 and tw > 0.70:
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    nx, ny = ix + dx, iy + dy
+                    if 0 <= nx < sz and 0 <= ny < sz:
+                        o2 = px[nx, ny]
+                        px[nx, ny] = lerp(o2[:3], sc, (tw - 0.46) * 0.75) + (max(o2[3], clamp(tw * 210)),)
+
+        sheet.paste(fr, (0, fi * sz))
+        frames.append(fr)
+
+    sheet.save(TEX_ITM / "galaxia_nebula.png")
+    (TEX_ITM / "galaxia_nebula.png.mcmeta").write_text(
+        json.dumps({"animation": {"frametime": 2, "interpolate": True}}, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    return frames
+
+
+def make_box(
+    frm: list[float],
+    to: list[float],
+    tex: str,
+    uv: list[float],
+    rot: dict[str, Any] | None = None,
+    glow: int | None = None,
+    faces: tuple[str, ...] = ("up", "down", "north", "south", "east", "west"),
+) -> dict[str, Any]:
+    for v in frm + to:
+        assert -16.0 <= v <= 32.0, f"MC coordinate out of range [-16, 32]: {v}"
+    if rot is not None:
+        assert rot["angle"] in VALID_ANGLES, f"Invalid MC rotation angle: {rot['angle']}"
+    el: dict[str, Any] = {
+        "from": [round(v, 3) for v in frm],
+        "to": [round(v, 3) for v in to],
+        "faces": {f: {"uv": uv, "texture": tex} for f in faces},
+    }
+    if rot is not None:
+        el["rotation"] = rot
+    if glow is not None:
+        el["forge_data"] = {"block_light": glow, "sky_light": glow}
+    return el
+
+
+def build_model_json() -> dict[str, Any]:
+    UV_SHARD = [0.15, 0.15, 3.85, 3.85]
+    UV_DARK = [4.15, 0.15, 7.85, 3.85]
+    UV_GRIP = [8.15, 0.15, 11.85, 3.85]
+    UV_PRISM = [12.15, 0.15, 15.85, 3.85]
+    UV_TIP = [0.15, 4.15, 3.85, 7.85]
+
+    UV_NEB_A = [0.2, 0.2, 15.8, 15.8]
+    UV_NEB_B = [1.5, 0.5, 14.5, 12.5]
+    UV_NEB_C = [2.0, 4.0, 14.0, 15.6]
+    UV_NEB_TIP = [3.2, 0.2, 12.8, 8.8]
+
+    els: list[dict[str, Any]] = [
+        # ===== 1. FACETED CRYSTAL POMMEL & GRIP (pure luminous sapphire-indigo crystal!) =====
+        make_box([7.35, -13.0, 7.35], [8.65, -10.9, 8.65], "#crystal", UV_TIP, glow=10),
+        make_box([6.75, -11.3, 6.9], [9.25, -9.1, 9.1], "#crystal", UV_SHARD,
+                 rot={"origin": [8.0, -10.2, 8.0], "axis": "z", "angle": 45}),
+        make_box([7.35, -10.75, 6.55], [8.65, -9.55, 9.45], "#crystal", UV_PRISM, glow=13),
+        # Slender faceted octagonal crystal grip
+        make_box([7.15, -9.2, 7.15], [8.85, 0.6, 8.85], "#crystal", UV_GRIP, glow=9),
+        make_box([7.28, -8.8, 7.28], [8.72, 0.2, 8.72], "#crystal", UV_DARK,
+                 rot={"origin": [8.0, -4.3, 8.0], "axis": "y", "angle": 45}),
+        make_box([6.75, -7.8, 6.75], [9.25, -7.05, 9.25], "#crystal", UV_SHARD),
+        make_box([6.82, -4.4, 6.82], [9.18, -3.65, 9.18], "#crystal", UV_SHARD),
+        make_box([6.65, -0.75, 6.65], [9.35, 0.35, 9.35], "#crystal", UV_SHARD),
+
+        # ===== 2. CENTRAL CRYSTAL HEART & UPWARD-SWEEPING DEEP-NAVY CRYSTAL CRADLE =====
+        # Faceted dark-navy crystal chalice housing the base of the nebula
+        make_box([5.5, 0.2, 6.5], [10.5, 3.8, 9.5], "#crystal", UV_DARK),
+        # Luminous central sapphire-emerald diamond prism core
+        make_box([6.75, 1.0, 5.75], [9.25, 3.5, 10.25], "#crystal", UV_PRISM,
+                 rot={"origin": [8.0, 2.25, 8.0], "axis": "z", "angle": 45}, glow=13),
+
+        # Sleek lower angled outer navy crystal thorns curving UPWARD around hilt (mathematically flush!)
+        make_box([2.2, 1.0, 7.05], [4.4, 8.2, 8.95], "#crystal", UV_SHARD,
+                 rot={"origin": [4.4, 1.8, 8.0], "axis": "z", "angle": 22.5}, glow=7),
+        make_box([11.6, 1.0, 7.05], [13.8, 8.2, 8.95], "#crystal", UV_SHARD,
+                 rot={"origin": [11.6, 1.8, 8.0], "axis": "z", "angle": -22.5}, glow=7),
+        # Outer tapered crystal points sharing exact pivot so tips connect seamlessly with zero gap
+        make_box([2.55, 7.8, 7.25], [4.05, 11.8, 8.75], "#crystal", UV_TIP,
+                 rot={"origin": [4.4, 1.8, 8.0], "axis": "z", "angle": 22.5}, glow=9),
+        make_box([11.95, 7.8, 7.25], [13.45, 11.8, 8.75], "#crystal", UV_TIP,
+                 rot={"origin": [11.6, 1.8, 8.0], "axis": "z", "angle": -22.5}, glow=9),
+
+        # Tall inner upward-sweeping deep-navy crystal jaws tightly cradling lower blade
+        make_box([4.0, 2.6, 6.75], [5.85, 12.8, 9.25], "#crystal", UV_SHARD, glow=8),
+        make_box([10.15, 2.6, 6.75], [12.0, 12.8, 9.25], "#crystal", UV_SHARD, glow=8),
+        # Sharp inner crystal spires bending inward over the nebula core
+        make_box([4.2, 12.2, 7.05], [5.55, 16.4, 8.95], "#crystal", UV_TIP,
+                 rot={"origin": [4.9, 12.6, 8.0], "axis": "z", "angle": -22.5}, glow=10),
+        make_box([10.45, 12.2, 7.05], [11.8, 16.4, 8.95], "#crystal", UV_TIP,
+                 rot={"origin": [11.1, 12.6, 8.0], "axis": "z", "angle": 22.5}, glow=10),
+
+        # Front & back central upward-pointing navy crystal clasp ribs (rich 3D depth)
+        make_box([6.75, 2.8, 5.98], [9.25, 9.0, 7.02], "#crystal", UV_DARK, glow=7),
+        make_box([6.75, 2.8, 8.98], [9.25, 9.0, 10.02], "#crystal", UV_DARK, glow=7),
+        make_box([7.3, 8.6, 6.28], [8.7, 12.2, 6.96], "#crystal", UV_TIP, glow=10),
+        make_box([7.3, 8.6, 9.04], [8.7, 12.2, 9.72], "#crystal", UV_TIP, glow=10),
+
+        # ===== 3. PURE SWIRLING NEBULA BLADE (NO metal blade — clean, sleek, high-contrast!) =====
+        # Lower nebula body nestled inside the upward-sweeping crystal cradle
+        make_box([5.65, 2.8, 7.38], [10.35, 12.2, 8.62], "#nebula", UV_NEB_A, glow=13),
+        # Main sleek flowing mid-blade nebula core
+        make_box([5.35, 11.4, 7.42], [10.65, 21.8, 8.58], "#nebula", UV_NEB_B, glow=13),
+        # Graceful undulating side-swirl cosmic ribbons (hugging blade edges for fluid silhouette)
+        make_box([4.75, 13.0, 7.68], [6.45, 20.6, 8.32], "#nebula", UV_NEB_C,
+                 rot={"origin": [5.6, 16.8, 8.0], "axis": "z", "angle": -22.5}, glow=13),
+        make_box([9.55, 14.6, 7.68], [11.25, 22.0, 8.32], "#nebula", UV_NEB_C,
+                 rot={"origin": [10.4, 18.2, 8.0], "axis": "z", "angle": 22.5}, glow=13),
+        # Slender twisted central energy thread giving depth from side/3-4 angles
+        make_box([6.85, 4.6, 7.12], [9.15, 25.0, 8.88], "#nebula", UV_NEB_A,
+                 rot={"origin": [8.0, 14.8, 8.0], "axis": "y", "angle": 45}, glow=12),
+        # Sleek tapering upper nebula blade (reads unmistakably as a sharp cosmic sword!)
+        make_box([6.05, 21.2, 7.50], [9.95, 26.2, 8.50], "#nebula", UV_NEB_TIP, glow=13),
+        make_box([6.70, 25.6, 7.60], [9.30, 29.0, 8.40], "#nebula", UV_NEB_TIP, glow=14),
+        make_box([7.30, 28.4, 7.70], [8.70, 30.9, 8.30], "#nebula", UV_NEB_TIP, glow=14),
+        # Razor-sharp luminous apex star-tip
+        make_box([7.65, 30.4, 7.78], [8.35, 31.95, 8.22], "#nebula", UV_NEB_TIP, glow=15),
+    ]
+
+    model = {
+        "parent": "minecraft:block/block",
+        "textures": {
+            "crystal": "solarion:item/galaxia_crystal",
+            "nebula": "solarion:item/galaxia_nebula",
+            "particle": "#nebula",
+        },
+        "display": {
+            "gui": {"rotation": [10, -18, -42], "translation": [-0.5, -0.5, 0], "scale": [0.35, 0.35, 0.35]},
+            "ground": {"rotation": [0, 0, 12], "translation": [0, 6.8, 0], "scale": [0.40, 0.40, 0.40]},
+            "fixed": {"rotation": [0, 180, 0], "translation": [0, -1.2, 0], "scale": [0.42, 0.42, 0.42]},
+            "firstperson_righthand": {"rotation": [-4, -96, 4], "translation": [2.0, 3.0, -4.2], "scale": [0.56, 0.56, 0.56]},
+            "firstperson_lefthand": {"rotation": [-4, -96, 4], "translation": [2.0, 3.0, -4.2], "scale": [0.56, 0.56, 0.56]},
+            "thirdperson_righthand": {"rotation": [0, -90, 0], "translation": [0, 9.8, 1.0], "scale": [0.88, 0.88, 0.88]},
+            "thirdperson_lefthand": {"rotation": [0, 90, 0], "translation": [0, 9.8, 1.0], "scale": [0.88, 0.88, 0.88]},
+        },
+        "elements": els,
+    }
+    (MOD_ITM / "galaxia.json").write_text(json.dumps(model, indent=2) + "\n", encoding="utf-8")
+    return model
+
+
+def rot_vec(v: tuple[float, float, float], axis: str, deg: float) -> tuple[float, float, float]:
+    r = math.radians(deg)
+    c, s = math.cos(r), math.sin(r)
+    x, y, z = v
+    if axis == "x":
+        return (x, y * c - z * s, y * s + z * c)
+    if axis == "y":
+        return (x * c + z * s, y, -x * s + z * c)
+    return (x * c - y * s, x * s + y * c, z)
+
+
+def render_item_view(
+    model: dict[str, Any], cry_tex: Image.Image, neb_tex: Image.Image,
+    yaw: float, pitch: float, roll: float = 0.0, w: int = 220, h: int = 360, scale: float = 6.5,
+    bg: tuple[int, int, int] = (14, 16, 28),
+) -> Image.Image:
+    im = Image.new("RGBA", (w, h), bg + (255,))
+    quads = []
+    cx, cy, cz = 8.0, 9.6, 8.0
+    light = (0.35, 0.68, -0.64)
+
+    for el in model["elements"]:
+        x0, y0, z0 = el["from"]
+        x1, y1, z1 = el["to"]
+        corners = [
+            (x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0),
+            (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1),
+        ]
+        if "rotation" in el:
+            ro = el["rotation"]
+            ox, oy, oz = ro["origin"]
+            ax, deg = ro["axis"], ro["angle"]
+            corners = [
+                tuple(a + b for a, b in zip(rot_vec((c[0] - ox, c[1] - oy, c[2] - oz), ax, deg), (ox, oy, oz)))
+                for c in corners
+            ]
+        wc = [(c[0] - cx, c[1] - cy, c[2] - cz) for c in corners]
+        wc = [rot_vec(rot_vec(rot_vec(p, "z", roll), "y", yaw), "x", pitch) for p in wc]
+
+        face_idxs = {
+            "north": [0, 1, 2, 3],
+            "south": [5, 4, 7, 6],
+            "west":  [4, 0, 3, 7],
+            "east":  [1, 5, 6, 2],
+            "up":    [3, 2, 6, 7],
+            "down":  [4, 5, 1, 0],
+        }
+        for fname, idxs in face_idxs.items():
+            if fname not in el["faces"]:
+                continue
+            fd = el["faces"][fname]
+            pts = [wc[i] for i in idxs]
+            e1 = (pts[1][0] - pts[0][0], pts[1][1] - pts[0][1], pts[1][2] - pts[0][2])
+            e2 = (pts[3][0] - pts[0][0], pts[3][1] - pts[0][1], pts[3][2] - pts[0][2])
+            nx = e1[1] * e2[2] - e1[2] * e2[1]
+            ny = e1[2] * e2[0] - e1[0] * e2[2]
+            nz = e1[0] * e2[1] - e1[1] * e2[0]
+            nl = math.sqrt(nx * nx + ny * ny + nz * nz) or 1.0
+            nx, ny, nz = nx / nl, ny / nl, nz / nl
+            if nz > 0.14:
+                continue
+            is_neb = fd["texture"] == "#nebula"
+            src = neb_tex if is_neb else cry_tex
+            sw, sh = src.size
+            u0, v0, u1, v1 = fd["uv"]
+            crop = src.crop((
+                clamp(u0 / 16.0 * sw, 0, sw - 1),
+                clamp(v0 / 16.0 * sh, 0, sh - 1),
+                clamp(u1 / 16.0 * sw, 1, sw),
+                clamp(v1 / 16.0 * sh, 1, sh),
+            ))
+            dot = max(0.0, -(nx * light[0] + ny * light[1] - nz * light[2]))
+            is_glow = "forge_data" in el
+            shade = (0.92 + 0.18 * dot) if is_neb else ((0.78 + 0.34 * dot) if is_glow else (0.58 + 0.56 * dot))
+            z_avg = sum(p[2] for p in pts) / 4.0
+            proj = [(w * 0.5 + p[0] * scale, h * 0.5 - p[1] * scale) for p in pts]
+            quads.append((z_avg, proj, crop, shade, is_neb))
+
+    quads.sort(key=lambda t: -t[0])
+    for _, proj, crop, shade, is_neb in quads:
+        layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        ld = ImageDraw.Draw(layer)
+        cw, ch = crop.size
+        cpx = crop.load()
+        if cw >= 6 and ch >= 6:
+            steps_x, steps_y = min(8 if is_neb else 4, cw), min(12 if is_neb else 6, ch)
+            for sy in range(steps_y):
+                fv0, fv1 = sy / steps_y, (sy + 1) / steps_y
+                py = min(ch - 1, int((sy + 0.5) / steps_y * ch))
+                for sx in range(steps_x):
+                    fu0, fu1 = sx / steps_x, (sx + 1) / steps_x
+                    px_i = min(cw - 1, int((sx + 0.5) / steps_x * cw))
+                    r, g, b, a = cpx[px_i, py]
+                    def bl(uu: float, vv: float) -> tuple[float, float]:
+                        tx = proj[0][0] * (1 - uu) + proj[1][0] * uu
+                        ty = proj[0][1] * (1 - uu) + proj[1][1] * uu
+                        bx = proj[3][0] * (1 - uu) + proj[2][0] * uu
+                        by = proj[3][1] * (1 - uu) + proj[2][1] * uu
+                        return (tx * (1 - vv) + bx * vv, ty * (1 - vv) + by * vv)
+                    fa = clamp(a * (0.94 if is_neb else 1.0))
+                    ld.polygon([bl(fu0, fv0), bl(fu1, fv0), bl(fu1, fv1), bl(fu0, fv1)],
+                               fill=(clamp(r * shade), clamp(g * shade), clamp(b * shade), fa))
+        if not is_neb:
+            ld.line(proj + [proj[0]], fill=(10, 18, 42, 130), width=1)
+        im = Image.alpha_composite(im, layer)
+    return im
+
+
+def make_preview(model: dict[str, Any], cry_tex: Image.Image, frames: list[Image.Image]) -> None:
+    W, H = 1240, 620
+    canvas = Image.new("RGBA", (W, H), (12, 15, 26, 255))
+    d = ImageDraw.Draw(canvas)
+    ft, fs, fx = load_font(20), load_font(14), load_font(12)
+    d.text((22, 14), "Galaxia (ギャラクシア) — Supreme Cosmic Nebula Blade (Space / ATK 12 / Zero Terrain Break)",
+           fill=(164, 224, 255), font=ft)
+
+    views = [
+        ("FRONT (Broad)", 0, 0, 0, 210, 360, 6.7),
+        ("SIDE / EDGE", 90, 0, 0, 140, 360, 6.7),
+        ("3/4 VIEW", 32, -12, 0, 210, 360, 6.5),
+        ("BACK", 180, 0, 0, 200, 360, 6.7),
+    ]
+    x = 22
+    for label, yaw, pitch, roll, vw, vh, sc in views:
+        v = render_item_view(model, cry_tex, frames[2], yaw, pitch, roll, vw, vh, sc)
+        canvas.paste(v, (x, 60))
+        d.rectangle((x, 60, x + vw - 1, 60 + vh - 1), outline=(62, 102, 168))
+        d.text((x + 8, 66), label, fill=(214, 238, 255), font=fx)
+        x += vw + 16
+
+    gx, gy = x + 10, 60
+    d.rectangle((gx, gy, gx + 360, gy + 172), fill=(22, 26, 42), outline=(74, 112, 174))
+    d.text((gx + 10, gy + 8), "GUI / Inventory Slot Preview", fill=(214, 238, 255), font=fs)
+    slot_big = render_item_view(model, cry_tex, frames[4], -18, 10, -42, 128, 128, 2.7, bg=(46, 52, 68))
+    canvas.paste(slot_big, (gx + 24, gy + 34))
+    d.rectangle((gx + 24, gy + 34, gx + 151, gy + 161), outline=(126, 152, 194), width=2)
+    slot_sm = slot_big.resize((32, 32), Image.NEAREST)
+    canvas.paste(slot_sm, (gx + 190, gy + 78))
+    d.rectangle((gx + 190, gy + 78, gx + 221, gy + 109), outline=(126, 152, 194))
+    d.text((gx + 186, gy + 118), "Inventory scale", fill=(182, 206, 236), font=fx)
+
+    ax, ay = gx, gy + 188
+    d.rectangle((ax, ay, ax + 360, ay + 172), fill=(22, 26, 42), outline=(74, 112, 174))
+    d.text((ax + 10, ay + 8), "Swirling Nebula Blade (16-frame loop)", fill=(214, 238, 255), font=fs)
+    for idx, fi in enumerate((0, 4, 8, 12)):
+        tile = frames[fi].resize((72, 112), Image.NEAREST)
+        tx = ax + 18 + idx * 84
+        bg_tile = Image.new("RGBA", (72, 112), (10, 14, 26, 255))
+        bg_tile.alpha_composite(tile)
+        canvas.paste(bg_tile, (tx, ay + 36))
+        d.rectangle((tx, ay + 36, tx + 71, ay + 147), outline=(92, 142, 204))
+        d.text((tx + 12, ay + 152), f"f{fi}", fill=(182, 224, 250), font=fx)
+
+    d.rectangle((22, 444, W - 22, H - 22), fill=(20, 24, 38), outline=(64, 96, 152))
+    lines = [
+        "■ Recipe : Shaped [B][S][B]  (B = solarion:pseudo_black_hole ×2,  S = solarion:nebula_sword ×1)",
+        "■ Combat : 空間属性 (Space) | 攻撃力 12 (耐久なし / Rarity.EPIC) | 地形破壊なし",
+        "■ Left   : 通常命中→紺色粒子爆発(周囲ダメージ+弱体化)  /  クリティカル→青系へ変化・範囲拡大・鈍化追加",
+        "■ Right  : ダークネビュラ (MP 110 / CT 8秒 / 威力 20) — 暗星と煙を螺旋吸収 → 紺/青/水/緑のハイパーノヴァ爆発＋鈍化",
+        "■ Design : 金属刀身を廃し、結晶の柄＋上向き紺色結晶群が星雲のうねり（16フレーム発光）を包み込む造形",
+    ]
+    for i, line in enumerate(lines):
+        d.text((38, 462 + i * 28), line, fill=(224, 236, 250), font=fs)
+
+    canvas.save(PREV_BUILD / "galaxia_preview.png")
+    canvas.save(PREV_ART / "galaxia_preview.png")
+
+
+def main() -> None:
+    cry = make_crystal_atlas()
+    frames = make_nebula_sheet(16)
+    model = build_model_json()
+    make_preview(model, cry, frames)
+    print("DONE! Galaxia 3D model, crystal atlas, 16-frame nebula texture & preview saved.")
+
+
+if __name__ == "__main__":
+    main()

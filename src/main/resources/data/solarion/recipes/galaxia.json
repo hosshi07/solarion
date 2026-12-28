@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BSB"
+  ],
+  "key": {
+    "B": { "item": "solarion:pseudo_black_hole" },
+    "S": { "item": "solarion:nebula_sword" }
+  },
+  "result": {
+    "item": "solarion:galaxia",
+    "count": 1
+  }
+}

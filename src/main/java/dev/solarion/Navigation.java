@@ -21,7 +21,7 @@ import static dev.solarion.AtlasRules.DATA;
 public final class Navigation {
 
     private static CompoundTag book(ServerPlayer p) { return Guide.book(Solarion.persisted(p)); }
-    private static CompoundTag state(ServerPlayer p) {
+    static CompoundTag state(ServerPlayer p) {
         var data=Solarion.persisted(p);
         if (!data.contains("atlas")) data.put("atlas",new CompoundTag());
         var state=data.getCompound("atlas");
@@ -30,8 +30,11 @@ public final class Navigation {
     }
     @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOWEST)
     public static void death(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
-        if(event.getEntity() instanceof ServerPlayer p)
-            recordDeath(state(p),p.level().dimension().location().toString(),p.blockPosition().asLong());
+        if(event.getEntity() instanceof ServerPlayer p){
+            var atlas=state(p);
+            atlas.remove("opponent");
+            recordDeath(atlas,p.level().dimension().location().toString(),p.blockPosition().asLong());
+        }
     }
 
     static void recordDeath(CompoundTag a,String dim,long pos) {
@@ -184,16 +187,31 @@ public final class Navigation {
             AscensionBeacon.tick(p,temple);
             if (p.tickCount%DATA.syncTicks()!=0 || !p.isAlive()) continue;
             var state=state(p);
+            if(!p.isSpectator() && p.level().dimension()!=PocketSpace.KEY)
+                TravelCrystal.Directory.of(p.serverLevel()).discover(p);
             if(activePin(state,p.level().dimension().location().toString(),state.getLong("pin"))) {
                 var pos=BlockPos.of(state.getLong("pin"));
                 if(Math.hypot(p.getX()-pos.getX()-.5,p.getZ()-pos.getZ()-.5)<=DATA.pinArrival())
                     clearMarkerRoute(state);
             }
             if (p.level()==world && !p.isSpectator()) {
-                if(temple.entry!=null && temple.entry.closerToCenterThan(p.position(),DATA.arrival()))arriveTemple(p);
+                if(temple.contains(p.blockPosition()) && !state.getBoolean("templeVisited"))arriveTemple(p);
+                int range=Adventure.DATA.discovery();
+                var fountain=TownQuarter.waystone(world);
+                if(fountain!=null && fountain.closerToCenterThan(p.position(),range))unlock(p,fountain);
+                if(temple.crystal!=null && temple.crystal.closerToCenterThan(p.position(),range))unlock(p,temple.crystal);
+                if(site.entrance()!=null && CaveSite.crystal(site.entrance()).closerToCenterThan(p.position(),range))
+                    unlock(p,CaveSite.crystal(site.entrance()));
+                var gate=VolcanoRules.DATA.gateway(p.getBlockX(),p.getBlockZ());
+                if(gate.closerToCenterThan(p.position(),range) && world.getBlockState(gate).is(Meadow.WARP.get()))unlock(p,gate);
+                if("TOWN".equals(state.getString("route"))){
+                    var town=TradeTown.get(world).center();
+                    if(town!=null && town.closerToCenterThan(p.position(),DATA.arrival()))clearMarkerRoute(state);
+                }
                 welcome(p);
                 volcano(p,state,temple);
                 MeadowSearch.update(p,state);
+                TownChart.tick(p,state);
             }
             if (book(p).getBoolean("caveGoal")) {
                 site.request(false);
@@ -263,7 +281,11 @@ public final class Navigation {
         out.put("styles",a.getCompound("styles").getCompound(dim).copy());
         if(activePin(a,dim,a.getLong("pin"))) out.putLong("pin",a.getLong("pin"));
         out.putUUID("id",a.getUUID("id"));
+        var town=TradeTown.get(p.serverLevel()).center();
+        if(town!=null)out.putLong("town",town.asLong());
         out.putString("route",a.getString("route"));
+        TownChart.copy(a,out);
+        Wards.sync(p,out);
         var bosses=new CompoundTag();
         for (var boss:nearbyBosses(p)) {
             var marker=new CompoundTag();
@@ -299,6 +321,12 @@ public final class Navigation {
             if(temple.ground!=null){
                 out.putLong("temple",temple.ground.asLong());
                 out.putBoolean("templeVisited",a.getBoolean("templeVisited"));
+                if(a.getBoolean("templeVisited") && temple.center!=null){
+                    out.putLong("lawSite",temple.center.asLong());
+                    out.putBoolean("inTemple",temple.contains(p.blockPosition()));
+                    for(int i=0;i<temple.seals().size();i++)
+                        if(!temple.cleared(i))out.putLong("trial"+i,temple.seals().get(i).asLong());
+                }
                 out.putInt("seals",temple.count());
                 for(int i=0;i<3;i++)out.putBoolean("law"+i,temple.cleared(i));
                 out.putInt("lawKills",temple.trials.getInt("kills"));
@@ -311,6 +339,13 @@ public final class Navigation {
         if(a.contains("volcanoWarp") && p.level().dimension()==Level.OVERWORLD)
             out.putLong("volcanoWarp",a.getLong("volcanoWarp"));
         if(p.level().dimension()==Level.OVERWORLD){
+            if(a.getBoolean("townWarp") && town!=null){
+                var row=new CompoundTag();
+                row.putLong("pos",TownQuarter.waystone(p.serverLevel()).asLong());
+                row.putUUID("id",TownQuarter.STOP);
+                row.putString("translation","map.solarion.fountain");
+                out.getCompound("crystals").put("town",row);
+            }
             var player=Solarion.persisted(p);
             int cleared=ForgeProgress.stage(player);
             out.putInt("forgeStage",cleared);
@@ -349,7 +384,10 @@ public final class Navigation {
                     && !p.isPassenger() && !p.isSleeping())warpTo(p,temple.crystal,false);
             return;
         }
-        if(route==PlayerSync.Route.VOLCANO){
+        if(TownChart.select(p,a,route))return;
+        if(route==PlayerSync.Route.TOWN){
+            if(TradeTown.get(p.serverLevel()).center()==null)return;
+        }else if(route==PlayerSync.Route.VOLCANO){
             if(!a.contains("volcano"))return;
         }else if(route==PlayerSync.Route.TEMPLE){
             if(!templeGoal(book(p),a))return;
@@ -379,9 +417,17 @@ public final class Navigation {
 
     static void unlock(ServerPlayer p,BlockPos pos) {
         if (p.isSpectator() || !p.isAlive() || p.level().dimension()!=Level.OVERWORLD) return;
+        if(pos.equals(TownQuarter.waystone(p.serverLevel())) && p.level().getBlockState(pos).is(Meadow.WARP.get())){
+            if(!state(p).getBoolean("townWarp")){
+                state(p).putBoolean("townWarp",true);
+                tell(p,"town_unlocked");
+                send(p);
+            }
+            return;
+        }
         if(pos.equals(VolcanoRules.DATA.gateway(pos.getX(),pos.getZ()))){
             var a=state(p);
-            if(!a.contains("volcano") || a.contains("volcanoWarp") && a.getLong("volcanoWarp")==pos.asLong())return;
+            if(a.contains("volcanoWarp") && a.getLong("volcanoWarp")==pos.asLong())return;
             a.putLong("volcano",pos.asLong());
             a.putLong("volcanoWarp",pos.asLong());
             if("VOLCANO".equals(a.getString("route")))clearMarkerRoute(a);
@@ -408,10 +454,13 @@ public final class Navigation {
 
     @SubscribeEvent public static void combat(LivingDamageEvent event) {
         if (event.getAmount()<=0 || !(event.getSource().getEntity() instanceof LivingEntity source)) return;
-        if (source instanceof ServerPlayer p) record(p);
-        if (event.getEntity() instanceof ServerPlayer p) record(p);
+        if(source==event.getEntity())return;
+        if(source instanceof ServerPlayer p && (event.getEntity() instanceof net.minecraft.world.entity.monster.Enemy
+                || event.getEntity() instanceof ServerPlayer || Survey.boss(event.getEntity())))record(p,event.getEntity());
+        if(event.getEntity() instanceof ServerPlayer p)record(p,source);
     }
-    private static void record(ServerPlayer p) {
+    private static void record(ServerPlayer p,LivingEntity other) {
+        state(p).putUUID("opponent",other.getUUID());
         state(p).putLong("combat",p.level().getGameTime()+DATA.combatTicks());
     }
 
@@ -429,6 +478,11 @@ public final class Navigation {
     }
     static boolean visitForge(ServerPlayer p,TravelCrystal.Visit request){
         if(p.level().dimension()!=Level.OVERWORLD)return false;
+        if(request.id().equals(TownQuarter.STOP)){
+            if(state(p).getBoolean("townWarp") && request.pos().equals(TownQuarter.waystone(p.serverLevel())))
+                warpTo(p,request.pos(),false);
+            return true;
+        }
         for(int layer=0;layer<3;layer++){
             if(!ForgeProgress.stopId(layer).equals(request.id()))continue;
             if(request.pos().equals(ForgeProgress.arena(Solarion.persisted(p),layer)))
@@ -437,13 +491,22 @@ public final class Navigation {
         }
         return false;
     }
+    private static boolean clearLanding(ServerLevel w,BlockPos pos){
+        var block=w.getBlockState(pos);
+        return block.isAir() || (block.is(net.minecraft.tags.BlockTags.REPLACEABLE)
+                && block.getFluidState().isEmpty() && block.getCollisionShape(w,pos).isEmpty()
+                && !block.is(net.minecraft.tags.BlockTags.FIRE) && !block.is(Blocks.POWDER_SNOW));
+    }
     private static void warpTo(ServerPlayer p,BlockPos crystal,boolean custom,boolean arena) {
         if(p.level().dimension()==PocketSpace.KEY || AscensionBeacon.active(p)) return;
         var a=state(p);
         var w=p.serverLevel();
         long now=w.getGameTime();
-        if (now<a.getLong("ready")) { tell(p,"cooldown"); return; }
-        if (now<a.getLong("combat") || !nearbyBosses(p).isEmpty() || !w.getEntities(Meadow.GUARDIAN.get(),boss->boss.isAlive() && boss.tracking(p)).isEmpty()) {
+        if (now<a.getLong("ready") && a.getLong("ready")-now<=DATA.cooldown()) { tell(p,"cooldown"); return; }
+        long remaining=a.getLong("combat")-now;
+        if (remaining>0 && remaining<=DATA.combatTicks() && a.hasUUID("opponent")
+                && w.getEntity(a.getUUID("opponent")) instanceof LivingEntity enemy && enemy.isAlive()
+                && enemy.distanceTo(p)<=DATA.bossRange() && p.isAlive()) {
             tell(p,"combat"); return;
         }
         var magic=MagicState.get(p);
@@ -461,6 +524,8 @@ public final class Navigation {
                 || custom && !w.getBlockState(crystal).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)) {
             tell(p,"unsafe"); return;
         }
+        boolean town=!custom && crystal.equals(TownQuarter.waystone(w));
+        if(town)crystal=crystal.below(2).south(4);
         boolean temple=!custom && crystal.equals(LawTemple.get(w).crystal);
         for (var pos:BlockPos.spiralAround(crystal,arena?0:DATA.landingRadius(),net.minecraft.core.Direction.SOUTH,net.minecraft.core.Direction.EAST)) {
             var floor=w.getBlockState(pos.below());
@@ -468,23 +533,25 @@ public final class Navigation {
                 if(!floor.isFaceSturdy(w,pos.below(),net.minecraft.core.Direction.UP)
                         || !floor.getFluidState().isEmpty() || floor.is(Blocks.MAGMA_BLOCK) || floor.is(Blocks.CACTUS)
                         || floor.is(Blocks.CAMPFIRE) || floor.is(Blocks.SOUL_CAMPFIRE) || floor.is(Blocks.POWDER_SNOW)) continue;
+            } else if(town){
+                if(!floor.is(TradeTownContent.COBBLE.get()) && !floor.is(TradeTownContent.COBBLE_MOSAIC.get()))continue;
             } else if(volcano){
                 // Arena landing() already verified the pedestal and landing surface.
                 if(!arena && !floor.is(VolcanoBlocks.BRICK.get()) && !floor.is(Blocks.POLISHED_BLACKSTONE_BRICKS))continue;
             } else if(temple){
                 if(!floor.is(LawTemple.block("temple_floor")) && !floor.is(LawTemple.block("gold_trim")))continue;
             } else if(!floor.is(Blocks.STONE_BRICKS) && !floor.is(Blocks.MOSSY_STONE_BRICKS)) continue;
-            if (!w.getBlockState(pos).isAir() || !w.getBlockState(pos.above()).isAir()) continue;
+            if (!clearLanding(w,pos) || !clearLanding(w,pos.above())) continue;
             var to=Vec3.atBottomCenterOf(pos);
             var box=p.getBoundingBox().move(to.subtract(p.position()));
-            if (!w.getWorldBorder().isWithinBounds(box) || !w.noCollision(p,box)) continue;
+            if (!w.getWorldBorder().isWithinBounds(box) || !w.noCollision(p,box) || Wards.locked(p,to)) continue;
             p.teleportTo(w,to.x,to.y,to.z,volcano?0:180,0);
             p.fallDistance=0;
             p.setDeltaMovement(Vec3.ZERO);
             p.hurtMarked=true;
             if (DATA.warpMana()>0) magic.spendForm(DATA.warpMana()).commit(p);
             a.putLong("ready",now+DATA.cooldown());
-            tell(p,arena?"forge_arrived":volcano?"volcano_arrived":temple?"temple_arrived":custom?"travelled":"warped");
+            tell(p,town?"fountain":arena?"forge_arrived":volcano?"volcano_arrived":temple?"temple_arrived":custom?"travelled":"warped");
             return;
         }
         tell(p,"unsafe");

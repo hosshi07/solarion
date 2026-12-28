@@ -17,6 +17,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.item.Item;
+import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.living.*;
@@ -29,6 +31,7 @@ import static dev.solarion.VolcanoRules.DATA;
 public final class VolcanoForge extends SavedData {
     private static final DeferredRegister<Feature<?>> FEATURES=DeferredRegister.create(ForgeRegistries.FEATURES,Solarion.ID);
     private static final DeferredRegister<EntityType<?>> TYPES=DeferredRegister.create(ForgeRegistries.ENTITY_TYPES,Solarion.ID);
+    private static final DeferredRegister<Item> ITEMS=DeferredRegister.create(ForgeRegistries.ITEMS,Solarion.ID);
     static final List<RegistryObject<EntityType<Body>>> TYPES_BY_LAYER=List.of(
             mob("forge_upper",0.95f,2.05f),mob("forge_middle",1.30f,2.65f),mob("forge_deep",1.65f,3.60f),
             mob("forge_guardian_one",2.15f,2.35f),mob("forge_guardian_two",1.60f,4.15f),mob("furnace_heart",2.60f,4.75f));
@@ -43,7 +46,14 @@ public final class VolcanoForge extends SavedData {
         EquipmentUpgrades.accessWhen(p->ForgeProgress.stage(Solarion.persisted(p))==3);
         FEATURES.register("volcano_forge",VolcanoFeature::new);
         FEATURES.register(bus);
+        ITEMS.register("forge_upper_spawn_egg",()->new ForgeSpawnEggItem(TYPES_BY_LAYER.get(0),0x2B2524,0xE8722C,new Item.Properties()));
+        ITEMS.register("forge_middle_spawn_egg",()->new ForgeSpawnEggItem(TYPES_BY_LAYER.get(1),0x38201E,0xFF9B3E,new Item.Properties()));
+        ITEMS.register("forge_deep_spawn_egg",()->new ForgeSpawnEggItem(TYPES_BY_LAYER.get(2),0x1C1A24,0xFF5428,new Item.Properties()));
+        ITEMS.register("forge_guardian_one_spawn_egg",()->new ForgeSpawnEggItem(TYPES_BY_LAYER.get(3),0x2E1410,0xFFB840,new Item.Properties()));
+        ITEMS.register("forge_guardian_two_spawn_egg",()->new ForgeSpawnEggItem(TYPES_BY_LAYER.get(4),0x1B2834,0x68E4E0,new Item.Properties()));
+        ITEMS.register("furnace_heart_spawn_egg",()->new ForgeSpawnEggItem(TYPES_BY_LAYER.get(5),0x2A0E14,0xFFF2AE,new Item.Properties()));
         TYPES.register(bus);
+        ITEMS.register(bus);
         bus.addListener(VolcanoForge::attributes);
     }
     private static void attributes(EntityAttributeCreationEvent e){
@@ -81,28 +91,6 @@ public final class VolcanoForge extends SavedData {
         return (w.getBlockState(pos).is(VolcanoBlocks.PEDESTAL.get()) ||
                 w.getBlockState(pos).is(Blocks.CHISELED_POLISHED_BLACKSTONE))
                 && w.getBlockState(pos.below()).is(Blocks.SHROOMLIGHT);
-    }
-
-    // Covers flight, broken floors, teleports and volcanoes generated before the gates existed.
-    @SubscribeEvent public static void guard(TickEvent.PlayerTickEvent event){
-        if(event.phase!=TickEvent.Phase.END || !(event.player instanceof ServerPlayer p)
-                || !p.isAlive() || p.isSpectator() || p.level().dimension()!=Level.OVERWORLD
-                || p.getY()<DATA.floor()-1 || p.getY()>=DATA.entrance()-DATA.drop())return;
-        var c=DATA.center(p.getBlockX(),p.getBlockZ());
-        if(Math.hypot(p.getX()-c.getX()-.5,p.getZ()-c.getZ()-.5)>DATA.shaft()+VolcanoRules.WORKS.depth()+1)return;
-        int layer=ForgeProgress.stage(Solarion.persisted(p));
-        if(layer>=2)return;
-        var base=DATA.guardian(c,layer);
-        var w=p.serverLevel();
-        if(p.getY()>=base.getY() || !w.hasChunkAt(base) || !pedestal(w,base))return;
-        var safe=landing(w,base);
-        if(safe==null)safe=DATA.gateway(c.getX(),c.getZ()).above();
-        p.stopRiding();
-        p.teleportTo(safe.getX()+.5,safe.getY(),safe.getZ()+.5);
-        p.setDeltaMovement(0,0,0);
-        p.hurtMarked=true;
-        p.fallDistance=0;
-        p.displayClientMessage(Component.translatable("message.solarion.forge_locked_"+layer),true);
     }
 
     static BlockPos landing(ServerLevel w,BlockPos base){
@@ -303,7 +291,7 @@ public final class VolcanoForge extends SavedData {
             targetSelector.addGoal(1,new NearestAttackableTargetGoal<>(this,Player.class,true));
         }
         @Override public boolean canAttack(LivingEntity target){
-            return super.canAttack(target) && target instanceof ServerPlayer p && anchor!=null && eligible(p,anchor);
+            return super.canAttack(target) && (anchor==null || (target instanceof ServerPlayer p && eligible(p,anchor)));
         }
         @Override public boolean hurt(DamageSource source,float damage){
             if(anchor!=null && anchor.boss()){

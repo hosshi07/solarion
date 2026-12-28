@@ -28,6 +28,11 @@ public record PlayerData(int level, long experience, int points, int hp, int mp,
                 order, chaos, passives, evolutions);
     }
 
+    PlayerData limitBank(int cap,int step) {
+        long limit=(long)Math.max(level,cap)*step-1;
+        return experience<=limit?this:new PlayerData(level,limit,points,hp,mp,nature,space,order,chaos,passives,evolutions);
+    }
+
     PlayerData awardResearch(int reward) { return gainExperience(reward); }
 
     PlayerData gainExperience(int reward) {

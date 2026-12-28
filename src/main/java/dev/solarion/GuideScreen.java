@@ -38,13 +38,20 @@ final class GuideScreen extends Screen {
     }
 
     static Component text(String key, Object... args) {
-        return Component.translatable("guide.solarion." + key, args);
+        if(Gamepad.icons()){
+            if(key.equals("controls"))return GamepadScreen.label("learn",PadHints.icon(0),PadHints.icon(2));
+            if(key.equals("open_recipe"))return GamepadScreen.label("recipe",PadHints.icon(0));
+        }
+        var message=Component.translatable("guide.solarion." + key, args);
+        return key.startsWith("about.") || key.startsWith("source.")?PadHints.controls(message):message;
     }
 
     @Override public boolean isPauseScreen() { return false; }
 
     @Override public void tick() {
         super.tick();
+        if(tab==3)bestiary.tick();
+        if(tab==4)craft.tick();
         if(book.getBoolean("debugJournal") && (minecraft.player==null || !minecraft.player.isCreative()
                 || !minecraft.player.isAlive()))onClose();
     }
@@ -112,6 +119,11 @@ final class GuideScreen extends Screen {
 
     private Component benefit(PlayerData.Affinity a) {
         return text("benefit", GrowthConfig.bonus(a, true), GrowthConfig.bonus(a, false));
+    }
+
+    @Override public boolean keyPressed(int key,int scan,int modifiers){
+        if(key==org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE && (tab==3 && bestiary.dismiss() || tab==4 && craft.dismiss()))return true;
+        return super.keyPressed(key,scan,modifiers);
     }
 
     @Override public boolean mouseScrolled(double mx, double my, double delta) {
@@ -231,7 +243,7 @@ final class GuideScreen extends Screen {
         g.pose().popPose();
         g.fill(tx, ty+18, tx+tw, ty+19, color("rim"));
         diamond(g, tx+tw-2, ty+18, color("gold"));
-        var message = book.getBoolean("guided") ? text("greeting", Component.keybind("key.solarion.research"))
+        var message = book.getBoolean("guided") ? text("greeting", PadHints.key("key.solarion.research"))
                 : Component.translatable("message.solarion.guide");
         g.drawWordWrap(font, message, tx, ty+27, tw, color("paper"));
         if (height >= 135) {
@@ -323,7 +335,7 @@ final class GuideScreen extends Screen {
         int goal = book.getInt("goal");
         note(rows, text("count", ids.size(), goal), 3);
         if (ids.stream().noneMatch(id -> id.startsWith("solarion:"))) note(rows, text("meadow"), -1);
-        if (ids.isEmpty()) note(rows, text("empty", Component.keybind("key.solarion.research")), -1);
+        if (ids.isEmpty()) note(rows, text("empty", PadHints.key("key.solarion.research")), -1);
         else if (ids.size()<goal) note(rows, text("more", goal-ids.size()), -1);
         else note(rows, text(book.getBoolean("boss") ? "explore" : "boss"), -1);
         int count = 0;

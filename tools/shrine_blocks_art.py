@@ -164,50 +164,42 @@ def build_all_blocks() -> tuple[dict[str, Image.Image], list[tuple[str, dict[str
     swatches: dict[str, Image.Image] = {}
     sculpted_previews: list[tuple[str, dict[str, Any], dict[str, Image.Image]]] = []
 
-    # 1) shrine_vermilion_pillar (32x32 deep peeling vermilion lacquer + bronze collars + creeping moss)
+    # 1) shrine_vermilion_pillar (32x32 SEAMLESS vertical vermilion lacquer + cedar peel — NO per-block stripes!)
     vp_side = tex32()
     vp_top = tex32()
-    rng = random.Random(201)
     for y in range(32):
+        # Seamless periodic vertical noise so stacked pillars look like monumental single tree trunks
+        yv = y / 32.0 * math.tau
         for x in range(32):
-            n = fbm(x * 0.55, y * 0.35, 11)
-            grain = math.sin(x * 1.35 + n * 3.0) * 0.5 + 0.5
-            # Subtle vertical round-column shading (brighter center, deeper edges)
+            xv = x / 32.0 * math.tau
+            n = (math.sin(xv * 2.0 + math.cos(yv * 1.0)) * 0.35
+                 + math.cos(xv * 3.0 - math.sin(yv * 2.0)) * 0.28
+                 + math.sin(x * 1.15 + math.sin(yv) * 1.4) * 0.25
+                 + math.cos(xv * 5.0 + yv * 3.0) * 0.12) * 0.5 + 0.5
+            grain = math.sin(x * 1.45 + math.sin(yv) * 1.1) * 0.5 + 0.5
             cyl = math.sin(x / 31.0 * math.pi)
-            shade = 0.68 + 0.42 * cyl
-            # Top & bottom tarnished bronze collar bands
-            if y in (1, 2, 29, 30):
-                b = lerp((88, 66, 28), (196, 154, 62), n * 0.65 + cyl * 0.35)
-                if (x + y) % 6 == 0:
-                    b = lerp(b, (56, 98, 72), 0.55)  # verdigris patina
-                c = b
-            elif y in (0, 3, 28, 31):
-                c = (28, 16, 14)
+            shade = 0.72 + 0.36 * cyl
+            peel = (math.sin(xv * 1.7 + yv * 1.0 + 1.3) * 0.5
+                    + math.cos(xv * 2.3 - yv * 2.0 + 0.6) * 0.35
+                    + math.sin(x * 0.6 + math.cos(yv) * 1.6) * 0.15) * 0.5 + 0.5
+            if peel < 0.24:
+                # Subtle dark weathered cedar wood peeking through aged lacquer
+                c = lerp((42, 22, 16), (86, 48, 34), grain * 0.8 + n * 0.2)
             else:
-                # Peeling lacquer patches revealing dark weathered cedar grain underneath
-                peel = fbm(x * 0.85, y * 0.55, 29)
-                if peel < 0.30 or (y > 22 and peel < 0.46):
-                    c = lerp((36, 20, 16), (92, 54, 38), grain * 0.85 + n * 0.15)
-                else:
-                    c = lerp((104, 18, 18), (206, 46, 36), grain * 0.55 + n * 0.45)
-                    # Fine vertical lacquer hairline crack
-                    if abs((x * 7 + y * 3) % 19 - 9) == 0 and peel < 0.62:
-                        c = (48, 12, 12)
-                c = (clamp(c[0] * shade), clamp(c[1] * shade), clamp(c[2] * shade))
-            # Creeping lush moss from damp base
-            if (y >= 24 and fbm(x * 0.8, y * 0.9, 37) > 0.42) or (y >= 17 and fbm(x * 1.1, y * 1.0, 51) > 0.72):
-                c = lerp((30, 56, 26), (94, 134, 58), fbm(x, y, 61))
+                # Rich deep traditional shrine vermilion
+                c = lerp((102, 18, 18), (192, 42, 34), grain * 0.45 + n * 0.55)
+                if abs((x * 5 + int(math.sin(yv) * 4)) % 17 - 8) == 0 and peel < 0.48:
+                    c = (58, 14, 14)
+            c = (clamp(c[0] * shade), clamp(c[1] * shade), clamp(c[2] * shade))
             vp_side.putpixel((x, y), rgba(c))
 
             # Concentric aged timber end-rings
             r = math.hypot(x - 15.5, y - 15.5)
             if r > 13.6:
-                tc = lerp((88, 18, 18), (168, 38, 30), n)
+                tc = lerp((90, 18, 18), (162, 36, 28), n)
             else:
-                ring = math.sin(r * 1.5 + n * 1.4) * 0.5 + 0.5
-                tc = lerp((40, 24, 18), (124, 80, 52), ring)
-                if abs(x - y) <= 1 and 2 < r < 11:
-                    tc = (24, 14, 12)
+                ring = math.sin(r * 1.5 + n * 1.2) * 0.5 + 0.5
+                tc = lerp((42, 24, 18), (118, 76, 48), ring)
             vp_top.putpixel((x, y), rgba(tc))
     save_pillar("shrine_vermilion_pillar", vp_side, vp_top)
     swatches["vermilion_pillar"] = vp_side
@@ -241,40 +233,56 @@ def build_all_blocks() -> tuple[dict[str, Image.Image], list[tuple[str, dict[str
     save_cube_simple("shrine_weathered_planks", wp)
     swatches["weathered_planks"] = wp
 
-    # 3) shrine_mossy_stone (32x32 chiseled dark slate flagstones, bevels, fractures, rich wet moss)
+    # 3) shrine_mossy_stone (32x32 calm monumental dark slate-granite ashlar with subtle moss crevices)
     ms = tex32()
-    # Irregular ashlar flagstone layout
     h_seams = {0, 10, 21}
     for y in range(32):
         row = 0 if y < 10 else (1 if y < 21 else 2)
         v_seam = (16 if row == 0 else (7 if row == 1 else 22))
         v_seam2 = (26 if row == 1 else -1)
         for x in range(32):
-            n = fbm(x * 0.7, y * 0.7, 33)
-            # Stone block shade variance
+            n = fbm(x * 0.65, y * 0.65, 33)
             cell_id = row * 4 + (1 if x > v_seam else 0) + (1 if v_seam2 > 0 and x > v_seam2 else 0)
-            tint = ((cell_id * 17) % 5 - 2) * 6
-            c = lerp((48, 50, 56), (118, 120, 124), n)
+            tint = ((cell_id * 13) % 5 - 2) * 3
+            c = lerp((52, 54, 60), (96, 98, 104), n)
             c = (clamp(c[0] + tint), clamp(c[1] + tint), clamp(c[2] + tint + 2))
-            # Crisp top/left chiseled bevel highlight
-            near_top = ((y - 1) in h_seams)
-            near_bot = ((y + 1) in h_seams or y == 31)
-            if near_top:
-                c = lerp(c, (162, 166, 170), 0.35)
-            elif near_bot:
-                c = lerp(c, (22, 24, 28), 0.42)
+            if (y - 1) in h_seams:
+                c = lerp(c, (132, 134, 140), 0.25)
+            elif (y + 1) in h_seams or y == 31:
+                c = lerp(c, (26, 28, 32), 0.35)
             mortar = (y in h_seams) or (x == v_seam) or (x == v_seam2)
-            crack = (abs((x - 10) - (y - 12)) == 0 and 12 <= y <= 19) or (abs((x - 24) + (y - 2)) == 0 and 2 <= y <= 8)
+            crack = (abs((x - 10) - (y - 12)) == 0 and 13 <= y <= 18)
             if mortar or crack:
-                if fbm(x * 1.15, y * 1.15, 73) > 0.34:
-                    c = lerp((28, 58, 28), (88, 130, 56), n)
+                if fbm(x * 1.1, y * 1.1, 73) > 0.56:
+                    c = lerp((42, 62, 36), (68, 92, 48), n)
                 else:
-                    c = (20, 22, 26)
-            elif fbm(x * 0.9, y * 0.9, 97) > 0.68:
-                c = lerp((34, 66, 30), (104, 142, 62), n)
+                    c = (28, 30, 34)
+            elif fbm(x * 0.85, y * 0.85, 97) > 0.80:
+                c = lerp((44, 64, 38), (74, 96, 52), n)
             ms.putpixel((x, y), rgba(c))
     save_cube_simple("shrine_mossy_stone", ms)
     swatches["mossy_stone"] = ms
+
+    # 3b) shrine_gravel (NEW 20th block: 32x32 raked pale-ash Japanese shrine gravel 玉砂利)
+    gr = tex32()
+    rng_g = random.Random(305)
+    for y in range(32):
+        rake = math.sin(y / 3.2 * math.pi) * 0.5 + 0.5
+        for x in range(32):
+            n = fbm(x * 1.1, y * 0.9, 305)
+            c = lerp((64, 64, 68), (112, 110, 108), rake * 0.38 + n * 0.62)
+            pv = rng_g.random()
+            if pv < 0.09:
+                c = lerp(c, (152, 148, 140), 0.65)  # pale pebble highlight
+            elif pv < 0.17:
+                c = lerp(c, (38, 38, 42), 0.62)     # dark slate pebble
+            elif pv < 0.185:
+                c = (118, 42, 36)                   # rare fallen autumn maple fleck
+            elif pv < 0.205:
+                c = lerp((48, 66, 38), (72, 92, 48), n)  # subtle damp moss speck
+            gr.putpixel((x, y), rgba(c))
+    save_cube_simple("shrine_gravel", gr)
+    swatches["gravel"] = gr
 
     # 4) shrine_roof_tile (32x32 sculpted curved Japanese kawara tiles + lichen + ridge highlights)
     rt = tex32()
@@ -821,7 +829,7 @@ def render_preview_sheet(
     f_title = load_font(25)
     f_sub = load_font(16)
     f_sm = load_font(12)
-    d.text((26, 18), "荒れた神社 — 32×32 高解像度テクスチャ & 立体3Dブロック (全19種)", fill=(252, 236, 198, 255), font=f_title)
+    d.text((26, 18), "荒れた神社 — 32×32 高解像度テクスチャ & 立体3Dブロック (全20種)", fill=(252, 236, 198, 255), font=f_title)
     d.line([26, 56, W - 26, 56], fill=(196, 54, 54, 210), width=2)
 
     # Top: 32x32 surface swatch strip (15 swatches cleanly across 2 rows of 8)
@@ -835,6 +843,12 @@ def render_preview_sheet(
         d.rounded_rectangle([x, y, x + 118, y + 114], radius=8, fill=(24, 26, 44, 225), outline=(92, 68, 82, 180))
         canvas.alpha_composite(img.resize((80, 80), Image.NEAREST), (x + 19, y + 8))
         d.text((x + 8, y + 92), name[:15], fill=(236, 230, 218, 255), font=f_sm)
+
+    # Add seamless stacked pillar check cleanly on the top-right header strip (no overlap!)
+    if "vermilion_pillar" in swatches:
+        for k in range(3):
+            canvas.alpha_composite(swatches["vermilion_pillar"].resize((20, 20), Image.NEAREST), (W - 220 + k * 20, 20))
+        d.text((W - 150, 24), "seamless pillar", fill=(216, 232, 248, 255), font=f_sm)
 
     # Bottom: 3D isometric renders of sculpted shrine blocks
     d.text((26, 360), "Sculpted 3D Shrine Blocks (灯籠・狛犬・賽銭箱・絵馬掛け・注連縄・篝火・御宝函・格子戸)", fill=(172, 226, 250, 255), font=f_sub)

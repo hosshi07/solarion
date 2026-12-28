@@ -1,0 +1,38 @@
+[
+  {
+    "prompt": "High-velocity orbiting golden celestial blade slicing through air in rapid Doppler whooshes, metallic starlight chime resonance, crisp looping sci-fi fantasy hum, isolated game sound effect",
+    "seconds": 2.2,
+    "seed": 84201,
+    "out": "solarion/src/main/resources/assets/solarion/sounds/nova_altair_orbit.ogg"
+  },
+  {
+    "prompt": "Tight radiant golden micro-nova star burst, crisp high crystalline shatter chime layered with punchy compact energy pop, isolated game sound effect",
+    "seconds": 1.6,
+    "seed": 84202,
+    "out": "solarion/src/main/resources/assets/solarion/sounds/nova_altair_burst.ogg"
+  },
+  {
+    "prompt": "Colossal cosmic sky magic circle awakening, tense ominous sub-bass swell with shimmering ethereal sapphire crystal harmonics, solemn celestial dread, isolated game sound effect",
+    "seconds": 3.2,
+    "seed": 84203,
+    "out": "solarion/src/main/resources/assets/solarion/sounds/nova_vega_sigil.ogg"
+  },
+  {
+    "prompt": "Fierce gravitational light-suction vortex roar rising in pitch and tension, violent crackling sapphire plasma surges rushing inward, cosmic singularity charge, isolated game sound effect",
+    "seconds": 4.2,
+    "seed": 84204,
+    "out": "solarion/src/main/resources/assets/solarion/sounds/nova_vega_charge.ogg"
+  },
+  {
+    "prompt": "Eerie hushed ominous silence with an ultra-soft haunting sub-bass pressure hum as a massive star silently descends through the night sky, extreme dramatic tension, isolated game sound effect",
+    "seconds": 3.5,
+    "seed": 84205,
+    "out": "solarion/src/main/resources/assets/solarion/sounds/nova_vega_descent.ogg"
+  },
+  {
+    "prompt": "Massive terrifying supernova star impact detonation, split-second vacuum intake followed by earth-shattering sub-bass boom and blinding crystalline light cascade reverb, colossal explosion game sound effect",
+    "seconds": 4.0,
+    "seed": 84206,
+    "out": "solarion/src/main/resources/assets/solarion/sounds/nova_vega_impact.ogg"
+  }
+]

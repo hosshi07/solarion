@@ -56,6 +56,7 @@ public final class CraftJournal {
         boolean unlocked = false;
         for (var recipe : candidates) {
             if (!recipe.item().startsWith("solarion:") || recipes.contains(recipe.journalKey())
+                    || TradeCatalog.DATA.requiresBook(recipe.journalKey())
                     || recipe.materials().isEmpty() || recipe.materials().keySet().stream()
                     .anyMatch(id -> id.startsWith("solarion:") && !found.contains(id))) continue;
             recipes.put(recipe.journalKey(), new CompoundTag());
@@ -111,7 +112,7 @@ public final class CraftJournal {
         return id != null && discover(Guide.book(Solarion.persisted(player)), id.toString());
     }
 
-    private static void notifyPlayer(ServerPlayer player) {
+    static void notifyPlayer(ServerPlayer player) {
         if(DebugJournal.preview(player)!=null)return;
         Guide.say(player, "new_recipe");
         PlayerSync.journal(player, Guide.book(Solarion.persisted(player)).getCompound(RECIPES));

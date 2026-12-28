@@ -180,10 +180,12 @@ final class SigilRenderer {
                     scale *= AffinityScaling.range(ClientPlayerData.current().orElse(null), PlayerData.Affinity.CHAOS);
                 }
                 boolean isUprightGate = "red_devil_gate".equals(p.definition())
-                        || "vampire_sword_gate".equals(p.definition());
+                        || "vampire_sword_gate".equals(p.definition())
+                        || "nova_sirius_sigil".equals(p.definition());
                 boolean isOverhead = "demon_grimoire_sigil".equals(p.definition())
                         || "apocalypse_sky_sigil".equals(p.definition())
                         || "vega_grand_sigil".equals(p.definition())
+                        || "nova_vega_grand_sigil".equals(p.definition())
                         || "tzitzimitl_summon_sigil".equals(p.definition());
                 double lift = (isOverhead || isUprightGate) ? 0.0 : Math.max(0.0, -minDepth) * style.depth() * 0.72 * scale + 0.08;
                 Vec3 anchor = p.position().add(0, lift, 0);
@@ -194,7 +196,7 @@ final class SigilRenderer {
                     anchor=anchor.add(0,rise*1.28,0);
                     scale*=arriving ? 1-.3*phase : 1-.42*phase*phase;
                 }
-                double cullDist = Math.max(128.0, style.scale() * 8.0);
+                double cullDist = Math.max(160.0, style.scale() * 6.0);
                 if (anchor.distanceToSqr(eye) > cullDist * cullDist) continue;
                 Vec3 axis;
                 Vec3 right;
@@ -219,6 +221,7 @@ final class SigilRenderer {
                         || "queens_coffin_summon_circle".equals(p.definition())
                         || "apocalypse_sky_sigil".equals(p.definition())
                         || "vega_grand_sigil".equals(p.definition())
+                        || "nova_vega_grand_sigil".equals(p.definition())
                         || "tzitzimitl_summon_sigil".equals(p.definition())
                         || "demon_grimoire_sigil".equals(p.definition())
                         || "red_devil_gate".equals(p.definition());

@@ -138,6 +138,10 @@ final class ShrineDungeon {
             new ShrineEmaRackBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.PODZOL).strength(1.8f, 3.5f).noOcclusion().sound(SoundType.WOOD)));
 
+    static final RegistryObject<Block> GRAVEL = block("shrine_gravel", () ->
+            new Block(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_GRAY).strength(0.9f, 1.5f).sound(SoundType.GRAVEL)));
+
     private static <T extends Block> RegistryObject<T> block(String name, java.util.function.Supplier<T> sup) {
         RegistryObject<T> reg = BLOCKS.register(name, sup);
         ITEMS.register(name, () -> new BlockItem(reg.get(), new Item.Properties()));

@@ -37,6 +37,11 @@ public record ShrineSite(BlockPos center,BlockPos hall,BlockPos chest,List<Block
                 && p.getY()>=Math.min(hall.getY(),chest.getY())-1 && p.getY()<Math.max(hall.getY(),chest.getY())+DATA.hallHeight();
     }
 
+    static ShrineSite layout(List<BlockPos> targets,int y){
+        var points=targets.stream().map(p->new BlockPos(p.getX(),y,p.getZ())).toList();
+        return new ShrineSite(points.get(0),points.get(1).above(),points.get(2).above(),
+                List.copyOf(points.subList(4,7)),points.get(3),List.copyOf(points.subList(7,points.size())));
+    }
     static final class Search {
         private static final TicketType<ChunkPos> REGION=TicketType.create("solarion_shrine",Comparator.comparingLong(ChunkPos::toLong));
         private final List<ChunkPos> pending=new ArrayList<>();
@@ -57,7 +62,10 @@ public record ShrineSite(BlockPos center,BlockPos hall,BlockPos chest,List<Block
                 DATA.patrol().forEach(v->targets.add(offset.apply(v)));
                 started=w.getGameTime();
                 if(targets.stream().anyMatch(p->!w.getWorldBorder().isWithinBounds(p)))return true;
-                targets.stream().map(ChunkPos::new).distinct().forEach(pos->{
+                var min=new ChunkPos(c.offset(-38,0,-26));
+                var max=new ChunkPos(c.offset(38,0,46));
+                if(!w.getWorldBorder().isWithinBounds(min) || !w.getWorldBorder().isWithinBounds(max))return true;
+                ChunkPos.rangeClosed(min,max).forEach(pos->{
                     pending.add(pos);
                     w.getChunkSource().addRegionTicket(REGION,pos,0,pos);
                 });
@@ -79,8 +87,15 @@ public record ShrineSite(BlockPos center,BlockPos hall,BlockPos chest,List<Block
                             || !points.isEmpty() && Math.abs(pos.getY()-points.get(0).getY())>DATA.maxRelief())return null;
                     points.add(pos);
                 }
-                var site=new ShrineSite(points.get(0),points.get(1),points.get(2),List.copyOf(points.subList(4,7)),
-                        points.get(3),List.copyOf(points.subList(7,points.size())));
+                var center=points.get(0);
+                if(w.isOutsideBuildHeight(center.above(22)))return null;
+                // Reject steep ridges along the entire approach, not just the mob anchors.
+                for(int x=-36;x<=36;x+=4)for(int z=-24;z<=44;z+=4){
+                    if(Math.abs(x)>(z< -12?14:z>6?22:36))continue;
+                    var surface=w.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,center.offset(x,0,z));
+                    if(Math.abs(surface.getY()-center.getY())>DATA.maxRelief())return null;
+                }
+                var site=layout(targets,center.getY());
                 return site.inside(site.chest()) && !site.inside(site.boss())?site:null;
             }finally{
                 for(var pos:pending)w.getChunkSource().removeRegionTicket(REGION,pos,0,pos);

@@ -86,9 +86,15 @@ public final class TempleRewards {
         }
         if(!root.contains(PENDING))return;
         var pending=root.getCompound(PENDING);
+        deliverItems(p,pending);
+        if(pending.isEmpty())root.remove(PENDING);
+        else if(p.tickCount%100==0)LawTemple.message(p,"law_pending");
+    }
+
+    static void deliverItems(ServerPlayer p,CompoundTag pending){
         boolean changed=false;
         for(String key:new HashSet<>(pending.getAllKeys())){
-            var item=ForgeRegistries.ITEMS.getValue(Meadow.id(key));
+            var item=ForgeRegistries.ITEMS.getValue(key.contains(":")?net.minecraft.resources.ResourceLocation.tryParse(key):Meadow.id(key));
             if(item==null)continue;
             var stack=new ItemStack(item,pending.getInt(key));
             var inv=p.getInventory();
@@ -107,7 +113,5 @@ public final class TempleRewards {
             p.getInventory().setChanged();
             CraftJournal.scan(p);
         }
-        if(pending.isEmpty())root.remove(PENDING);
-        else if(p.tickCount%100==0)LawTemple.message(p,"law_pending");
     }
 }

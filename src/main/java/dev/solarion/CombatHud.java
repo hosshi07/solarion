@@ -281,7 +281,7 @@ public final class CombatHud {
         if(start+visible<count) centered(g,Component.literal("›"),left+span+9,y+6,10,theme.selected());
         if(showRefill()) {
             int x=width-setting("inset")-42, top=height-setting("inset")-18;
-            centered(g,Component.translatable("form.solarion.refill_key",MagicClient.REFILL.getTranslatedKeyMessage()),
+            centered(g,Component.translatable("form.solarion.refill_key",Gamepad.icons()?PadHints.button(PadConfig.Action.FORM_REFILL):MagicClient.REFILL.getTranslatedKeyMessage()),
                     x+21,top-11,42,theme.text());
             g.renderItem(CraftPanel.stack(state.consumable()),x,top);
             centered(g,Component.literal(Integer.toString(state.supplies())),x+30,top+4,24,theme.text());

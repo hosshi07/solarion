@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "solarion:item/collector_magnet"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "solarion:active": 1.0
+      },
+      "model": "solarion:item/collector_magnet_active"
+    }
+  ]
+}

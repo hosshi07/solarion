@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "solarion:item/trade_recipe_book"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "solarion:book_variant": 0.25
+      },
+      "model": "solarion:item/trade_recipe_book_meadow"
+    },
+    {
+      "predicate": {
+        "solarion:book_variant": 0.5
+      },
+      "model": "solarion:item/trade_recipe_book_heretic"
+    },
+    {
+      "predicate": {
+        "solarion:book_variant": 0.75
+      },
+      "model": "solarion:item/trade_recipe_book_cave"
+    },
+    {
+      "predicate": {
+        "solarion:book_variant": 1.0
+      },
+      "model": "solarion:item/trade_recipe_book_temple"
+    }
+  ]
+}

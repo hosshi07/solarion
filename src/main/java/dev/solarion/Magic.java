@@ -27,6 +27,7 @@ final class Magic {
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, Solarion.ID);
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, Solarion.ID);
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, Solarion.ID);
+    static final RegistryObject<Item> TRADE_BOOK = ITEMS.register("trade_recipe_book",TradeCatalog.Book::new);
     static final RegistryObject<Item> MANTLE = ITEMS.register("star_mantle", StarMantle::new);
     static final RegistryObject<Item> DEBUG_WAND = ITEMS.register("debug_wand",DebugItems.Wand::new);
     static final RegistryObject<Item> DEBUG_JOURNAL = ITEMS.register("debug_journal",DebugJournal::new);

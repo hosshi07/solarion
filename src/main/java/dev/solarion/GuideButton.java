@@ -87,8 +87,12 @@ final class GuideButton extends Button {
     static void fit(GuiGraphics g, Component label, int x, int y, int width, int tint) {
         var font = Minecraft.getInstance().font;
         if (font.width(label) <= width) g.drawString(font, label, x, y, tint);
-        else g.drawString(font, font.plainSubstrByWidth(label.getString(), width - 10)
-                + GuideScreen.text("ellipsis").getString(), x, y, tint);
+        else {
+            var dots=GuideScreen.text("ellipsis");
+            var shortLabel=font.substrByWidth(label,Math.max(0,width-font.width(dots)));
+            var text=net.minecraft.network.chat.FormattedText.composite(shortLabel,dots);
+            g.drawString(font,net.minecraft.locale.Language.getInstance().getVisualOrder(text),x,y,tint);
+        }
     }
 
     @Override public void renderWidget(GuiGraphics g, int mx, int my, float partial) {

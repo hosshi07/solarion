@@ -30,7 +30,7 @@ final class CraftPanel extends JournalGrid<GuideData.Recipe> {
     private final GuideButton layout, supplies, alternative;
     private boolean materials;
 
-    CraftPanel(CompoundTag book, int x, int y, int w, int h, Consumer<GuideButton> add) {
+    CraftPanel(CompoundTag book, int x, int y, int w, int h, Consumer<net.minecraft.client.gui.components.AbstractWidget> add) {
         super(false,book,x,y,w,h,add);
         layout = new GuideButton(text("recipe"),20,x,y+29,w/2-2,20,b -> materials = false);
         supplies = new GuideButton(text("supplies"),21,x+w/2+2,y+29,w/2-2,20,b -> materials = true);
@@ -72,6 +72,7 @@ final class CraftPanel extends JournalGrid<GuideData.Recipe> {
         return benchOnly ? all.stream().filter(r -> r.process()!=null).toList() : all;
     }
 
+    @Override String areaId(GuideData.Recipe entry){return entry.item();}
     @Override String displayName(GuideData.Recipe entry){return stack(entry.item()).getHoverName().getString();}
     @Override int metric(GuideData.Recipe entry,ViewPreferences.Order order){
         if(order==ViewPreferences.Order.MATERIALS)return entry.materials().size();

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "solarion:block/trade_roof_tile",
+    "top": "solarion:block/trade_roof_tile",
+    "side": "solarion:block/trade_roof_tile"
+  }
+}

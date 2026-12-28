@@ -82,6 +82,11 @@ final class LawTemple extends SavedData {
         }
         return t;
     }
+    boolean contains(BlockPos pos){
+        return center!=null && Math.abs(pos.getX()-center.getX())<=DATA.extent()
+                && Math.abs(pos.getZ()-center.getZ())<=DATA.extent()
+                && pos.getY()>=center.getY()-DATA.depth() && pos.getY()<=center.getY()+GreatSanctum.maxHeight();
+    }
     boolean open(){return mask==7;}
     int count(){return Integer.bitCount(mask);}
     boolean failed(){return center==null && attempt>=DATA.attempts();}

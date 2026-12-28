@@ -106,6 +106,10 @@ final class AstralEntitiesClient {
         event.registerEntityRenderer(AstralWeapons.VEGA_STAR.get(), VegaStarRenderer::new);
         event.registerEntityRenderer(AstralWeapons.ANTARES_WARD.get(), AntaresWardRenderer::new);
         event.registerEntityRenderer(AstralWeapons.POCKET_STAR.get(), PocketStarRenderer::new);
+        event.registerEntityRenderer(AstralWeapons.NOVA_SIRIUS_STAR.get(), NovaSiriusStarRenderer::new);
+        event.registerEntityRenderer(AstralWeapons.NOVA_ALTAIR_STAR.get(), NovaAltairStarRenderer::new);
+        event.registerEntityRenderer(AstralWeapons.NOVA_VEGA_STAR.get(), NovaVegaStarRenderer::new);
+        event.registerEntityRenderer(AstralWeapons.DARK_NEBULA.get(), DarkNebulaRenderer::new);
         event.registerEntityRenderer(AstralEntities.TZITZIMITL.get(), ctx -> {
             var r = new MobRenderer<AstralEntities.TzitzimitlEntity, TzitzimitlModel>(ctx, new TzitzimitlModel(), 1.05f) {
                 @Override public ResourceLocation getTextureLocation(AstralEntities.TzitzimitlEntity e) {
@@ -833,17 +837,81 @@ final class AstralEntitiesClient {
                 VegaStarRenderer.emitSphere(buf, mat, 0.96f * pulse, 10, 6, 255, 186, 82, 22, time * 0.03f);
             }
 
-            // 2) Obliquely tilted orbiting blue Hymetius ring (visible in BOTH 1st- and 3rd-person)
-            float spin = time * AstralWeapons.AntaresWardEntity.RING_SPEED;
-            float tilt = AstralWeapons.AntaresWardEntity.RING_TILT_RAD;
-            VegaStarRenderer.drawTiltedRing(buf, mat, orbitR * 0.90f, orbitR * 1.12f, spin, tilt, 28, 72, 210, 120);
-            VegaStarRenderer.drawTiltedRing(buf, mat, orbitR * 0.96f, orbitR * 1.05f, -spin * 0.7f, tilt, 92, 188, 255, 185);
+            // 2-3) Base Antares ONLY: obliquely tilted blue Hymetius ring & 4 blue plasma orbs.
+            // Nova Antares displays exclusively the 4 colored Tzitzimitl orbiting planets.
+            if (!e.isNovaMode()) {
+                float spin = time * AstralWeapons.AntaresWardEntity.RING_SPEED;
+                float tilt = AstralWeapons.AntaresWardEntity.RING_TILT_RAD;
+                VegaStarRenderer.drawTiltedRing(buf, mat, orbitR * 0.90f, orbitR * 1.12f, spin, tilt, 28, 72, 210, 120);
+                VegaStarRenderer.drawTiltedRing(buf, mat, orbitR * 0.96f, orbitR * 1.05f, -spin * 0.7f, tilt, 92, 188, 255, 185);
 
-            // 3) 4 orbiting luminous blue plasma orbs with curved trailing ribbons
-            for (int k = 0; k < 4; k++) {
-                float orbA = spin + k * Mth.HALF_PI;
-                emitOrbitOrb(buf, mat, orbitR, orbA, tilt);
-                emitOrbitTrail(buf, mat, orbitR, orbA, tilt);
+                for (int k = 0; k < 4; k++) {
+                    float orbA = spin + k * Mth.HALF_PI;
+                    emitOrbitOrb(buf, mat, orbitR, orbA, tilt);
+                    emitOrbitTrail(buf, mat, orbitR, orbA, tilt);
+                }
+            }
+
+            // 4) Nova Antares: 4 autonomous Tzitzimitl color-coded orbiting planets + telegraphs!
+            if (e.isNovaMode()) {
+                float pOrbitR = 2.45f;
+                float pOrbitY = 0.45f;
+                float pSpeed = 0.042f;
+                int active = e.activePlanet();
+                int[][] idleRgb = {
+                        {194, 78, 46},   // 0: Crimson-Orange (AoE)
+                        {44, 138, 176},  // 1: Cyan-Blue (Barrier Heal)
+                        {186, 144, 52},  // 2: Gold (Buff)
+                        {86, 70, 178}    // 3: Violet (Star Volley)
+                };
+                int[][] flareRgb = {
+                        {255, 106, 50},
+                        {82, 226, 255},
+                        {255, 226, 104},
+                        {172, 138, 255}
+                };
+                VegaStarRenderer.drawFlatRing(buf, mat, pOrbitY, pOrbitR - 0.03f, pOrbitR + 0.03f, 128, 162, 224, 52);
+                var camRot = this.entityRenderDispatcher.cameraOrientation();
+                for (int i = 0; i < 4; i++) {
+                    float a = time * pSpeed + i * Mth.HALF_PI;
+                    float px = Mth.cos(a) * pOrbitR;
+                    float pz = Mth.sin(a) * pOrbitR;
+                    float py = pOrbitY + Mth.sin(time * 0.09f + i * 1.5f) * 0.12f;
+                    boolean flaring = (active == i);
+                    mat.translate(px, py, pz);
+                    if (flaring) {
+                        float fp = 0.92f + 0.16f * Mth.sin(time * 0.55f);
+                        float pr = 0.36f * fp;
+                        VegaStarRenderer.emitSphere(buf, mat, pr * 0.55f, 10, 6, 255, 255, 255, 250, time * 0.08f);
+                        VegaStarRenderer.emitSphere(buf, mat, pr, 12, 8, flareRgb[i][0], flareRgb[i][1], flareRgb[i][2], 235, -time * 0.06f);
+                        VegaStarRenderer.emitSphere(buf, mat, pr * 1.55f, 10, 6, flareRgb[i][0], flareRgb[i][1], flareRgb[i][2], 95, 0f);
+                        VegaStarRenderer.drawFlatRing(buf, mat, 0f, pr * 1.32f, pr * 1.62f, flareRgb[i][0], flareRgb[i][1], flareRgb[i][2], 190);
+                    } else {
+                        VegaStarRenderer.emitSphere(buf, mat, 0.20f, 10, 6, idleRgb[i][0], idleRgb[i][1], idleRgb[i][2], 150, time * 0.02f);
+                        VegaStarRenderer.emitSphere(buf, mat, 0.28f, 8, 5, flareRgb[i][0], flareRgb[i][1], flareRgb[i][2], 46, 0f);
+                    }
+                    mat.translate(-px, -py, -pz);
+                    if (flaring) {
+                        stack.pushPose();
+                        stack.translate(px, py, pz);
+                        stack.mulPose(camRot);
+                        PocketStarRenderer.emitSpike(buf, stack.last().pose(), 1.15f, 0.08f,
+                                255, 255, 255, flareRgb[i][0], flareRgb[i][1], flareRgb[i][2], 230);
+                        stack.popPose();
+                    }
+                }
+                if (e.buffTicks() > 0) {
+                    VegaStarRenderer.drawFlatRing(buf, mat, -baseH + 0.16f, 1.55f, 1.88f, 255, 224, 108, 145);
+                }
+                int pulseAge = e.aoePulse();
+                if (pulseAge > 0) {
+                    float u = 1f - pulseAge / 16f;
+                    float rad = Mth.lerp(1f - (1f - u) * (1f - u), 1.4f,
+                            (float) AstralWeaponsRules.DATA.novaAntaresCore().aoeRadius() * 1.05f);
+                    int al = (int) (215 * (1f - u * u));
+                    VegaStarRenderer.drawFlatRing(buf, mat, -baseH + 0.35f, rad * 0.80f, rad, 255, 106, 50, al);
+                    VegaStarRenderer.drawFlatRing(buf, mat, -baseH + 0.42f, rad * 0.90f, rad * 1.04f, 255, 236, 176, al);
+                }
             }
 
             tess.end();
@@ -1335,6 +1403,405 @@ final class AstralEntitiesClient {
             }
 
             tess.end();
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.depthMask(true);
+            RenderSystem.enableCull();
+            RenderSystem.disableBlend();
+            stack.popPose();
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. NOVA SIRIUS STAR RENDERER — 1B Pure-White Star + Small Nova Explosion
+    // -----------------------------------------------------------------------
+    private static final class NovaSiriusStarRenderer extends EntityRenderer<AstralWeapons.NovaSiriusStarEntity> {
+        private static final ResourceLocation WHITE_TEX =
+                ResourceLocation.fromNamespaceAndPath("minecraft", "textures/misc/white.png");
+
+        NovaSiriusStarRenderer(EntityRendererProvider.Context ctx) {
+            super(ctx);
+            this.shadowRadius = 0.0f;
+        }
+
+        @Override public ResourceLocation getTextureLocation(AstralWeapons.NovaSiriusStarEntity entity) {
+            return WHITE_TEX;
+        }
+
+        @Override public boolean shouldRender(AstralWeapons.NovaSiriusStarEntity e, Frustum c, double x, double y, double z) {
+            return e.distanceToSqr(x, y, z) < 160.0 * 160.0;
+        }
+
+        @Override public void render(AstralWeapons.NovaSiriusStarEntity e, float yaw, float partial,
+                                     PoseStack stack, MultiBufferSource buffers, int packedLight) {
+            int ph = e.phase();
+            float age = e.ageTicks() + partial;
+            float baseR = e.starRadius(); // 0.5f => exact 1-block diameter!
+
+            RenderSystem.enableBlend();
+            RenderSystem.blendFuncSeparate(
+                    GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
+                    GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+            RenderSystem.disableCull();
+            RenderSystem.depthMask(false);
+            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+
+            Tesselator tess = Tesselator.getInstance();
+            BufferBuilder buf = tess.getBuilder();
+            buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            Matrix4f mat = stack.last().pose();
+
+            if (ph == AstralWeapons.NovaSiriusStarEntity.PHASE_BLAST) {
+                float u = Mth.clamp((age - e.impactAge()) / (float) AstralWeapons.NovaSiriusStarEntity.BLAST_DURATION, 0f, 1f);
+                float fade = 1f - u;
+                float br = e.blastRadius() * (0.28f + 0.92f * (float) Math.sqrt(u));
+                VegaStarRenderer.emitSphere(buf, mat, br * 0.55f, 14, 10, 255, 255, 255, (int) (245 * fade), age * 0.08f);
+                VegaStarRenderer.emitSphere(buf, mat, br, 14, 10, 178, 234, 255, (int) (185 * fade), -age * 0.05f);
+                VegaStarRenderer.drawTiltedRing(buf, mat, br * 0.92f, br * 1.15f, age * 0.12f, 0.25f, 224, 248, 255, (int) (210 * fade));
+                VegaStarRenderer.drawTiltedRing(buf, mat, br * 0.72f, br * 0.88f, -age * 0.16f, -0.55f, 128, 212, 255, (int) (180 * fade));
+            } else {
+                float grow = ph == AstralWeapons.NovaSiriusStarEntity.PHASE_CHARGE
+                        ? Mth.clamp(age / e.chargeTicks(), 0.15f, 1.0f) : 1.0f;
+                float r = baseR * (0.25f + 0.75f * grow) * (0.96f + 0.06f * Mth.sin(age * 0.45f));
+                VegaStarRenderer.emitSphere(buf, mat, r * 0.62f, 14, 10, 255, 255, 255, 252, age * 0.06f);
+                VegaStarRenderer.emitSphere(buf, mat, r, 14, 10, 222, 244, 255, 220, -age * 0.04f);
+                VegaStarRenderer.emitSphere(buf, mat, r * 1.48f, 12, 8, 128, 206, 255, 88, age * 0.03f);
+                stack.pushPose();
+                stack.mulPose(this.entityRenderDispatcher.cameraOrientation());
+                Matrix4f bm = stack.last().pose();
+                PocketStarRenderer.emitBillboardHalo(buf, bm, r * 2.5f, 152, 224, 255, 85);
+                PocketStarRenderer.emitSpike(buf, bm, r * 3.8f, r * 0.14f, 255, 255, 255, 168, 228, 255, 220);
+                PocketStarRenderer.emitSpike(buf, bm, r * 2.1f, r * 0.10f, 255, 255, 255, 128, 206, 255, 150, Mth.PI * 0.25f);
+                stack.popPose();
+            }
+
+            tess.end();
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.depthMask(true);
+            RenderSystem.enableCull();
+            RenderSystem.disableBlend();
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // 8. NOVA ALTAIR STAR RENDERER — Medium Oblate Gold-White Orbiting Star
+    // -----------------------------------------------------------------------
+    private static final class NovaAltairStarRenderer extends EntityRenderer<AstralWeapons.NovaAltairStarEntity> {
+        private static final ResourceLocation WHITE_TEX =
+                ResourceLocation.fromNamespaceAndPath("minecraft", "textures/misc/white.png");
+
+        NovaAltairStarRenderer(EntityRendererProvider.Context ctx) {
+            super(ctx);
+            this.shadowRadius = 0.0f;
+        }
+
+        @Override public ResourceLocation getTextureLocation(AstralWeapons.NovaAltairStarEntity entity) {
+            return WHITE_TEX;
+        }
+
+        @Override public boolean shouldRender(AstralWeapons.NovaAltairStarEntity e, Frustum c, double x, double y, double z) {
+            return e.distanceToSqr(x, y, z) < 160.0 * 160.0;
+        }
+
+        @Override public void render(AstralWeapons.NovaAltairStarEntity e, float yaw, float partial,
+                                     PoseStack stack, MultiBufferSource buffers, int packedLight) {
+            int ph = e.phase();
+            float age = e.ageTicks() + partial;
+            float baseR = e.starRadius();
+
+            RenderSystem.enableBlend();
+            RenderSystem.blendFuncSeparate(
+                    GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
+                    GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+            RenderSystem.disableCull();
+            RenderSystem.depthMask(false);
+            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+
+            Tesselator tess = Tesselator.getInstance();
+            BufferBuilder buf = tess.getBuilder();
+            buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            Matrix4f mat = stack.last().pose();
+
+            if (ph == AstralWeapons.NovaAltairStarEntity.PHASE_BLAST) {
+                float u = Mth.clamp((age - e.impactAge()) / (float) AstralWeapons.NovaAltairStarEntity.BLAST_DURATION, 0f, 1f);
+                float fade = 1f - u;
+                float br = e.blastRadius() * (0.30f + 0.85f * (float) Math.sqrt(u));
+                VegaStarRenderer.emitSphere(buf, mat, br * 0.50f, 12, 8, 255, 254, 240, (int) (240 * fade), age * 0.09f);
+                VegaStarRenderer.emitSphere(buf, mat, br, 12, 8, 255, 214, 118, (int) (175 * fade), -age * 0.06f);
+                VegaStarRenderer.drawTiltedRing(buf, mat, br * 0.86f, br * 1.12f, age * 0.14f, 0.22f, 255, 234, 148, (int) (200 * fade));
+            } else {
+                float r = baseR * (0.95f + 0.06f * Mth.sin(age * 0.52f));
+                stack.pushPose();
+                stack.scale(1.0f, 0.86f, 1.0f);
+                Matrix4f sm = stack.last().pose();
+                VegaStarRenderer.emitSphere(buf, sm, r * 0.60f, 14, 10, 255, 254, 238, 250, age * 0.08f);
+                VegaStarRenderer.emitSphere(buf, sm, r, 14, 10, 255, 224, 134, 215, -age * 0.06f);
+                VegaStarRenderer.emitSphere(buf, sm, r * 1.42f, 12, 8, 242, 184, 72, 82, age * 0.04f);
+                stack.popPose();
+                VegaStarRenderer.drawTiltedRing(buf, mat, r * 1.25f, r * 1.72f, age * 0.28f, 0.14f, 255, 236, 152, 190);
+                VegaStarRenderer.drawTiltedRing(buf, mat, r * 1.40f, r * 1.56f, -age * 0.22f, -0.45f, 255, 254, 224, 150);
+                stack.pushPose();
+                stack.mulPose(this.entityRenderDispatcher.cameraOrientation());
+                Matrix4f bm = stack.last().pose();
+                PocketStarRenderer.emitSpike(buf, bm, r * 3.1f, r * 0.13f, 255, 254, 240, 255, 216, 118, 210);
+                stack.popPose();
+            }
+
+            tess.end();
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.depthMask(true);
+            RenderSystem.enableCull();
+            RenderSystem.disableBlend();
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // 9. NOVA VEGA STAR RENDERER — 3x Colossal Blue Star, Fierce Suction & Supernova
+    // -----------------------------------------------------------------------
+    private static final class NovaVegaStarRenderer extends EntityRenderer<AstralWeapons.NovaVegaStarEntity> {
+        private static final ResourceLocation WHITE_TEX =
+                ResourceLocation.fromNamespaceAndPath("minecraft", "textures/misc/white.png");
+
+        NovaVegaStarRenderer(EntityRendererProvider.Context ctx) {
+            super(ctx);
+            this.shadowRadius = 0.0f;
+        }
+
+        @Override public ResourceLocation getTextureLocation(AstralWeapons.NovaVegaStarEntity entity) {
+            return WHITE_TEX;
+        }
+
+        @Override public boolean shouldRender(AstralWeapons.NovaVegaStarEntity e, Frustum c, double x, double y, double z) {
+            return e.distanceToSqr(x, y, z) < 240.0 * 240.0;
+        }
+
+        @Override public void render(AstralWeapons.NovaVegaStarEntity e, float yaw, float partial,
+                                     PoseStack stack, MultiBufferSource buffers, int packedLight) {
+            float time = e.ageTicks() + partial;
+            int ph = e.phase();
+            int charge = e.chargeTicks();
+            float maxR = e.maxStarRadius();
+            float blastR = e.blastRadius();
+
+            stack.pushPose();
+            Matrix4f mat = stack.last().pose();
+
+            RenderSystem.enableBlend();
+            RenderSystem.blendFuncSeparate(
+                    GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
+                    GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+            RenderSystem.disableCull();
+            RenderSystem.depthMask(false);
+            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+
+            Tesselator tess = Tesselator.getInstance();
+            BufferBuilder buf = tess.getBuilder();
+            buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+
+            if (ph == AstralWeapons.NovaVegaStarEntity.PHASE_CHARGE) {
+                float p = Mth.clamp(time / charge, 0f, 1f);
+                float ease = 1f - (1f - p) * (1f - p) * (1f - p);
+                float pulse = 0.96f + 0.06f * Mth.sin(time * 0.34f);
+                float curR = maxR * (0.06f + 0.94f * ease) * pulse;
+
+                // 16 fierce wide-area 3D spiraling light-suction ribbons violently feeding the forming 3x Vega!
+                drawIntenseSuctionStreams(buf, mat, time, p, curR);
+                // Multi-layered colossal sapphire-white star sphere
+                VegaStarRenderer.drawStarSphere(buf, mat, curR, time, 0.90f + 0.10f * p);
+                // Deep navy gravitational lensing ring + twin plasma coronas
+                VegaStarRenderer.drawTiltedRing(buf, mat, curR * 1.18f, curR * 1.32f, time * 0.05f, 0.36f, 28, 72, 198, (int) (135 * p));
+                VegaStarRenderer.drawTiltedRing(buf, mat, curR * 1.30f, curR * 1.40f, -time * 0.04f, -0.48f, 148, 226, 255, (int) (125 * p));
+            } else if (ph == AstralWeapons.NovaVegaStarEntity.PHASE_DESCENT) {
+                // Silent, ominous, serene descent of the colossal star
+                float curR = maxR * (0.98f + 0.03f * Mth.sin(time * 0.25f));
+                VegaStarRenderer.drawStarSphere(buf, mat, curR, time, 1.0f);
+                VegaStarRenderer.drawTiltedRing(buf, mat, curR * 1.24f, curR * 1.32f, time * 0.03f, 0.18f, 180, 232, 255, 110);
+                VegaStarRenderer.drawFlatRing(buf, mat, -curR * 0.95f, curR * 1.10f, curR * 1.55f, 52, 148, 255, 95);
+            } else {
+                float t = Mth.clamp((time - e.impactAge()) / AstralWeapons.NovaVegaStarEntity.BLAST_DURATION, 0f, 1f);
+                float easeOut = 1f - (1f - t) * (1f - t);
+                float alphaScale = 1f - t * t;
+                // Blinding 3x supernova dome
+                float domeR = Mth.lerp(easeOut, maxR * 0.90f, blastR * 1.52f);
+                VegaStarRenderer.emitSphere(buf, mat, domeR, 16, 12, 52, 152, 255, (int) (115 * alphaScale), 0f);
+                VegaStarRenderer.emitSphere(buf, mat, domeR * 0.68f, 14, 10, 182, 236, 255, (int) (175 * alphaScale), 0f);
+                VegaStarRenderer.emitSphere(buf, mat, domeR * 0.42f, 12, 8, 255, 255, 255, (int) (240 * alphaScale), 0f);
+                // Vertical pillar of blinding white-blue starlight shooting skyward
+                drawLightPillar(buf, mat, blastR * 0.36f * (1f - t * 0.45f), 58f, (int) (220 * alphaScale));
+                // 3 massive expanding horizontal & counter-tilted shockwave rings
+                float waveR = Mth.lerp(easeOut, maxR, blastR * 2.35f);
+                VegaStarRenderer.drawFlatRing(buf, mat, 0.35f, waveR * 0.78f, waveR, 52, 152, 255, (int) (215 * alphaScale));
+                VegaStarRenderer.drawFlatRing(buf, mat, 0.50f, waveR * 0.90f, waveR * 1.05f, 244, 251, 255, (int) (240 * alphaScale));
+                VegaStarRenderer.drawTiltedRing(buf, mat, waveR * 0.60f, waveR * 0.74f, time * 0.04f, 0.52f, 134, 221, 255, (int) (185 * alphaScale));
+                VegaStarRenderer.drawTiltedRing(buf, mat, waveR * 0.50f, waveR * 0.62f, -time * 0.05f, -0.48f, 23, 66, 168, (int) (170 * alphaScale));
+            }
+
+            tess.end();
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.depthMask(true);
+            RenderSystem.enableCull();
+            RenderSystem.disableBlend();
+            stack.popPose();
+        }
+
+        private static void drawIntenseSuctionStreams(BufferBuilder buf, Matrix4f mat, float time, float p, float curR) {
+            int streams = 16;
+            int segs = 14;
+            float outer = 38.0f + (1f - p) * 10.0f;
+            float spinRate = 0.065f + p * 0.095f;
+            for (int s = 0; s < streams; s++) {
+                float baseA = (float) (s * Math.PI * 2.0 / streams) + time * spinRate;
+                float yAmp = ((s % 2 == 0) ? 1f : -1f) * (6.5f + (s % 4) * 3.2f);
+                boolean pale = (s % 2 == 0);
+                int cr = pale ? 224 : 58;
+                int cg = pale ? 246 : 162;
+                int cb = 255;
+                for (int i = 0; i < segs; i++) {
+                    float u0 = i / (float) segs;
+                    float u1 = (i + 1) / (float) segs;
+                    float r0 = Mth.lerp(u0 * u0, outer, curR * 0.85f);
+                    float r1 = Mth.lerp(u1 * u1, outer, curR * 0.85f);
+                    float a0 = baseA + u0 * 2.3f;
+                    float a1 = baseA + u1 * 2.3f;
+                    float y0 = yAmp * (1f - u0) * Mth.sin(u0 * Mth.PI + time * 0.04f);
+                    float y1 = yAmp * (1f - u1) * Mth.sin(u1 * Mth.PI + time * 0.04f);
+                    float hw0 = (0.18f + 0.55f * u0) * (0.5f + 0.5f * p);
+                    float hw1 = (0.18f + 0.55f * u1) * (0.5f + 0.5f * p);
+                    int al0 = (int) (u0 * 195 * (0.35f + 0.65f * p));
+                    int al1 = (int) (u1 * 195 * (0.35f + 0.65f * p));
+                    float x0 = Mth.cos(a0) * r0, z0 = Mth.sin(a0) * r0;
+                    float x1 = Mth.cos(a1) * r1, z1 = Mth.sin(a1) * r1;
+                    buf.vertex(mat, x0, y0 - hw0, z0).color(cr, cg, cb, al0).endVertex();
+                    buf.vertex(mat, x0, y0 + hw0, z0).color(cr, cg, cb, al0).endVertex();
+                    buf.vertex(mat, x1, y1 + hw1, z1).color(255, 255, 255, al1).endVertex();
+                    buf.vertex(mat, x1, y1 - hw1, z1).color(255, 255, 255, al1).endVertex();
+                }
+            }
+        }
+
+        private static void drawLightPillar(BufferBuilder buf, Matrix4f mat, float r, float h, int alpha) {
+            if (alpha <= 2 || r <= 0.1f) return;
+            int sides = 12;
+            for (int i = 0; i < sides; i++) {
+                float a0 = (float) (i * Math.PI * 2.0 / sides);
+                float a1 = (float) ((i + 1) * Math.PI * 2.0 / sides);
+                float x0 = Mth.cos(a0) * r, z0 = Mth.sin(a0) * r;
+                float x1 = Mth.cos(a1) * r, z1 = Mth.sin(a1) * r;
+                buf.vertex(mat, x0, 0f, z0).color(255, 255, 255, alpha).endVertex();
+                buf.vertex(mat, x1, 0f, z1).color(255, 255, 255, alpha).endVertex();
+                buf.vertex(mat, x1, h, z1).color(142, 222, 255, 0).endVertex();
+                buf.vertex(mat, x0, h, z0).color(142, 222, 255, 0).endVertex();
+            }
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // 10. DARK NEBULA RENDERER — Dark Vortex Absorb -> Multi-Color Hypernova
+    // -----------------------------------------------------------------------
+    private static final class DarkNebulaRenderer extends EntityRenderer<AstralWeapons.DarkNebulaEntity> {
+        private static final ResourceLocation WHITE_TEX =
+                ResourceLocation.fromNamespaceAndPath("minecraft", "textures/misc/white.png");
+
+        DarkNebulaRenderer(EntityRendererProvider.Context ctx) {
+            super(ctx);
+            this.shadowRadius = 0.0f;
+        }
+
+        @Override public ResourceLocation getTextureLocation(AstralWeapons.DarkNebulaEntity entity) {
+            return WHITE_TEX;
+        }
+
+        @Override public boolean shouldRender(AstralWeapons.DarkNebulaEntity entity, Frustum camera,
+                                              double camX, double camY, double camZ) {
+            return entity.distanceToSqr(camX, camY, camZ) < 128.0 * 128.0;
+        }
+
+        @Override public void render(AstralWeapons.DarkNebulaEntity e, float yaw, float partial,
+                                     PoseStack stack, MultiBufferSource buffers, int packedLight) {
+            float time = e.ageTicks() + partial;
+            int ph = e.phase();
+            float absorb = e.absorbTicks();
+            float novaR = e.novaRadius();
+
+            stack.pushPose();
+            Matrix4f mat = stack.last().pose();
+
+            RenderSystem.enableBlend();
+            RenderSystem.disableCull();
+            RenderSystem.depthMask(false);
+            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+
+            Tesselator tess = Tesselator.getInstance();
+            BufferBuilder buf = tess.getBuilder();
+
+            if (ph == AstralWeapons.DarkNebulaEntity.PHASE_ABSORB) {
+                float p = Mth.clamp(time / absorb, 0f, 1f);
+                // Normal alpha blend for dark shadowy vortex ribbons pulling inward!
+                RenderSystem.defaultBlendFunc();
+                buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+                int streams = 12;
+                int segs = 12;
+                float outer = 6.2f * (1f - 0.35f * p);
+                float spinRate = 0.14f + p * 0.24f;
+                for (int s = 0; s < streams; s++) {
+                    float baseA = (float) (s * Math.PI * 2.0 / streams) + time * spinRate;
+                    float yAmp = ((s % 2 == 0) ? 1f : -1f) * (1.2f + (s % 3) * 0.6f) * (1f - p * 0.4f);
+                    boolean indigo = (s % 2 == 0);
+                    int cr = indigo ? 18 : 10;
+                    int cg = indigo ? 34 : 16;
+                    int cb = indigo ? 102 : 44;
+                    for (int i = 0; i < segs; i++) {
+                        float u0 = i / (float) segs;
+                        float u1 = (i + 1) / (float) segs;
+                        float r0 = Mth.lerp(u0 * u0, outer, 0.35f);
+                        float r1 = Mth.lerp(u1 * u1, outer, 0.35f);
+                        float a0 = baseA + u0 * 2.6f;
+                        float a1 = baseA + u1 * 2.6f;
+                        float y0 = yAmp * (1f - u0) * Mth.sin(u0 * Mth.PI + time * 0.10f);
+                        float y1 = yAmp * (1f - u1) * Mth.sin(u1 * Mth.PI + time * 0.10f);
+                        float hw0 = 0.08f + 0.18f * u0;
+                        float hw1 = 0.08f + 0.18f * u1;
+                        int al0 = (int) (180 * u0 * (0.4f + 0.6f * p));
+                        int al1 = (int) (180 * u1 * (0.4f + 0.6f * p));
+                        float x0 = Mth.cos(a0) * r0, z0 = Mth.sin(a0) * r0;
+                        float x1 = Mth.cos(a1) * r1, z1 = Mth.sin(a1) * r1;
+                        buf.vertex(mat, x0, y0 - hw0, z0).color(cr, cg, cb, al0).endVertex();
+                        buf.vertex(mat, x0, y0 + hw0, z0).color(cr, cg, cb, al0).endVertex();
+                        buf.vertex(mat, x1, y1 + hw1, z1).color(8, 12, 34, al1).endVertex();
+                        buf.vertex(mat, x1, y1 - hw1, z1).color(8, 12, 34, al1).endVertex();
+                    }
+                }
+                // Growing compact void singularity ring around caster
+                float coreR = 0.35f + 0.95f * p * p;
+                VegaStarRenderer.drawTiltedRing(buf, mat, coreR * 1.1f, coreR * 1.45f, -time * 0.18f, 0.32f, 22, 56, 168, (int) (145 * p));
+                VegaStarRenderer.emitSphere(buf, mat, coreR * 0.85f, 10, 6, 8, 12, 38, (int) (170 * p), 0f);
+                tess.end();
+            } else {
+                // Radiant additive multi-color Hypernova (deep navy / deep blue / cyan / emerald-green)!
+                RenderSystem.blendFuncSeparate(
+                        GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
+                        GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+                buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+                float t = Mth.clamp((time - absorb) / AstralWeapons.DarkNebulaEntity.NOVA_DURATION, 0f, 1f);
+                float ease = 1f - (1f - t) * (1f - t) * (1f - t);
+                float fade = 1f - t * t;
+                float domeR = Mth.lerp(ease, 1.2f, novaR * 1.12f);
+
+                // Layered cosmic aurora hypernova spheres
+                VegaStarRenderer.emitSphere(buf, mat, domeR * 1.10f, 14, 10, 18, 44, 148, (int) (95 * fade), time * 0.03f);   // deep navy
+                VegaStarRenderer.emitSphere(buf, mat, domeR * 0.88f, 14, 10, 28, 102, 224, (int) (125 * fade), -time * 0.04f); // deep blue
+                VegaStarRenderer.emitSphere(buf, mat, domeR * 0.66f, 12, 8, 36, 208, 174, (int) (135 * fade), time * 0.05f);   // emerald-green aurora
+                VegaStarRenderer.emitSphere(buf, mat, domeR * 0.46f, 12, 8, 92, 232, 255, (int) (185 * fade), -time * 0.06f);  // cyan core
+                VegaStarRenderer.emitSphere(buf, mat, domeR * 0.24f, 10, 6, 232, 252, 255, (int) (220 * fade), 0f);            // bright star flash
+
+                // 4 counter-tilted expanding multi-color shockwave rings
+                float waveR = Mth.lerp(ease, 1.4f, novaR * 1.42f);
+                VegaStarRenderer.drawFlatRing(buf, mat, -0.3f, waveR * 0.78f, waveR, 24, 62, 188, (int) (200 * fade));
+                VegaStarRenderer.drawFlatRing(buf, mat, 0.1f, waveR * 0.86f, waveR * 1.06f, 88, 226, 255, (int) (225 * fade));
+                VegaStarRenderer.drawTiltedRing(buf, mat, waveR * 0.70f, waveR * 0.86f, time * 0.07f, 0.50f, 34, 212, 158, (int) (190 * fade));
+                VegaStarRenderer.drawTiltedRing(buf, mat, waveR * 0.60f, waveR * 0.76f, -time * 0.08f, -0.58f, 32, 108, 242, (int) (180 * fade));
+                tess.end();
+            }
+
             RenderSystem.defaultBlendFunc();
             RenderSystem.depthMask(true);
             RenderSystem.enableCull();

@@ -8,7 +8,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 final class PlayerSync {
-    private static final String PROTOCOL = "29";
+    private static final String PROTOCOL = "32";
     private record Allocate(Growth.Stat stat, int rank) {}
     private record Learn(Growth.Node node, int rank) {}
     private record CastTitle(java.util.UUID session,int slot) {}
@@ -238,7 +238,7 @@ final class PlayerSync {
     }
     static void editMap(MapEdit change) { CHANNEL.sendToServer(change); }
 
-    enum Route { CAVE, VAULT, WARP, MEADOW, TEMPLE, TEMPLE_WARP, VOLCANO, VOLCANO_WARP }
+    enum Route { CAVE, VAULT, WARP, MEADOW, TEMPLE, TEMPLE_WARP, VOLCANO, VOLCANO_WARP, TOWN, CHART_PETAL, CHART_FOREST, CHART_RUIN, CHART_CEMETERY, CHART_SHRINE, CHART_ASTRAL }
     static void route(Route route) { CHANNEL.sendToServer(route); }
     static void chart(ServerPlayer player,net.minecraft.nbt.CompoundTag data) {
         CHANNEL.send(PacketDistributor.PLAYER.with(()->player),new Chart(data));

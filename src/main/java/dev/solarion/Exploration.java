@@ -132,7 +132,7 @@ public final class Exploration {
                 Minecraft.getInstance().options.keyJump.matchesMouse(event.getButton())) requestJump();
     }
 
-    private static void requestJump() {
+    static void requestJump() {
         var mc=Minecraft.getInstance();
         if (mc.screen==null && mc.player!=null && !mc.player.onGround()
                 && JUMP.active(ClientPlayerData.current().orElse(null))) PlayerSync.jump();

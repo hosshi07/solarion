@@ -6,7 +6,7 @@ import net.minecraft.resources.ResourceLocation;
 
 record ShrineRules(int minDistance,int maxDistance,int attempts,int chunkWait,int maxRelief,int interval,
                    int activation,int approach,int hallRadius,int hallHeight,int reach,int leash,
-                   int ordinaryRespawn,int recoveryTicks,int revivalTicks,boolean personalFirst,
+                   int ordinaryRespawn,int recoveryTicks,int revivalTicks,
                    List<Integer> hall,List<Integer> chest,List<List<Integer>> shrines,List<Integer> boss,
                    List<List<Integer>> patrol,List<String> guardians,String bossType,List<String> ordinary,
                    Reward first,Reward repeat){

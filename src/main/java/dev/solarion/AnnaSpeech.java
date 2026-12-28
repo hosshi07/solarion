@@ -54,7 +54,7 @@ public final class AnnaSpeech {
         int mapLeft=width-Atlas.miniSide(width,mc.getWindow().getGuiScaledHeight())-12;
         int available = Math.min(setting("speechWidth"), mapLeft-setting("inset")-44-16-5);
         if (MarkingClient.speechOffset()>0) available = Math.min(available,width/2-82);
-        var lines = mc.font.split(queue.peekFirst(), Math.max(80, available));
+        var lines = mc.font.split(PadHints.message(queue.peekFirst()), Math.max(80, available));
         int x = setting("inset"), y = x+5+MarkingClient.speechOffset(), left = x+44;
         int w = Math.max(68, lines.stream().mapToInt(mc.font::width).max().orElse(0)+16);
         int h = 14+lines.size()*11;

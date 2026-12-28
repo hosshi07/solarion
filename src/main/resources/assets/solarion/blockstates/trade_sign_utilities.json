@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "solarion:block/trade_sign_utilities"
+    },
+    "facing=south": {
+      "model": "solarion:block/trade_sign_utilities",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "solarion:block/trade_sign_utilities",
+      "y": 90
+    },
+    "facing=west": {
+      "model": "solarion:block/trade_sign_utilities",
+      "y": 270
+    }
+  }
+}
