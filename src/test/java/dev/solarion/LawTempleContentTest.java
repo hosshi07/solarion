@@ -155,6 +155,33 @@ public class LawTempleContentTest {
             assertNotNull(id + " egg", LawTempleContentTest.class.getResourceAsStream("/assets/solarion/models/item/" + id + "_spawn_egg.json"));
         }
 
+        // Overhauled Archangel boss: 512x512 atlas, hierarchical bones, sculpted feathered wings, clear hands & dual halos
+        var archGeo = readJson("/assets/solarion/models/entity/archangel.geo.json");
+        assertEquals(512, archGeo.getAsJsonArray("texture_size").get(0).getAsInt());
+        assertEquals(512, archGeo.getAsJsonArray("texture_size").get(1).getAsInt());
+        var archParts = new java.util.HashSet<String>();
+        int archBoxes = 0;
+        for (var pEl : archGeo.getAsJsonArray("parts")) {
+            var pObj = pEl.getAsJsonObject();
+            archParts.add(pObj.get("name").getAsString());
+            archBoxes += pObj.getAsJsonArray("boxes").size();
+        }
+        assertTrue("Archangel must have >= 90 sculpted boxes, got " + archBoxes, archBoxes >= 90);
+        for (String reqBone : List.of(
+                "halo_vertical", "halo_crown", "right_hand", "left_hand",
+                "wing_upper_l", "wing_upper_r", "wing_mid_l", "wing_mid_r",
+                "wing_lower_l", "wing_lower_r", "tablets")) {
+            assertTrue("Missing archangel bone: " + reqBone, archParts.contains(reqBone));
+        }
+        for (String suffix : List.of("", "_glow")) {
+            try (var in = LawTempleContentTest.class.getResourceAsStream("/assets/solarion/textures/entity/archangel" + suffix + ".png")) {
+                assertNotNull("archangel" + suffix + ".png", in);
+                var img = ImageIO.read(in);
+                assertEquals(512, img.getWidth());
+                assertEquals(512, img.getHeight());
+            }
+        }
+
         // Sigils, pixel VFX, Archangel boss bar theme & textures
         var sigils = readJson("/assets/solarion/vfx/sigils.json").getAsJsonObject("styles");
         for (String key : List.of("law_halo_ambient", "law_prayer_sigil", "law_judgment_pillar", "law_judgment_pillar_base")) {

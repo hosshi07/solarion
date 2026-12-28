@@ -31,6 +31,8 @@ import net.minecraftforge.client.event.EntityRenderersEvent;
 
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -46,7 +48,21 @@ final class LawTempleClient {
         registerAngel(event, LawTempleContent.ANGEL_PRAYER.get(), "angel_prayer", 0.46f, LawTempleContent.CFG.prayer().scale());
         registerAngel(event, LawTempleContent.ANGEL_SUPPORT.get(), "angel_support", 0.46f, LawTempleContent.CFG.support().scale());
         registerAngel(event, LawTempleContent.ANGEL_GUARDIAN.get(), "angel_guardian", 0.56f, LawTempleContent.CFG.guardian().scale());
-        registerAngel(event, LawTempleContent.ARCHANGEL.get(), "archangel", 0.85f, LawTempleContent.CFG.archangel().scale());
+        var archTex = HereticForest.id("textures/entity/archangel.png");
+        var archGlow = RenderType.eyes(HereticForest.id("textures/entity/archangel_glow.png"));
+        float archScale = LawTempleContent.CFG.archangel().scale();
+        event.registerEntityRenderer(LawTempleContent.ARCHANGEL.get(), ctx -> {
+            var renderer = new MobRenderer<LawTempleEntities.ArchangelBoss, ArchangelModel>(ctx, new ArchangelModel(), 0.85f) {
+                @Override public ResourceLocation getTextureLocation(LawTempleEntities.ArchangelBoss entity) { return archTex; }
+                @Override protected void scale(LawTempleEntities.ArchangelBoss entity, PoseStack stack, float partial) {
+                    if (archScale != 1.0f) stack.scale(archScale, archScale, archScale);
+                }
+            };
+            renderer.addLayer(new EyesLayer<>(renderer) {
+                @Override public RenderType renderType() { return archGlow; }
+            });
+            return renderer;
+        });
     }
 
     private static <T extends LawTempleEntities.LawAngelMob> void registerAngel(
@@ -258,6 +274,205 @@ final class LawTempleClient {
                 // Judgment spear thrust
                 rightArm.xRot = -0.25f - anim * 1.45f;
                 leftArm.xRot = stride * 0.35f;
+            }
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // 1B. Dedicated Hierarchical ArchangelModel (512x512, 24 bones, 3-pair wings,
+    //     dual unobstructed halos, articulated forearms/hands, greatsword & orb)
+    // -----------------------------------------------------------------------
+    static final class ArchangelModel extends HierarchicalModel<LawTempleEntities.ArchangelBoss> {
+        private final ModelPart root;
+        private final Map<String, ModelPart> bones = new HashMap<>();
+        private final Map<String, PartPose> rest = new HashMap<>();
+
+        ArchangelModel() {
+            JsonObject geo = readGeo("/assets/solarion/models/entity/archangel.geo.json");
+            int texW = geo.getAsJsonArray("texture_size").get(0).getAsInt();
+            int texH = geo.getAsJsonArray("texture_size").get(1).getAsInt();
+
+            var mesh = new MeshDefinition();
+            var meshRoot = mesh.getRoot();
+            Map<String, PartDefinition> defs = new HashMap<>();
+            var partsArr = geo.getAsJsonArray("parts");
+
+            for (var el : partsArr) {
+                JsonObject p = el.getAsJsonObject();
+                String pname = p.get("name").getAsString();
+                JsonArray piv = p.getAsJsonArray("pivot");
+                float px = piv.get(0).getAsFloat(), py = piv.get(1).getAsFloat(), pz = piv.get(2).getAsFloat();
+                float rx = 0f, ry = 0f, rz = 0f;
+                if (p.has("rotation") && !p.get("rotation").isJsonNull()) {
+                    JsonArray rot = p.getAsJsonArray("rotation");
+                    rx = rot.get(0).getAsFloat() * Mth.DEG_TO_RAD;
+                    ry = rot.get(1).getAsFloat() * Mth.DEG_TO_RAD;
+                    rz = rot.get(2).getAsFloat() * Mth.DEG_TO_RAD;
+                }
+                PartPose pose = PartPose.offsetAndRotation(px, py, pz, rx, ry, rz);
+                PartDefinition parentDef = p.has("parent") && !p.get("parent").isJsonNull()
+                        ? defs.getOrDefault(p.get("parent").getAsString(), meshRoot)
+                        : meshRoot;
+                defs.put(pname, parentDef.addOrReplaceChild(pname, CubeListBuilder.create(), pose));
+                rest.put(pname, pose);
+            }
+
+            int idx = 0;
+            for (var el : partsArr) {
+                JsonObject p = el.getAsJsonObject();
+                PartDefinition dst = defs.get(p.get("name").getAsString());
+                for (var bEl : p.getAsJsonArray("boxes")) {
+                    addArchangelBox(dst, "b" + (idx++), bEl.getAsJsonObject());
+                }
+            }
+
+            this.root = LayerDefinition.create(mesh, texW, texH).bakeRoot();
+            for (var el : partsArr) {
+                JsonObject p = el.getAsJsonObject();
+                String pname = p.get("name").getAsString();
+                bones.put(pname, resolveBone(root, p, partsArr));
+            }
+        }
+
+        private static ModelPart resolveBone(ModelPart root, JsonObject target, JsonArray allParts) {
+            java.util.ArrayList<String> chain = new java.util.ArrayList<>();
+            Map<String, JsonObject> byName = new HashMap<>();
+            for (var el : allParts) {
+                JsonObject o = el.getAsJsonObject();
+                byName.put(o.get("name").getAsString(), o);
+            }
+            JsonObject cur = target;
+            while (cur != null) {
+                chain.add(cur.get("name").getAsString());
+                if (!cur.has("parent") || cur.get("parent").isJsonNull()) break;
+                cur = byName.get(cur.get("parent").getAsString());
+            }
+            java.util.Collections.reverse(chain);
+            ModelPart part = root;
+            for (String n : chain) part = part.getChild(n);
+            return part;
+        }
+
+        private static void addArchangelBox(PartDefinition parent, String id, JsonObject bx) {
+            JsonArray orig = bx.getAsJsonArray("origin");
+            JsonArray sz = bx.getAsJsonArray("size");
+            JsonArray uv = bx.getAsJsonArray("uv");
+            float ox = orig.get(0).getAsFloat(), oy = orig.get(1).getAsFloat(), oz = orig.get(2).getAsFloat();
+            float sx = sz.get(0).getAsFloat(), sy = sz.get(1).getAsFloat(), szD = sz.get(2).getAsFloat();
+            int u = uv.get(0).getAsInt(), v = uv.get(1).getAsInt();
+
+            if (!bx.has("rot") || bx.get("rot").isJsonNull()) {
+                parent.addOrReplaceChild(id,
+                        CubeListBuilder.create().texOffs(u, v).addBox(ox, oy, oz, sx, sy, szD),
+                        PartPose.ZERO);
+                return;
+            }
+            JsonArray rot = bx.getAsJsonArray("rot");
+            JsonArray piv = bx.getAsJsonArray("rot_pivot");
+            float rx0 = piv.get(0).getAsFloat(), ry0 = piv.get(1).getAsFloat(), rz0 = piv.get(2).getAsFloat();
+            float rx = rot.get(0).getAsFloat() * Mth.DEG_TO_RAD;
+            float ry = rot.get(1).getAsFloat() * Mth.DEG_TO_RAD;
+            float rz = rot.get(2).getAsFloat() * Mth.DEG_TO_RAD;
+            parent.addOrReplaceChild(id,
+                    CubeListBuilder.create().texOffs(u, v).addBox(ox - rx0, oy - ry0, oz - rz0, sx, sy, szD),
+                    PartPose.offsetAndRotation(rx0, ry0, rz0, rx, ry, rz));
+        }
+
+        private void reset(String name) {
+            ModelPart mp = bones.get(name);
+            PartPose r = rest.get(name);
+            if (mp != null && r != null) mp.loadPose(r);
+        }
+
+        @Override public ModelPart root() { return root; }
+
+        @Override public void setupAnim(LawTempleEntities.ArchangelBoss entity, float limbSwing, float limbSwingAmount,
+                                        float ageInTicks, float netHeadYaw, float headPitch) {
+            for (String key : bones.keySet()) reset(key);
+
+            ModelPart rig = bones.get("rig");
+            ModelPart head = bones.get("head");
+            ModelPart hairBack = bones.get("hair_back");
+            ModelPart haloV = bones.get("halo_vertical");
+            ModelPart haloC = bones.get("halo_crown");
+            ModelPart tablets = bones.get("tablets");
+            ModelPart handOrb = bones.get("hand_orb");
+            ModelPart rArm = bones.get("right_arm");
+            ModelPart rFore = bones.get("right_forearm");
+            ModelPart lArm = bones.get("left_arm");
+            ModelPart lFore = bones.get("left_forearm");
+            ModelPart rLeg = bones.get("right_leg");
+            ModelPart lLeg = bones.get("left_leg");
+
+            // Serene hovering bob
+            rig.y += Mth.sin(ageInTicks * 0.10f) * 0.95f;
+            head.yRot += netHeadYaw * Mth.DEG_TO_RAD * 0.65f;
+            head.xRot += headPitch * Mth.DEG_TO_RAD * 0.55f;
+            if (hairBack != null) hairBack.xRot += Mth.sin(ageInTicks * 0.08f) * 0.06f;
+
+            // Dual halos: vertical sun-wheel rotates flat around Z (never cuts through head!)
+            if (haloV != null) haloV.zRot += ageInTicks * 0.018f;
+            if (haloC != null) haloC.yRot -= ageInTicks * 0.032f;
+
+            // Floating rune tablets & palm orb
+            if (tablets != null) {
+                tablets.y += Mth.sin(ageInTicks * 0.09f) * 0.65f;
+                tablets.yRot += Mth.sin(ageInTicks * 0.045f) * 0.08f;
+            }
+            if (handOrb != null) {
+                handOrb.y += Mth.sin(ageInTicks * 0.16f) * 0.35f;
+                handOrb.yRot += ageInTicks * 0.085f;
+            }
+
+            // Phase-offset soaring 3-pair angelic wing flap (stays clear of halo)
+            float anim = entity.attackAnimTicks() > 0 ? Mth.sin((entity.attackAnimTicks() / 18f) * Mth.PI) : 0f;
+            int skill = entity.activeSkill();
+            float castSpread = skill > 0 ? anim * 0.16f : 0f;
+
+            float fU = Mth.sin(ageInTicks * 0.13f) * 0.14f + castSpread;
+            float fM = Mth.sin(ageInTicks * 0.13f - 0.55f) * 0.16f + castSpread * 0.85f;
+            float fL = Mth.sin(ageInTicks * 0.13f - 1.05f) * 0.13f + castSpread * 0.65f;
+
+            bones.get("wing_upper_l").yRot -= fU;
+            bones.get("wing_upper_r").yRot += fU;
+            bones.get("wing_upper_l").zRot += fU * 0.18f;
+            bones.get("wing_upper_r").zRot -= fU * 0.18f;
+
+            bones.get("wing_mid_l").yRot -= fM;
+            bones.get("wing_mid_r").yRot += fM;
+            bones.get("wing_mid_l").zRot += fM * 0.16f;
+            bones.get("wing_mid_r").zRot -= fM * 0.16f;
+
+            bones.get("wing_lower_l").yRot -= fL;
+            bones.get("wing_lower_r").yRot += fL;
+
+            // Gentle floating stride drift on greaved legs
+            float stride = Mth.cos(limbSwing * 0.6662f) * 0.28f * limbSwingAmount;
+            rLeg.xRot += stride + Mth.sin(ageInTicks * 0.09f) * 0.05f;
+            lLeg.xRot -= stride + Mth.sin(ageInTicks * 0.09f) * 0.05f;
+
+            // Articulated arm & forearm animations matching Archangel's 3 Order skills
+            float breath = Mth.sin(ageInTicks * 0.09f) * 0.05f;
+            if (skill == 3) { // Sacred Law Pillars — both arms raised skyward
+                rArm.xRot -= anim * 1.85f;
+                rFore.xRot -= anim * 0.35f;
+                lArm.xRot -= anim * 1.65f;
+                lFore.xRot -= anim * 0.30f;
+            } else if (skill == 2) { // Seraphic Orb Choir — present orb & blade forward-outward
+                rArm.xRot -= anim * 1.05f;
+                rArm.yRot += anim * 0.22f;
+                lArm.xRot -= anim * 0.95f;
+                lArm.yRot -= anim * 0.24f;
+                lFore.xRot += anim * 0.30f;
+            } else if (skill == 1) { // Radiant Greatsword Cleave — grand sweeping strike
+                rArm.xRot -= anim * 1.55f;
+                rArm.zRot += anim * 0.35f;
+                rFore.xRot += anim * 0.25f;
+                lArm.xRot += anim * 0.25f;
+            } else {
+                rArm.xRot += breath;
+                lArm.xRot -= breath;
+                lFore.xRot += breath * 0.6f;
             }
         }
     }
