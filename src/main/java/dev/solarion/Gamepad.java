@@ -169,6 +169,7 @@ final class Gamepad {
                 }
                 case FORM_REFILL,FORM_END -> {
                     if(FormClient.active())FormClient.request(a==Action.FORM_END?Form.END:Form.REFILL);
+                    else if(a==Action.FORM_END)PlayerSync.dismiss(p);
                 }
             }
             if(mc.screen!=null)return;

@@ -41,19 +41,24 @@ public class VolcanoContentTest {
             var geo = readJson("/assets/solarion/models/entity/" + id + ".geo.json");
             int tw = geo.getAsJsonArray("texture_size").get(0).getAsInt();
             int th = geo.getAsJsonArray("texture_size").get(1).getAsInt();
-            assertEquals(256, tw);
-            assertEquals(256, th);
+            assertEquals(512, tw);
+            assertEquals(512, th);
             var parts = geo.getAsJsonArray("parts");
             assertTrue(id + " must have multiple articulated parts", parts.size() >= 6);
+            int totalBoxes = 0;
             for (var el : parts) {
-                for (var bEl : el.getAsJsonObject().getAsJsonArray("boxes")) {
+                var boxes = el.getAsJsonObject().getAsJsonArray("boxes");
+                totalBoxes += boxes.size();
+                for (var bEl : boxes) {
                     var uv = bEl.getAsJsonObject().getAsJsonArray("uv");
                     int u = uv.get(0).getAsInt(), v = uv.get(1).getAsInt();
                     assertTrue(id + " UV out of bounds", u >= 0 && u < tw && v >= 0 && v < th);
                 }
             }
-            assertImage("/assets/solarion/textures/entity/" + id + ".png", 256, 256);
-            assertImage("/assets/solarion/textures/entity/" + id + "_glow.png", 256, 256);
+            int minBoxes = id.startsWith("forge_guardian") || "furnace_heart".equals(id) ? 50 : 30;
+            assertTrue(id + " expected >= " + minBoxes + " sculpted boxes, got " + totalBoxes, totalBoxes >= minBoxes);
+            assertImage("/assets/solarion/textures/entity/" + id + ".png", 512, 512);
+            assertImage("/assets/solarion/textures/entity/" + id + "_glow.png", 512, 512);
         }
     }
 
@@ -142,6 +147,78 @@ public class VolcanoContentTest {
                 "forge_upper_ember", "forge_middle_burst", "forge_deep_eruption",
                 "forge_guardian_beast_slam", "forge_guardian_smith_strike", "furnace_heart_eruption")) {
             assertTrue("Missing pixel VFX: " + e, pixel.has(e));
+        }
+    }
+
+    @Test
+    public void volcanoAttackRulesAudioAndFloatingWeaponWiringValid() throws IOException {
+        var atk = VolcanoAttackRules.DATA;
+        assertTrue(atk.upper().tossCooldown() > atk.upper().tossWindup());
+        assertTrue(atk.middle().fanCount() >= 3);
+        assertTrue(atk.deep().waveRange() >= 8.0);
+        assertTrue(atk.guardianOne().chargeDashTicks() >= 4);
+        assertTrue(atk.guardianTwo().waveCount() >= 3);
+        assertTrue(atk.furnaceHeart().tempestMaxRadius() >= 8.0);
+
+        var sounds = readJson("/assets/solarion/sounds.json");
+        for (String key : List.of(
+                "volcano_weapon_launch", "volcano_hammer_smash",
+                "volcano_beast_roar", "volcano_arsenal_unleash")) {
+            assertTrue("Missing sounds.json entry: " + key, sounds.has(key));
+            assertNotNull("Missing audio file: " + key,
+                    VolcanoContentTest.class.getResourceAsStream("/assets/solarion/sounds/" + key + ".ogg"));
+            for (String locale : List.of("ja_jp", "en_us")) {
+                var lang = readJson("/assets/solarion/lang/" + locale + ".json");
+                assertTrue(locale + " missing subtitle.solarion." + key, lang.has("subtitle.solarion." + key));
+            }
+        }
+        for (String locale : List.of("ja_jp", "en_us")) {
+            var lang = readJson("/assets/solarion/lang/" + locale + ".json");
+            assertTrue(locale + " missing entity.solarion.volcano_weapon", lang.has("entity.solarion.volcano_weapon"));
+            assertTrue(locale + " missing entity.solarion.volcano_hazard", lang.has("entity.solarion.volcano_hazard"));
+        }
+
+        // Verify furnace_heart.geo.json exposes all 4 floating weapons for VolcanoWeaponRenderer
+        var fh = readJson("/assets/solarion/models/entity/furnace_heart.geo.json");
+        var names = new java.util.HashSet<String>();
+        for (var pEl : fh.getAsJsonArray("parts")) names.add(pEl.getAsJsonObject().get("name").getAsString());
+        for (String w : List.of("weapon_1", "weapon_2", "weapon_3", "weapon_4")) {
+            assertTrue("Missing floating weapon bone: " + w, names.contains(w));
+        }
+    }
+
+    @Test
+    public void forgeDeepSwordIsVerticalAndAllTiersRotateMovesAtFullHp() throws IOException {
+        var deepGeo = readJson("/assets/solarion/models/entity/forge_deep.geo.json");
+        boolean foundBlade = false, foundGuard = false;
+        for (var pEl : deepGeo.getAsJsonArray("parts")) {
+            var part = pEl.getAsJsonObject();
+            if (!"right_arm".equals(part.get("name").getAsString())) continue;
+            for (var bEl : part.getAsJsonArray("boxes")) {
+                var sz = bEl.getAsJsonObject().getAsJsonArray("size");
+                float sx = sz.get(0).getAsFloat(), sy = sz.get(1).getAsFloat(), szD = sz.get(2).getAsFloat();
+                if (szD >= 26.0f && szD <= 28.0f) {
+                    assertTrue("forge_deep sword blade must be vertical (sizeY > sizeX): " + sx + "x" + sy, sy > sx);
+                    foundBlade = true;
+                }
+                if (sy >= 10.0f && szD <= 4.0f) {
+                    assertTrue("forge_deep sword crossguard must be vertical (sizeY > sizeX): " + sx + "x" + sy, sy > sx);
+                    foundGuard = true;
+                }
+            }
+        }
+        assertTrue("forge_deep blade box not found", foundBlade);
+        assertTrue("forge_deep crossguard box not found", foundGuard);
+
+        int[] expectedDistinct = {2, 2, 3, 3, 3, 4};
+        for (int tier = 0; tier < expectedDistinct.length; tier++) {
+            var seen = new java.util.HashSet<Integer>();
+            for (int cycle = 0; cycle < expectedDistinct[tier] * 2; cycle++) {
+                int act = VolcanoAttackRules.selectAction(tier, cycle, false);
+                assertTrue("tier " + tier + " returned ACT_NONE", act > VolcanoAttackRules.ACT_NONE);
+                seen.add(act);
+            }
+            assertEquals("tier " + tier + " must rotate all moves even at 100% HP", expectedDistinct[tier], seen.size());
         }
     }
 }

@@ -74,37 +74,36 @@ final class CastleStage3Client {
 
     static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(CastleMobs.GREAT_DOOR.get(), CastleGreatDoorRenderer::new);
-        registerElisabethRenderer(event, CastleMobs.ELISABETH.get());
-        registerElisabethRenderer(event, CastleMobs.ELISABETH_ALLY.get());
+        event.registerEntityRenderer(CastleMobs.ELISABETH.get(), ctx ->
+                new ElisabethGeoRenderer(ctx, legacyElisabeth(ctx)));
+        event.registerEntityRenderer(CastleMobs.ELISABETH_ALLY.get(), CastleStage3Client::legacyElisabeth);
     }
 
-    private static <T extends net.minecraft.world.entity.Mob & CastleStage3.ElisabethVisualMob> void registerElisabethRenderer(
-            EntityRenderersEvent.RegisterRenderers event, net.minecraft.world.entity.EntityType<T> type) {
-        event.registerEntityRenderer(type, ctx -> {
-            var model = new ElisabethModel<T>();
-            var renderer = new MobRenderer<T, ElisabethModel<T>>(ctx, model, 0.85f) {
-                @Override public ResourceLocation getTextureLocation(T entity) {
-                    return ELISABETH_TEX;
+    private static <T extends net.minecraft.world.entity.Mob & CastleStage3.ElisabethVisualMob> MobRenderer<T, ElisabethModel<T>> legacyElisabeth(
+            net.minecraft.client.renderer.entity.EntityRendererProvider.Context ctx) {
+        var model = new ElisabethModel<T>();
+        var renderer = new MobRenderer<T, ElisabethModel<T>>(ctx, model, 0.85f) {
+            @Override public ResourceLocation getTextureLocation(T entity) {
+                return ELISABETH_TEX;
+            }
+            @Override public void render(T entity, float yaw, float partial,
+                                         PoseStack stack, MultiBufferSource buffers, int light) {
+                if (entity.isInMistForm()) {
+                    this.shadowRadius = 0f;
+                    renderMistBody(stack, buffers, entity.tickCount + partial);
+                    return;
                 }
-                @Override public void render(T entity, float yaw, float partial,
-                                             PoseStack stack, MultiBufferSource buffers, int light) {
-                    if (entity.isInMistForm()) {
-                        this.shadowRadius = 0f;
-                        renderMistBody(stack, buffers, entity.tickCount + partial);
-                        return;
-                    }
-                    this.shadowRadius = 0.85f;
-                    super.render(entity, yaw, partial, stack, buffers, light);
-                }
-                @Override protected void scale(T entity, PoseStack stack, float partial) {
-                    stack.scale(0.98f, 0.98f, 0.98f);
-                }
-            };
-            renderer.addLayer(new EyesLayer<>(renderer) {
-                @Override public RenderType renderType() { return RenderType.eyes(ELISABETH_GLOW); }
-            });
-            return renderer;
+                this.shadowRadius = 0.85f;
+                super.render(entity, yaw, partial, stack, buffers, light);
+            }
+            @Override protected void scale(T entity, PoseStack stack, float partial) {
+                stack.scale(0.98f, 0.98f, 0.98f);
+            }
+        };
+        renderer.addLayer(new EyesLayer<>(renderer) {
+            @Override public RenderType renderType() { return RenderType.eyes(ELISABETH_GLOW); }
         });
+        return renderer;
     }
 
     /** Volumetric swirling crimson mist cloud enveloping Elisabeth's moving body (NO floor glow ring). */

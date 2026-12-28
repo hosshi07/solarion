@@ -18,11 +18,11 @@ import static dev.solarion.PlayerSync.Route;
 final class TownChart extends Item {
     record Chart(Route route,String structure){
         String key(){return route.name().toLowerCase(Locale.ROOT);}
+        static final List<Chart> ALL=List.of(new Chart(Route.CHART_PETAL,"petal_vault"),
+                new Chart(Route.CHART_FOREST,null),new Chart(Route.CHART_RUIN,"heretic_ruin"),
+                new Chart(Route.CHART_CEMETERY,"heretic_cemetery"),new Chart(Route.CHART_SHRINE,null),
+                new Chart(Route.CHART_ASTRAL,null));
     }
-    static final List<Chart> ALL=List.of(new Chart(Route.CHART_PETAL,"petal_vault"),
-            new Chart(Route.CHART_FOREST,null),new Chart(Route.CHART_RUIN,"heretic_ruin"),
-            new Chart(Route.CHART_CEMETERY,"heretic_cemetery"),new Chart(Route.CHART_SHRINE,null),
-            new Chart(Route.CHART_ASTRAL,null));
     private final Chart chart;
     TownChart(Chart chart){super(new Properties().stacksTo(1));this.chart=chart;}
     static boolean known(ServerPlayer p,String item){
@@ -57,10 +57,10 @@ final class TownChart extends Item {
     }
     static void copy(CompoundTag a,CompoundTag out){
         out.put("charts",a.getCompound("charts").copy());
-        for(var chart:ALL)if(a.contains(chart.key()))out.putLong(chart.key(),a.getLong(chart.key()));
+        for(var chart:Chart.ALL)if(a.contains(chart.key()))out.putLong(chart.key(),a.getLong(chart.key()));
     }
     static boolean select(ServerPlayer p,CompoundTag a,Route route){
-        for(var chart:ALL)if(route==chart.route()){
+        for(var chart:Chart.ALL)if(route==chart.route()){
             if(a.getCompound("charts").getBoolean(chart.key()) && p.level().dimension()==Level.OVERWORLD){
                 Navigation.toggle(a,route);
                 a.putLong("chartOrigin",p.blockPosition().asLong());
@@ -72,7 +72,7 @@ final class TownChart extends Item {
         return false;
     }
     static void tick(ServerPlayer p,CompoundTag a){
-        for(var chart:ALL)if(chart.route().name().equals(a.getString("route"))){
+        for(var chart:Chart.ALL)if(chart.route().name().equals(a.getString("route"))){
             var w=p.serverLevel();
             if(a.contains(chart.key())){
                 var dest=BlockPos.of(a.getLong(chart.key()));

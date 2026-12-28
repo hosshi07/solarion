@@ -293,6 +293,7 @@ final class Atlas {
             return text("personal_distance",label,range);
         }
         if(personalRoute()) return text("other_dimension");
+        if(data.getString("route").startsWith("CHART_")) return text(home() ? "search" : "overworld");
         boolean failed=data.getBoolean("TEMPLE".equals(data.getString("route"))?"templeFailed":"MEADOW".equals(data.getString("route"))?"meadowFailed":"failed");
         return text(!home()?"overworld":failed?"failed":"search");
     }

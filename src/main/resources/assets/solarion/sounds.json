@@ -444,5 +444,21 @@
   "galaxia_hypernova": {
     "subtitle": "subtitle.solarion.galaxia_hypernova",
     "sounds": ["solarion:galaxia_hypernova"]
+  },
+  "volcano_weapon_launch": {
+    "subtitle": "subtitle.solarion.volcano_weapon_launch",
+    "sounds": ["solarion:volcano_weapon_launch"]
+  },
+  "volcano_hammer_smash": {
+    "subtitle": "subtitle.solarion.volcano_hammer_smash",
+    "sounds": ["solarion:volcano_hammer_smash"]
+  },
+  "volcano_beast_roar": {
+    "subtitle": "subtitle.solarion.volcano_beast_roar",
+    "sounds": ["solarion:volcano_beast_roar"]
+  },
+  "volcano_arsenal_unleash": {
+    "subtitle": "subtitle.solarion.volcano_arsenal_unleash",
+    "sounds": ["solarion:volcano_arsenal_unleash"]
   }
 }

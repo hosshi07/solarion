@@ -1,0 +1,26 @@
+[
+  {
+    "prompt": "White-hot forged spear ringing off an anvil and rocketing through the air with a fierce metallic whistle and roaring fire trail, isolated game sound effect",
+    "seconds": 1.6,
+    "seed": 84401,
+    "out": "solarion/src/main/resources/assets/solarion/sounds/volcano_weapon_launch.ogg"
+  },
+  {
+    "prompt": "Colossal molten forge warhammer crashing down onto solid stone, deep resonant anvil clang layered with seismic lava shockwave boom, isolated game sound effect",
+    "seconds": 2.2,
+    "seed": 84402,
+    "out": "solarion/src/main/resources/assets/solarion/sounds/volcano_hammer_smash.ogg"
+  },
+  {
+    "prompt": "Deep guttural volcanic magma beast roar layered with intense crackling lava hiss and cavernous rumble, isolated monster game sound effect",
+    "seconds": 1.8,
+    "seed": 84403,
+    "out": "solarion/src/main/resources/assets/solarion/sounds/volcano_beast_roar.ogg"
+  },
+  {
+    "prompt": "Living industrial furnace core roaring awake as four floating forged weapons ring in fierce metallic harmony and spin into a blazing whirlwind, dramatic boss skill game sound effect",
+    "seconds": 2.8,
+    "seed": 84404,
+    "out": "solarion/src/main/resources/assets/solarion/sounds/volcano_arsenal_unleash.ogg"
+  }
+]

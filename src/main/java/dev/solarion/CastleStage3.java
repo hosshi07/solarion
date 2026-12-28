@@ -1,5 +1,9 @@
 package dev.solarion;
 
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.util.GeckoLibUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -549,7 +553,18 @@ final class CastleStage3 {
         boolean isInMistForm();
     }
 
-    static final class Elisabeth extends Monster implements ElisabethVisualMob {
+    static final class Elisabeth extends Monster implements ElisabethVisualMob, GeoEntity {
+        private final AnimatableInstanceCache animationCache =
+                GeckoLibUtil.createInstanceCache(this);
+
+        @Override public AnimatableInstanceCache getAnimatableInstanceCache() {
+            return animationCache;
+        }
+
+        @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+            ElisabethMotion.register(this, controllers);
+        }
+
         static final int ACTION_IDLE = 0;
         static final int ACTION_BLOOD_ORB = 1;
         static final int ACTION_MIST_TRAVEL = 2;

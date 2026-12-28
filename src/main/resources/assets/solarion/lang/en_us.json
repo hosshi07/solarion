@@ -1427,7 +1427,7 @@
   "pad.solarion.attack": "Attack / mine",
   "pad.solarion.map": "Map",
   "pad.solarion.form_refill": "Refill",
-  "pad.solarion.form_end": "End form",
+  "pad.solarion.form_end": "End form / dismiss summons",
   "pad.solarion.chat": "Chat",
   "pad.solarion.camera": "Perspective",
   "pad.solarion.swap": "Swap hands",
@@ -1525,6 +1525,12 @@
   "guide.solarion.source.nebula_sword": "5% drop from Gitogremitok in the Astral Cavern.",
   "subtitle.solarion.galaxia_nebula_charge": "Dark nebula spirals inward",
   "subtitle.solarion.galaxia_hypernova": "Dark Nebula unleashes a Hypernova",
+  "entity.solarion.volcano_weapon": "Floating Forged Weapon",
+  "entity.solarion.volcano_hazard": "Magma Hazard",
+  "subtitle.solarion.volcano_weapon_launch": "White-hot weapon launches",
+  "subtitle.solarion.volcano_hammer_smash": "Molten warhammer crashes down",
+  "subtitle.solarion.volcano_beast_roar": "Magma beast roars",
+  "subtitle.solarion.volcano_arsenal_unleash": "Furnace Heart unleashes its floating arsenal",
   "trade.solarion.book.castle_recipes": "Elisabeth Castle Recipes",
   "trade.solarion.book.astral_recipes": "Astral Cavern Recipes",
   "trade.solarion.book.shrine_recipes": "Abandoned Shrine Recipes",
@@ -1612,5 +1618,7 @@
   "item.solarion.chart_astral": "Astral Cavern Scroll Map",
   "map.solarion.town_unlocked": "Fountain Plaza unlocked",
   "map.solarion.chart_depth": "%1$s  Y %2$s",
-  "map.solarion.no_shrine": "No suitable site for the shrine in this world"
+  "map.solarion.no_shrine": "No suitable site for the shrine in this world",
+  "key.solarion.dismiss": "Dismiss summons",
+  "hud.solarion.dismiss": "[%s] Dismiss summons ×%s"
 }

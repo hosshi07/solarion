@@ -424,6 +424,16 @@ public final class CombatHud {
             if (showCharge()) spirit(g,null,now,x,wand ? bottom-56 : bottom,compact(width));
         }
         int top = height-reserved(width);
+        if (state == null) {
+            var item = CastleRewards.Summoner.held(Minecraft.getInstance().player);
+            int count = item == null ? 0 : Atlas.data.getInt(item.hudKey());
+            if (count > 0) {
+                var key = Gamepad.icons() ? PadHints.button(PadConfig.Action.FORM_END)
+                        : MagicClient.DISMISS.getTranslatedKeyMessage();
+                banner(g, Component.translatable("hud.solarion.dismiss", key, count), x, top, width, color("current"));
+                top -= 20;
+            }
+        }
         if (now<warningEnd) banner(g, warning, x, top, width, color("rose"));
         else if (now<noticeEnd) banner(g, notice, x, top, width, color("current"));
     }

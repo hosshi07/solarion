@@ -135,7 +135,7 @@ final class NavigationPanel {
             int next=y+25;
             var known=data.getCompound("charts");
             int gap=Math.min(32,(h-25)/Math.max(1,known.size()));
-            for(var chart:TownChart.ALL)if(known.getBoolean(chart.key())){
+            for(var chart:TownChart.Chart.ALL)if(known.getBoolean(chart.key())){
                 buttons.get(chart.route()).setHeight(Math.min(26,gap-1));
                 row(chart.route(),chart.key(),next);
                 next+=gap;

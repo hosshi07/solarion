@@ -153,7 +153,7 @@ final class TradeTownContent {
         ITEMS.register(modBus);
         ENTITIES.register(modBus);
         TradeMenu.MENUS.register(modBus);
-        for(var chart:TownChart.ALL) ITEMS.register(chart.key(),()->new TownChart(chart));
+        for(var chart:TownChart.Chart.ALL) ITEMS.register(chart.key(),()->new TownChart(chart));
         modBus.addListener(TradeTownContent::attributes);
     }
 

@@ -1434,7 +1434,7 @@
   "pad.solarion.attack": "攻撃・採掘",
   "pad.solarion.map": "地図",
   "pad.solarion.form_refill": "変身補充",
-  "pad.solarion.form_end": "変身解除",
+  "pad.solarion.form_end": "変身解除／召喚解除",
   "pad.solarion.chat": "チャット",
   "pad.solarion.camera": "視点切替",
   "pad.solarion.swap": "持ち替え",
@@ -1532,6 +1532,12 @@
   "guide.solarion.source.nebula_sword": "星海の洞窟のギトグレミトックから5%でドロップ。",
   "subtitle.solarion.galaxia_nebula_charge": "暗き星雲が渦を巻き吸い込まれる",
   "subtitle.solarion.galaxia_hypernova": "ダークネビュラがハイパーノヴァを起こす",
+  "entity.solarion.volcano_weapon": "浮遊鍛造武具",
+  "entity.solarion.volcano_hazard": "溶岩の衝撃",
+  "subtitle.solarion.volcano_weapon_launch": "灼熱の武器が轟音を立てて飛ぶ",
+  "subtitle.solarion.volcano_hammer_smash": "溶岩の大槌が大地を叩き砕く",
+  "subtitle.solarion.volcano_beast_roar": "溶岩獣が地響きのように吠える",
+  "subtitle.solarion.volcano_arsenal_unleash": "炉の心臓が4つの武器を一斉に解き放つ",
   "trade.solarion.book.castle_recipes": "レシピ本：エリザベートの城の製法",
   "trade.solarion.book.astral_recipes": "レシピ本：星海の洞窟の製法",
   "trade.solarion.book.shrine_recipes": "レシピ本：荒れた神社の製法",
@@ -1619,5 +1625,7 @@
   "item.solarion.chart_astral": "星海の洞窟の巻き地図",
   "map.solarion.town_unlocked": "泉の広場へのファストトラベルを開放しました",
   "map.solarion.chart_depth": "%1$s  Y %2$s",
-  "map.solarion.no_shrine": "この世界では荒れた神社の生成場所が見つかりませんでした"
+  "map.solarion.no_shrine": "この世界では荒れた神社の生成場所が見つかりませんでした",
+  "key.solarion.dismiss": "召喚解除",
+  "hud.solarion.dismiss": "[%s] 召喚解除 ×%s"
 }

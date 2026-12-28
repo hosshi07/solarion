@@ -13,6 +13,7 @@ final class ViewPreferences {
     static final List<Integer> SIZES=List.of(75,100,125,150,175);
     static final List<Integer> RANGES=List.of(50,75,100,150,200);
     private static final ForgeConfigSpec.Builder B=new ForgeConfigSpec.Builder();
+    static final ForgeConfigSpec.BooleanValue GECKO_ELISABETH=B.define("geckoElisabeth",true);
     static final ForgeConfigSpec.EnumValue<Order> BESTIARY=B.defineEnum("bestiaryOrder",Order.DEFAULT,ENEMIES);
     static final ForgeConfigSpec.EnumValue<Order> CRAFT=B.defineEnum("recipeOrder",Order.DEFAULT,RECIPES);
     static final ForgeConfigSpec.ConfigValue<Integer> SIZE=B.defineInList("minimap.sizePercent",100,SIZES);

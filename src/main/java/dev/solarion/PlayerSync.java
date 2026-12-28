@@ -202,6 +202,9 @@ final class PlayerSync {
                 .encoder((v,b)->{ b.writeEnum(v.phase()); b.writeDouble(v.position().x); b.writeDouble(v.position().y); b.writeDouble(v.position().z); b.writeFloat(v.yaw()); b.writeBoolean(v.back()); })
                 .decoder(b->new Castle.Signal(b.readEnum(Castle.Phase.class),new net.minecraft.world.phys.Vec3(b.readDouble(),b.readDouble(),b.readDouble()),b.readFloat(),b.readBoolean()))
                 .consumerMainThread((v,c)->CastleClient.receive(v)).add();
+        CHANNEL.messageBuilder(CastleRewards.Summoner.class,34,NetworkDirection.PLAY_TO_SERVER)
+                .encoder((v,b)->b.writeEnum(v)).decoder(b->b.readEnum(CastleRewards.Summoner.class))
+                .consumerMainThread((v,c)->v.dismiss(c.get().getSender())).add();
         CHANNEL.messageBuilder(SpellAttack.class,30,NetworkDirection.PLAY_TO_SERVER)
                 .encoder((v,b)->{}).decoder(b->new SpellAttack())
                 .consumerMainThread((v,c)->SpellWand.attack(c.get().getSender())).add();
@@ -250,6 +253,10 @@ final class PlayerSync {
     }
     private record SpellAttack() {}
     private record SpellState(net.minecraft.nbt.CompoundTag tag) {}
+    static void dismiss(net.minecraft.world.entity.player.Player player) {
+        var item = CastleRewards.Summoner.held(player);
+        if (item != null) CHANNEL.sendToServer(item);
+    }
     static void attackSpell(){CHANNEL.sendToServer(new SpellAttack());}
     static void spells(ServerPlayer p){
         CHANNEL.send(PacketDistributor.PLAYER.with(()->p),new SpellState(SpellWand.state(p).copy()));

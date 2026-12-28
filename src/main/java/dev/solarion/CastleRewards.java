@@ -73,9 +73,9 @@ public final class CastleRewards {
         }
     }
 
-    private record PendingSummon(ServerLevel level, UUID casterId, RetainerKind kind, Vec3 pos, long startTick, long dueTick, double skyY) {
+    private record PendingSummon(ServerLevel level, UUID casterId, RetainerKind kind, Vec3 pos, long startTick, long dueTick, double skyY, boolean group) {
         PendingSummon(ServerLevel level, UUID casterId, RetainerKind kind, Vec3 pos, long startTick, long dueTick) {
-            this(level, casterId, kind, pos, startTick, dueTick, pos.y);
+            this(level, casterId, kind, pos, startTick, dueTick, pos.y, false);
         }
     }
     private record FrozenEntry(ServerLevel level, double anchorX, double anchorY, double anchorZ,
@@ -678,9 +678,94 @@ public final class CastleRewards {
         return amount;
     }
 
+    private static final String GROUP_SUMMON = "solarion_satarat_group";
+    private static final String DISMISSED = "solarion_dismissed_allies";
+
+    enum Summoner {
+        BELL(List.of(RetainerKind.SATARAT)), NIGHT(RetainerKind.WALPURGIS), COFFIN(List.of(RetainerKind.ELISABETH));
+
+        final List<RetainerKind> kinds;
+        Summoner(List<RetainerKind> kinds) { this.kinds = kinds; }
+
+        static Summoner of(ItemStack stack) {
+            if (stack.is(CastleMobs.BELL_OF_MEMORIES.get())) return BELL;
+            if (stack.is(CastleMobs.WALPURGIS_NIGHT.get())) return NIGHT;
+            if (stack.is(CastleMobs.QUEENS_COFFIN.get())) return COFFIN;
+            return null;
+        }
+
+        static Summoner held(Player player) {
+            var main = of(player.getMainHandItem());
+            return main != null ? main : of(player.getOffhandItem());
+        }
+
+        boolean matches(ServerPlayer player, RetainerKind kind) {
+            var root = Solarion.persisted(player);
+            // Pre-provenance saves allow either Satarat item.
+            return root.hasUUID(kind.persistKey) && (kind != RetainerKind.SATARAT
+                    || !root.contains(GROUP_SUMMON) || root.getBoolean(GROUP_SUMMON) == (this == NIGHT));
+        }
+
+        String hudKey() { return "summon_" + name(); }
+
+        static void sync(ServerPlayer player, net.minecraft.nbt.CompoundTag out) {
+            for (var item : values()) {
+                int count = 0;
+                for (var kind : item.kinds) if (item.matches(player, kind)) count++;
+                if (count > 0) out.putInt(item.hudKey(), count);
+            }
+        }
+
+        void dismiss(ServerPlayer player) {
+            if (player == null || !player.isAlive() || player.isSpectator() || Form.active(player)
+                    || held(player) != this) return;
+            var root = Solarion.persisted(player);
+            boolean changed = false;
+            for (var kind : kinds) {
+                if (!matches(player, kind)) continue;
+                var id = root.getUUID(kind.persistKey);
+                var ally = kind == RetainerKind.SATARAT ? findActiveSatarat(player.server, player)
+                        : findActiveRetainer(player.server, player, kind);
+                if (ally != null) {
+                    if (!id.equals(ally.getUUID())) continue;
+                    var level = (ServerLevel) ally.level();
+                    if (ally instanceof CastleMobEntities.SataratAlly sat) sat.clearClones(level);
+                    spawnRetainerBurst(level, kind, ally.position().add(0, ally.getBbHeight() * .5, 0));
+                    ally.discard();
+                } else {
+                    // Never force-load the old chunk or revoke a future summon of the same kind.
+                    var revoked = root.getCompound(DISMISSED);
+                    revoked.putBoolean(id.toString(), true);
+                    root.put(DISMISSED, revoked);
+                }
+                var active = kind == RetainerKind.SATARAT ? ACTIVE_SATARAT_ALLIES : ACTIVE_RETAINER_ALLIES.get(kind);
+                if (active != null) active.remove(player.getUUID(), id);
+                root.remove(kind.persistKey);
+                changed = true;
+            }
+            if (changed) Navigation.send(player);
+        }
+    }
+
+    private static boolean dismissOnLoad(net.minecraft.world.entity.TamableAnimal ally) {
+        if (!(ally.level() instanceof ServerLevel level)) return false;
+        var owner = level.getServer().getPlayerList().getPlayer(ally.getOwnerUUID());
+        if (owner == null) return false;
+        var root = Solarion.persisted(owner);
+        if (!root.contains(DISMISSED)) return false;
+        var revoked = root.getCompound(DISMISSED);
+        if (!revoked.contains(ally.getStringUUID())) return false;
+        revoked.remove(ally.getStringUUID());
+        if (revoked.isEmpty()) root.remove(DISMISSED);
+        if (ally instanceof CastleMobEntities.SataratAlly sat) sat.clearClones(level);
+        ally.discard();
+        return true;
+    }
+
     static void trackSataratAlly(CastleMobEntities.SataratAlly ally) {
         if (ally.isIllusion() || ally.getOwnerUUID() == null) return;
         UUID ownerId = ally.getOwnerUUID();
+        if (dismissOnLoad(ally)) return;
         UUID existing = ACTIVE_SATARAT_ALLIES.get(ownerId);
         if (existing == null || !existing.equals(ally.getUUID())) {
             ACTIVE_SATARAT_ALLIES.put(ownerId, ally.getUUID());
@@ -741,6 +826,7 @@ public final class CastleRewards {
     static void trackRetainerAlly(RetainerKind kind, CastleMobEntities.RetainerAlly ally) {
         if (ally.getOwnerUUID() == null) return;
         UUID ownerId = ally.getOwnerUUID();
+        if (dismissOnLoad(ally)) return;
         var map = ACTIVE_RETAINER_ALLIES.computeIfAbsent(kind, k -> new HashMap<>());
         UUID existing = map.get(ownerId);
         if (existing == null || !existing.equals(ally.getUUID())) {
@@ -996,6 +1082,7 @@ public final class CastleRewards {
         if (sum.level.addFreshEntity(ally)) {
             ACTIVE_SATARAT_ALLIES.put(caster.getUUID(), ally.getUUID());
             Solarion.persisted(caster).putUUID(SATARAT_ALLY_KEY, ally.getUUID());
+            Solarion.persisted(caster).putBoolean(GROUP_SUMMON, sum.group);
             sum.level.sendParticles(ParticleTypes.LARGE_SMOKE, sum.pos.x, sum.pos.y + 0.5, sum.pos.z, 36, 0.55, 0.45, 0.55, 0.08);
             sum.level.sendParticles(ParticleTypes.SQUID_INK, sum.pos.x, sum.pos.y + 0.5, sum.pos.z, 24, 0.45, 0.45, 0.45, 0.06);
             sum.level.playSound(null, sum.pos.x, sum.pos.y, sum.pos.z,
@@ -1860,7 +1947,7 @@ public final class CastleRewards {
                     long seed = caster.getUUID().getLeastSignificantBits() ^ now ^ (kind.ordinal() * 0x9E3779B9L);
                     sendSummonSigilNearby(server, caster, kind.sigilId, pos, now, seed);
                     PENDING_SUMMONS.add(new PendingSummon(server, caster.getUUID(), kind, pos,
-                            now, now + cfg.walpurgisDelayTicks()));
+                            now, now + cfg.walpurgisDelayTicks(), pos.y, true));
                 }
                 float vol = MagicConfig.EFFECT_VOLUME.get().floatValue();
                 server.playSound(null, caster.getX(), caster.getY(), caster.getZ(),
@@ -1947,7 +2034,7 @@ public final class CastleRewards {
                     if (viewer.position().closerThan(skySigilPos, 96)) PlayerSync.startCircle(viewer, pkt);
                 }
                 PENDING_SUMMONS.add(new PendingSummon(server, caster.getUUID(), RetainerKind.ELISABETH,
-                        groundPos, now, now + cfg.queensCoffinDelayTicks(), skyY));
+                        groundPos, now, now + cfg.queensCoffinDelayTicks(), skyY, false));
                 server.playSound(null, skySigilPos.x, skySigilPos.y, skySigilPos.z,
                         CastleMobs.sound("elisabeth_apocalypse_deploy"), net.minecraft.sounds.SoundSource.PLAYERS,
                         Math.max(1.0f, MagicConfig.EFFECT_VOLUME.get().floatValue() * 1.1f), 1.05f);

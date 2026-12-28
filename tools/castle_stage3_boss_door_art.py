@@ -404,6 +404,12 @@ def generate_elisabeth():
         "spear_core":   (168, 200, 3, 4, 3),
         "spear_blade":  (188, 200, 4, 1, 10),
         "spear_tip":    (224, 200, 2, 1, 6),
+        # Non-overlapping GeckoLib articulated sub-segment UVs (legacy UVs above untouched!)
+        "ribbon_up":    (0, 260, 2, 6, 1),
+        "ribbon_tip":   (12, 260, 2, 6, 1),
+        "hb_i_u":       (24, 260, 3, 8, 2),
+        "hb_i_m":       (40, 260, 2, 7, 2),
+        "hb_i_t":       (54, 260, 2, 7, 1),
     }
     check_no_overlap("elisabeth", boxes, 512)
 
@@ -746,6 +752,12 @@ def generate_elisabeth():
                 gpx[xx, yy] = (255, 118, 138, 255)
     paint_box(img, boxes["spear_blade"], lambda f, r: paint_spear_blade(r, hot_tip=False))
     paint_box(img, boxes["spear_tip"], lambda f, r: paint_spear_blade(r, hot_tip=True))
+
+    # 10. Non-overlapping sub-segment UVs for GeckoLib articulated chains
+    paint_box(img, boxes["ribbon_up"], lambda f, r: paint_velvet_panel(r, edge_gold=False, bottom_gold=False))
+    paint_box(img, boxes["ribbon_tip"], lambda f, r: paint_velvet_panel(r, edge_gold=False, bottom_gold=True))
+    for hk, is_tip in (("hb_i_u", False), ("hb_i_m", False), ("hb_i_t", True)):
+        paint_box(img, boxes[hk], lambda f, r, tip=is_tip: paint_silver_hair(r, inner_face=(f == "front"), taper_tip=tip))
 
     img.save(TEX_DIR / "elisabeth.png")
     glow.save(TEX_DIR / "elisabeth_glow.png")

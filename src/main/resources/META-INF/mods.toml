@@ -8,6 +8,13 @@ version="${version}"
 displayName="Solarion"
 
 [[dependencies.solarion]]
+modId="geckolib"
+mandatory=true
+versionRange="[${geckolib}]"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.solarion]]
 modId="forge"
 mandatory=true
 versionRange="[${forge},48)"

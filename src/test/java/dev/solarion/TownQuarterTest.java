@@ -11,7 +11,7 @@ public class TownQuarterTest {
         for(var o:TradeCatalog.DATA.offers())prices.put(o.id(),o.price());
         var references=List.of("meadow","heretic","heretic","heretic","shrine","astral");
         int i=0;
-        for(var map:TownChart.ALL){
+        for(var map:TownChart.Chart.ALL){
             var sale=TradeCatalog.DATA.offers().stream().filter(o->o.item().equals("solarion:"+map.key())).findFirst().orElseThrow();
             assertEquals("books",sale.merchant());
             assertTrue(sale.wins().isEmpty());

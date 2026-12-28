@@ -285,6 +285,7 @@ public final class Navigation {
         if(town!=null)out.putLong("town",town.asLong());
         out.putString("route",a.getString("route"));
         TownChart.copy(a,out);
+        CastleRewards.Summoner.sync(p,out);
         Wards.sync(p,out);
         var bosses=new CompoundTag();
         for (var boss:nearbyBosses(p)) {

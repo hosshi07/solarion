@@ -28,6 +28,7 @@ public final class MagicClient {
     private static final KeyMapping NEXT = key("next", GLFW.GLFW_KEY_R);
     private static final KeyMapping PREVIOUS = key("previous", GLFW.GLFW_KEY_UNKNOWN);
     static final KeyMapping REFILL = key("form_refill", GLFW.GLFW_KEY_B);
+    static final KeyMapping DISMISS = key("dismiss", GLFW.GLFW_KEY_K);
     static final KeyMapping END_FORM = key("form_end", GLFW.GLFW_KEY_X);
     static final KeyMapping MAP = key("map", GLFW.GLFW_KEY_M);
     static final KeyMapping GUIDE = key("guide", GLFW.GLFW_KEY_G);
@@ -66,6 +67,7 @@ public final class MagicClient {
         event.register(PREVIOUS);
         event.register(REFILL);
         event.register(END_FORM);
+        event.register(DISMISS);
         MinecraftForge.EVENT_BUS.addListener(MagicClient::tick);
     }
 
@@ -180,6 +182,7 @@ public final class MagicClient {
             FormClient.request(Form.REFILL);
         }
         refillDown=form && REFILL.isDown();
+        while(DISMISS.consumeClick()) if(inGame && !FormClient.active()) PlayerSync.dismiss(mc.player);
         while(END_FORM.consumeClick()) if(form) FormClient.request(Form.END);
     }
 
