@@ -1,0 +1,126 @@
+[
+  {
+    "boss": "solarion:flower_guardian",
+    "item": "bloom_return",
+    "reset": "meadow",
+    "sources": [
+      "solarion:sprout",
+      "solarion:briar",
+      "solarion:vesper"
+    ],
+    "chance": 0.03,
+    "radius": 80,
+    "consume": true,
+    "localHistory": true
+  },
+  {
+    "boss": "solarion:crystal_golem",
+    "item": "geode_return",
+    "reset": "cavern",
+    "sources": [
+      "solarion:nature_elemental",
+      "solarion:space_elemental",
+      "solarion:order_elemental",
+      "solarion:chaos_elemental",
+      "solarion:shard_beetle"
+    ],
+    "chance": 0.03,
+    "radius": 72,
+    "consume": true,
+    "localHistory": false
+  },
+  {
+    "boss": "solarion:archangel",
+    "item": "heaven_return",
+    "reset": "temple",
+    "sources": [
+      "solarion:angel_guardian",
+      "solarion:angel_judgment",
+      "solarion:angel_prayer",
+      "solarion:angel_support"
+    ],
+    "chance": 0.03,
+    "radius": 160,
+    "consume": true,
+    "localHistory": false
+  },
+  {
+    "boss": "solarion:tzitzimitl",
+    "item": "astral_return",
+    "reset": "astral",
+    "sources": [
+      "solarion:starman",
+      "solarion:outer_fish",
+      "solarion:gitogremitok"
+    ],
+    "chance": 0.03,
+    "radius": 96,
+    "consume": true,
+    "localHistory": true
+  },
+  {
+    "boss": "solarion:shrine_nine_tails",
+    "item": "shrine_return",
+    "reset": "shrine",
+    "sources": [
+      "solarion:shrine_lantern",
+      "solarion:shrine_umbrella",
+      "solarion:shrine_one_eye"
+    ],
+    "chance": 0.03,
+    "radius": 112,
+    "consume": true,
+    "localHistory": false
+  },
+  {
+    "boss": "solarion:forge_guardian_one",
+    "item": "forge_return_one",
+    "reset": "forge",
+    "sources": [
+      "solarion:forge_upper"
+    ],
+    "chance": 0.03,
+    "radius": 72,
+    "consume": true,
+    "localHistory": false
+  },
+  {
+    "boss": "solarion:forge_guardian_two",
+    "item": "forge_return_two",
+    "reset": "forge",
+    "sources": [
+      "solarion:forge_middle"
+    ],
+    "chance": 0.03,
+    "radius": 72,
+    "consume": true,
+    "localHistory": false
+  },
+  {
+    "boss": "solarion:furnace_heart",
+    "item": "furnace_return",
+    "reset": "forge",
+    "sources": [
+      "solarion:forge_deep"
+    ],
+    "chance": 0.03,
+    "radius": 72,
+    "consume": true,
+    "localHistory": false
+  },
+  {
+    "boss": "solarion:elisabeth",
+    "item": "queens_return",
+    "reset": "castle",
+    "sources": [
+      "solarion:dark_knight",
+      "solarion:eima",
+      "solarion:arcane_tome",
+      "solarion:vampire"
+    ],
+    "chance": 0.02,
+    "radius": 160,
+    "consume": true,
+    "localHistory": false
+  }
+]

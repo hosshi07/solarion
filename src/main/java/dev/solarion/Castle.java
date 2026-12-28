@@ -52,23 +52,6 @@ public final class Castle {
     static final RegistryObject<Block> MIRROR=BLOCKS.register("return_mirror",Mirror::new);
     static void register(IEventBus bus) {ITEMS.register(bus); BLOCKS.register(bus);}
 
-    static final RegistryObject<Item> RETURN_SEAL=ITEMS.register("queens_return",()->new Item(new Item.Properties().rarity(Rarity.EPIC)){
-        @Override public void appendHoverText(ItemStack stack,Level level,List<Component> lines,TooltipFlag flag){
-            lines.add(Component.translatable("tooltip.solarion.queens_return"));
-        }
-        @Override public InteractionResultHolder<ItemStack> use(Level level,Player player,InteractionHand hand){
-            var stack=player.getItemInHand(hand);
-            if(player instanceof ServerPlayer sp){
-                if(!CastleMobs.CastleContents.rebuild(sp.serverLevel())){
-                    player.displayClientMessage(Component.translatable("message.solarion.queen_locked"),true);
-                    return InteractionResultHolder.fail(stack);
-                }
-                if(!player.getAbilities().instabuild) stack.shrink(1);
-            }
-            return InteractionResultHolder.sidedSuccess(stack,level.isClientSide);
-        }
-    });
-
     static final class Invitation extends Item {
         Invitation(){super(new Properties().stacksTo(1).rarity(Rarity.RARE));}
         @Override public void appendHoverText(ItemStack stack,Level level,List<Component> lines,TooltipFlag flag) {

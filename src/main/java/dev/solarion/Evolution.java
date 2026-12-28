@@ -11,7 +11,37 @@ import java.util.UUID;
 public final class Evolution {
     record Choice(int level, PlayerData.Affinity affinity) {}
     record Parts(boolean visible) {}
-    record Look(UUID id, PlayerData.Affinity affinity, boolean visible) {}
+    record Look(UUID id, java.util.List<PlayerData.Affinity> layers, boolean visible) {}
+    record Style(int bonus, String color, String title, int[][] parts) {
+        Style {
+            if (bonus < 0 || !color.matches("[0-9a-fA-F]{6}") || title.isBlank() ||
+                    java.util.Arrays.stream(parts).anyMatch(box -> box.length != 6))
+                throw new IllegalArgumentException("Invalid evolution style");
+        }
+        int rgb() { return Integer.parseInt(color, 16); }
+    }
+    private static final java.util.Map<PlayerData.Affinity, Style> STYLES = loadStyles();
+
+    private static java.util.Map<PlayerData.Affinity, Style> loadStyles() {
+        try (var in = new java.io.InputStreamReader(Evolution.class.getResourceAsStream("/solarion-evolution.json"),
+                java.nio.charset.StandardCharsets.UTF_8)) {
+            var json = com.google.gson.JsonParser.parseReader(in).getAsJsonObject();
+            var result = new java.util.EnumMap<PlayerData.Affinity, Style>(PlayerData.Affinity.class);
+            var gson = new com.google.gson.Gson();
+            for (var a : PlayerData.Affinity.values())
+                result.put(a, java.util.Objects.requireNonNull(gson.fromJson(json.get(a.name()), Style.class)));
+            return java.util.Map.copyOf(result);
+        } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+    }
+
+    static Style style(PlayerData.Affinity a) { return STYLES.get(a); }
+
+    // History is the source of permanent points, including saves from before this bonus existed.
+    static int affinityBonus(PlayerData data, PlayerData.Affinity a) {
+        int count = 0;
+        for (var step : data.evolutions()) if (step.affinity() == a) count++;
+        return Math.multiplyExact(count, style(a).bonus());
+    }
 
     static int next(PlayerData data, int interval) {
         int last = data.evolutions().stream().mapToInt(PlayerData.Evolution::level).max().orElse(0);
@@ -40,7 +70,7 @@ public final class Evolution {
     private static Look look(ServerPlayer player) {
         var history = Solarion.get(player).evolutions();
         if (history.isEmpty()) return null;
-        return new Look(player.getUUID(), history.get(history.size()-1).affinity(),
+        return new Look(player.getUUID(), history.stream().map(PlayerData.Evolution::affinity).toList(),
                 !Solarion.persisted(player).getBoolean("solarion_hide_parts"));
     }
 

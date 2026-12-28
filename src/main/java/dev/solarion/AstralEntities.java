@@ -148,18 +148,23 @@ final class AstralEntities {
         if (breaker == null || breaker.isSpectator() || server.getDifficulty() == Difficulty.PEACEFUL) return;
         BlockPos pos = event.getPos();
 
+        ritual(server,breaker,pos);
+    }
+
+    static boolean ritual(ServerLevel server, Player breaker, BlockPos pos) {
         // Prevent duplicate spawns if a ritual or Tzitzimitl is already active nearby
         AABB check = new AABB(pos).inflate(36.0);
-        if (!server.getEntitiesOfClass(TzitzimitlEntity.class, check, Entity::isAlive).isEmpty()) return;
-        if (!server.getEntitiesOfClass(TzitzimitlSummonEntity.class, check, Entity::isAlive).isEmpty()) return;
+        if (!server.getEntitiesOfClass(TzitzimitlEntity.class, check, Entity::isAlive).isEmpty()) return false;
+        if (!server.getEntitiesOfClass(TzitzimitlSummonEntity.class, check, Entity::isAlive).isEmpty()) return false;
 
         var spec = AstralCavern.SETTINGS.mobs().tzitzimitl();
         Vec3 spawnPos = findRitualPosition(server, pos);
         TzitzimitlSummonEntity ritual = TZITZIMITL_SUMMON.get().create(server);
-        if (ritual != null) {
+        if (ritual == null) return false;
+        {
             ritual.setup(spec.summonTicks());
             ritual.moveTo(spawnPos.x, spawnPos.y, spawnPos.z, 0f, 0f);
-            server.addFreshEntity(ritual);
+            if (!server.addFreshEntity(ritual)) return false;
             if (breaker instanceof ServerPlayer sp) {
                 PlayerSync.startCircle(sp, new SigilStart(
                         "tzitzimitl_summon_sigil", server.getGameTime(), ritual.getId(),
@@ -173,6 +178,7 @@ final class AstralEntities {
                 p.displayClientMessage(Component.translatable("message.solarion.tzitzimitl_awaken"), true);
             }
         }
+        return true;
     }
 
     private static Vec3 findRitualPosition(ServerLevel server, BlockPos origin) {

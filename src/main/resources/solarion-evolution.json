@@ -1,0 +1,102 @@
+{
+  "NATURE": {
+    "bonus": 5,
+    "color": "68f69b",
+    "title": "evolution.solarion.nature",
+    "parts": [
+      [
+        2,
+        -12,
+        -1,
+        2,
+        5,
+        2
+      ],
+      [
+        4,
+        -13,
+        -1,
+        2,
+        3,
+        2
+      ]
+    ]
+  },
+  "SPACE": {
+    "bonus": 5,
+    "color": "89a2ff",
+    "title": "evolution.solarion.space",
+    "parts": [
+      [
+        5,
+        -9,
+        0,
+        2,
+        6,
+        2
+      ],
+      [
+        7,
+        -11,
+        0,
+        2,
+        5,
+        1
+      ]
+    ]
+  },
+  "ORDER": {
+    "bonus": 5,
+    "color": "ffe497",
+    "title": "evolution.solarion.order",
+    "parts": [
+      [
+        0,
+        -15,
+        4,
+        6,
+        1,
+        1
+      ],
+      [
+        0,
+        -15,
+        -4,
+        6,
+        1,
+        1
+      ],
+      [
+        5,
+        -15,
+        -4,
+        1,
+        1,
+        9
+      ]
+    ]
+  },
+  "CHAOS": {
+    "bonus": 5,
+    "color": "ff5091",
+    "title": "evolution.solarion.chaos",
+    "parts": [
+      [
+        3,
+        -11,
+        -3,
+        2,
+        4,
+        2
+      ],
+      [
+        2,
+        -14,
+        -3,
+        2,
+        4,
+        2
+      ]
+    ]
+  }
+}

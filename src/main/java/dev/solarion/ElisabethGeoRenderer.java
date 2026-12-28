@@ -17,19 +17,26 @@ import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 
-final class ElisabethGeoRenderer extends GeoEntityRenderer<Elisabeth> {
+final class ElisabethGeoRenderer<T extends net.minecraft.world.entity.Mob & CastleStage3.ElisabethVisualMob> extends GeoEntityRenderer<T> {
     private static final ResourceLocation GEO = HereticForest.id("geo/elisabeth.geo.json");
     private static final ResourceLocation TEXTURE = HereticForest.id("textures/entity/elisabeth.png");
     private static final ResourceLocation CLIPS = HereticForest.id("animations/elisabeth.animation.json");
     private static final ResourceLocation GLOW = HereticForest.id("textures/entity/elisabeth_glow.png");
-    private final EntityRenderer<Elisabeth> legacy;
+    private final EntityRenderer<T> legacy;
 
-    private static final class Model extends GeoModel<Elisabeth> {
-        @Override public ResourceLocation getModelResource(Elisabeth entity) { return GEO; }
-        @Override public ResourceLocation getTextureResource(Elisabeth entity) { return TEXTURE; }
-        @Override public ResourceLocation getAnimationResource(Elisabeth entity) { return CLIPS; }
+    private static final class Model<T extends net.minecraft.world.entity.Mob & CastleStage3.ElisabethVisualMob> extends GeoModel<T> {
+        @Override public ResourceLocation getModelResource(T entity) { return GEO; }
+        @Override public ResourceLocation getTextureResource(T entity) { return TEXTURE; }
+        @Override public ResourceLocation getAnimationResource(T entity) { return CLIPS; }
 
-        @Override public void setCustomAnimations(Elisabeth entity, long id, AnimationState<Elisabeth> state) {
+        @Override public void setCustomAnimations(T entity, long id, AnimationState<T> state) {
+            if (entity instanceof QueensRoseClient.Image image && image.flying) {
+                float beat = Mth.sin((image.tickCount + state.getPartialTick()) * (.14f + image.speed * .20f));
+                for (var side : new String[]{"left","right"}) {
+                    var wing = getAnimationProcessor().getBone("wing_upper_" + side);
+                    if (wing != null) wing.setRotZ(wing.getRotZ() + (side.equals("left") ? -1 : 1) * (.24f + beat * .3f));
+                }
+            }
             var look = state.getData(DataTickets.ENTITY_MODEL_DATA);
             var head = getAnimationProcessor().getBone("head");
             if (look == null || head == null || entity.isDeadOrDying()) return;
@@ -38,12 +45,12 @@ final class ElisabethGeoRenderer extends GeoEntityRenderer<Elisabeth> {
         }
     }
 
-    ElisabethGeoRenderer(EntityRendererProvider.Context ctx, EntityRenderer<Elisabeth> legacy) {
-        super(ctx, new Model());
+    ElisabethGeoRenderer(EntityRendererProvider.Context ctx, EntityRenderer<T> legacy) {
+        super(ctx, new Model<>());
         this.legacy = legacy;
         withScale(0.98f);
         addRenderLayer(new GeoRenderLayer<>(this) {
-            @Override public void render(PoseStack pose, Elisabeth queen, BakedGeoModel model, RenderType base,
+            @Override public void render(PoseStack pose, T queen, BakedGeoModel model, RenderType base,
                                          MultiBufferSource buffers, VertexConsumer vertices, float partial, int light, int overlay) {
                 if (queen.isInvisible()) return;
                 var eyes = RenderType.eyes(GLOW);
@@ -53,16 +60,16 @@ final class ElisabethGeoRenderer extends GeoEntityRenderer<Elisabeth> {
         });
     }
 
-    @Override protected float getDeathMaxRotation(Elisabeth animatable) {
+    @Override protected float getDeathMaxRotation(T animatable) {
         return 0.0f;
     }
 
-    @Override public RenderType getRenderType(Elisabeth animatable, ResourceLocation texture,
+    @Override public RenderType getRenderType(T animatable, ResourceLocation texture,
                                               MultiBufferSource bufferSource, float partialTick) {
         return RenderType.entityCutoutNoCull(texture);
     }
 
-    @Override public void render(Elisabeth queen, float yaw, float partial, PoseStack pose,
+    @Override public void render(T queen, float yaw, float partial, PoseStack pose,
                                  MultiBufferSource buffers, int light) {
         shadowRadius = queen.isInMistForm() ? 0 : 0.85f;
         if (!ViewPreferences.GECKO_ELISABETH.get() || queen.isInMistForm()

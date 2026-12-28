@@ -99,6 +99,12 @@ public final class AbandonedShrine extends SavedData {
         }
     }
 
+    static boolean restoreCycle(ServerLevel w){
+        var shrine=get(w);
+        if(shrine.site==null || !shrine.site.loaded(w) || !shrine.cycle.enter() || !shrine.cycle.reset(Long.MAX_VALUE))return false;
+        shrine.changed(w);
+        return true;
+    }
     private void changed(ServerLevel w){
         setDirty();
         ShrineContent.get().sealChanged(w,site,cycle.sealed(),cycle.enter());

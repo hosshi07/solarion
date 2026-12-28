@@ -37,7 +37,19 @@ final class QueensRoseClient {
     private static final ResourceLocation ABILITY_ATLAS =
             HereticForest.id("textures/gui/queens_rose_abilities.png");
 
+    // Render-only instance per transformed player. Never added to the level or ticked by AI.
+    static final class Image extends CastleStage3.Elisabeth {
+        int cast, elapsed, duration;
+        boolean flying;
+        float speed;
+        Image(net.minecraft.world.level.Level level) { super(CastleMobs.ELISABETH.get(), level); }
+        @Override public int action() { return cast; }
+        @Override public int actionTicks() { return elapsed; }
+        @Override public int actionDuration() { return duration; }
+        @Override public boolean playerImage() { return true; }
+    }
     private static final class VisualState {
+        Image image;
         boolean mistActive;
         int mistRemaining;
         int mistTotal;
@@ -267,6 +279,30 @@ final class QueensRoseClient {
                 castAction = vs.castAction;
                 castProgress = Mth.clamp(elapsed / vs.castDuration, 0f, 1f);
             }
+        }
+        if (ViewPreferences.GECKO_ELISABETH.get() && (castAction == 0 || ElisabethMotion.attack(castAction) != null)) {
+            if (vs == null) vs = VISUALS.computeIfAbsent(p.getUUID(), id -> new VisualState());
+            if (vs.image == null || vs.image.level() != p.level()) vs.image = new Image(p.level());
+            var image = vs.image;
+            image.cast = castAction;
+            image.duration = Math.max(1, vs.castDuration);
+            image.elapsed = castAction == 0 ? 0 : (int)(p.level().getGameTime() - vs.castStartTick);
+            image.speed = speedRatio;
+            image.flying = flying;
+            image.tickCount = p.tickCount;
+            image.setPos(p.position());
+            image.xo = p.xo; image.yo = p.yo; image.zo = p.zo;
+            image.setYRot(p.getYRot()); image.yRotO = p.yRotO;
+            image.setXRot(p.getXRot()); image.xRotO = p.xRotO;
+            image.yBodyRot = p.yBodyRot; image.yBodyRotO = p.yBodyRotO;
+            image.yHeadRot = p.yHeadRot; image.yHeadRotO = p.yHeadRotO;
+            image.hurtTime = p.hurtTime; image.deathTime = p.deathTime;
+            image.walkAnimation.setSpeed(p.walkAnimation.speed());
+            image.setDeltaMovement(p.getDeltaMovement());
+            image.setOnGround(p.onGround());
+            Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(image).render(image,
+                    p.getYRot(), partial, event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
+            return;
         }
         elisabethModel.renderForPlayer(event, texture, flying, speedRatio, castAction, castProgress);
     }

@@ -18,6 +18,9 @@ final class Growth {
         private final ToIntFunction<PlayerData> value;
         Stat(ToIntFunction<PlayerData> value) { this.value = value; }
         int rank(PlayerData data) { return value.applyAsInt(data); }
+        int effective(PlayerData data) {
+            return this == HP || this == MP ? rank(data) : AffinityScaling.points(data, PlayerData.Affinity.valueOf(name()));
+        }
     }
 
     enum Node {
@@ -104,7 +107,7 @@ final class Growth {
 
         boolean unlocked(PlayerData data, Node node) {
             if (node.affinity == null) return !node.needsScan() || Node.SCAN.owned(data);
-            return node.affinity.rank(data)>=requirement(node)
+            return node.affinity.effective(data)>=requirement(node)
                     && (node.previous()==null || node.previous().owned(data));
         }
 

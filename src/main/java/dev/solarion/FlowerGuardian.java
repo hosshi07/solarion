@@ -32,6 +32,18 @@ final class FlowerGuardian extends Monster {
         }
     }
 
+    static boolean summon(ServerLevel server, net.minecraft.world.entity.player.Player player, net.minecraft.core.BlockPos pos) {
+            var mob = Meadow.GUARDIAN.get().create(server);
+            if (mob == null || server.getDifficulty() == Difficulty.PEACEFUL ||
+                    !server.getBlockState(pos.below()).isFaceSturdy(server, pos.below(), net.minecraft.core.Direction.UP))
+                return false;
+            mob.moveTo(pos.getX() + .5, pos.getY(), pos.getZ() + .5, player.getYRot() + 180, 0);
+            if (!server.noCollision(mob) || !server.isUnobstructed(mob) ||
+                    !server.getEntitiesOfClass(FlowerGuardian.class, mob.getBoundingBox().inflate(RULES.reach())).isEmpty()
+                    || !server.addFreshEntity(mob)) return false;
+            return true;
+    }
+
     static final class Seed extends Item {
         Seed() { super(new Properties()); }
 
@@ -41,14 +53,7 @@ final class FlowerGuardian extends Monster {
             if (player == null || player.isSpectator()) return InteractionResult.FAIL;
             if (!(level instanceof ServerLevel server)) return InteractionResult.SUCCESS;
             var pos = context.getClickedPos().above();
-            var mob = Meadow.GUARDIAN.get().create(server);
-            if (mob == null || level.getDifficulty() == Difficulty.PEACEFUL ||
-                    !level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), net.minecraft.core.Direction.UP))
-                return reject(player);
-            mob.moveTo(pos.getX() + .5, pos.getY(), pos.getZ() + .5, player.getYRot() + 180, 0);
-            if (!level.noCollision(mob) || !level.isUnobstructed(mob) ||
-                    !level.getEntitiesOfClass(FlowerGuardian.class, mob.getBoundingBox().inflate(RULES.reach())).isEmpty()
-                    || !server.addFreshEntity(mob)) return reject(player);
+            if (!summon(server,player,pos)) return reject(player);
             if (!player.getAbilities().instabuild) context.getItemInHand().shrink(1);
             return InteractionResult.CONSUME;
         }

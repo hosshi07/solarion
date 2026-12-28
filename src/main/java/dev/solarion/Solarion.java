@@ -28,6 +28,7 @@ public final class Solarion {
         context.registerConfig(ModConfig.Type.SERVER, GrowthConfig.SPEC, "solarion-growth.toml");
         context.registerConfig(ModConfig.Type.SERVER, FormConfig.SPEC, "solarion-form.toml");
         VolcanoForge.register(context.getModEventBus());
+        Progression.register(context.getModEventBus());
         StoneCave.register(context.getModEventBus());
         Meadow.register(context.getModEventBus());
         Castle.register(context.getModEventBus());
@@ -64,6 +65,7 @@ public final class Solarion {
             if(bounded!=data)persisted(player).putLong("solarionXpBeforeLimit",data.experience());
             var advanced = GrowthConfig.advance(GrowthConfig.rules().migrate(bounded), cap);
             if (advanced != data) persisted(player).put(ID, advanced.save());
+            Progression.migrate(player, advanced);
             if(event instanceof PlayerEvent.PlayerLoggedInEvent) Growth.loginHealth(player,advanced);
             else Growth.applyHealth(player, advanced);
             Passives.refresh(player,advanced);
@@ -100,6 +102,8 @@ public final class Solarion {
         return PlayerData.load(persisted.getCompound(ID));
     }
 
+    static PlayerData startingRanks() { return INITIAL.create(); }
+
     public static PlayerData get(ServerPlayer player) {
         return readOrCreate(persisted(player), INITIAL::create);
     }
@@ -113,8 +117,9 @@ public final class Solarion {
             int cap=Encounters.cap(player);
             next=GrowthConfig.advance(next.limitBank(cap,GrowthConfig.XP.get()),cap);
         }
+        Progression.track(player, old, next);
         persisted(player).put(ID, next.save());
-        if(next.space()>old.space()) PocketSpace.growInside(player);
+        if(AffinityScaling.points(next, PlayerData.Affinity.SPACE)>AffinityScaling.points(old, PlayerData.Affinity.SPACE)) PocketSpace.growInside(player);
         boolean evolved = !next.evolutions().equals(old.evolutions());
         if (evolved) Evolution.sync(player);
         if (evolved || next.hp() != old.hp()) Growth.applyHealth(player, next);

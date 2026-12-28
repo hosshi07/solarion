@@ -66,14 +66,27 @@ final class ElisabethMotion {
         };
     }
 
-    static void register(Elisabeth queen, AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new QueenController(queen));
+    // Player spells release immediately or use the shorter player gate delay.
+    static double playerTick(int action, double t, int duration) {
+        return switch (action) {
+            case Elisabeth.ACTION_BLOOD_ORB -> segment(t, 0, duration, CLAW_STRIKE, CLAW_END);
+            case Elisabeth.ACTION_BLOOD_SEA -> segment(t, 0, duration, SLAM, AREA_END);
+            case Elisabeth.ACTION_VAMPIRE_SWORD -> t <= QueensRoseForm.GATE_DELAY
+                    ? segment(t, 0, QueensRoseForm.GATE_DELAY, 0, CAST_RELEASE)
+                    : segment(t, QueensRoseForm.GATE_DELAY, duration, CAST_RELEASE, CAST_END);
+            case Elisabeth.ACTION_APOCALYPSE_DEPLOY -> segment(t, 0, duration, 0, AREA_END);
+            default -> -1;
+        };
     }
 
-    private static final class QueenController extends AnimationController<Elisabeth> {
+    static <T extends net.minecraft.world.entity.Mob & CastleStage3.ElisabethVisualMob> void register(T queen, AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new QueenController<>(queen));
+    }
+
+    private static final class QueenController<T extends net.minecraft.world.entity.Mob & CastleStage3.ElisabethVisualMob> extends AnimationController<T> {
         private double attackTick = -1;
 
-        QueenController(Elisabeth queen) {
+        QueenController(T queen) {
             super(queen, "queen", 3, state -> {
                 if (queen.isDeadOrDying()) return state.setAndContinue(DEATH);
                 // Receiving damage does not cancel a live server attack.
@@ -84,12 +97,13 @@ final class ElisabethMotion {
             });
         }
 
-        @Override public void process(CoreGeoModel<Elisabeth> model, AnimationState<Elisabeth> state,
+        @Override public void process(CoreGeoModel<T> model, AnimationState<T> state,
                                       Map<String, CoreGeoBone> bones, Map<String, BoneSnapshot> snapshots,
                                       double tick, boolean crashOnMissingBone) {
             var queen = state.getAnimatable();
             int action = queen.action();
             attackTick = queen.isDeadOrDying() || attack(action) == null ? -1 :
+                    queen.playerImage() ? playerTick(action, queen.actionTicks() + state.getPartialTick(), queen.actionDuration()) :
                     clipTick(action, queen.actionTicks() + state.getPartialTick(), queen.actionDuration(),
                             CastleMobsRules.DATA.elisabeth());
             // Blend only at the very beginning. Joining mid-attack must skip the windup.

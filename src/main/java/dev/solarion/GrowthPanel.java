@@ -126,7 +126,8 @@ final class GrowthPanel {
             g.fill(x, top, x + w - 30, top + step - 2, color("row"));
             GuideButton.icon(g, 6 + stat.ordinal(), x+3, baseline-3, 14);
             g.drawString(font, name, x + 21, baseline, color("paper"));
-            g.drawString(font, text("rank", rank, rules.limit()), x + w / 3, baseline, color("current"));
+            int extra = stat.effective(data) - rank;
+            g.drawString(font, extra == 0 ? text("rank", rank, rules.limit()) : text("rank_bonus", rank, extra), x + w / 3, baseline, color("current"));
             var price = capped ? text("max") : text("cost", cost);
             int start = x + w/3 + 54, end = x + w - 82;
             if (end > start) {
@@ -184,7 +185,7 @@ final class GrowthPanel {
                 g.drawCenteredString(font,text("cost",rules.cost(node,0)),mid,line+button.getHeight()/2+14,
                         color(node.owned(data)?"gold":"paper"));
                 g.drawCenteredString(font,text("branch_req",rules.requirement(node)),mid,line-button.getHeight()/2-11,
-                        color(node.affinity.rank(data)>=rules.requirement(node)?"mana":"rose"));
+                        color(node.affinity.effective(data)>=rules.requirement(node)?"mana":"rose"));
             }
         }else{
             int gap=font.width(text("group"+group))/2+9;

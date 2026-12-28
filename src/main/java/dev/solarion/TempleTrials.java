@@ -62,6 +62,25 @@ final class TempleTrials {
         }
     }
 
+    static boolean canRestore(ServerLevel w,BlockPos pos,Revival.Seal seal){
+        if(w.dimension()!=net.minecraft.world.level.Level.OVERWORLD)return false;
+        var site=LawTemple.get(w);
+        return site.open() && site.contains(pos) && seal.nearby(pos,site.center)
+                && site.trials.contains("ready"+BOSS) && !site.trials.hasUUID(BOSS);
+    }
+
+    static boolean restoreBoss(ServerPlayer player, Revival.Seal seal){
+        var w=player.serverLevel();
+        var site=LawTemple.get(w);
+        var tag=site.trials;
+        long before=tag.getLong("ready"+BOSS);
+        tag.remove("ready"+BOSS);
+        spawn(w,site,BOSS,site.center.above().north(4),ARCHANGEL.get());
+        if(tag.hasUUID(BOSS))return true;
+        tag.putLong("ready"+BOSS,before);
+        return false;
+    }
+
     static void populate(ServerLevel w,LawTemple site){
         if(w.getDifficulty()==Difficulty.PEACEFUL || site.seals().size()!=3)return;
         var seals=site.seals();

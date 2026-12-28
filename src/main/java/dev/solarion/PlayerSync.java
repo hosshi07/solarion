@@ -8,7 +8,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 final class PlayerSync {
-    private static final String PROTOCOL = "32";
+    private static final String PROTOCOL = "33";
     private record Allocate(Growth.Stat stat, int rank) {}
     private record Learn(Growth.Node node, int rank) {}
     private record CastTitle(java.util.UUID session,int slot) {}
@@ -131,8 +131,8 @@ final class PlayerSync {
                 .decoder(b -> new Evolution.Parts(b.readBoolean()))
                 .consumerMainThread((c, ctx) -> Evolution.toggle(ctx.get().getSender(), c)).add();
         CHANNEL.messageBuilder(Evolution.Look.class, 11, NetworkDirection.PLAY_TO_CLIENT)
-                .encoder((c, b) -> { b.writeUUID(c.id()); b.writeEnum(c.affinity()); b.writeBoolean(c.visible()); })
-                .decoder(b -> new Evolution.Look(b.readUUID(), b.readEnum(PlayerData.Affinity.class), b.readBoolean()))
+                .encoder((c, b) -> { b.writeUUID(c.id()); b.writeCollection(c.layers(), (buf, a) -> buf.writeEnum(a)); b.writeBoolean(c.visible()); })
+                .decoder(b -> new Evolution.Look(b.readUUID(), b.readList(buf -> buf.readEnum(PlayerData.Affinity.class)), b.readBoolean()))
                 .consumerMainThread((c, ctx) -> EvolutionClient.receive(c)).add();
         CHANNEL.messageBuilder(Speech.class, 12, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder((s,b) -> b.writeComponent(s.line()))

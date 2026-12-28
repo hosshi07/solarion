@@ -169,7 +169,7 @@ public final class PocketSpace {
         var id=p.getUUID();
         var anchor=rooms.center(id);
         int saved=rooms.side(id);
-        int target=Room.requested(Solarion.get(p).space(),MagicConfig.POCKET_STEP.get(),
+        int target=Room.requested(AffinityScaling.points(Solarion.get(p), PlayerData.Affinity.SPACE),MagicConfig.POCKET_STEP.get(),
                 world.getMaxBuildHeight()-anchor.getY()-1);
         var room=new Room(anchor,Math.max(saved,target));
         if(!repair && saved==room.side()) return room;

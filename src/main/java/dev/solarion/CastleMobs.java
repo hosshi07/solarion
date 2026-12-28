@@ -272,14 +272,8 @@ final class CastleMobs {
             }
         }
 
-        @SubscribeEvent public static void drops(net.minecraftforge.event.entity.living.LivingDropsEvent event){
-            var mob=event.getEntity();
-            if(mob.level() instanceof ServerLevel level && level.dimension()==Castle.KEY && isRegularCastleMob(mob)
-                    && level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBLOOT)
-                    && state(level).defeated && level.random.nextDouble()<Castle.CFG.returnChance()){
-                event.getDrops().add(new net.minecraft.world.entity.item.ItemEntity(level,mob.getX(),mob.getY(),mob.getZ(),
-                        Castle.RETURN_SEAL.get().getDefaultInstance()));
-            }
+        static boolean canRestore(ServerLevel w) {
+            return w.dimension()==Castle.KEY && state(w).defeated;
         }
 
         private static boolean resident(Entity e){

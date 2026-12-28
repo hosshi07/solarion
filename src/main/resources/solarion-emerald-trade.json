@@ -30,6 +30,7 @@
     }
   ],
   "offers": [
+    {"id": "con_renewal", "merchant": "consumables", "item": "solarion:renewal_dew", "book": "", "count": 1, "price": 24, "buyback": 0, "stock": -1, "wins": []},
     {"id": "con_bread", "merchant": "consumables", "item": "minecraft:bread", "book": "", "count": 4, "price": 1, "buyback": 0, "stock": -1, "wins": []},
     {"id": "con_beef", "merchant": "consumables", "item": "minecraft:cooked_beef", "book": "", "count": 4, "price": 2, "buyback": 0, "stock": -1, "wins": []},
     {"id": "con_torch", "merchant": "consumables", "item": "minecraft:torch", "book": "", "count": 16, "price": 1, "buyback": 0, "stock": -1, "wins": []},

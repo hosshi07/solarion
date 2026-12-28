@@ -142,6 +142,7 @@ public final class QueensRoseForm {
         }
     }
 
+    static final int GATE_DELAY = 10;
     private static final class QueuedSword {
         final UUID ownerId;
         final ResourceKey<Level> dimension;
@@ -1016,7 +1017,7 @@ public final class QueensRoseForm {
                 q.countdown--;
                 if (!q.gateOpened && q.countdown <= 0) {
                     q.gateOpened = true;
-                    q.countdown = 10;
+                    q.countdown = GATE_DELAY;
                     Vec3 aim = q.targetPoint.subtract(q.origin);
                     if (aim.lengthSqr() < 1e-4) aim = owner.getLookAngle();
                     aim = aim.normalize();

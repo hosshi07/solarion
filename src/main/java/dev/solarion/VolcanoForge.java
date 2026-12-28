@@ -192,6 +192,31 @@ public final class VolcanoForge extends SavedData {
         }
     }
 
+    static VolcanoRules.Anchor revivalAnchor(ServerLevel w,BlockPos pos,Revival.Seal seal){
+        if(w.dimension()!=Level.OVERWORLD)return null;
+        var state=get(w);
+        for(var a:DATA.anchors(DATA.center(pos.getX(),pos.getZ()))){
+            if(!a.boss() || !TYPES_BY_LAYER.get(a.layer()+3).getId().toString().equals(seal.boss())
+                    || !seal.nearby(pos,a.floor()) || state.active.containsKey(a.floor()))continue;
+            var entry=state.records.getCompound(key(a));
+            if(entry.contains("next") && !entry.contains("hp"))return a;
+        }
+        return null;
+    }
+    static boolean restoreBoss(ServerPlayer p,Revival.Seal seal){
+        var w=p.serverLevel();
+        var a=revivalAnchor(w,p.blockPosition(),seal);
+        if(a==null || !eligible(p,a))return false;
+        var state=get(w);
+        var entry=state.records.getCompound(key(a));
+        long before=entry.getLong("next");
+        entry.remove("next");
+        state.spawn(w,a);
+        if(state.active.containsKey(a.floor())){state.setDirty();return true;}
+        entry.putLong("next",before);
+        return false;
+    }
+
     private void spawn(ServerLevel w,VolcanoRules.Anchor a){
         var pos=a.floor();
         if(!w.hasChunkAt(pos) || !pedestal(w,pos))return;

@@ -34,7 +34,7 @@ final class Anna extends Entity {
         NEUTRAL, NATURE, SPACE, ORDER, CHAOS;
 
         static Wing dominant(PlayerData data) {
-            int[] scores = {data.nature(), data.space(), data.order(), data.chaos()};
+            int[] scores = {AffinityScaling.points(data, PlayerData.Affinity.NATURE), AffinityScaling.points(data, PlayerData.Affinity.SPACE), AffinityScaling.points(data, PlayerData.Affinity.ORDER), AffinityScaling.points(data, PlayerData.Affinity.CHAOS)};
             Wing result = NEUTRAL;
             int best = 0;
             for (int i = 0; i < scores.length; i++) {

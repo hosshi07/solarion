@@ -75,8 +75,9 @@ final class CastleStage3Client {
     static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(CastleMobs.GREAT_DOOR.get(), CastleGreatDoorRenderer::new);
         event.registerEntityRenderer(CastleMobs.ELISABETH.get(), ctx ->
-                new ElisabethGeoRenderer(ctx, legacyElisabeth(ctx)));
-        event.registerEntityRenderer(CastleMobs.ELISABETH_ALLY.get(), CastleStage3Client::legacyElisabeth);
+                new ElisabethGeoRenderer<CastleStage3.Elisabeth>(ctx, legacyElisabeth(ctx)));
+        event.registerEntityRenderer(CastleMobs.ELISABETH_ALLY.get(), ctx ->
+                new ElisabethGeoRenderer<CastleStage3.ElisabethAlly>(ctx, legacyElisabeth(ctx)));
     }
 
     private static <T extends net.minecraft.world.entity.Mob & CastleStage3.ElisabethVisualMob> MobRenderer<T, ElisabethModel<T>> legacyElisabeth(

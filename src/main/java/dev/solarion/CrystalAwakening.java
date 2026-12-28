@@ -125,19 +125,37 @@ public final class CrystalAwakening extends SavedData {
             state.omens.remove(id);
             if(!valid(w,pos) || !pos.closerToCenterThan(p.position(),DATA.reach()) ||
                     pos.closerToCenterThan(p.position(),DATA.spawnMin()*.5)) continue;
+            spawn(w,p,id,pos,state);
+        }
+    }
+
+    static boolean canRestore(ServerLevel w,BlockPos pos){
+        if(!inside(w,pos))return false;
+        var state=get(w);
+        String id=cave(w,pos);
+        return state.recovery.contains(id) && !state.active.hasUUID(id) && !state.omens.containsKey(id);
+    }
+
+    static boolean restoreBoss(ServerPlayer p){
+        var w=p.serverLevel();
+        var pos=find(w,p);
+        return pos!=null && spawn(w,p,cave(w,p.blockPosition()),pos,get(w));
+    }
+
+    private static boolean spawn(ServerLevel w, ServerPlayer p, String id, BlockPos pos, CrystalAwakening state){
             var boss=StoneCave.GOLEM.get().create(w);
-            if(boss==null) continue;
+            if(boss==null) return false;
             boss.moveTo(pos.getX()+.5,pos.getY(),pos.getZ()+.5,0,0);
             boss.face(p);
             boss.setPersistenceRequired();
             boss.getPersistentData().putString(KEY,id);
-            if(!w.addFreshEntity(boss)) continue;
+            if(!w.addFreshEntity(boss)) return false;
             state.active.putUUID(id,boss.getUUID());
             state.setDirty();
             counts(p).remove(id);
             notify(w,id,"golem_awake");
             boss.burst(w,boss.position());
-        }
+            return true;
     }
 
     private static void notify(ServerLevel w,String id,String key){

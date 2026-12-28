@@ -55,12 +55,12 @@ final class SkillButton extends Button {
             var affinity=text(node.affinity.name().toLowerCase(java.util.Locale.ROOT));
             tip.append(getMessage().copy().withStyle(ChatFormatting.GOLD))
                     .append("\n").append(text("branch."+node.name()))
-                    .append("\n").append(text("branch_info",affinity,node.affinity.rank(data),
+                    .append("\n").append(text("branch_info",affinity,node.affinity.effective(data),
                             rules.requirement(node),rules.cost(node,0)).copy().withStyle(ChatFormatting.AQUA));
             if(rank>0) tip.append("\n").append(text("branch_owned",text(on?"on":node.enabled(data)?"paused":"off"))
                     .copy().withStyle(on?ChatFormatting.GREEN:ChatFormatting.YELLOW));
             else {
-                if(node.affinity.rank(data)<rules.requirement(node))
+                if(node.affinity.effective(data)<rules.requirement(node))
                     tip.append("\n").append(text("need_affinity",affinity,rules.requirement(node)));
                 if(node.previous()!=null && !node.previous().owned(data))
                     tip.append("\n").append(text("branch_prev",text("node."+node.previous().name())));

@@ -547,13 +547,16 @@ final class CastleStage3 {
      * Apocalypse (<=50% HP: mist-glides aloft near the Throne, unfolds massive multi-layer sky sigil,
      * and rains ~1-block-wide crimson pillars for 13 seconds).
      */
-    interface ElisabethVisualMob {
+    interface ElisabethVisualMob extends GeoEntity {
+        int actionTicks();
+        int actionDuration();
+        default boolean playerImage() { return false; }
         int action();
         float actionProgress();
         boolean isInMistForm();
     }
 
-    static final class Elisabeth extends Monster implements ElisabethVisualMob, GeoEntity {
+    static class Elisabeth extends Monster implements ElisabethVisualMob {
         private final AnimatableInstanceCache animationCache =
                 GeckoLibUtil.createInstanceCache(this);
 
@@ -631,8 +634,8 @@ final class CastleStage3 {
         }
 
         @Override public int action() { return entityData.get(ACTION); }
-        int actionTicks() { return entityData.get(ACTION_TICKS); }
-        int actionDuration() { return Math.max(1, entityData.get(ACTION_DURATION)); }
+        @Override public int actionTicks() { return entityData.get(ACTION_TICKS); }
+        @Override public int actionDuration() { return Math.max(1, entityData.get(ACTION_DURATION)); }
         @Override public float actionProgress() { return Mth.clamp(actionTicks() / (float) actionDuration(), 0f, 1f); }
         @Override public boolean isInMistForm() { return action() == ACTION_MIST_TRAVEL; }
         boolean isVanishedInMist() { return isInMistForm(); }
@@ -1229,6 +1232,20 @@ final class CastleStage3 {
      * follows owner indefinitely until HP=0 or dismissed when transforming with 女王のバラ.
      */
     static final class ElisabethAlly extends CastleMobEntities.RetainerAlly implements ElisabethVisualMob {
+        private final AnimatableInstanceCache animationCache =
+                GeckoLibUtil.createInstanceCache(this);
+
+        @Override public AnimatableInstanceCache getAnimatableInstanceCache() {
+            return animationCache;
+        }
+
+        @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+            ElisabethMotion.register(this, controllers);
+        }
+
+        @Override public int actionTicks() { return queenTicks(); }
+        @Override public int actionDuration() { return queenDuration(); }
+
         private static final int FOLLOW_NONE = 0;
         private static final int FOLLOW_APOCALYPSE = 1;
         private static final int FOLLOW_LAND = 2;

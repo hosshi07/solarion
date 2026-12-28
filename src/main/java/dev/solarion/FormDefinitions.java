@@ -70,9 +70,7 @@ public final class FormDefinitions {
                     || !Double.isFinite(efficiencyPerPoint)||efficiencyPerPoint<0 || !Double.isFinite(maxBonus)||maxBonus<0)
                 throw new IllegalArgumentException("Invalid affinity scaling");
             return new Skill(label,icon,action,affinity,overrides.getOrDefault(label,data->{
-                int points=switch(affinity) {
-                    case NATURE->data.nature();case SPACE->data.space();case ORDER->data.order();case CHAOS->data.chaos();
-                };
+                int points=AffinityScaling.points(data, affinity);
                 var scaled=new FormConfig.Skill(damage,range,mana,delay)
                         .scale(points,powerPerPoint,rangePerPoint,efficiencyPerPoint,maxBonus);
                 return new FormConfig.Skill(scaled.damage()*(1+Growth.Node.POWER.fraction(data)),

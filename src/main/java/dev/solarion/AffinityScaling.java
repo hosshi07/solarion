@@ -43,7 +43,7 @@ final class AffinityScaling {
 
     static int points(PlayerData data, PlayerData.Affinity affinity) {
         if (data == null || affinity == null) return 0;
-        return Math.max(0, switch (affinity) {
+        return Evolution.affinityBonus(data, affinity) + Math.max(0, switch (affinity) {
             case NATURE -> data.nature();
             case SPACE -> data.space();
             case ORDER -> data.order();

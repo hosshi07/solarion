@@ -118,7 +118,7 @@ final class GuideScreen extends Screen {
     }
 
     private Component benefit(PlayerData.Affinity a) {
-        return text("benefit", GrowthConfig.bonus(a, true), GrowthConfig.bonus(a, false));
+        return text("benefit", GrowthConfig.bonus(a, true), GrowthConfig.bonus(a, false), Evolution.style(a).bonus(), Component.translatable(Evolution.style(a).title()));
     }
 
     @Override public boolean keyPressed(int key,int scan,int modifiers){
