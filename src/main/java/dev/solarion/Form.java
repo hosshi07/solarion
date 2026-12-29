@@ -97,7 +97,7 @@ public final class Form {
         }
         boolean hit(LivingEntity target,FormDefinitions.Skill skill,FormConfig.Skill stats,net.minecraft.world.damagesource.DamageSource source) {
             if(!FormBehaviors.validTarget(player,target)) return false;
-            float hit=(float)(stats.damage()*Encounters.factor(target,skill.affinity())*Passives.power(player));
+            float hit=AbilityNumbers.hit(stats.damage(),Encounters.factor(target,skill.affinity()),Passives.power(player));
             if(hit<=0) return false;
             striking=target; damage=0;
             boolean hurt;
@@ -357,10 +357,7 @@ public final class Form {
         var skill=normal?s.definition.normal():s.definition.skills().get(slot);
         if(skill==null || now<(normal?s.normalReady:s.ready[slot])) return;
         var data=Solarion.get(player);
-        var stats=skill.stats().apply(data);
-        double reach=BranchEffects.reach(data,skill.affinity());
-        if(!normal && reach>1)
-            stats=new FormConfig.Skill(stats.damage(),Math.min(128,stats.range()*reach),stats.mana(),stats.delay());
+        var stats=skill.effective(data,normal);
         var magic=MagicState.get(player);
         var price=MagicState.price(player,stats.mana());
         if(magic.mana()<price.cost()) {

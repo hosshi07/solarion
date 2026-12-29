@@ -40,6 +40,7 @@ class FormItem extends Item {
         return charge(stack)>=def.gauge().get().cost()?def.theme().selected():def.theme().accent();
     }
     @Override public void appendHoverText(ItemStack stack,Level level,List<Component> lines,TooltipFlag flag) {
+        if(AbilityCatalog.entry(this)!=null)return;
         var gauge=definition().gauge().get();
         lines.add(Component.translatable("form.solarion.charge",charge(stack,gauge),gauge.capacity(),gauge.cost()));
         if(gauge.charge()>0) lines.add(Component.translatable(gauge.heldOnly()?"form.solarion.held":"form.solarion.carried"));
@@ -56,6 +57,8 @@ class FormItem extends Item {
         p.displayClientMessage(Component.translatable("form.solarion.charge",charge(stack,gauge),gauge.capacity(),gauge.cost()),true);
         return InteractionResultHolder.fail(stack);
     }
+    static Component consumableName(String id){return CraftPanelText.name(id);}
+
     private static final class CraftPanelText {
         static Component name(String id) {
             var item=net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(net.minecraft.resources.ResourceLocation.tryParse(id));

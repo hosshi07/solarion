@@ -60,6 +60,10 @@ final class FormConfig {
     private static final Settings RAY = new Settings("ray");
     static final ForgeConfigSpec SPEC = BUILDER.build();
 
+    static Skill base(boolean ray) {
+        return (ray?RAY:CLAW).get(0);
+    }
+
     static Skill skill(boolean ray, PlayerData data) {
         var base = ray ? RAY.get(AffinityScaling.points(data, PlayerData.Affinity.ORDER)) : CLAW.get(AffinityScaling.points(data, PlayerData.Affinity.NATURE));
         return new Skill(base.damage()*(1+Growth.Node.POWER.fraction(data)),base.range(),base.mana(),

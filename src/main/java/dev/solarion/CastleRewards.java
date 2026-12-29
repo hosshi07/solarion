@@ -1328,9 +1328,6 @@ public final class CastleRewards {
         }
 
         @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
-            var normal = book.normal();
-            lines.add(Component.translatable("tooltip.solarion.agra_staff",
-                    Math.round(normal.damage()), normal.mana()));
             lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
         }
     }

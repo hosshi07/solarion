@@ -94,7 +94,11 @@ record MagicState(boolean guided, int mana, Ability selected, long arrowReady, l
     }
 
     static Price price(ServerPlayer player, int base) {
-        return price(base,Growth.Node.ECONOMY.value(Solarion.get(player)),credit(player));
+        return price(base,Solarion.get(player),credit(player));
+    }
+
+    static Price price(int base,PlayerData data,int credit) {
+        return price(base,Growth.Node.ECONOMY.value(data),credit);
     }
 
     static int delay(int base, PlayerData data) {
@@ -119,7 +123,7 @@ record MagicState(boolean guided, int mana, Ability selected, long arrowReady, l
             this(selected,mana,capacity,arrowReady,healReady,0);
         }
         int cost(int base, PlayerData data) {
-            return price(base,Growth.Node.ECONOMY.value(data),credit).cost();
+            return price(base,data,credit).cost();
         }
         long ready(Ability ability) {
             return ability == Ability.LIGHT_ARROW ? arrowReady : healReady;

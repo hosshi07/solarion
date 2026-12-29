@@ -441,7 +441,6 @@ final class ShrineDungeon {
         @Override public Rarity getRarity(ItemStack stack) { return Rarity.EPIC; }
 
         @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
-            lines.add(Component.translatable("item.solarion.shrine_fox_form.desc"));
             super.appendHoverText(stack, level, lines, flag);
         }
     }

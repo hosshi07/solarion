@@ -33,7 +33,7 @@ final class ButterflyWand extends Item {
         if (state.coolingDown(now)) return reject(server, stack, "cooldown");
         var data = Solarion.get(server);
         var affinity = ability.affinity();
-        var price = AffinityScaling.price(server, affinity, ForgeGear.reduce(stack,"mana_cost",ability.cost()));
+        var price = AbilityNumbers.price(data,MagicState.credit(server),stack,affinity,ability.cost());
         if (state.mana() < price.cost()) return reject(server, stack, "mana");
         var allies=ability==Ability.POLLEN_HEAL ? pollenAllies(server,data,stack) : java.util.List.<LivingEntity>of();
         if (ability == Ability.POLLEN_HEAL && !player.isHurt() && allies.isEmpty() && !Growth.Node.ORDER3.active(data))
@@ -41,12 +41,12 @@ final class ButterflyWand extends Item {
 
         price.apply(server);
         Solarion.persisted(server).putBoolean("solarion_swift_"+ability,true);
-        state.spend(now, price.cost(), AffinityScaling.cooldownWithPassives(data, affinity, ForgeGear.reduce(stack,"cooldown",ability.cooldown()))).commit(server);
+        state.spend(now,price.cost(),AbilityNumbers.cooldown(data,stack,affinity,ability.cooldown())).commit(server);
         Content.play(server,ability==Ability.LIGHT_ARROW ? "wand_release" : "pollen_bloom");
         switch (ability) {
             case LIGHT_ARROW -> shoot(server, hand);
             case POLLEN_HEAL -> {
-                float amount=(float)(HEAL.get()*ForgeGear.power(stack)*AffinityScaling.power(data, affinity)*BranchEffects.healing(data));
+                float amount=AbilityNumbers.healing(data,stack,affinity);
                 BranchRuntime.heal(server,server,amount);
                 for(var ally:allies) BranchRuntime.heal(server,ally,amount);
                 HereticVfxEntity.pollen(server.serverLevel(),player);
@@ -57,7 +57,7 @@ final class ButterflyWand extends Item {
 
     private static java.util.List<LivingEntity> pollenAllies(ServerPlayer p,PlayerData data,ItemStack stack){
         if(!Growth.Node.ORDER2.active(data)) return java.util.List.of();
-        double radius=(1+ForgeGear.bonus(stack,"range"))*BranchEffects.support(data,BranchRules.DATA.pollenRadius())*BranchEffects.reach(data,PlayerData.Affinity.NATURE);
+        double radius=AbilityNumbers.pollenRadius(data,stack);
         return p.serverLevel().getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(radius),
                 e->e!=p && e.isAlive() && !e.isSpectator() && (e.getHealth()<e.getMaxHealth() || Growth.Node.ORDER3.active(data)) && p.distanceToSqr(e)<=radius*radius
                         && BranchRuntime.ally(p,e) && p.hasLineOfSight(e));
@@ -73,7 +73,7 @@ final class ButterflyWand extends Item {
         var data = Solarion.get(player);
         var start = player.getEyePosition();
         // Stop at the first solid block before looking for a target on this segment.
-        var block = player.pick(RANGE.get() * (1+ForgeGear.bonus(player.getItemInHand(hand),"range")) * AffinityScaling.range(data, PlayerData.Affinity.ORDER), 1, false);
+        var block = player.pick(AbilityNumbers.arrowRange(data,player.getItemInHand(hand)), 1, false);
         var end = block.getLocation();
         var bounds = player.getBoundingBox().expandTowards(end.subtract(start)).inflate(1);
         var hit = ProjectileUtil.getEntityHitResult(player, start, end, bounds,

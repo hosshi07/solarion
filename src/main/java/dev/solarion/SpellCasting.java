@@ -54,17 +54,17 @@ final class SpellCasting {
         if(s.kind()==Kind.BARRIER) {
             long now=p.level().getGameTime();
             if(state.hp>0 && state.expires>now && !s.replace()) return false;
-            float cap=(float)(s.hp()*AffinityScaling.power(data,s.affinity())*ForgeGear.power(ForgeGear.wand(p)));
+            float cap=(float)(s.hp()*AbilityNumbers.spellPower(data,ForgeGear.wand(p),s));
             state.ward=s;
             state.capacity=cap;
             state.hp=cap;
-            int ticks=BranchEffects.buff(data,BranchEffects.duration(data,s.affinity(),s.duration()));
+            int ticks=AbilityNumbers.duration(p,data,s);
             state.expires=now+ticks;
             BranchRuntime.support(p,p,ticks*BranchRules.DATA.order().buffScale());
         } else {
             var gear=ForgeGear.wand(p);
-            state.casts.add(new Cast(s,AffinityScaling.power(data,s.affinity())*ForgeGear.power(gear),
-                    AffinityScaling.range(data,s.affinity())*(1+ForgeGear.bonus(gear,"range")),data,p));
+            state.casts.add(new Cast(s,AbilityNumbers.spellPower(data,gear,s),
+                    AbilityNumbers.spellReach(data,gear,s),data,p));
         }
         if(s.affinity()==PlayerData.Affinity.SPACE) Passives.spaceCast(p);
         return true;
@@ -156,13 +156,13 @@ final class SpellCasting {
         final int duration;
         final double boltWidth;
         Cast(Spell s,double powerScale,double rangeScale,PlayerData data,ServerPlayer p){
-            duration=s.affinity()==PlayerData.Affinity.NATURE?BranchEffects.natureDuration(p,data,s.duration()):s.duration();
-            boltWidth=s.width()*BranchEffects.reach(data,s.affinity());
+            duration=AbilityNumbers.duration(p,data,s);
+            boltWidth=AbilityNumbers.boltWidth(data,s);
             this.s=s;
             this.powerScale=powerScale;
             this.rangeScale=rangeScale;
             this.range=s.range()*rangeScale;
-            this.laserWidth=s.width()*Math.sqrt(rangeScale*BranchEffects.reach(data,s.affinity()));
+            this.laserWidth=AbilityNumbers.laserWidth(data,s,rangeScale);
         }
 
         void damage(ServerPlayer p,LivingEntity target) {
@@ -175,7 +175,7 @@ final class SpellCasting {
                     return tag==DamageTypeTags.BYPASSES_COOLDOWN || super.is(tag);
                 }
             }:base;
-            float amount=(float)(s.damage()*powerScale*Encounters.factor(target,s.affinity())*Passives.power(p));
+            float amount=AbilityNumbers.hit(s.damage()*powerScale,Encounters.factor(target,s.affinity()),Passives.power(p));
             if(amount>0 && BranchEffects.hurt(p,s.affinity(),target,source,amount)) damaged.add(target.getUUID());
         }
 

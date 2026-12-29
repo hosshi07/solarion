@@ -1,0 +1,208 @@
+{
+  "items": {
+    "solarion:butterfly_wand": {
+      "role": "ability_info.solarion.role.butterfly_wand",
+      "hint": "ability_info.solarion.hint.butterfly_wand"
+    },
+    "solarion:agra_staff": {
+      "role": "ability_info.solarion.role.agra_staff",
+      "hint": "ability_info.solarion.hint.agra_staff"
+    },
+    "solarion:judgment_bell": {
+      "role": "ability_info.solarion.role.judgment_bell",
+      "hint": "ability_info.solarion.hint.judgment_bell"
+    },
+    "solarion:star_mantle": {
+      "role": "ability_info.solarion.role.star_mantle",
+      "hint": "ability_info.solarion.hint.star_mantle"
+    },
+    "solarion:noble_blood": {
+      "role": "ability_info.solarion.role.noble_blood",
+      "hint": "ability_info.solarion.hint.noble_blood"
+    },
+    "solarion:shrine_fox_form": {
+      "role": "ability_info.solarion.role.shrine_fox_form",
+      "hint": "ability_info.solarion.hint.shrine_fox_form"
+    },
+    "solarion:queens_rose": {
+      "role": "ability_info.solarion.role.queens_rose",
+      "hint": "ability_info.solarion.hint.queens_rose"
+    }
+  },
+  "abilities": {
+    "ability.solarion.arrow": {
+      "description": "ability_info.solarion.desc.arrow",
+      "target": "ability_info.solarion.target.arrow",
+      "effect": "ability_info.solarion.effect.arrow",
+      "metric": "attack"
+    },
+    "ability.solarion.heal": {
+      "description": "ability_info.solarion.desc.heal",
+      "target": "ability_info.solarion.target.heal",
+      "effect": "ability_info.solarion.effect.heal",
+      "metric": "heal"
+    },
+    "ability.solarion.seeker": {
+      "description": "ability_info.solarion.desc.seeker",
+      "target": "ability_info.solarion.target.seeker",
+      "effect": "ability_info.solarion.effect.seeker",
+      "metric": "attack"
+    },
+    "ability.solarion.barrage": {
+      "description": "ability_info.solarion.desc.barrage",
+      "target": "ability_info.solarion.target.barrage",
+      "effect": "ability_info.solarion.effect.barrage",
+      "metric": "attack"
+    },
+    "ability.solarion.beam": {
+      "description": "ability_info.solarion.desc.beam",
+      "target": "ability_info.solarion.target.beam",
+      "effect": "ability_info.solarion.effect.beam",
+      "metric": "attack"
+    },
+    "ability.solarion.ward": {
+      "description": "ability_info.solarion.desc.ward",
+      "target": "ability_info.solarion.target.ward",
+      "effect": "ability_info.solarion.effect.ward",
+      "metric": "ward"
+    },
+    "ability.solarion.bell_chime": {
+      "description": "ability_info.solarion.desc.bell_chime",
+      "target": "ability_info.solarion.target.bell_chime",
+      "effect": "ability_info.solarion.effect.bell_chime",
+      "metric": "attack"
+    },
+    "ability.solarion.seraph_orbs": {
+      "description": "ability_info.solarion.desc.seraph_orbs",
+      "target": "ability_info.solarion.target.seraph_orbs",
+      "effect": "ability_info.solarion.effect.seraph_orbs",
+      "metric": "volley"
+    },
+    "ability.solarion.sacred_pillars": {
+      "description": "ability_info.solarion.desc.sacred_pillars",
+      "target": "ability_info.solarion.target.sacred_pillars",
+      "effect": "ability_info.solarion.effect.sacred_pillars",
+      "metric": "pillar"
+    },
+    "form.solarion.claw": {
+      "description": "ability_info.solarion.desc.claw",
+      "target": "ability_info.solarion.target.claw",
+      "effect": "ability_info.solarion.effect.claw",
+      "metric": "attack"
+    },
+    "form.solarion.ray": {
+      "description": "ability_info.solarion.desc.ray",
+      "target": "ability_info.solarion.target.ray",
+      "effect": "ability_info.solarion.effect.ray",
+      "metric": "attack"
+    },
+    "form.solarion.vampire_slash": {
+      "description": "ability_info.solarion.desc.vampire_slash",
+      "target": "ability_info.solarion.target.vampire_slash",
+      "effect": "ability_info.solarion.effect.vampire_slash",
+      "metric": "slash"
+    },
+    "form.solarion.vampire_knife": {
+      "description": "ability_info.solarion.desc.vampire_knife",
+      "target": "ability_info.solarion.target.vampire_knife",
+      "effect": "ability_info.solarion.effect.vampire_knife",
+      "metric": "multi"
+    },
+    "form.solarion.blood_moon_sigil": {
+      "description": "ability_info.solarion.desc.blood_moon_sigil",
+      "target": "ability_info.solarion.target.blood_moon_sigil",
+      "effect": "ability_info.solarion.effect.blood_moon_sigil",
+      "metric": "sigil"
+    },
+    "form.solarion.vampire_summon": {
+      "description": "ability_info.solarion.desc.vampire_summon",
+      "target": "ability_info.solarion.target.vampire_summon",
+      "effect": "ability_info.solarion.effect.vampire_summon",
+      "metric": "summon"
+    },
+    "form.solarion.shrine_fox_claw": {
+      "description": "ability_info.solarion.desc.shrine_fox_claw",
+      "target": "ability_info.solarion.target.shrine_fox_claw",
+      "effect": "ability_info.solarion.effect.shrine_fox_claw",
+      "metric": "attack"
+    },
+    "form.solarion.shrine_foxfire": {
+      "description": "ability_info.solarion.desc.shrine_foxfire",
+      "target": "ability_info.solarion.target.shrine_foxfire",
+      "effect": "ability_info.solarion.effect.shrine_foxfire",
+      "metric": "multi"
+    },
+    "form.solarion.shrine_clones": {
+      "description": "ability_info.solarion.desc.shrine_clones",
+      "target": "ability_info.solarion.target.shrine_clones",
+      "effect": "ability_info.solarion.effect.shrine_clones",
+      "metric": "summon"
+    },
+    "form.solarion.shrine_illusion": {
+      "description": "ability_info.solarion.desc.shrine_illusion",
+      "target": "ability_info.solarion.target.shrine_illusion",
+      "effect": "ability_info.solarion.effect.shrine_illusion",
+      "metric": "illusion"
+    },
+    "form.solarion.shrine_tail_sweep": {
+      "description": "ability_info.solarion.desc.shrine_tail_sweep",
+      "target": "ability_info.solarion.target.shrine_tail_sweep",
+      "effect": "ability_info.solarion.effect.shrine_tail_sweep",
+      "metric": "area"
+    },
+    "form.solarion.queen_blood_orb": {
+      "description": "ability_info.solarion.desc.queen_blood_orb",
+      "target": "ability_info.solarion.target.queen_blood_orb",
+      "effect": "ability_info.solarion.effect.queen_blood_orb",
+      "metric": "attack"
+    },
+    "form.solarion.queen_blood_sea": {
+      "description": "ability_info.solarion.desc.queen_blood_sea",
+      "target": "ability_info.solarion.target.queen_blood_sea",
+      "effect": "ability_info.solarion.effect.queen_blood_sea",
+      "metric": "sea"
+    },
+    "form.solarion.queen_vampire_sword": {
+      "description": "ability_info.solarion.desc.queen_vampire_sword",
+      "target": "ability_info.solarion.target.queen_vampire_sword",
+      "effect": "ability_info.solarion.effect.queen_vampire_sword",
+      "metric": "multi"
+    },
+    "form.solarion.queen_red_mist": {
+      "description": "ability_info.solarion.desc.queen_red_mist",
+      "target": "ability_info.solarion.target.queen_red_mist",
+      "effect": "ability_info.solarion.effect.queen_red_mist",
+      "metric": "mist"
+    },
+    "form.solarion.queen_red_devil": {
+      "description": "ability_info.solarion.desc.queen_red_devil",
+      "target": "ability_info.solarion.target.queen_red_devil",
+      "effect": "ability_info.solarion.effect.queen_red_devil",
+      "metric": "blast"
+    },
+    "form.solarion.queen_apocalypse": {
+      "description": "ability_info.solarion.desc.queen_apocalypse",
+      "target": "ability_info.solarion.target.queen_apocalypse",
+      "effect": "ability_info.solarion.effect.queen_apocalypse",
+      "metric": "rain"
+    },
+    "form.solarion.test_target": {
+      "description": "ability_info.solarion.desc.test_target",
+      "target": "ability_info.solarion.target.test_target",
+      "effect": "ability_info.solarion.effect.test_target",
+      "metric": "attack"
+    },
+    "form.solarion.test_homing": {
+      "description": "ability_info.solarion.desc.test_homing",
+      "target": "ability_info.solarion.target.test_homing",
+      "effect": "ability_info.solarion.effect.test_homing",
+      "metric": "multi"
+    },
+    "form.solarion.test_summon": {
+      "description": "ability_info.solarion.desc.test_summon",
+      "target": "ability_info.solarion.target.test_summon",
+      "effect": "ability_info.solarion.effect.test_summon",
+      "metric": "summon"
+    }
+  }
+}

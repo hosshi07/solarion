@@ -261,6 +261,8 @@ final class LawTempleContent {
     }
 
     static final class JudgmentBellItem extends SpellWand {
+        static final int PILLARS=4;
+        static final int WINDUP=20;
         JudgmentBellItem() {
             super(new Properties().stacksTo(1).rarity(Rarity.EPIC), "judgment_bell");
         }
@@ -286,7 +288,7 @@ final class LawTempleContent {
             var server = p.serverLevel();
             var data = Solarion.get(p);
             var gear = ForgeGear.wand(p);
-            double rangeScale = AffinityScaling.range(data, s.affinity()) * (1 + ForgeGear.bonus(gear,"range"));
+            double rangeScale = AbilityNumbers.spellReach(data,gear,s);
             return switch (s.id()) {
                 case "bell_chime" -> {
                     server.playSound(null, p.getX(), p.getY() + 1.2, p.getZ(),
@@ -323,7 +325,7 @@ final class LawTempleContent {
                             net.minecraft.world.level.ClipContext.Block.COLLIDER,
                             net.minecraft.world.level.ClipContext.Fluid.NONE, p));
                     Vec3 aimCenter = hit.getLocation();
-                    for (int i = 0; i < 4; i++) {
+                    for (int i = 0; i < PILLARS; i++) {
                         double ox = i == 0 ? 0.0 : Math.cos((i - 1) * (Math.PI * 2.0 / 3.0)) * 3.4;
                         double oz = i == 0 ? 0.0 : Math.sin((i - 1) * (Math.PI * 2.0 / 3.0)) * 3.4;
                         Vec3 ground = new Vec3(aimCenter.x + ox, aimCenter.y + 0.05, aimCenter.z + oz);
@@ -338,7 +340,7 @@ final class LawTempleContent {
                             }
                         }
                         HereticVfxEntity.spawnLawPillar(server, ground, (float) s.width(),
-                                20, (float)(s.damage()*ForgeGear.power(gear)), p.getUUID());
+                                WINDUP, (float)(s.damage()*ForgeGear.power(gear)), p.getUUID());
                     }
                     server.playSound(null, p.getX(), p.getY() + 1.2, p.getZ(),
                             SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 1.15f, 0.85f);
@@ -351,7 +353,6 @@ final class LawTempleContent {
         }
 
         @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
-            lines.add(Component.translatable("tooltip.solarion.judgment_bell"));
             lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
         }
     }

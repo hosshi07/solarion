@@ -213,8 +213,9 @@ public final class BranchRuntime {
         bonus(p,ForgeMod.SWIM_SPEED.get(),key.equals("water")?N.swimSpeed():0);
         bonus(p,Attributes.MOVEMENT_SPEED,key.equals("water")?N.waterSpeed():key.equals("sky") && p.isSprinting()?N.airSpeed():0);
     }
-    static boolean climate(ServerPlayer p,String key){
-        return enabled(p,NATURE5) && states.get(p).climate.equals(key);
+    static boolean climate(net.minecraft.world.entity.player.Player p,String key){
+        if(p instanceof ServerPlayer sp)return enabled(sp,NATURE5) && states.get(sp).climate.equals(key);
+        return environment(p).equals(key);
     }
     private static String environment(Player p){
         var w=p.level();

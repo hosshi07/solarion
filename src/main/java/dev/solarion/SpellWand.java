@@ -80,7 +80,7 @@ class SpellWand extends Item {
         var data=Solarion.get(p);
         long now=p.level().getGameTime();
         var gear=ForgeGear.wand(p);
-        var price=AffinityScaling.price(p,s.affinity(),ForgeGear.reduce(gear,"mana_cost",s.mana()));
+        var price=AbilityNumbers.price(data,MagicState.credit(p),gear,s.affinity(),s.mana());
         String error=!magic.guided()?"guide":now<tag.getLong(s.id())?"cooldown":magic.mana()<price.cost()?"mana":null;
         if(error!=null) {
             p.displayClientMessage(Component.translatable("message.solarion."+error),true);
@@ -88,7 +88,7 @@ class SpellWand extends Item {
         }
         if(!execute(p,s)) return false;
         price.apply(p);
-        tag.putLong(s.id(),DebugItems.unlimited(p)?0:now+AffinityScaling.cooldownWithPassives(data,s.affinity(),ForgeGear.reduce(gear,"cooldown",s.cooldown())));
+        tag.putLong(s.id(),DebugItems.unlimited(p)?0:now+AbilityNumbers.cooldown(data,gear,s.affinity(),s.cooldown()));
         if(s!=book.normal()) tag.putBoolean("swift_"+s.id(),true);
         magic.spendForm(price.cost()).commit(p);
         PlayerSync.spells(p);

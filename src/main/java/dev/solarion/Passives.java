@@ -121,7 +121,11 @@ public final class Passives {
     }
 
     static double power(ServerPlayer p) {
-        return p.getHealth()<=p.getMaxHealth()*DATA.lowHp() ? 1+LAST.fraction(Solarion.get(p)) : 1;
+        return power(Solarion.get(p),p.getHealth(),p.getMaxHealth());
+    }
+
+    static double power(PlayerData data,float health,float maximum) {
+        return health<=maximum*DATA.lowHp() ? 1+LAST.fraction(data) : 1;
     }
 
     @SubscribeEvent public static void hurt(LivingHurtEvent e) {

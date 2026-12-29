@@ -69,7 +69,12 @@ public final class Guide {
         if(preview!=null){
             for(String key:preview.getAllKeys())snapshot.put(key,preview.get(key).copy());
         }
-        snapshot.remove("materials");
+        // Reuse the existing journal and packet. Send only known ability items, never undiscovered entries.
+        var recorded=new CompoundTag();
+        var found=snapshot.getCompound("materials");
+        for(String id:AbilityCatalog.DATA.items().keySet())
+            if(found.getBoolean(id))recorded.putBoolean(id,true);
+        snapshot.put("materials",recorded);
         snapshot.putBoolean("navigation",navigation);
         snapshot.putBoolean("guided", MagicState.get(player).guided());
         snapshot.putInt("goal", RESEARCH_GOAL.get());

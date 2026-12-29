@@ -16,7 +16,7 @@ import static dev.solarion.GuideButton.*;
 import static dev.solarion.MagicClient.color;
 
 final class GuideScreen extends Screen {
-    private static final List<String> TABS = List.of("overview", "growth", "evolution", "book", "craft", "progress", "navigation");
+    private static final List<String> TABS = List.of("overview", "growth", "evolution", "book", "craft", "progress", "navigation", "abilities");
     private final CompoundTag book;
     private final List<String> ids;
     private final List<GuideButton> tabs = new ArrayList<>(), choices = new ArrayList<>();
@@ -25,6 +25,7 @@ final class GuideScreen extends Screen {
     private GrowthPanel growth;
     private CraftPanel craft;
     private BestiaryPanel bestiary;
+    private AbilityGuide abilities;
     private int x, y, w, h, left, top, body, heightInside, scroll;
     private int tab;
     private Component tooltip;
@@ -73,6 +74,7 @@ final class GuideScreen extends Screen {
             var button = new GuideButton(text(TABS.get(i)), i, x+10, top+i*step, left-x-21, step-4, b -> {
                 pending = null;
                 scroll = 0;
+                if (index == 7) abilities.list();
                 if (index == 3) bestiary.list(false);
                 if (index == 4) craft.list(false);
                 tab = index;
@@ -87,6 +89,7 @@ final class GuideScreen extends Screen {
         growth = new GrowthPanel(left, top, body, heightInside, this::addRenderableWidget);
         craft = new CraftPanel(book, left, top, body, heightInside, this::addRenderableWidget);
         bestiary = new BestiaryPanel(book, left, top, body, heightInside, this::addRenderableWidget);
+        abilities=new AbilityGuide(book,left,top,body,heightInside,this::addRenderableWidget);
         choices.clear();
         int cell = (body-4)/2;
         for (var affinity : PlayerData.Affinity.values()) {
@@ -122,13 +125,15 @@ final class GuideScreen extends Screen {
     }
 
     @Override public boolean keyPressed(int key,int scan,int modifiers){
+        if(tab==7 && abilities.keyPressed(key))return true;
         if(key==org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE && (tab==3 && bestiary.dismiss() || tab==4 && craft.dismiss()))return true;
         return super.keyPressed(key,scan,modifiers);
     }
 
     @Override public boolean mouseScrolled(double mx, double my, double delta) {
         int step = -(int)Math.signum(delta);
-        if (tab == 6) navigation.scroll(step);
+        if (tab == 7) abilities.page(step);
+        else if (tab == 6) navigation.scroll(step);
         else if (tab == 3) bestiary.scroll(step);
         else if (tab == 4) craft.scroll(step);
         else scroll = Math.max(0, scroll + step);
@@ -214,7 +219,7 @@ final class GuideScreen extends Screen {
                     && data.evolutions().isEmpty() && data.level() < GrowthConfig.EVOLUTION.get());
             button.selected = i == tab;
             button.active = !locked && !button.selected;
-            button.icon = locked ? 12 : i==6 ? COMPASS : i==5 ? PROGRESS : i;
+            button.icon = locked ? 12 : i==7 ? CRYSTAL : i==6 ? COMPASS : i==5 ? PROGRESS : i;
             Component hint = button.compact ? button.getMessage() : null;
             if (locked) hint = text("locked", button.getMessage(), guided ? text("unlock_evolution", GrowthConfig.EVOLUTION.get())
                     : Component.translatable("message.solarion.guide"));
@@ -411,6 +416,7 @@ final class GuideScreen extends Screen {
         evolution(g, data);
         craft.render(g, tab==4, mx, my);
         bestiary.render(g, tab==3, mx, my);
+        abilities.render(g,tab==7);
         super.render(g, mx, my, partial);
         if (tooltip != null) g.renderTooltip(font, tooltip, mx, my);
     }

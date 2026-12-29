@@ -25,7 +25,7 @@ import java.util.Properties;
 
 @Mod.EventBusSubscriber(modid = Solarion.ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class MagicClient {
-    private static final KeyMapping NEXT = key("next", GLFW.GLFW_KEY_R);
+    static final KeyMapping NEXT = key("next", GLFW.GLFW_KEY_R);
     private static final KeyMapping PREVIOUS = key("previous", GLFW.GLFW_KEY_UNKNOWN);
     static final KeyMapping REFILL = key("form_refill", GLFW.GLFW_KEY_B);
     static final KeyMapping DISMISS = key("dismiss", GLFW.GLFW_KEY_K);

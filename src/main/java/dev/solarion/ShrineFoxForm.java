@@ -127,11 +127,14 @@ final class ShrineFoxForm {
     }
 
     // Skill 3: Illusion (幻術) — hypnotic crimson fox-eye sigil AoE at crosshair/target
+    static final double ILLUSION_RADIUS=4.6;
+    static final int ILLUSION_TICKS=100;
+    static final int GLOW_TICKS=120;
     private static boolean illusion(Form.Session session, FormDefinitions.Skill skill, FormConfig.Skill stats) {
         ServerPlayer p = session.player;
         ServerLevel sl = p.serverLevel();
         Vec3 hit = p.pick(stats.range(), 1.0f, false).getLocation();
-        double radius = 4.6;
+        double radius = ILLUSION_RADIUS;
         sl.playSound(null, p.blockPosition(), ShrineDungeon.SFX_SEAL_BREAK.get(), SoundSource.PLAYERS, 1.2f, 1.15f);
         for (ServerPlayer viewer : sl.players()) {
             if (viewer.distanceToSqr(hit) <= 56.0 * 56.0) {
@@ -144,9 +147,9 @@ final class ShrineFoxForm {
         AABB area = new AABB(hit, hit).inflate(radius, 3.0, radius);
         for (LivingEntity target : sl.getEntitiesOfClass(LivingEntity.class, area, t -> FormBehaviors.validTarget(p, t))) {
             session.hit(target, skill, stats, true);
-            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 1));
-            target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 0));
-            target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 120, 0));
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ILLUSION_TICKS, 1));
+            target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, ILLUSION_TICKS, 0));
+            target.addEffect(new MobEffectInstance(MobEffects.GLOWING, GLOW_TICKS, 0));
         }
         return true;
     }

@@ -30,9 +30,10 @@ final class BranchEffects {
         return ticks<=0?ticks:(int)Math.ceil(ticks*(1+increase));
     }
 
-    static int natureDuration(ServerPlayer p,PlayerData d,int ticks){
+    static int natureDuration(net.minecraft.world.entity.player.Player p,PlayerData d,int ticks){
         int base=duration(d,Affinity.NATURE,ticks);
-        return BranchRuntime.climate(p,"cold")?extend(base,DATA.nature().coldDuration()):base;
+        return (p instanceof ServerPlayer || NATURE5.active(d)) && BranchRuntime.climate(p,"cold")
+                ?extend(base,DATA.nature().coldDuration()):base;
     }
 
     static int buff(PlayerData d,int ticks){

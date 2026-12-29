@@ -75,12 +75,12 @@ public final class QueensRoseForm {
 
     static final double TURN_RESET_TICK_DEG = 22.0;
     static final double TURN_RESET_WINDOW_DEG = 52.0;
-    private static final int RED_DEVIL_CHARGE_TICKS = 26;
-    private static final double RED_DEVIL_BASE_BLAST = 5.5;
-    private static final double APOCALYPSE_PILLAR_RADIUS = 0.62;
-    private static final int APOCALYPSE_DEPLOY_TICKS = 44;
+    static final int RED_DEVIL_CHARGE_TICKS = 26;
+    static final double RED_DEVIL_BASE_BLAST = 5.5;
+    static final double APOCALYPSE_PILLAR_RADIUS = 0.62;
+    static final int APOCALYPSE_DEPLOY_TICKS = 44;
     private static final int APOCALYPSE_PILLAR_INTERVAL = 5;
-    private static final int APOCALYPSE_WARNING_TICKS = 12;
+    static final int APOCALYPSE_WARNING_TICKS = 12;
 
     record FlightStatePacket(boolean wingFlying, float speedRatio) {}
     record QueenVisualStatePacket(UUID playerId, boolean mistActive, boolean wingFlying,
@@ -246,6 +246,12 @@ public final class QueensRoseForm {
     private static final List<PendingRedDevilCharge> RED_DEVILS = new ArrayList<>();
     private static final List<PlayerApocalypseStorm> STORMS = new ArrayList<>();
     private static final List<PendingPlayerPillar> PILLARS = new ArrayList<>();
+
+    static int durationTicks(FormDefinitions.Skill skill){return Math.max(20,skill.count()*20);}
+    static int pulseInterval(FormDefinitions.Skill skill){return Math.max(2,(int)Math.round(skill.speed()));}
+    static float pillarDamage(FormConfig.Skill stats,FormDefinitions.Skill skill){return (float)(stats.damage()*skill.speed());}
+    static float waveDamage(FormConfig.Skill stats,FormDefinitions.Skill skill){return (float)(stats.damage()/Math.max(1,skill.count()));}
+    static double waveRadius(double blastRadius) {return blastRadius*2.0;}
 
     static FormDefinitions.Spec loadSpec() {
         return FormDefinitions.read("/solarion-queens-rose-form.json", FormDefinitions.Spec.class);
@@ -687,8 +693,7 @@ public final class QueensRoseForm {
         if (st != null && st.mistActive) return false;
         ServerLevel sl = p.serverLevel();
         double radius = stats.range();
-        int waves = Math.max(1, skill.count());
-        float pulseDmg = (float) (stats.damage() / waves);
+        float pulseDmg = waveDamage(stats,skill);
         double affinityPow = AffinityScaling.power(Solarion.get(p), PlayerData.Affinity.CHAOS);
         Vec3 center = p.position();
         BLOOD_SEAS.add(new PlayerBloodSea(p.getUUID(), sl.dimension(), center,
@@ -733,9 +738,9 @@ public final class QueensRoseForm {
             captureAbilities(p, st);
         }
         st.mistActive = true;
-        st.mistTotal = Math.max(20, skill.count() * 20);
+        st.mistTotal = durationTicks(skill);
         st.mistRemaining = st.mistTotal;
-        st.mistInterval = Math.max(2, (int) Math.round(skill.speed()));
+        st.mistInterval = pulseInterval(skill);
         st.mistRadius = stats.range();
         st.mistDamage = stats.damage();
 
@@ -870,7 +875,7 @@ public final class QueensRoseForm {
         Vec3 dir = p.getLookAngle().normalize();
         double rangeScale = AffinityScaling.range(Solarion.get(p), skill.affinity());
         double blastRadius = RED_DEVIL_BASE_BLAST * rangeScale;
-        double waveRadius = blastRadius * 2.0;
+        double waveRadius = waveRadius(blastRadius);
         RED_DEVILS.add(new PendingRedDevilCharge(p.getUUID(), sl.dimension(), dir,
                 (float) stats.damage(), skill.speed(), stats.range(),
                 blastRadius, waveRadius, skill.count()));
@@ -902,8 +907,8 @@ public final class QueensRoseForm {
         }
         Vec3 sigilCenter = new Vec3(anchorBase.x, sigilY, anchorBase.z);
         double areaRadius = stats.range();
-        int rainTicks = Math.max(20, skill.count() * 20);
-        float pillarDmg = (float) (stats.damage() * skill.speed());
+        int rainTicks = durationTicks(skill);
+        float pillarDmg = pillarDamage(stats,skill);
 
         var pkt = new SigilStart("apocalypse_sky_sigil", sl.getGameTime(), p.getId(),
                 sigilCenter, 0f, -90f, sl.random.nextLong());

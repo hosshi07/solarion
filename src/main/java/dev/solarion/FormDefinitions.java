@@ -29,8 +29,14 @@ public final class FormDefinitions {
         }
     }
     record Skill(String label,int icon,String action,PlayerData.Affinity affinity,
-                 Function<PlayerData,FormConfig.Skill> stats,String sound,int count,double speed,String summonType,double aimDegrees) {
+                 Supplier<FormConfig.Skill> base,Function<PlayerData,FormConfig.Skill> stats,String sound,int count,double speed,String summonType,double aimDegrees) {
+        FormConfig.Skill effective(PlayerData data,boolean normal) {
+            var value=stats.apply(data);
+            double reach=BranchEffects.reach(data,affinity);
+            return normal || reach<=1 ? value : new FormConfig.Skill(value.damage(),Math.min(128,value.range()*reach),value.mana(),value.delay());
+        }
         Skill {
+            Objects.requireNonNull(base);
             Objects.requireNonNull(stats);
             if(count<1 || count>32 || !Double.isFinite(speed) || speed<=0) throw new IllegalArgumentException("Invalid skill");
             if(summonType==null) summonType="solarion:form_companion";
@@ -64,12 +70,16 @@ public final class FormDefinitions {
                      int mana,int delay,String sound,int count,double speed,String summonType,double aimDegrees,
                      double powerPerPoint,double rangePerPoint,double efficiencyPerPoint,double maxBonus) {
         Skill build(Map<String,Function<PlayerData,FormConfig.Skill>> overrides) {
+            return build(overrides,Map.of());
+        }
+        Skill build(Map<String,Function<PlayerData,FormConfig.Skill>> overrides,Map<String,Supplier<FormConfig.Skill>> bases) {
             if(!Double.isFinite(damage)||damage<0 || !Double.isFinite(range)||range<=0||range>128||mana<0||delay<1)
                 throw new IllegalArgumentException("Invalid form skill numbers");
             if(!Double.isFinite(powerPerPoint)||powerPerPoint<0 || !Double.isFinite(rangePerPoint)||rangePerPoint<0
                     || !Double.isFinite(efficiencyPerPoint)||efficiencyPerPoint<0 || !Double.isFinite(maxBonus)||maxBonus<0)
                 throw new IllegalArgumentException("Invalid affinity scaling");
-            return new Skill(label,icon,action,affinity,overrides.getOrDefault(label,data->{
+            return new Skill(label,icon,action,affinity,bases.getOrDefault(label,
+                    ()->new FormConfig.Skill(damage,range,mana,delay)),overrides.getOrDefault(label,data->{
                 int points=AffinityScaling.points(data, affinity);
                 var scaled=new FormConfig.Skill(damage,range,mana,delay)
                         .scale(points,powerPerPoint,rangePerPoint,efficiencyPerPoint,maxBonus);
@@ -82,15 +92,16 @@ public final class FormDefinitions {
                 boolean removable,List<SkillSpec> skills,SkillSpec normal,Theme theme,List<Part> parts) {}
 
     static Definition registerData(Spec spec,Supplier<Gauge> gauge,IntSupplier duration,
-                                   Map<String,Function<PlayerData,FormConfig.Skill>> overrides) {
+                                   Map<String,Function<PlayerData,FormConfig.Skill>> overrides,
+                                   Map<String,Supplier<FormConfig.Skill>> bases) {
         var definition=new Definition(spec.id(),spec.label(),spec.model(),spec.texture(),spec.aura(),gauge,duration,
-                spec.removable(),spec.skills().stream().map(s->s.build(overrides)).toList(),
-                spec.normal()==null?null:spec.normal().build(overrides),spec.theme(),spec.parts());
+                spec.removable(),spec.skills().stream().map(s->s.build(overrides,bases)).toList(),
+                spec.normal()==null?null:spec.normal().build(overrides,bases),spec.theme(),spec.parts());
         register(definition);
         return definition;
     }
     static Definition registerData(Spec spec) {
-        return registerData(spec,spec::gauge,spec::duration,Map.of());
+        return registerData(spec,spec::gauge,spec::duration,Map.of(),Map.of());
     }
     static <T> T read(String path,Class<T> type) {
         try(var stream=FormDefinitions.class.getResourceAsStream(path);
@@ -116,7 +127,8 @@ public final class FormDefinitions {
                 ()->new Gauge(FormConfig.CAPACITY.get(),FormConfig.cost(),FormConfig.INTERVAL.get(),
                         FormConfig.CHARGE.get(),FormConfig.HELD.get(),""),
                 ()->FormConfig.DURATION.get(),Map.of("form.solarion.claw",data->FormConfig.skill(false,data),
-                        "form.solarion.ray",data->FormConfig.skill(true,data)));
+                        "form.solarion.ray",data->FormConfig.skill(true,data)),
+                Map.of("form.solarion.claw",()->FormConfig.base(false),"form.solarion.ray",()->FormConfig.base(true)));
         for(var spec:read("/solarion-form-test-definitions.json",Spec[].class))
             registerData(spec);
     }

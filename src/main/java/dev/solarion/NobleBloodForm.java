@@ -43,8 +43,8 @@ import java.util.WeakHashMap;
 @Mod.EventBusSubscriber(modid = Solarion.ID)
 public final class NobleBloodForm {
     static final String ID = "solarion:noble_vampire";
-    private static final double SIGIL_RADIUS = 3.2;
-    private static final int SIGIL_WARNING_TICKS = 20;
+    static final double SIGIL_RADIUS = 3.2;
+    static final int SIGIL_WARNING_TICKS = 20;
     private static final UUID VAMPIRE_DASH_MOD = UUID.fromString("6f4b8e2c-9a14-4d7e-8c3b-2e5f1a9d4c71");
 
     private static final WeakHashMap<ServerPlayer, Boolean> SLASH_SIDE = new WeakHashMap<>();
@@ -68,6 +68,8 @@ public final class NobleBloodForm {
             this.ticks = ticks;
         }
     }
+
+    static double slashReach(double range){return range + 0.6;}
 
     static FormDefinitions.Spec loadSpec() {
         return FormDefinitions.read("/solarion-noble-blood-form.json", FormDefinitions.Spec.class);
@@ -123,7 +125,7 @@ public final class NobleBloodForm {
         Vec3 arcPos = player.getEyePosition().add(0, -0.35, 0).add(look.scale(1.2));
         HereticVfxEntity.spawnSlashArc(server, arcPos, player.getYRot(), right ? -24f : 24f, 2.35f);
 
-        double reach = stats.range() + 0.6;
+        double reach = slashReach(stats.range());
         Vec3 horizLook = look.multiply(1, 0, 1).normalize();
         if (horizLook.lengthSqr() < 1e-4) horizLook = Vec3.directionFromRotation(0, player.getYRot());
         for (LivingEntity hit : server.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(reach),
@@ -222,10 +224,6 @@ public final class NobleBloodForm {
             super(ID);
         }
 
-        @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
-            lines.add(Component.translatable("tooltip.solarion.noble_blood"));
-            super.appendHoverText(stack, level, lines, flag);
-        }
 
         @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
             var stack = player.getItemInHand(hand);
