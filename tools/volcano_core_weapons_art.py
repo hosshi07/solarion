@@ -602,9 +602,9 @@ def build_magma_blade_model() -> dict:
             "gui": {"rotation": [8, -14, -44], "translation": [-1.0, -1.6, 0], "scale": [0.36, 0.36, 0.36]},
             "ground": {"rotation": [0, 0, 12], "translation": [0, 7.5, 0], "scale": [0.40, 0.40, 0.40]},
             "fixed": {"rotation": [0, 180, 0], "translation": [0, -2.0, 0], "scale": [0.42, 0.42, 0.42]},
-            # Dramatic 3/4 hero angle in 1st person so flat bevels, glowing fuller, core crossguard & tip all shine
-            "firstperson_righthand": {"rotation": [-12, -34, 8], "translation": [2.2, 2.8, -2.4], "scale": [0.54, 0.54, 0.54]},
-            "firstperson_lefthand": {"rotation": [-12, 34, -8], "translation": [2.2, 2.8, -2.4], "scale": [0.54, 0.54, 0.54]},
+            # Matched to sword_of_light / dark_knight_sword 1st-person stance (Minecraft mirrors lefthand automatically)
+            "firstperson_righthand": {"rotation": [-4, -98, 3], "translation": [2.0, 3.4, -4.4], "scale": [0.56, 0.56, 0.56]},
+            "firstperson_lefthand": {"rotation": [-4, -98, 3], "translation": [2.0, 3.4, -4.4], "scale": [0.56, 0.56, 0.56]},
             "thirdperson_righthand": {"rotation": [6, -90, 8], "translation": [0, 5.2, 1.0], "scale": [0.68, 0.68, 0.68]},
             "thirdperson_lefthand": {"rotation": [6, 90, -8], "translation": [0, 5.2, 1.0], "scale": [0.68, 0.68, 0.68]},
         },
@@ -710,11 +710,11 @@ def build_greathammer_model() -> dict:
             "gui": {"rotation": [10, -24, -40], "translation": [-0.8, -2.0, 0], "scale": [0.34, 0.34, 0.34]},
             "ground": {"rotation": [0, 0, 12], "translation": [0, 7.2, 0], "scale": [0.38, 0.38, 0.38]},
             "fixed": {"rotation": [0, 180, 0], "translation": [0, -2.0, 0], "scale": [0.40, 0.40, 0.40]},
-            # Angled so both the massive striking face AND open glowing core side read clearly
-            "firstperson_righthand": {"rotation": [-12, -52, 8], "translation": [2.2, 2.2, -2.8], "scale": [0.50, 0.50, 0.50]},
-            "firstperson_lefthand": {"rotation": [-12, 52, -8], "translation": [2.2, 2.2, -2.8], "scale": [0.50, 0.50, 0.50]},
-            "thirdperson_righthand": {"rotation": [8, -90, 6], "translation": [0, 4.0, 0.5], "scale": [0.64, 0.64, 0.64]},
-            "thirdperson_lefthand": {"rotation": [8, 90, -6], "translation": [0, 4.0, 0.5], "scale": [0.64, 0.64, 0.64]},
+            # Greathammer faces -Z (90 deg from sword axes): ry=-8 points striking face forward and open core toward eyes
+            "firstperson_righthand": {"rotation": [-6, -8, 4], "translation": [2.0, 2.8, -4.4], "scale": [0.54, 0.54, 0.54]},
+            "firstperson_lefthand": {"rotation": [-6, -8, 4], "translation": [2.0, 2.8, -4.4], "scale": [0.54, 0.54, 0.54]},
+            "thirdperson_righthand": {"rotation": [0, 0, 0], "translation": [0, 7.2, 1.0], "scale": [0.76, 0.76, 0.76]},
+            "thirdperson_lefthand": {"rotation": [0, 0, 0], "translation": [0, 7.2, 1.0], "scale": [0.76, 0.76, 0.76]},
         },
         "elements": els,
     }
@@ -979,6 +979,260 @@ def render_model_view(
     return Image.fromarray(buf, "RGB")
 
 
+def resolve_model_textures(model: dict) -> dict[str, np.ndarray]:
+    """Load every texture key in a Minecraft item model JSON (cropping animated strips to peak/first frame)."""
+    raw = model.get("textures", {})
+    loaded: dict[str, np.ndarray] = {}
+
+    def load_ref(ref: str, depth: int = 0) -> np.ndarray:
+        if depth > 6:
+            return np.full((16, 16, 4), 255, dtype=np.uint8)
+        if ref.startswith("#"):
+            key = ref[1:]
+            if key in loaded:
+                return loaded[key]
+            if key in raw:
+                return load_ref(raw[key], depth + 1)
+            return np.full((16, 16, 4), 255, dtype=np.uint8)
+        # e.g. "solarion:item/sword_of_light"
+        if ":" in ref:
+            ns, path = ref.split(":", 1)
+        else:
+            ns, path = "minecraft", ref
+        p = ROOT / f"src/main/resources/assets/{ns}/textures/{path}.png"
+        if not p.exists():
+            return np.full((16, 16, 4), (200, 0, 200, 255), dtype=np.uint8)
+        im = Image.open(p).convert("RGBA")
+        # Crop animated vertical strips (e.g. 32x256) to one frame
+        if im.height > im.width and im.height % im.width == 0:
+            frames = im.height // im.width
+            fi = 2 if frames >= 3 else 0
+            im = im.crop((0, fi * im.width, im.width, (fi + 1) * im.width))
+        return np.array(im, dtype=np.uint8)
+
+    for k, v in raw.items():
+        if k == "particle":
+            continue
+        loaded[k] = load_ref(v)
+    return loaded
+
+
+def render_mc_firstperson_view(
+    model: dict,
+    tex_map: dict[str, np.ndarray],
+    size: tuple[int, int] = (320, 180),
+    override_fp: dict | None = None,
+    bg=(36, 48, 66),
+    fov_deg: float = 70.0,
+) -> Image.Image:
+    """True Minecraft 1.20.1 ItemInHandRenderer + ItemTransform.apply(leftHand=false) perspective view."""
+    w, h = size
+    buf = np.zeros((h, w, 3), dtype=np.uint8)
+    buf[:, :] = bg
+    # Subtle horizon sky/ground gradient hint for spatial readability
+    horizon = int(h * 0.50)
+    buf[:horizon, :] = (46, 60, 82)
+    buf[horizon:, :] = (34, 42, 48)
+    zbuf = np.full((h, w), 1e9, dtype=np.float64)  # positive distance = -z
+
+    fp = override_fp if override_fp is not None else model["display"]["firstperson_righthand"]
+    rot = fp.get("rotation", [0, 0, 0])
+    trans = fp.get("translation", [0, 0, 0])
+    sc = np.array(fp.get("scale", [1, 1, 1]), dtype=np.float64)
+
+    rm = rot_mat(rot[0], rot[1], rot[2])
+    t_vec = np.array(trans, dtype=np.float64) / 16.0
+    hand_anchor = np.array([0.56, -0.52, -0.72], dtype=np.float64)
+    tan_y = math.tan(math.radians(fov_deg * 0.5))
+    tan_x = tan_y * (w / float(h))
+
+    light = np.array([-0.38, 0.78, 0.50], dtype=np.float64)
+    light /= np.linalg.norm(light)
+
+    face_verts = {
+        "north": ([(1, 1, 0), (0, 1, 0), (0, 0, 0), (1, 0, 0)], np.array([0.0, 0.0, -1.0])),
+        "south": ([(0, 1, 1), (1, 1, 1), (1, 0, 1), (0, 0, 1)], np.array([0.0, 0.0, 1.0])),
+        "west":  ([(0, 1, 0), (0, 1, 1), (0, 0, 1), (0, 0, 0)], np.array([-1.0, 0.0, 0.0])),
+        "east":  ([(1, 1, 1), (1, 1, 0), (1, 0, 0), (1, 0, 1)], np.array([1.0, 0.0, 0.0])),
+        "up":    ([(0, 1, 0), (1, 1, 0), (1, 1, 1), (0, 1, 1)], np.array([0.0, 1.0, 0.0])),
+        "down":  ([(0, 0, 1), (1, 0, 1), (1, 0, 0), (0, 0, 0)], np.array([0.0, -1.0, 0.0])),
+    }
+    fallback_tex = next(iter(tex_map.values()), np.full((16, 16, 4), 255, dtype=np.uint8))
+
+    for el in model.get("elements", []):
+        x0, y0, z0 = el["from"]
+        x1, y1, z1 = el["to"]
+        rot_info = el.get("rotation")
+        if rot_info:
+            orig = np.array(rot_info["origin"], dtype=np.float64)
+            ax, ang = rot_info["axis"], rot_info["angle"]
+            el_rm = rot_mat(ang if ax == "x" else 0, ang if ax == "y" else 0, ang if ax == "z" else 0)
+        else:
+            orig = None
+            el_rm = None
+        unshaded = el.get("shade") is False or el.get("forge_data", {}).get("block_light", 0) >= 12
+        for fname, fdata in el.get("faces", {}).items():
+            funit, norm = face_verts[fname]
+            pts = np.array([
+                [x1 if ux else x0, y1 if uy else y0, z1 if uz else z0]
+                for (ux, uy, uz) in funit
+            ], dtype=np.float64)
+            if el_rm is not None:
+                pts = (pts - orig) @ el_rm.T + orig
+                norm = el_rm @ norm
+            # Exact Mojang ItemInHandRenderer -> ItemTransform.apply(leftHand=false) chain
+            v = ((pts / 16.0) - 0.5) * sc
+            v = v @ rm.T + t_vec + hand_anchor
+            vn = (rm @ norm)
+            # Clip faces behind near plane
+            if np.any(v[:, 2] >= -0.05):
+                continue
+            # Camera-space back-face culling (view ray from origin to face center)
+            fc = v.mean(axis=0)
+            if float(np.dot(vn, -fc)) <= -0.01:
+                continue
+            shade = 1.0 if unshaded else (0.56 + 0.44 * max(0.0, float(np.dot(vn / max(1e-6, np.linalg.norm(vn)), light))))
+            tex_ref = fdata.get("texture", "")
+            tex_key = tex_ref[1:] if tex_ref.startswith("#") else tex_ref
+            tex = tex_map.get(tex_key, fallback_tex)
+            th, tw, _ = tex.shape
+            uv = fdata.get("uv", [0, 0, 16, 16])
+            u0, v0, u1, v1 = [c / 16.0 for c in uv]
+            tri_uvs = [((u0, v0), (u1, v0), (u1, v1)), ((u0, v0), (u1, v1), (u0, v1))]
+
+            depth = -v[:, 2]
+            inv_z = 1.0 / depth
+            sx = (v[:, 0] / (depth * tan_x) * 0.5 + 0.5) * w
+            sy = (0.5 - v[:, 1] / (depth * tan_y) * 0.5) * h
+
+            for idxs, uvs in (((0, 1, 2), tri_uvs[0]), ((0, 2, 3), tri_uvs[1])):
+                i0, i1, i2 = idxs
+                x0s, y0s, d0, iz0 = sx[i0], sy[i0], depth[i0], inv_z[i0]
+                x1s, y1s, d1, iz1 = sx[i1], sy[i1], depth[i1], inv_z[i1]
+                x2s, y2s, d2, iz2 = sx[i2], sy[i2], depth[i2], inv_z[i2]
+                minx = max(0, int(math.floor(min(x0s, x1s, x2s))))
+                maxx = min(w - 1, int(math.ceil(max(x0s, x1s, x2s))))
+                miny = max(0, int(math.floor(min(y0s, y1s, y2s))))
+                maxy = min(h - 1, int(math.ceil(max(y0s, y1s, y2s))))
+                if minx > maxx or miny > maxy:
+                    continue
+                denom = (y1s - y2s) * (x0s - x2s) + (x2s - x1s) * (y0s - y2s)
+                if abs(denom) < 1e-6:
+                    continue
+                yy, xx = np.mgrid[miny:maxy + 1, minx:maxx + 1]
+                l0 = ((y1s - y2s) * (xx - x2s) + (x2s - x1s) * (yy - y2s)) / denom
+                l1 = ((y2s - y0s) * (xx - x2s) + (x0s - x2s) * (yy - y2s)) / denom
+                l2 = 1.0 - l0 - l1
+                mask = (l0 >= -1e-4) & (l1 >= -1e-4) & (l2 >= -1e-4)
+                if not np.any(mask):
+                    continue
+                # Perspective-correct interpolation
+                iz = l0 * iz0 + l1 * iz1 + l2 * iz2
+                dd = 1.0 / np.maximum(iz, 1e-6)
+                upd = mask & (dd < zbuf[miny:maxy + 1, minx:maxx + 1])
+                if not np.any(upd):
+                    continue
+                uu = (l0 * uvs[0][0] * iz0 + l1 * uvs[1][0] * iz1 + l2 * uvs[2][0] * iz2) * dd
+                vv = (l0 * uvs[0][1] * iz0 + l1 * uvs[1][1] * iz1 + l2 * uvs[2][1] * iz2) * dd
+                tx = np.clip((uu[upd] * tw).astype(np.int32), 0, tw - 1)
+                ty = np.clip((vv[upd] * th).astype(np.int32), 0, th - 1)
+                samp = tex[ty, tx]
+                opaque = samp[:, 3] > 20
+                if not np.any(opaque):
+                    continue
+                col = np.clip(samp[:, :3].astype(np.float64) * shade, 0, 255).astype(np.uint8)
+                sub = buf[miny:maxy + 1, minx:maxx + 1]
+                subz = zbuf[miny:maxy + 1, minx:maxx + 1]
+                # Apply only opaque texels
+                ys_u, xs_u = np.nonzero(upd)
+                ys_o, xs_o = ys_u[opaque], xs_u[opaque]
+                sub[ys_o, xs_o] = col[opaque]
+                subz[ys_o, xs_o] = dd[upd][opaque]
+
+    img = Image.fromarray(buf, "RGB")
+    dr = ImageDraw.Draw(img)
+    # Subtle hotbar silhouette at bottom center
+    hb_w = int(w * 0.42)
+    hb_h = max(10, int(h * 0.085))
+    hx0 = (w - hb_w) // 2
+    hy0 = h - hb_h - 3
+    dr.rectangle([hx0, hy0, hx0 + hb_w, hy0 + hb_h], outline=(110, 120, 138), width=1)
+    # Subtle center crosshair
+    cx, cy = w // 2, h // 2
+    dr.line([(cx - 5, cy), (cx + 5, cy)], fill=(230, 236, 245), width=1)
+    dr.line([(cx, cy - 5), (cx, cy + 5)], fill=(230, 236, 245), width=1)
+    return img
+
+
+def render_firstperson_comparison(blade_m, blade_a, blade_fx, ham_m, ham_a, ham_fx) -> None:
+    try:
+        font = ImageFont.truetype("C:/Windows/Fonts/meiryo.ttc", 14)
+        font_sm = ImageFont.truetype("C:/Windows/Fonts/meiryo.ttc", 11)
+    except Exception:
+        font = ImageFont.load_default()
+        font_sm = font
+
+    pw, ph = 320, 180
+    gap = 14
+    cols = 4
+    CW = 20 + cols * (pw + gap) - gap + 20
+    CH = 780
+    sheet = Image.new("RGB", (CW, CH), (16, 14, 22))
+    dr = ImageDraw.Draw(sheet)
+    dr.text((20, 12), "Minecraft 1.20.1 First-Person Perspective Comparison (FOV 70°, Hand Anchor +0.56/-0.52/-0.72)", fill=(255, 226, 146), font=font)
+
+    def load_item(wid: str):
+        m = json.loads((MODELS / f"{wid}.json").read_text(encoding="utf-8"))
+        return m, resolve_model_textures(m)
+
+    def paste_fp(img, col, y, title, border=(82, 56, 46)):
+        x = 20 + col * (pw + gap)
+        sheet.paste(img, (x, y))
+        dr.rectangle([x - 1, y - 1, x + img.width, y + img.height], outline=border, width=1)
+        dr.text((x + 4, y + img.height + 3), title, fill=(224, 218, 236), font=font_sm)
+
+    # Row 1: Reference weapons
+    dr.text((20, 44), "参考武器 (Reference — sword_of_light / dark_knight_sword / guapal_scythe / demon_lord_spear)", fill=(150, 218, 255), font=font)
+    for col, (wid, label) in enumerate([
+        ("sword_of_light", "光の剣 (ry=-98, tz=-4.4, s=0.56)"),
+        ("dark_knight_sword", "黒騎士の剣 (ry=-98, tz=-4.4, s=0.56)"),
+        ("guapal_scythe", "死神の鎌 (ry=-84, tz=-3.8, s=0.50)"),
+        ("demon_lord_spear", "魔王の槍 (ry=86, tz=0.5, s=0.62)"),
+    ]):
+        m, tmap = load_item(wid)
+        paste_fp(render_mc_firstperson_view(m, tmap, (pw, ph)), col, 70, label, border=(78, 128, 168))
+
+    # Row 2: BEFORE (previous bad transforms)
+    dr.text((20, 286), "改善前 (BEFORE)", fill=(255, 132, 132), font=font)
+    blade_tmap = {"mat": np.array(blade_a.convert("RGBA")), "fx": np.array(blade_fx.crop((0, 64, 32, 96)).convert("RGBA"))}
+    ham_tmap = {"mat": np.array(ham_a.convert("RGBA")), "fx": np.array(ham_fx.crop((0, 64, 32, 96)).convert("RGBA"))}
+    rf_m, rf_tmap = load_item("red_flower_blade")
+
+    paste_fp(render_mc_firstperson_view(blade_m, blade_tmap, (pw, ph),
+             override_fp={"rotation": [-12, -34, 8], "translation": [2.2, 2.8, -2.4], "scale": [0.54, 0.54, 0.54]}),
+             0, 312, "熔岩の刃 BEFORE (ry=-34, tz=-2.4)", border=(152, 68, 68))
+    paste_fp(render_mc_firstperson_view(ham_m, ham_tmap, (pw, ph),
+             override_fp={"rotation": [-12, -52, 8], "translation": [2.2, 2.2, -2.8], "scale": [0.50, 0.50, 0.50]}),
+             1, 312, "熾火の大槌 BEFORE (ry=-52, tz=-2.8)", border=(152, 68, 68))
+    paste_fp(render_mc_firstperson_view(rf_m, rf_tmap, (pw, ph),
+             override_fp={"rotation": [0, -32, 12], "translation": [-0.25, 7, -2], "scale": [0.59, 0.59, 0.59]}),
+             2, 312, "赤い花の剣 BEFORE (tx=-0.25, ty=7, ry=-32)", border=(152, 68, 68))
+
+    # Row 3: AFTER (improved transforms)
+    dr.text((20, 528), "改善後 (AFTER — 参考武器準拠)", fill=(138, 255, 168), font=font)
+    for col, (m, tmap, name) in enumerate([
+        (blade_m, blade_tmap, "熔岩の刃 AFTER"),
+        (ham_m, ham_tmap, "熾火の大槌 AFTER"),
+        (rf_m, rf_tmap, "赤い花の剣 AFTER"),
+    ]):
+        fp = m["display"]["firstperson_righthand"]
+        r, t, s = fp["rotation"], fp["translation"], fp["scale"]
+        paste_fp(render_mc_firstperson_view(m, tmap, (pw, ph)),
+                 col, 554, f"{name} (r={r}, t={t}, s={s[0]})", border=(78, 168, 96))
+
+    sheet.save(PREVIEWS / "firstperson_comparison_preview.png")
+
+
 def render_previews(blade_m, blade_a, blade_fx, ham_m, ham_a, ham_fx) -> None:
     try:
         font = ImageFont.truetype("C:/Windows/Fonts/meiryo.ttc", 14)
@@ -1009,13 +1263,12 @@ def render_previews(blade_m, blade_a, blade_fx, ham_m, ham_a, ham_fx) -> None:
         paste_panel(render_model_view(m, a, fx, 2, (168, 250), (0, 90, 0), 5.6, (26, 22, 34)), 200, y, "Side (側面)")
         paste_panel(render_model_view(m, a, fx, 2, (168, 250), (0, 180, 0), 5.6, (26, 22, 34)), 380, y, "Back (背面)")
         paste_panel(render_model_view(m, a, fx, 2, (168, 250), (14, -38, 0), 5.4, (26, 22, 34)), 560, y, "3/4 Hero (斜め)")
-        # 1st-person righthand simulated view (display transform + held offset)
-        fp = m["display"]["firstperson_righthand"]["rotation"]
-        fp_img = render_model_view(m, a, fx, 2, (190, 250), (fp[0], fp[1], fp[2]), 6.2, (36, 46, 62), (105, 148))
-        dr2 = ImageDraw.Draw(fp_img)
-        dr2.line([(90, 125), (100, 125)], fill=(255, 255, 255), width=1)
-        dr2.line([(95, 120), (95, 130)], fill=(255, 255, 255), width=1)
-        paste_panel(fp_img, 740, y, "1st-Person (一人称)")
+        # True Minecraft 1.20.1 16:9 1st-person perspective view (letterboxed cleanly inside 190x250 slot)
+        tmap = {"mat": np.array(a.convert("RGBA")), "fx": np.array(fx.crop((0, 64, 32, 96)).convert("RGBA"))}
+        fp_169 = render_mc_firstperson_view(m, tmap, (320, 180), fov_deg=70.0).resize((190, 107), Image.NEAREST)
+        fp_img = Image.new("RGB", (190, 250), (18, 16, 26))
+        fp_img.paste(fp_169, (0, (250 - 107) // 2))
+        paste_panel(fp_img, 740, y, "1st-Person (MC 16:9実寸)")
         # GUI 4x + 1x slot + Ground + Far
         gui_bg = (52, 50, 62)
         gui_big = render_model_view(m, a, fx, 2, (132, 132), tuple(gui_rot), 2.9, gui_bg, (66, 68))
@@ -1164,6 +1417,7 @@ def main() -> None:
 
     build_ui_sprites()
     render_previews(blade_model, blade_atlas, blade_fx, ham_model, ham_atlas, ham_fx)
+    render_firstperson_comparison(blade_model, blade_atlas, blade_fx, ham_model, ham_atlas, ham_fx)
 
     print(f"volcano_magma_blade elements: {len(blade_model['elements'])}")
     print(f"volcano_greathammer elements: {len(ham_model['elements'])}")

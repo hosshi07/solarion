@@ -59,36 +59,36 @@
     },
     "firstperson_righthand": {
       "rotation": [
-        -12,
-        -34,
-        8
+        -4,
+        -98,
+        3
       ],
       "translation": [
-        2.2,
-        2.8,
-        -2.4
+        2.0,
+        3.4,
+        -4.4
       ],
       "scale": [
-        0.54,
-        0.54,
-        0.54
+        0.56,
+        0.56,
+        0.56
       ]
     },
     "firstperson_lefthand": {
       "rotation": [
-        -12,
-        34,
-        -8
+        -4,
+        -98,
+        3
       ],
       "translation": [
-        2.2,
-        2.8,
-        -2.4
+        2.0,
+        3.4,
+        -4.4
       ],
       "scale": [
-        0.54,
-        0.54,
-        0.54
+        0.56,
+        0.56,
+        0.56
       ]
     },
     "thirdperson_righthand": {

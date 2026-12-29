@@ -320,4 +320,22 @@ public class VolcanoContentTest {
             assertFalse(w + " anim must use crisp pixel frames (interpolate=false)", mcmeta.get("interpolate").getAsBoolean());
         }
     }
+
+    @Test
+    public void firstPersonTransformsMatchReferenceFramingAndMirroring() throws IOException {
+        for (String w : List.of("volcano_magma_blade", "volcano_greathammer", "red_flower_blade")) {
+            var display = readJson("/assets/solarion/models/item/" + w + ".json").getAsJsonObject("display");
+            var right = display.getAsJsonObject("firstperson_righthand");
+            var left = display.getAsJsonObject("firstperson_lefthand");
+            assertNotNull(w + " missing firstperson_righthand", right);
+            assertNotNull(w + " missing firstperson_lefthand", left);
+            // Minecraft 1.20.1 mirrors lefthand automatically; manual negation would double-mirror.
+            assertEquals(w + " firstperson_lefthand must match righthand", right, left);
+            var t = right.getAsJsonArray("translation");
+            assertTrue(w + " firstperson translation[0] should stay right-anchored >= 1.0, got " + t.get(0).getAsDouble(),
+                    t.get(0).getAsDouble() >= 1.0);
+            assertTrue(w + " firstperson translation[2] should keep depth <= -3.5, got " + t.get(2).getAsDouble(),
+                    t.get(2).getAsDouble() <= -3.5);
+        }
+    }
 }
