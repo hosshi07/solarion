@@ -28,8 +28,11 @@ public class TownQuarterTest {
         assertTrue(migration.oldTown);
         assertEquals(0,migration.quarter);
         migration.quarter=11;
+        migration.pending.set(5);
         var saved=TradeTownContent.BuiltState.load(migration.save(new CompoundTag()));
         assertEquals(11,saved.quarter);
+        assertEquals(migration.pending,saved.pending);
+        assertFalse(saved.pending.get(6));
         assertTrue(saved.oldTown);
     }
     @Test public void streetsAndLotsDoNotOverlap(){

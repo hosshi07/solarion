@@ -5,14 +5,13 @@ import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.*;
 import net.minecraft.world.level.*;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraftforge.event.TickEvent;
 
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** Logical town footprint. No construction or terrain replacement, including on old saves. */
+/** Locate and prepare a new site only once. Saved merchant anchors stay fixed. */
 @Mod.EventBusSubscriber(modid=Solarion.ID)
 public final class TradeTown extends SavedData {
     private static final TicketType<ChunkPos> TICKET=TicketType.create("solarion_trade",Comparator.comparingLong(ChunkPos::toLong));
@@ -52,15 +51,23 @@ public final class TradeTown extends SavedData {
     }
     private void find(ServerLevel w){
         var rules=TradeCatalog.DATA;
-        if(candidate==null && attempt>=rules.attempts())return;
+        int extra=TownQuarter.CFG.fallbackDistance()-rules.maxDistance();
+        int limit=extra>0?rules.attempts()*2:rules.attempts();
+        if(candidate==null && attempt>=limit)return;
         if(candidate==null){
             var spawn=w.getSharedSpawnPos();
             var random=new Random(w.getSeed()^0x5e114L);
             double angle=random.nextDouble()*Math.PI*2+attempt*2.399963229728653;
-            int distance=random.nextInt(rules.minDistance(),rules.maxDistance()+1);
+            // Vary the radius as well as the angle; a fixed ring can miss all nearby level sites.
+            int distances=rules.maxDistance()-rules.minDistance()+1;
+            int distance=rules.minDistance()+Math.floorMod(random.nextInt(distances)+attempt,distances);
+            if(attempt>=rules.attempts()){
+                // Keep the usual spawn range first. Only widen the search if every nearby site failed.
+                distance=rules.maxDistance()+extra*(attempt-rules.attempts()+1)/rules.attempts();
+            }
             candidate=spawn.offset((int)Math.round(Math.cos(angle)*distance),0,(int)Math.round(Math.sin(angle)*distance));
             attempt++;
-            int dx=rules.width()/2,dz=rules.depth()/2;
+            int dx=Math.max(rules.width()/2,TownTerrain.extent()),dz=Math.max(rules.depth()/2,TownTerrain.extent());
             if(!w.getWorldBorder().isWithinBounds(candidate.offset(dx,0,dz))
                     || !w.getWorldBorder().isWithinBounds(candidate.offset(-dx,0,-dz))){candidate=null;return;}
             started=w.getGameTime();
@@ -71,14 +78,11 @@ public final class TradeTown extends SavedData {
         if(!timeout && chunks.stream().anyMatch(pos->w.getChunkSource().getChunkNow(pos.x,pos.z)==null))return;
         try{
             if(timeout)return;
-            var center=surface(w,candidate);
+            var center=TownTerrain.prepare(w,candidate);
             if(center==null)return;
             var positions=new CompoundTag();
-            for(var m:rules.merchants()){
-                var p=surface(w,center.offset(m.x(),0,m.z()));
-                if(p==null || Math.abs(p.getY()-center.getY())>rules.relief())return;
-                positions.putLong(m.id(),new BlockPos(p.getX(),center.getY(),p.getZ()).asLong());
-            }
+            for(var m:rules.merchants())
+                positions.putLong(m.id(),center.offset(m.x(),0,m.z()).asLong());
             locations.putLong("center",center.asLong());
             locations.putInt("width",rules.width());
             locations.putInt("depth",rules.depth());
@@ -89,15 +93,7 @@ public final class TradeTown extends SavedData {
             for(var pos:chunks)w.getChunkSource().removeRegionTicket(TICKET,pos,0,pos);
             chunks.clear();
             candidate=null;
-            if(center()==null && attempt>=rules.attempts())Solarion.LOGGER.warn("No safe trade town site near spawn");
+            if(center()==null && attempt>=limit)Solarion.LOGGER.warn("No safe trade town site near spawn");
         }
-    }
-    private static BlockPos surface(ServerLevel w,BlockPos column){
-        var p=w.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,column);
-        var floor=w.getBlockState(p.below());
-        if(w.isOutsideBuildHeight(p.above()) || !floor.getFluidState().isEmpty()
-                || floor.is(net.minecraft.tags.BlockTags.LOGS) || !floor.isFaceSturdy(w,p.below(),Direction.UP))return null;
-        for(var q:List.of(p,p.above()))if(!w.getBlockState(q).canBeReplaced() || !w.getFluidState(q).isEmpty())return null;
-        return p;
     }
 }

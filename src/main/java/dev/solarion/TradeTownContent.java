@@ -168,6 +168,9 @@ final class TradeTownContent {
         boolean built;
         int quarter;
         boolean oldTown;
+        final java.util.BitSet pending=new java.util.BitSet();
+        int retryCursor;
+        long retryAt;
         CompoundTag victories=new CompoundTag();
         final Map<String,Long> missingSince=new HashMap<>();
         final Map<String, UUID> merchantIds = new HashMap<>();
@@ -178,6 +181,7 @@ final class TradeTownContent {
             var s = new BuiltState();
             s.built = tag.getBoolean("built");
             s.quarter=tag.getInt("quarter");
+            s.pending.or(java.util.BitSet.valueOf(tag.getLongArray("pendingQuarters")));
             s.oldTown=tag.getBoolean("oldTown") || s.built && !tag.contains("quarter");
             s.victories=tag.getCompound("victories");
             var ids = tag.getCompound("merchants");
@@ -191,6 +195,7 @@ final class TradeTownContent {
         public CompoundTag save(CompoundTag out) {
             out.putBoolean("built", built);
             out.putInt("quarter",quarter);
+            out.putLongArray("pendingQuarters",pending.toLongArray());
             out.putBoolean("oldTown",oldTown);
             out.put("victories",victories.copy());
             var ids = new CompoundTag();

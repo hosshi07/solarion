@@ -3,20 +3,18 @@ package dev.solarion;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.*;
 import net.minecraft.world.level.block.state.properties.*;
-import net.minecraft.world.level.levelgen.Heightmap;
 import static dev.solarion.TradeTownContent.*;
 
 final class TownQuarter {
     record Settings(int radius,int avenue,List<Integer> lots,int maxCut,int maxFill,int residentsPerHouse,
-                    int buildInterval,int samples,int searchRadius,int structureRings){
+                    int buildInterval,int samples,int searchRadius,int structureRings,int fallbackDistance){
         Settings {
-            if(radius<avenue+15 || radius>52 || avenue<21 || lots.isEmpty() || maxCut<0 || maxFill<1
+            if(fallbackDistance<0 || fallbackDistance>4096 || radius<avenue+15 || radius>52 || avenue<21 || lots.isEmpty() || maxCut<0 || maxFill<1
                     || residentsPerHouse<0 || residentsPerHouse>2 || buildInterval<1 || samples<1 || searchRadius<1 || structureRings<1)
                 throw new IllegalArgumentException("Invalid town expansion");
             lots=List.copyOf(lots);
@@ -46,8 +44,18 @@ final class TownQuarter {
         w.setBlock(at(x,y,z),block,Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE);
     }
     static void grow(ServerLevel w,BlockPos c,BuiltState state){
-        int n=CFG.lots().size(),phase=state.quarter;
-        if(phase>4*(n+2) || !w.hasChunkAt(c))return;
+        int n=CFG.lots().size(),last=4*(n+2);
+        if(!w.hasChunkAt(c))return;
+        boolean retry=state.quarter>last;
+        int phase=state.quarter;
+        if(retry){
+            if(state.pending.isEmpty() || w.getGameTime()<state.retryAt)return;
+            state.retryAt=w.getGameTime()+TradeCatalog.DATA.waitTicks();
+            phase=state.pending.nextSetBit(state.retryCursor);
+            if(phase<0)phase=state.pending.nextSetBit(1);
+            if(phase<1 || phase>last)return;
+            state.retryCursor=phase+1;
+        }
         if(phase==0){
             var stone=waystone(w);
             if(w.getBlockState(stone).is(STREETLAMP.get()) && w.getBlockState(c).is(STONE_PLINTH.get()))
@@ -59,106 +67,87 @@ final class TownQuarter {
             int x=lot<0?0:lot==n?CFG.avenue()+9:CFG.lots().get(lot);
             int z=lot<0?CFG.avenue():CFG.avenue()+9;
             int half=lot<0?CFG.avenue()+3:5;
-            int front=lot<0?-z:-5,back=lot<0?CFG.radius()-z:5;
+            int front=lot<0?14-z:-5,back=lot<0?CFG.radius()-z:5;
             var a=district.at(x-half,0,z+front);
             var b=district.at(x+half,0,z+back);
             if(!w.hasChunksAt(Math.min(a.getX(),b.getX()),Math.min(a.getZ(),b.getZ()),
                     Math.max(a.getX(),b.getX()),Math.max(a.getZ(),b.getZ())))return;
-            if(lot<0)district.street(state.oldTown);
-            else if(district.safePlot(x,z,state.oldTown)){
-                for(int u=-5;u<=5;u++)for(int v=-5;v<=5;v++)
-                    district.grade(x+u,z+v,Math.abs(u)<=1 && v<0?COBBLE.get():Blocks.GRASS_BLOCK);
-                if(lot==n)district.tower(x,z,i%4);
-                else district.house(x,z,(lot+i%4)%4);
+            BlockPos blocked=lot<0?district.streetObstacle():district.plotObstacle(x,z);
+            if(blocked!=null){
+                if(retry)return;
+                Solarion.LOGGER.info("Trade town phase {} at {} deferred: protected block or terrain limit at {} ({})",
+                        phase,district.at(x,0,z),blocked,w.getBlockState(blocked));
+                state.pending.set(phase);
+            }else{
+                state.pending.clear(phase);
+                if(lot<0)district.street();
+                else {
+                    for(int u=-5;u<=5;u++)for(int v=-5;v<=5;v++)
+                        district.grade(x+u,z+v,Math.abs(u)<=1 && v<0?COBBLE.get():Blocks.GRASS_BLOCK);
+                    if(lot==n)district.tower(x,z,i%4);
+                    else district.house(x,z,(lot+i%4)%4);
+                }
             }
         }
-        state.quarter++;
+        if(!retry)state.quarter++;
         state.setDirty();
     }
-    private boolean safePlot(int x,int z,boolean old){
-        for(int u=-5;u<=5;u++)for(int v=-5;v<=5;v++)
-            if(!natural(x+u,z+v,old,23))return false;
-        return true;
-    }
-    private boolean natural(int x,int z,boolean old,int height){
-        var p=at(x,0,z);
-        if(!w.getWorldBorder().isWithinBounds(p) || w.isOutsideBuildHeight(p.above(height)))return false;
-        int surface=w.getHeight(Heightmap.Types.OCEAN_FLOOR,p.getX(),p.getZ());
-        if(surface<p.getY()-CFG.maxFill() || surface>p.getY()+CFG.maxCut()+height)return false;
-        boolean base=false;
-        for(int y=height;y>=-CFG.maxFill();y--){
-            var q=p.above(y);
-            var s=w.getBlockState(q);
-            if(s.isAir())continue;
-            if(s.hasBlockEntity() || s.is(Blocks.LAVA) || s.getDestroySpeed(w,q)<0)return false;
-            if(s.getBlock() instanceof LeavesBlock && !s.getValue(LeavesBlock.PERSISTENT) || !old && s.is(BlockTags.LOGS))continue;
-            if(s.canBeReplaced())continue;
-            if(!(s.is(BlockTags.DIRT) || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(Blocks.GRAVEL)
-                    || s.is(Blocks.SAND) || s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.CLAY)))return false;
-            if(y>CFG.maxCut())return false;
-            if(y<0){base=true;break;}
+    private BlockPos plotObstacle(int x,int z){
+        for(int u=-5;u<=5;u++)for(int v=-5;v<=5;v++){
+            var blocked=TownTerrain.obstruction(w,at(x+u,0,z+v));
+            if(blocked!=null)return blocked;
         }
-        return base;
+        return null;
     }
     private void grade(int x,int z,Block top){
-        int max=Math.min(23,w.getHeight(Heightmap.Types.WORLD_SURFACE,at(x,0,z).getX(),at(x,0,z).getZ())-origin.getY());
-        for(int y=max;y>=0;y--)if(!w.isEmptyBlock(at(x,y,z)))put(x,y,z,Blocks.AIR);
-        put(x,-1,z,top);
-        for(int y=-2;y>=-CFG.maxFill() && !w.getBlockState(at(x,y,z)).isSolid();y--)put(x,y,z,Blocks.STONE_BRICKS);
+        TownTerrain.grade(w,at(x,0,z),top);
     }
-    private void street(boolean old){
-        for(int x=-lane-3;x<=lane+3;x++)for(int z=lane-4;z<=lane+3;z++){
+    // Divide diagonals between adjacent sides. Never overwrite the plaza's existing paving.
+    private boolean streetCell(int x,int z){
+        int d=Math.abs(x);
+        if(d>z || x<0 && d==z || z>lane+3 && d>2)return false;
+        if(z<lane-4 && d>2)return false;
+        if(z<=17 && d<=3){
+            var floor=w.getBlockState(at(x,-1,z));
+            if(floor.is(COBBLE.get()) || floor.is(STONE_PLINTH.get()))return false;
+        }
+        return true;
+    }
+    private BlockPos streetObstacle(){
+        for(int z=14;z<=CFG.radius();z++)for(int x=-lane-3;x<=lane+3;x++){
+            if(!streetCell(x,z))continue;
+            var blocked=TownTerrain.obstruction(w,at(x,0,z));
+            if(blocked!=null)return blocked;
+        }
+        return null;
+    }
+    private void street(){
+        for(int x=-lane-3;x<=lane+3;x++)for(int z=14;z<=lane+3;z++){
+            if(!streetCell(x,z))continue;
             int d=Math.abs(x);
-            if(d>z || x<0 && d==z)continue;
-            if(!natural(x,z,old,23))continue;
-            boolean cross=d<=2;
-            boolean road=cross || Math.abs(z-lane)<=2;
+            boolean road=d<=2 || Math.abs(z-lane)<=2;
             grade(x,z,road?(d==2 || z==lane && d%4==0?COBBLE_MOSAIC.get():COBBLE.get()):Blocks.GRASS_BLOCK);
             if(d==4 && z==lane+3 || d==lane-3 && z==lane-3){
                 put(x,0,z,STONE_PLINTH.get());put(x,1,z,Blocks.POLISHED_BLACKSTONE_WALL);
-                if(Math.abs(x)==8){
-            put(x,5,z-5,SPIRIT_LIGHT.get());
-            put(x,6,z-5,Blocks.DARK_OAK_SLAB);
-        }
-        put(x,2,z,STREETLAMP.get());put(x,4,z,SPIRIT_LIGHT.get());
+                put(x,2,z,STREETLAMP.get());put(x,4,z,SPIRIT_LIGHT.get());
             }else if(z==lane-3 && d>=6 && d<lane-4){
                 set(x,0,z,Blocks.AZALEA_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT,true));
                 if(d%4==0)put(x,2,z,SPIRIT_LIGHT.get());
             }else if(z==lane+3 && d>4 && d%6==0)put(x,0,z,Blocks.ALLIUM);
         }
-        // Each spoke continues between the houses, leaving the old shop thresholds untouched.
-        if(!old){
-            // Complete the approaches even where a spruce originally stood at the plaza edge.
-            for(int x=-2;x<=2;x++)for(int z=14;z<lane-4;z++)
-                if(natural(x,z,false,23))grade(x,z,COBBLE.get());
-            for(int x=-16;x<=16;x++)for(int z=0;z<=16;z++){
-                if(Math.abs(x)>z || x<0 && Math.abs(x)==z)continue;
-                for(int y=0;y<=23;y++){
-                    var pos=at(x,y,z);
-                    var s=w.getBlockState(pos);
-                    if(s.is(BlockTags.LOGS) || s.getBlock() instanceof LeavesBlock && !s.getValue(LeavesBlock.PERSISTENT))
-                        put(x,y,z,Blocks.AIR);
-                }
-            }
-        }
         int end=CFG.radius()-2;
-        boolean arch=true;
-        for(int x=-2;x<=2;x++)for(int z=lane+4;z<=CFG.radius();z++){
-            if(natural(x,z,old,23))grade(x,z,Math.abs(x)==2?STONE_PLINTH.get():COBBLE.get());
-            else if(z==end)arch=false;
+        for(int x=-2;x<=2;x++)for(int z=lane+4;z<=CFG.radius();z++)
+            grade(x,z,Math.abs(x)==2?STONE_PLINTH.get():COBBLE.get());
+        for(int x:new int[]{-2,2}){
+            for(int y=0;y<=7;y++)put(x,y,end,y==0 || y==5?STONE_PLINTH.get():TIMBER_BEAM.get());
+            put(x,8,end,STREETLAMP.get());
         }
-        if(arch){
-            for(int x:new int[]{-2,2}){
-                for(int y=0;y<=7;y++)put(x,y,end,y==0 || y==5?STONE_PLINTH.get():TIMBER_BEAM.get());
-                put(x,8,end,STREETLAMP.get());
-            }
-            for(int x=-1;x<=1;x++){
-                put(x,6,end,Blocks.DARK_OAK_PLANKS);
-                put(x,7,end,ROOF_TILE.get());
-            }
-            put(0,5,end,Blocks.CHAIN);
-            put(0,4,end,Blocks.SOUL_LANTERN);
+        for(int x=-1;x<=1;x++){
+            put(x,6,end,Blocks.DARK_OAK_PLANKS);
+            put(x,7,end,ROOF_TILE.get());
         }
+        put(0,5,end,Blocks.CHAIN);
+        put(0,4,end,Blocks.SOUL_LANTERN);
     }
 
     private static BooleanProperty connection(Direction side){

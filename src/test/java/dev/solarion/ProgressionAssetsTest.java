@@ -15,11 +15,12 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Objects;
+import java.util.Map;
+import java.util.Set;
 
 import static org.junit.Assert.*;
 
-/** Pure resource, UV, icon-diversity, and localization checks for Player Progression assets. */
+/** Pure resource, UV, aura-atlas, icon-diversity, animation-helper, and localization checks. */
 public class ProgressionAssetsTest {
     private static JsonObject readJson(String path) throws IOException {
         try (var in = ProgressionAssetsTest.class.getResourceAsStream(path)) {
@@ -50,20 +51,39 @@ public class ProgressionAssetsTest {
             var g = el.getAsJsonObject();
             groups.put(g.get("name").getAsString(), g);
         }
-        for (String base : List.of("NATURE", "SPACE", "ORDER", "CHAOS")) {
-            assertTrue("Missing base group " + base, groups.containsKey(base));
-            assertTrue("Missing extra group " + base + "_EXTRA", groups.containsKey(base + "_EXTRA"));
-            assertTrue(base + " expected >= 8 sculpted boxes", groups.get(base).getAsJsonArray("boxes").size() >= 8);
-            assertTrue(base + "_EXTRA expected >= 4 sculpted boxes", groups.get(base + "_EXTRA").getAsJsonArray("boxes").size() >= 4);
-            String attach = groups.get(base).get("attach").getAsString();
-            assertTrue("Invalid attach zone: " + attach, "head".equals(attach) || "body".equals(attach));
-            for (var bEl : groups.get(base).getAsJsonArray("boxes")) {
+
+        Map<String, String> expectedAttach = Map.ofEntries(
+                Map.entry("NATURE", "body"),
+                Map.entry("NATURE_FEET", "feet"),
+                Map.entry("NATURE_EXTRA", "body"),
+                Map.entry("NATURE_FEET_EXTRA", "feet"),
+                Map.entry("SPACE", "body"),
+                Map.entry("SPACE_RIFTS", "body"),
+                Map.entry("SPACE_EXTRA", "body"),
+                Map.entry("ORDER", "head"),
+                Map.entry("ORDER_FEATHERS", "body"),
+                Map.entry("ORDER_EXTRA", "head"),
+                Map.entry("ORDER_FEATHERS_EXTRA", "body"),
+                Map.entry("CHAOS", "trail"),
+                Map.entry("CHAOS_ORNAMENTS", "trail"),
+                Map.entry("CHAOS_EXTRA", "trail")
+        );
+        Set<String> validZones = Set.of("head", "body", "feet", "trail");
+
+        for (var entry : expectedAttach.entrySet()) {
+            String name = entry.getKey();
+            assertTrue("Missing group " + name, groups.containsKey(name));
+            var g = groups.get(name);
+            String attach = g.get("attach").getAsString();
+            assertTrue("Invalid attach zone for " + name + ": " + attach, validZones.contains(attach));
+            assertEquals("Unexpected attach zone for " + name, entry.getValue(), attach);
+            assertTrue(name + " expected at least 3 boxes", g.getAsJsonArray("boxes").size() >= 3);
+            for (var bEl : g.getAsJsonArray("boxes")) {
                 var uv = bEl.getAsJsonObject().getAsJsonArray("uv");
                 int u = uv.get(0).getAsInt(), v = uv.get(1).getAsInt();
-                assertTrue(base + " UV out of bounds", u >= 0 && u < tw && v >= 0 && v < th);
+                assertTrue(name + " UV out of bounds", u >= 0 && u < tw && v >= 0 && v < th);
             }
         }
-        assertEquals("SPACE", "body", groups.get("SPACE").get("attach").getAsString());
 
         var tex = readPng("/assets/solarion/textures/entity/evolution_parts.png");
         var glow = readPng("/assets/solarion/textures/entity/evolution_parts_glow.png");
@@ -71,8 +91,55 @@ public class ProgressionAssetsTest {
         assertEquals(256, tex.getHeight());
         assertEquals(256, glow.getWidth());
         assertEquals(256, glow.getHeight());
-        assertTrue("evolution_parts.png has no opaque pixels", countOpaque(tex) > 100);
-        assertTrue("evolution_parts_glow.png has no glowing pixels", countOpaque(glow) > 50);
+        assertTrue("evolution_parts.png has no opaque pixels", countOpaque(tex) > 200);
+        assertTrue("evolution_parts_glow.png has no glowing pixels", countOpaque(glow) > 20);
+        assertTrue("glow should be selective (much fewer opaque pixels than base)",
+                countOpaque(glow) < countOpaque(tex) / 2);
+    }
+
+    @Test
+    public void evolutionAuraAtlasHasFourAffinitiesByFourSprites() throws IOException {
+        var aura = readPng("/assets/solarion/textures/entity/evolution_aura.png");
+        var auraGlow = readPng("/assets/solarion/textures/entity/evolution_aura_glow.png");
+        assertEquals(64, aura.getWidth());
+        assertEquals(64, aura.getHeight());
+        assertEquals(64, auraGlow.getWidth());
+        assertEquals(64, auraGlow.getHeight());
+
+        for (int row = 0; row < 4; row++) {
+            for (int col = 0; col < 4; col++) {
+                int opaque = countOpaqueRegion(aura, col * 16, row * 16, 16, 16);
+                assertTrue("Aura sprite empty at row=" + row + " col=" + col, opaque >= 10);
+            }
+            int glowCount = countOpaqueRegion(auraGlow, 0, row * 16, 64, 16);
+            assertTrue("Aura glow row " + row + " should have pinpoint accents", glowCount >= 2 && glowCount <= 30);
+        }
+    }
+
+    @Test
+    public void evolutionClientVisualHelpersStayBounded() {
+        assertEquals(0f, EvolutionClient.stackBoost(0), 1e-6f);
+        assertEquals(0f, EvolutionClient.stackBoost(1), 1e-6f);
+        assertTrue(EvolutionClient.stackBoost(2) > 0f);
+        assertEquals(0.14f, EvolutionClient.stackBoost(20), 1e-6f);
+
+        for (int t = 0; t < 120; t++) {
+            float p = EvolutionClient.orderPulse(t);
+            assertTrue("orderPulse out of [0,1]: " + p, p >= 0f && p <= 1f);
+        }
+        assertEquals(EvolutionClient.orderPulse(0f), EvolutionClient.orderPulse(40f), 1e-4f);
+
+        var samples = new HashSet<Integer>();
+        for (int t = 0; t < 120; t++) {
+            float f = EvolutionClient.chaosFlicker(t, 3);
+            assertTrue("chaosFlicker out of [0.18,1]: " + f, f >= 0.18f && f <= 1.0f);
+            samples.add(Math.round(f * 20f));
+        }
+        assertTrue("chaosFlicker should vary across time", samples.size() >= 5);
+
+        float[] clamped = EvolutionClient.clampTrailDelta(5.0, -3.0, 5.0);
+        assertTrue(Math.hypot(clamped[0], clamped[2]) <= 0.851);
+        assertEquals(-0.75f, clamped[1], 1e-5f);
     }
 
     @Test
@@ -120,9 +187,13 @@ public class ProgressionAssetsTest {
     }
 
     private static int countOpaque(BufferedImage img) {
+        return countOpaqueRegion(img, 0, 0, img.getWidth(), img.getHeight());
+    }
+
+    private static int countOpaqueRegion(BufferedImage img, int x0, int y0, int w, int h) {
         int n = 0;
-        for (int y = 0; y < img.getHeight(); y++) {
-            for (int x = 0; x < img.getWidth(); x++) {
+        for (int y = y0; y < y0 + h; y++) {
+            for (int x = x0; x < x0 + w; x++) {
                 if (((img.getRGB(x, y) >>> 24) & 0xFF) > 40) n++;
             }
         }

@@ -3,6 +3,8 @@ package dev.solarion;
 import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.*;
 import net.minecraft.world.*;
@@ -62,7 +64,9 @@ public final class Revival extends SavedData {
         var mob=event.getEntity();
         if (!(mob.level() instanceof ServerLevel w))return;
         String id=EntityType.getKey(mob.getType()).toString();
-        for(var seal:DATA)if(seal.localHistory && id.equals(seal.boss)){
+        for(var seal:DATA)if(id.equals(seal.boss)){
+            state(w.getServer().overworld()).discover(seal);
+            if(!seal.localHistory)continue;
             var state=state(w);
             var group=state.victories.getCompound(id);
             var old=state.find(seal,mob.blockPosition());
@@ -73,13 +77,45 @@ public final class Revival extends SavedData {
         }
     }
 
+    // Keep the bestiary discovery even after a reset consumes the local victory.
+    private void discover(Seal seal) {
+        var known=victories.getCompound("discovered");
+        if(known.getBoolean(seal.boss))return;
+        known.putBoolean(seal.boss,true);
+        victories.put("discovered",known);
+        setDirty();
+    }
+
+    static void guideDrops(ServerLevel w,BlockPos pos,String id,CompoundTag entry) {
+        for(var seal:DATA) {
+            if(!seal.sources.contains(id) || seal.chance<=0)continue;
+            var data=state(w.getServer().overworld());
+            // Existing worlds may only have the arena's own defeat record.
+            if(!data.victories.getCompound("discovered").getBoolean(seal.boss)) {
+                if(data.victories.getCompound(seal.boss).isEmpty() && !seal.ready(w,pos))continue;
+                data.discover(seal);
+            }
+            var item=ITEMS.get(seal.item).getId().toString();
+            var drops=entry.getList("drops",Tag.TAG_STRING);
+            var name=StringTag.valueOf(item);
+            if(!drops.contains(name))drops.add(name);
+            entry.put("drops",drops);
+            var rates=entry.getCompound("rates");
+            rates.putDouble(item,seal.chance);
+            entry.put("rates",rates);
+            entry.getCompound("boostable").remove(item);
+        }
+    }
+
     @SubscribeEvent public static void drops(LivingDropsEvent event){
         var mob=event.getEntity();
         if (!(mob.level() instanceof ServerLevel w) || !w.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT))return;
         String id=EntityType.getKey(mob.getType()).toString();
-        for(var seal:DATA)if(seal.sources.contains(id) && seal.ready(w,mob.blockPosition())
-                && w.random.nextDouble()<seal.chance)
-            event.getDrops().add(new ItemEntity(w,mob.getX(),mob.getY(),mob.getZ(),ITEMS.get(seal.item).get().getDefaultInstance()));
+        for(var seal:DATA)if(seal.sources.contains(id) && seal.ready(w,mob.blockPosition())) {
+            state(w.getServer().overworld()).discover(seal);
+            if(w.random.nextDouble()<seal.chance)
+                event.getDrops().add(new ItemEntity(w,mob.getX(),mob.getY(),mob.getZ(),ITEMS.get(seal.item).get().getDefaultInstance()));
+        }
     }
 
     static boolean activate(ServerPlayer p, Seal seal) {
@@ -90,6 +126,7 @@ public final class Revival extends SavedData {
                 e->e.isAlive() && EntityType.getKey(e.getType()).toString().equals(seal.boss)).isEmpty())return false;
         String key=seal.localHistory?state(w).find(seal,pos):null;
         if(!RevivalSites.get(seal.reset).reset(p,seal))return false;
+        state(w.getServer().overworld()).discover(seal);
         if(key!=null){
             var state=state(w);
             state.victories.getCompound(seal.boss).remove(key);

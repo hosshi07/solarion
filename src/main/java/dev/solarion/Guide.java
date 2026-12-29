@@ -91,6 +91,7 @@ public final class Guide {
                 for (String item : entry.getCompound("rates").getAllKeys()) boostable.putBoolean(item, true);
                 entry.put("boostable", boostable);
             }
+            Revival.guideDrops(player.serverLevel(),player.blockPosition(),id,entry);
         }
         PlayerSync.openGuide(player, snapshot);
     }

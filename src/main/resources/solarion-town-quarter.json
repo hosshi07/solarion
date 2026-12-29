@@ -1,5 +1,6 @@
 {
   "radius": 37,
+  "fallbackDistance": 256,
   "avenue": 21,
   "lots": [-19, -8, 8, 19],
   "maxCut": 9,
