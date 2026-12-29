@@ -30,6 +30,14 @@ import static dev.solarion.BranchRules.DATA;
 public final class BranchRuntime {
     static final DeferredRegister<MobEffect> EFFECTS=DeferredRegister.create(ForgeRegistries.MOB_EFFECTS,Solarion.ID);
     static final RegistryObject<MobEffect> EROSION=EFFECTS.register("erosion",()->new MobEffect(MobEffectCategory.HARMFUL,0x90215a){});
+    static final RegistryObject<MobEffect> FORGE_EMPOWER=EFFECTS.register("forge_empower",()->{
+        var cfg=VolcanoCoreWeapons.DATA.blade();
+        return new MobEffect(MobEffectCategory.BENEFICIAL,0xf0a838){}
+                .addAttributeModifier(Attributes.ATTACK_DAMAGE,"c8c3a8d1-5f44-4a2b-9a67-3e72a1c90101",
+                        cfg.forgeAttackBonus(),AttributeModifier.Operation.MULTIPLY_TOTAL)
+                .addAttributeModifier(Attributes.ARMOR,"c8c3a8d1-5f44-4a2b-9a67-3e72a1c90102",
+                        cfg.forgeDefenseBonus(),AttributeModifier.Operation.MULTIPLY_TOTAL);
+    });
     private static final BranchRules.Nature N=DATA.nature();
     private static final BranchRules.Space S=DATA.space();
     private static final BranchRules.Order O=DATA.order();

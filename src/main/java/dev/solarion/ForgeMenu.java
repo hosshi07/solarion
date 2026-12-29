@@ -175,7 +175,26 @@ final class ForgeMenu extends AbstractContainerMenu {
                 p.displayClientMessage(text("full"),true);
                 return false;
             }
-            if(!pay(smelt?SHARD.get():INGOT.get(),smelt?DATA.shardsPerIngot():DATA.recipes().get(id)))return false;
+            int ingotCost=smelt?DATA.shardsPerIngot():DATA.recipes().get(id);
+            boolean needCore=!smelt && DATA.requiresCore(id);
+            if(needCore){
+                Item coreItem=TROPHIES.get(2).get();
+                int ingots=0,cores=0;
+                for(var stack:inventory.items){
+                    if(stack.is(INGOT.get()))ingots+=stack.getCount();
+                    if(stack.is(coreItem))cores+=stack.getCount();
+                }
+                if(ingots<ingotCost){
+                    inventory.player.displayClientMessage(text("missing",INGOT.get().getDescription(),ingotCost-ingots),true);
+                    return false;
+                }
+                if(cores<1){
+                    inventory.player.displayClientMessage(text("missing",coreItem.getDescription(),1),true);
+                    return false;
+                }
+                pay(INGOT.get(),ingotCost);
+                pay(coreItem,1);
+            }else if(!pay(smelt?SHARD.get():INGOT.get(),ingotCost))return false;
             inventory.add(out);
         }else{
             if(crafting || s.isEmpty() || s.getCount()!=1 || EquipmentUpgrades.track(s).isEmpty())return false;

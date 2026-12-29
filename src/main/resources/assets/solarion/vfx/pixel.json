@@ -376,6 +376,25 @@
       {"shape": "RING", "feet": true, "material": "volcano_magma", "grade": "ultimate", "delay": 4, "life": 14, "size": 6.4, "steps": 64},
       {"shape": "CRACK", "feet": true, "material": "volcano_furnace", "grade": "ultimate", "life": 16, "size": 5.4, "steps": 24, "count": 8},
       {"shape": "HIT", "feet": true, "material": "volcano_furnace", "grade": "ultimate", "size": 1.4, "life": 6, "shards": 16, "particleSize": 0.22, "speed": 1.8, "spread": 2.2, "gravity": 0.8}
+    ],
+    "volcano_blade_slash": [
+      {"shape": "SLASH", "material": "volcano_magma", "grade": "skill", "life": 6, "size": 2.4, "steps": 52, "curve": 0.24, "width": 0.16, "rotation": -0.26, "echo": 2, "speed": 0.44},
+      {"shape": "DUST", "material": "volcano_furnace", "grade": "normal", "sprite": "ember", "life": 8, "size": 0.9, "particleSize": 0.14, "count": 10, "speed": 0.85, "spread": 2.0, "gravity": 0.4}
+    ],
+    "volcano_arms_rain_hit": [
+      {"shape": "HIT", "material": "volcano_furnace", "grade": "skill", "size": 0.85, "steps": 16, "life": 5, "shards": 12, "particleSize": 0.15, "speed": 1.15, "spread": 1.2, "gravity": 0.65},
+      {"shape": "DUST", "material": "volcano_magma", "grade": "normal", "sprite": "square", "life": 9, "size": 0.85, "particleSize": 0.16, "count": 8, "speed": 0.95, "spread": 1.6, "gravity": 0.9}
+    ],
+    "volcano_forge_buff": [
+      {"shape": "RING", "feet": true, "material": "law_gold", "grade": "skill", "life": 12, "size": 2.2, "steps": 48},
+      {"shape": "DUST", "feet": true, "material": "law_gold", "grade": "skill", "sprite": "cross", "life": 14, "size": 1.0, "particleSize": 0.16, "count": 12, "speed": 0.65, "spread": 1.8, "gravity": -0.25},
+      {"shape": "DUST", "feet": true, "material": "volcano_furnace", "grade": "normal", "sprite": "spark", "life": 12, "size": 0.9, "particleSize": 0.13, "count": 10, "speed": 0.75, "spread": 1.6, "gravity": -0.35}
+    ],
+    "volcano_hammer_blast": [
+      {"shape": "RING", "material": "volcano_magma", "grade": "ultimate", "life": 9, "size": 2.2, "steps": 40, "shake": 0.52},
+      {"shape": "CRACK", "material": "volcano_furnace", "grade": "skill", "life": 11, "size": 2.1, "steps": 18, "count": 6},
+      {"shape": "DUST", "material": "basalt", "grade": "skill", "sprite": "rock", "life": 12, "size": 1.1, "particleSize": 0.22, "count": 14, "speed": 1.6, "spread": 2.2, "gravity": 1.8},
+      {"shape": "DUST", "material": "volcano_furnace", "grade": "skill", "sprite": "square", "life": 10, "size": 1.0, "particleSize": 0.18, "count": 16, "speed": 1.35, "spread": 2.0, "gravity": 0.7}
     ]
   }
 }

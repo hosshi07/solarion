@@ -600,6 +600,17 @@ final class VolcanoClient {
                 stack.mulPose(new Quaternionf().rotateZ(tilt + swingSpin));
                 float sc = 1.80f;
                 stack.scale(sc, sc, sc);
+            } else if (mode == VolcanoForge.VolcanoWeaponEntity.MODE_PLAYER_ARMS_RAIN) {
+                Vec3 dir = e.flankPos();
+                if (dir.lengthSqr() < 1e-5) dir = e.targetPos().subtract(e.startPos());
+                if (dir.lengthSqr() < 1e-5) dir = new Vec3(0, 0, 1);
+                else dir = dir.normalize();
+                Quaternionf q = new Quaternionf().rotationTo(0f, 1f, 0f, (float) dir.x, (float) dir.y, (float) dir.z);
+                stack.mulPose(q);
+                float spin = time * (time > wind ? 0.36f : 0.08f);
+                stack.mulPose(new Quaternionf().rotateY(spin));
+                float sc = 1.35f;
+                stack.scale(sc, sc, sc);
             } else {
                 // MODE_ORBIT_SWEEP — outward radial blades in blazing tempest wheel
                 stack.mulPose(new Quaternionf().rotateY(-time * 0.32f + slot * Mth.HALF_PI));
@@ -613,6 +624,10 @@ final class VolcanoClient {
             VertexConsumer glow = buffers.getBuffer(RenderType.eyes(FURNACE_GLOW));
             wp.render(stack, glow, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
             stack.popPose();
+
+            if (mode == VolcanoForge.VolcanoWeaponEntity.MODE_PLAYER_ARMS_RAIN) {
+                return;
+            }
 
             // Additive world-space telegraphs & impact shockwaves
             RenderSystem.enableBlend();
@@ -704,6 +719,39 @@ final class VolcanoClient {
             if (kind == VolcanoForge.VolcanoHazardEntity.KIND_EMBER_BOLT) {
                 emitSphere(buf, mat, 0.34f, 8, 6, 255, 240, 172, 235);
                 emitSphere(buf, mat, 0.56f, 8, 6, 255, 112, 28, 130);
+            } else if (kind == VolcanoForge.VolcanoHazardEntity.KIND_PLAYER_ERUPTION) {
+                // Crisp stepped square-cross-section pixel flame pillar (no smooth cones/blur)
+                float wind = Math.max(1f, e.windupTicks());
+                float life = Math.max(2f, e.lifeTicks());
+                if (time <= wind) {
+                    float p = Mth.clamp(time / wind, 0f, 1f);
+                    float boxW = r * 0.28f * p;
+                    emitBox(buf, mat, -boxW, 0.04f, -boxW, boxW, 0.16f + 0.18f * p, boxW, 255, 168, 48, 210);
+                } else {
+                    float u = Mth.clamp((time - wind) / Math.max(1f, life - wind), 0f, 1f);
+                    float fade = u > 0.78f ? Mth.clamp((1f - u) / 0.22f, 0f, 1f) : 1f;
+                    float pulse = 0.85f + 0.18f * Mth.sin(time * 0.85f + e.getId());
+                    float hOuter = 1.95f * pulse * fade;
+                    float hMid = 2.75f * pulse * fade;
+                    float hCore = 3.25f * pulse * fade;
+                    float wOuter = r * 0.48f;
+                    float wMid = r * 0.31f;
+                    float wCore = r * 0.15f;
+                    emitBox(buf, mat, -wOuter, 0.05f, -wOuter, wOuter, hOuter, wOuter, 218, 48, 32, (int) (185 * fade));
+                    emitBox(buf, mat, -wMid, 0.05f, -wMid, wMid, hMid, wMid, 255, 136, 42, (int) (210 * fade));
+                    emitBox(buf, mat, -wCore, 0.05f, -wCore, wCore, hCore, wCore, 255, 240, 152, (int) (240 * fade));
+                    // 4 crisp rising pixel ember cubes around the pillar
+                    for (int i = 0; i < 4; i++) {
+                        float ph = ((time * 0.11f + i * 0.25f + (e.getId() & 7) * 0.1f) % 1f);
+                        float ang = i * Mth.HALF_PI + time * 0.18f;
+                        float ex = Mth.cos(ang) * r * (0.45f + 0.22f * ph);
+                        float ez = Mth.sin(ang) * r * (0.45f + 0.22f * ph);
+                        float ey = 0.25f + ph * 3.5f * fade;
+                        float cs = 0.09f;
+                        emitBox(buf, mat, ex - cs, ey - cs, ez - cs, ex + cs, ey + cs, ez + cs,
+                                255, i % 2 == 0 ? 228 : 112, i % 2 == 0 ? 118 : 42, (int) (235 * fade * (1f - ph * 0.5f)));
+                    }
+                }
             } else if (kind == VolcanoForge.VolcanoHazardEntity.KIND_MAGMA_WAVE) {
                 int cr = soul ? 92 : 255;
                 int cg = soul ? 228 : 112;

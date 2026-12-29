@@ -27,6 +27,38 @@
     "solarion:queens_rose": {
       "role": "ability_info.solarion.role.queens_rose",
       "hint": "ability_info.solarion.hint.queens_rose"
+    },
+    "solarion:volcano_magma_blade": {
+      "role": "ability_info.solarion.role.volcano_magma_blade",
+      "hint": "ability_info.solarion.hint.volcano_magma_blade"
+    },
+    "solarion:volcano_greathammer": {
+      "role": "ability_info.solarion.role.volcano_greathammer",
+      "hint": "ability_info.solarion.hint.volcano_greathammer",
+      "skills": [
+        {
+          "name": "ability.solarion.hammer_blast",
+          "control": "ability_info.solarion.control.hammer_blast",
+          "affinity": "NATURE",
+          "power": 15,
+          "mana": 0,
+          "cooldown": 25,
+          "range": 0,
+          "area": 4.0,
+          "duration": 0
+        },
+        {
+          "name": "ability.solarion.magma_eruption",
+          "control": "ability_info.solarion.control.magma_eruption",
+          "affinity": "NATURE",
+          "power": 8,
+          "mana": 45,
+          "cooldown": 280,
+          "range": 11.2,
+          "area": 1.5,
+          "duration": 60
+        }
+      ]
     }
   },
   "abilities": {
@@ -203,6 +235,30 @@
       "target": "ability_info.solarion.target.test_summon",
       "effect": "ability_info.solarion.effect.test_summon",
       "metric": "summon"
+    },
+    "ability.solarion.arms_rain": {
+      "description": "ability_info.solarion.desc.arms_rain",
+      "target": "ability_info.solarion.target.arms_rain",
+      "effect": "ability_info.solarion.effect.arms_rain",
+      "metric": "volley"
+    },
+    "ability.solarion.forge_buff": {
+      "description": "ability_info.solarion.desc.forge_buff",
+      "target": "ability_info.solarion.target.forge_buff",
+      "effect": "ability_info.solarion.effect.forge_buff",
+      "metric": "buff"
+    },
+    "ability.solarion.hammer_blast": {
+      "description": "ability_info.solarion.desc.hammer_blast",
+      "target": "ability_info.solarion.target.hammer_blast",
+      "effect": "ability_info.solarion.effect.hammer_blast",
+      "metric": "blast"
+    },
+    "ability.solarion.magma_eruption": {
+      "description": "ability_info.solarion.desc.magma_eruption",
+      "target": "ability_info.solarion.target.magma_eruption",
+      "effect": "ability_info.solarion.effect.magma_eruption",
+      "metric": "sigil"
     }
   }
 }

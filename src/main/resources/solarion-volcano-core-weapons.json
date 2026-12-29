@@ -1,0 +1,35 @@
+{
+  "blade": {
+    "attackDamage": 11.0,
+    "attackSpeed": -2.2,
+    "armsRainCount": 4,
+    "armsRainFireSeconds": 4,
+    "armsRainWindupTicks": 6,
+    "armsRainStaggerTicks": 2,
+    "armsRainSpeed": 1.55,
+    "armsRainHitRadius": 1.35,
+    "armsRainActiveTicks": 46,
+    "forgeAttackBonus": 0.20,
+    "forgeDefenseBonus": 0.20,
+    "forgeDurationTicks": 240
+  },
+  "hammer": {
+    "attackDamage": 15.0,
+    "attackSpeed": -3.2,
+    "blastRadius": 2.0,
+    "blastKnockback": 1.35,
+    "blastKnockbackY": 0.48,
+    "blastFireSeconds": 2,
+    "blastMinCharge": 0.65,
+    "eruptionMana": 45,
+    "eruptionCooldownTicks": 280,
+    "eruptionDamage": 8.0,
+    "eruptionRadius": 1.5,
+    "eruptionStepsPerDir": 4,
+    "eruptionSpacing": 2.8,
+    "eruptionWindupTicks": 10,
+    "eruptionDurationTicks": 60,
+    "eruptionHitIntervalTicks": 12,
+    "eruptionFireSeconds": 4
+  }
+}

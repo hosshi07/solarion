@@ -15,7 +15,7 @@ final class AbilityCatalog {
 
     private static final Set<String> METRICS=Set.of(
             "attack","heal","ward","volley","pillar","area","slash","multi","sigil","summon",
-            "illusion","sea","rain","mist","blast");
+            "illusion","sea","rain","mist","blast","buff");
 
     static final Data DATA=FormDefinitions.read("/solarion-ability-info.json",Data.class);
     private AbilityCatalog() {}

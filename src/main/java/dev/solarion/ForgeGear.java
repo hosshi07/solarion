@@ -27,10 +27,8 @@ final class ForgeGear {
     static final RegistryObject<Item> INGOT=ITEMS.register("forged_ember_ingot",()->new Item(new Item.Properties()));
     static final Map<String,RegistryObject<Item>> GEAR=new LinkedHashMap<>();
     static void register(IEventBus bus){
-        GEAR.put("volcano_magma_blade",ITEMS.register("volcano_magma_blade",()->
-                new SwordItem(Tiers.NETHERITE,DATA.bladeBonus(),DATA.bladeSpeed(),new Item.Properties().fireResistant())));
-        GEAR.put("volcano_greathammer",ITEMS.register("volcano_greathammer",()->
-                new SwordItem(Tiers.NETHERITE,DATA.hammerBonus(),DATA.hammerSpeed(),new Item.Properties().fireResistant())));
+        GEAR.put("volcano_magma_blade",ITEMS.register("volcano_magma_blade",VolcanoCoreWeapons.MagmaBladeItem::new));
+        GEAR.put("volcano_greathammer",ITEMS.register("volcano_greathammer",VolcanoCoreWeapons.GreathammerItem::new));
         for(var type:ArmorItem.Type.values()){
             String id="volcano_"+type.getName();
             GEAR.put(id,ITEMS.register(id,()->new ArmorItem(ArmorMaterials.NETHERITE,type,new Item.Properties().fireResistant()){
@@ -129,7 +127,7 @@ final class ForgeGear {
         double scale=1;
         if(e.getSource().getDirectEntity() instanceof ServerPlayer p && e.getSource().is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK)){
             var weapon=p.getMainHandItem();
-            if(weapon.getItem() instanceof SwordItem || weapon.getItem() instanceof AxeItem)scale*=power(weapon);
+            if(weapon.getItem() instanceof SwordItem || weapon.getItem() instanceof AxeItem || weapon.getItem() instanceof SpellWand)scale*=power(weapon);
             for(var armor:p.getArmorSlots())scale*=1+bonus(armor,"attack");
         }
         if(e.getEntity() instanceof ServerPlayer p && !e.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_ARMOR)){

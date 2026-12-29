@@ -895,6 +895,7 @@ public final class VolcanoForge extends SavedData {
         static final int MODE_HAMMER_DROP=1;
         static final int MODE_SWORD_SCISSOR=2;
         static final int MODE_ORBIT_SWEEP=3;
+        static final int MODE_PLAYER_ARMS_RAIN=4;
 
         static final DustParticleOptions MAGMA_DUST=new DustParticleOptions(new Vector3f(1.0f,0.44f,0.12f),1.4f);
         static final DustParticleOptions WHITE_HOT_DUST=new DustParticleOptions(new Vector3f(1.0f,0.92f,0.62f),1.3f);
@@ -902,6 +903,7 @@ public final class VolcanoForge extends SavedData {
         private static final EntityDataAccessor<Integer> OWNER_ID=SynchedEntityData.defineId(VolcanoWeaponEntity.class,EntityDataSerializers.INT);
         private static final EntityDataAccessor<Integer> SLOT=SynchedEntityData.defineId(VolcanoWeaponEntity.class,EntityDataSerializers.INT);
         private static final EntityDataAccessor<Integer> MODE=SynchedEntityData.defineId(VolcanoWeaponEntity.class,EntityDataSerializers.INT);
+        private static final EntityDataAccessor<Integer> TARGET_ID=SynchedEntityData.defineId(VolcanoWeaponEntity.class,EntityDataSerializers.INT);
         private static final EntityDataAccessor<Integer> AGE=SynchedEntityData.defineId(VolcanoWeaponEntity.class,EntityDataSerializers.INT);
         private static final EntityDataAccessor<Integer> WINDUP=SynchedEntityData.defineId(VolcanoWeaponEntity.class,EntityDataSerializers.INT);
         private static final EntityDataAccessor<Integer> ACTIVE=SynchedEntityData.defineId(VolcanoWeaponEntity.class,EntityDataSerializers.INT);
@@ -919,6 +921,9 @@ public final class VolcanoForge extends SavedData {
         private UUID ownerUuid;
         private float damage=18f;
         private double speed=1.5;
+        private int fireSeconds=4;
+        private Vec3 flightDir=null;
+        private double traveled=0.0;
         private boolean impacted=false;
         private boolean shakeSent=false;
         private final Set<UUID> hitOnce=new HashSet<>();
@@ -938,6 +943,7 @@ public final class VolcanoForge extends SavedData {
             entityData.set(OWNER_ID,owner.getId());
             entityData.set(SLOT,Mth.clamp(slot,0,3));
             entityData.set(MODE,mode);
+            entityData.set(TARGET_ID,-1);
             entityData.set(AGE,0);
             entityData.set(WINDUP,Math.max(1,windup));
             entityData.set(ACTIVE,Math.max(1,activeTicks));
@@ -947,9 +953,34 @@ public final class VolcanoForge extends SavedData {
             entityData.set(FX,(float)flank.x);entityData.set(FY,(float)flank.y);entityData.set(FZ,(float)flank.z);
         }
 
+        void setupPlayerArmsRain(ServerPlayer owner,int slot,int targetId,Vec3 start,Vec3 aimPos,
+                                 float dmg,float radius,int windup,int activeTicks,double speed,int fireSeconds){
+            this.ownerUuid=owner.getUUID();
+            this.damage=dmg;
+            this.speed=speed;
+            this.fireSeconds=fireSeconds;
+            this.flightDir=null;
+            this.traveled=0.0;
+            Vec3 dir=aimPos.subtract(start);
+            if(dir.lengthSqr()<1e-5)dir=owner.getLookAngle();
+            if(dir.lengthSqr()<1e-5)dir=new Vec3(0,0,1);else dir=dir.normalize();
+            entityData.set(OWNER_ID,owner.getId());
+            entityData.set(SLOT,Mth.clamp(slot,0,3));
+            entityData.set(MODE,MODE_PLAYER_ARMS_RAIN);
+            entityData.set(TARGET_ID,targetId);
+            entityData.set(AGE,0);
+            entityData.set(WINDUP,Math.max(1,windup));
+            entityData.set(ACTIVE,Math.max(1,activeTicks));
+            entityData.set(RADIUS,radius);
+            entityData.set(SX,(float)start.x);entityData.set(SY,(float)start.y);entityData.set(SZ,(float)start.z);
+            entityData.set(TX,(float)aimPos.x);entityData.set(TY,(float)aimPos.y);entityData.set(TZ,(float)aimPos.z);
+            entityData.set(FX,(float)dir.x);entityData.set(FY,(float)dir.y);entityData.set(FZ,(float)dir.z);
+        }
+
         int ownerEntityId(){return entityData.get(OWNER_ID);}
         int slot(){return entityData.get(SLOT);}
         int mode(){return entityData.get(MODE);}
+        int targetId(){return entityData.get(TARGET_ID);}
         int ageTicks(){return entityData.get(AGE);}
         int windupTicks(){return Math.max(1,entityData.get(WINDUP));}
         int activeTicks(){return Math.max(1,entityData.get(ACTIVE));}
@@ -959,7 +990,7 @@ public final class VolcanoForge extends SavedData {
         Vec3 flankPos(){return new Vec3(entityData.get(FX),entityData.get(FY),entityData.get(FZ));}
 
         @Override protected void defineSynchedData(){
-            entityData.define(OWNER_ID,-1);entityData.define(SLOT,0);entityData.define(MODE,0);
+            entityData.define(OWNER_ID,-1);entityData.define(SLOT,0);entityData.define(MODE,0);entityData.define(TARGET_ID,-1);
             entityData.define(AGE,0);entityData.define(WINDUP,20);entityData.define(ACTIVE,16);entityData.define(RADIUS,2.0f);
             entityData.define(SX,0f);entityData.define(SY,0f);entityData.define(SZ,0f);
             entityData.define(TX,0f);entityData.define(TY,0f);entityData.define(TZ,0f);
@@ -972,7 +1003,7 @@ public final class VolcanoForge extends SavedData {
 
         @Override public void remove(RemovalReason reason){
             super.remove(reason);
-            if(!level().isClientSide && level().getEntity(ownerEntityId()) instanceof Body owner){
+            if(!level().isClientSide && mode()!=MODE_PLAYER_ARMS_RAIN && level().getEntity(ownerEntityId()) instanceof Body owner){
                 owner.setWeaponDeployed(slot(),false);
             }
         }
@@ -981,6 +1012,7 @@ public final class VolcanoForge extends SavedData {
             super.tick();
             if(level().isClientSide){clientTick();return;}
             if(!(level() instanceof ServerLevel w))return;
+            if(mode()==MODE_PLAYER_ARMS_RAIN){tickPlayerArmsRain(w);return;}
             Body owner=w.getEntity(ownerEntityId()) instanceof Body b?b:null;
             if(owner==null || !owner.isAlive()){discard();return;}
             int age=ageTicks()+1;
@@ -1104,6 +1136,67 @@ public final class VolcanoForge extends SavedData {
             }
         }
 
+        private void tickPlayerArmsRain(ServerLevel w){
+            ServerPlayer owner=ownerUuid!=null?w.getServer().getPlayerList().getPlayer(ownerUuid):null;
+            if(owner==null || !owner.isAlive() || owner.level()!=w){discard();return;}
+            int age=ageTicks()+1;
+            entityData.set(AGE,age);
+            int wind=windupTicks(), act=activeTicks();
+            int tid=targetId();
+            LivingEntity target=tid>=0 && w.getEntity(tid) instanceof LivingEntity le && le.isAlive()?le:null;
+            Vec3 aim=target!=null?target.position().add(0,target.getBbHeight()*0.55,0):targetPos();
+            if(target!=null){
+                entityData.set(TX,(float)aim.x);entityData.set(TY,(float)aim.y);entityData.set(TZ,(float)aim.z);
+            }
+            if(age<=wind){
+                Vec3 st=startPos();
+                double bob=Math.sin(age*0.45+slot())*0.12;
+                setPos(st.x,st.y+bob,st.z);
+                Vec3 dir=aim.subtract(st);
+                if(dir.lengthSqr()>1e-4){
+                    dir=dir.normalize();
+                    entityData.set(FX,(float)dir.x);entityData.set(FY,(float)dir.y);entityData.set(FZ,(float)dir.z);
+                }
+                if(age==wind){
+                    w.playSound(null,blockPosition(),SFX_WEAPON_LAUNCH.get(),SoundSource.PLAYERS,0.65f,1.25f+slot()*0.06f);
+                }
+                return;
+            }
+            Vec3 cur=position();
+            Vec3 dir=target!=null?aim.subtract(cur):(flightDir!=null?flightDir:aim.subtract(startPos()));
+            if(dir.lengthSqr()<1e-5)dir=flankPos();
+            if(dir.lengthSqr()<1e-5)dir=new Vec3(0,0,1);else dir=dir.normalize();
+            flightDir=dir;
+            entityData.set(FX,(float)dir.x);entityData.set(FY,(float)dir.y);entityData.set(FZ,(float)dir.z);
+            Vec3 next=cur.add(dir.scale(speed));
+            traveled+=speed;
+            setPos(next.x,next.y,next.z);
+            float r=hitRadius();
+            var hits=w.getEntitiesOfClass(LivingEntity.class,
+                    new AABB(next,next).inflate(r),
+                    e->BranchRuntime.enemy(owner,e));
+            if(!hits.isEmpty()){
+                hits.sort(Comparator.comparingDouble(e->e.distanceToSqr(next)));
+                LivingEntity victim=hits.get(0);
+                // Explicitly clear invulnerability frames so multiple Arms Rain blades can multi-hit!
+                victim.invulnerableTime=0;
+                float dealt=AffinityScaling.damage(owner,victim,PlayerData.Affinity.NATURE,damage);
+                victim.hurt(owner.damageSources().indirectMagic(owner,owner),dealt);
+                victim.setSecondsOnFire(fireSeconds);
+                Vec3 hp=victim.position().add(0,victim.getBbHeight()*0.5,0);
+                PixelFx.play(owner,"volcano_arms_rain_hit",hp,hp);
+                w.sendParticles(ParticleTypes.LAVA,hp.x,hp.y,hp.z,4,0.2,0.2,0.2,0.08);
+                w.playSound(null,hp.x,hp.y,hp.z,SoundEvents.FIRECHARGE_USE,SoundSource.PLAYERS,0.55f,1.2f);
+                discard();
+                return;
+            }
+            BlockPos bp=BlockPos.containing(next);
+            if(age>=wind+act || (traveled>1.2 && !w.getBlockState(bp).getCollisionShape(w,bp).isEmpty())){
+                PixelFx.play(owner,"volcano_arms_rain_hit",next,next);
+                discard();
+            }
+        }
+
         private void clientTick(){
             int age=ageTicks();
             int wind=windupTicks();
@@ -1131,6 +1224,7 @@ public final class VolcanoForge extends SavedData {
         static final int KIND_EMBER_BOLT=0;
         static final int KIND_MAGMA_WAVE=1;
         static final int KIND_SOUL_ANVIL_RING=2;
+        static final int KIND_PLAYER_ERUPTION=3;
 
         private static final EntityDataAccessor<Integer> KIND=SynchedEntityData.defineId(VolcanoHazardEntity.class,EntityDataSerializers.INT);
         private static final EntityDataAccessor<Integer> VARIANT=SynchedEntityData.defineId(VolcanoHazardEntity.class,EntityDataSerializers.INT);
@@ -1142,6 +1236,8 @@ public final class VolcanoForge extends SavedData {
         private UUID ownerUuid;
         private Vec3 vel=Vec3.ZERO;
         private float damage=10f;
+        private int hitInterval=12;
+        private int fireSeconds=4;
         private boolean impacted=false;
         private final Set<UUID> hitOnce=new HashSet<>();
 
@@ -1159,6 +1255,20 @@ public final class VolcanoForge extends SavedData {
             entityData.set(VARIANT,variant);
             entityData.set(AGE,0);
             entityData.set(WINDUP,windup);
+            entityData.set(LIFE,Math.max(2,life));
+            entityData.set(RADIUS,radius);
+        }
+
+        void setupPlayerEruption(UUID ownerUuid,float dmg,float radius,int windup,int life,int hitInterval,int fireSeconds){
+            this.ownerUuid=ownerUuid;
+            this.vel=Vec3.ZERO;
+            this.damage=dmg;
+            this.hitInterval=Math.max(1,hitInterval);
+            this.fireSeconds=Math.max(1,fireSeconds);
+            entityData.set(KIND,KIND_PLAYER_ERUPTION);
+            entityData.set(VARIANT,0);
+            entityData.set(AGE,0);
+            entityData.set(WINDUP,Math.max(0,windup));
             entityData.set(LIFE,Math.max(2,life));
             entityData.set(RADIUS,radius);
         }
@@ -1187,12 +1297,36 @@ public final class VolcanoForge extends SavedData {
                 }else if(kind()==KIND_MAGMA_WAVE && tickCount%2==0){
                     level().addParticle(variant()==1?ParticleTypes.SOUL_FIRE_FLAME:ParticleTypes.LAVA,
                             getX(),getY()+0.35,getZ(),0,0.08,0);
+                }else if(kind()==KIND_PLAYER_ERUPTION && ageTicks()>=windupTicks() && tickCount%4==0){
+                    double ox=(level().random.nextDouble()-0.5)*hitRadius()*1.1;
+                    double oz=(level().random.nextDouble()-0.5)*hitRadius()*1.1;
+                    level().addParticle(ParticleTypes.FLAME,getX()+ox,getY()+0.25,getZ()+oz,0,0.18,0);
                 }
                 return;
             }
             if(!(level() instanceof ServerLevel w))return;
             int age=ageTicks()+1;
             entityData.set(AGE,age);
+            if(kind()==KIND_PLAYER_ERUPTION){
+                int wind=windupTicks();
+                if(age>=wind && (age-wind)%hitInterval==0){
+                    ServerPlayer owner=ownerUuid!=null?w.getServer().getPlayerList().getPlayer(ownerUuid):null;
+                    if(owner!=null && owner.isAlive() && owner.level()==w){
+                        float r=hitRadius();
+                        var box=new AABB(getX()-r,getY()-0.6,getZ()-r,getX()+r,getY()+3.6,getZ()+r);
+                        for(var e:w.getEntitiesOfClass(LivingEntity.class,box,t->BranchRuntime.enemy(owner,t))){
+                            double dx=e.getX()-getX(),dz=e.getZ()-getZ();
+                            if(dx*dx+dz*dz<=r*r){
+                                float hitDmg=AffinityScaling.damage(owner,e,PlayerData.Affinity.NATURE,damage);
+                                e.hurt(owner.damageSources().indirectMagic(owner,owner),hitDmg);
+                                e.setSecondsOnFire(fireSeconds);
+                            }
+                        }
+                    }
+                }
+                if(age>=lifeTicks())discard();
+                return;
+            }
             Body owner=ownerUuid!=null && w.getEntity(ownerUuid) instanceof Body b?b:null;
 
             if(kind()==KIND_EMBER_BOLT){

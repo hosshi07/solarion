@@ -47,8 +47,12 @@
     "volcano_leggings": 7,
     "volcano_boots": 4
   },
+  "coreRecipes": [
+    "volcano_magma_blade",
+    "volcano_greathammer"
+  ],
   "bladeBonus": 6,
   "hammerBonus": 10,
-  "bladeSpeed": -2.3,
-  "hammerSpeed": -3.1
+  "bladeSpeed": -2.2,
+  "hammerSpeed": -3.2
 }

@@ -19,7 +19,8 @@ public class AbilityUiTest {
     @Test public void eachAbilityHasItsOwnSprite() throws IOException {
         var ui=load();
         for (var entry:Map.of("agra_staff",List.of("barrage","beam","ward"),
-                              "butterfly_wand",List.of("arrow","heal")).entrySet()) {
+                              "butterfly_wand",List.of("arrow","heal"),
+                              "volcano_magma_blade",List.of("arms_rain","forge_buff")).entrySet()) {
             var theme=ui.items().get(ResourceLocation.tryParse("solarion:"+entry.getKey()));
             assertNotNull(theme);
             assertNotEquals(theme.motif(),theme.selected());

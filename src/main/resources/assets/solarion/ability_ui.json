@@ -31,6 +31,16 @@
         "seraph_orbs":"solarion:textures/gui/abilities/seraph_orbs.png",
         "sacred_pillars":"solarion:textures/gui/abilities/sacred_pillars.png"
       }
+    },
+    "solarion:volcano_magma_blade": {
+      "primary":"D96A2A", "shadow":"1C131D", "light":"FFE6A6", "accent":"FF3C3C",
+      "cooldown":"F2A87E", "lowMana":"FF5E6E",
+      "motif":"solarion:textures/gui/abilities/volcano_blade.png",
+      "selected":"solarion:textures/gui/abilities/volcano_blade_crown.png",
+      "icons":{
+        "arms_rain":"solarion:textures/gui/abilities/arms_rain.png",
+        "forge_buff":"solarion:textures/gui/abilities/forge_buff.png"
+      }
     }
   }
 }

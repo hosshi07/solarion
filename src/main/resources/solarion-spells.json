@@ -41,5 +41,20 @@
         "colors":["FFE07A","FFFFFF","9BEBFF"]
       }
     ]
+  },
+  "volcano_magma_blade": {
+    "skills":[
+      {
+        "id":"arms_rain", "visual":"volcano_arms_rain_hit", "circle":"volcano_arms_rain_sigil", "kind":"CIRCLES", "glyph":0, "affinity":"NATURE",
+        "damage":14, "mana":30, "cooldown":160, "range":32, "speed":1.55, "width":1.35, "homing":false,
+        "circles":1, "shots":4, "interval":2, "orbit":1.4, "radius":1.35, "repeat":false,
+        "colors":["FF6A28","FFE27A","E8263C"]
+      },
+      {
+        "id":"forge_buff", "visual":"volcano_forge_buff", "circle":"volcano_forge_buff_sigil", "kind":"BARRIER", "glyph":1, "affinity":"ORDER",
+        "mana":40, "cooldown":760, "hp":1, "duration":240, "types":[], "exclude":[],
+        "overflow":false, "replace":false, "colors":["FFE07A","FFF6D2","FF922E"]
+      }
+    ]
   }
 }

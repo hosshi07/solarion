@@ -152,8 +152,11 @@ final class AbilitySheet {
         double power=AbilityNumbers.spellPower(data,stack,s);
         double reach=AbilityNumbers.spellReach(data,stack,s);
         boolean ward=s.kind()==SpellBook.Kind.BARRIER;
+        boolean buff="buff".equals(meta.metric());
         boolean pillar="pillar".equals(meta.metric());
-        if(ward)pairPower("ward",s.hp(),(float)(s.hp()*power));
+        if(buff) {
+            // Self-buff spell reuses BARRIER timing/duration rules without rendering a barrier HP row.
+        } else if(ward)pairPower("ward",s.hp(),(float)(s.hp()*power));
         else {
             // Bell area attacks are resolved by the projectile and pillar handlers, not by a generic bolt.
             double hit=("volley".equals(meta.metric()) || pillar)
@@ -162,7 +165,7 @@ final class AbilitySheet {
             pairPower("attack",s.damage(),(float)hit);
         }
         costs(s.mana(),cost,s.cooldown(),AbilityNumbers.cooldown(data,stack,a,s.cooldown()));
-        if(!ward)area("range",s.range(),s.range()*reach);
+        if(!ward && !buff)area("range",s.range(),s.range()*reach);
         if(pillar) {
             field("number",LawTempleContent.JudgmentBellItem.PILLARS);
             area("radius",s.width(),s.width());
@@ -170,7 +173,7 @@ final class AbilitySheet {
         }else if(s.kind()==SpellBook.Kind.LASER){
             area("width",s.width(),AbilityNumbers.laserWidth(data,s,reach));
             field("interval",time(s.interval()));
-        }else if(!ward){
+        }else if(!ward && !buff){
             area("width",s.width(),AbilityNumbers.boltWidth(data,s));
             if(s.kind()==SpellBook.Kind.CIRCLES) {
                 field("number",s.circles()*s.shots());

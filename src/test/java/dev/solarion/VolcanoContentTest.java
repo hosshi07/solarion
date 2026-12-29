@@ -89,6 +89,32 @@ public class VolcanoContentTest {
     }
 
     @Test
+    public void furnaceHeartCoreIsAnimated2dBossRelic() throws IOException {
+        var model = readJson("/assets/solarion/models/item/furnace_heart_core.json");
+        assertEquals("minecraft:item/generated", model.get("parent").getAsString());
+        assertEquals("solarion:item/furnace_heart_core",
+                model.getAsJsonObject("textures").get("layer0").getAsString());
+        assertFalse("furnace_heart_core should be a 2D generated item model", model.has("elements"));
+        assertNotNull("furnace_heart_core.png.mcmeta missing",
+                VolcanoContentTest.class.getResourceAsStream("/assets/solarion/textures/item/furnace_heart_core.png.mcmeta"));
+
+        assertImage("/assets/solarion/textures/item/furnace_heart_core.png", 32, 256);
+        try (var stream = VolcanoContentTest.class.getResourceAsStream("/assets/solarion/textures/item/furnace_heart_core.png")) {
+            var strip = ImageIO.read(Objects.requireNonNull(stream));
+            var peakColors = new java.util.HashSet<Integer>();
+            int[] f0 = strip.getRGB(0, 0, 32, 32, null, 0, 32);
+            int[] f4 = strip.getRGB(0, 4 * 32, 32, 32, null, 0, 32);
+            int changed = 0;
+            for (int i = 0; i < f4.length; i++) {
+                if (((f4[i] >>> 24) & 0xFF) > 180) peakColors.add(f4[i] & 0xFFFFFF);
+                if (f0[i] != f4[i]) changed++;
+            }
+            assertTrue("furnace_heart_core peak frame expected >= 20 colors, got " + peakColors.size(), peakColors.size() >= 20);
+            assertTrue("furnace_heart_core should animate between rest and peak frames", changed >= 40);
+        }
+    }
+
+    @Test
     public void weaponsArmorAndUpgradeBenchAssetsAreComplete() throws IOException {
         for (String w : List.of("volcano_greathammer", "volcano_magma_blade")) {
             var m = readJson("/assets/solarion/models/item/" + w + ".json");
@@ -219,6 +245,79 @@ public class VolcanoContentTest {
                 seen.add(act);
             }
             assertEquals("tier " + tier + " must rotate all moves even at 100% HP", expectedDistinct[tier], seen.size());
+        }
+    }
+
+    @Test
+    public void volcanoCoreWeaponsAndAbilitiesValid() throws IOException {
+        var cfg = VolcanoCoreWeapons.DATA;
+        assertEquals(11.0, cfg.blade().attackDamage(), 0.001);
+        assertEquals(4, cfg.blade().armsRainCount());
+        assertEquals(0.20, cfg.blade().forgeAttackBonus(), 0.001);
+        assertEquals(0.20, cfg.blade().forgeDefenseBonus(), 0.001);
+        assertEquals(240, cfg.blade().forgeDurationTicks());
+        assertEquals(15.0, cfg.hammer().attackDamage(), 0.001);
+        assertEquals(2.0, cfg.hammer().blastRadius(), 0.001);
+        assertEquals(1.5, cfg.hammer().eruptionRadius(), 0.001);
+        assertEquals(8.0f, cfg.hammer().eruptionDamage(), 0.001f);
+        assertEquals(4, cfg.hammer().eruptionStepsPerDir());
+
+        // Forge core recipe gating (weapons only; armor untouched)
+        assertTrue(ForgingRules.DATA.requiresCore("volcano_magma_blade"));
+        assertTrue(ForgingRules.DATA.requiresCore("volcano_greathammer"));
+        assertFalse(ForgingRules.DATA.requiresCore("volcano_helmet"));
+        assertFalse(ForgingRules.DATA.requiresCore("volcano_leggings"));
+        assertFalse(ForgingRules.DATA.requiresCore("volcano_boots"));
+
+        // Arms Rain pure targeting logic for 0, 1, 2, 3, 5 enemies
+        assertEquals(List.of(-1, -1, -1, -1), VolcanoCoreWeapons.assignArmsRainTargets(4, List.of()));
+        var e1 = new VolcanoCoreWeapons.AimCandidate(10, 0.95, 9.0);
+        var e2 = new VolcanoCoreWeapons.AimCandidate(20, 0.60, 16.0);
+        var e3 = new VolcanoCoreWeapons.AimCandidate(30, 0.80, 25.0);
+        var e4 = new VolcanoCoreWeapons.AimCandidate(40, 0.40, 4.0);
+        var e5 = new VolcanoCoreWeapons.AimCandidate(50, 0.90, 12.0);
+        assertEquals(List.of(10, 10, 10, 10), VolcanoCoreWeapons.assignArmsRainTargets(4, List.of(e1)));
+        assertEquals(List.of(10, 20, 10, 10), VolcanoCoreWeapons.assignArmsRainTargets(4, List.of(e2, e1)));
+        assertEquals(List.of(10, 30, 20, 10), VolcanoCoreWeapons.assignArmsRainTargets(4, List.of(e2, e3, e1)));
+        assertEquals(List.of(10, 50, 30, 20), VolcanoCoreWeapons.assignArmsRainTargets(4, List.of(e4, e2, e3, e5, e1)));
+
+        // Eruption generates exactly 16 positions (4 cardinal dirs x 4 chained)
+        var spots = VolcanoCoreWeapons.eruptionPositions(net.minecraft.world.phys.Vec3.ZERO, 0f, 4, 2.8);
+        assertEquals(16, spots.size());
+
+        // New sigils compile & pixel VFX exist
+        try (var reader = new InputStreamReader(
+                Objects.requireNonNull(getClass().getResourceAsStream("/assets/solarion/vfx/sigils.json")),
+                StandardCharsets.UTF_8)) {
+            var art = SigilArt.read(reader);
+            for (String s : List.of("volcano_arms_rain_sigil", "volcano_forge_buff_sigil", "volcano_eruption_sigil")) {
+                assertNotNull("Missing sigil: " + s, art.compile(s));
+            }
+        }
+        var pixel = readJson("/assets/solarion/vfx/pixel.json").getAsJsonObject("effects");
+        for (String e : List.of("volcano_blade_slash", "volcano_arms_rain_hit", "volcano_forge_buff", "volcano_hammer_blast")) {
+            assertTrue("Missing pixel VFX: " + e, pixel.has(e));
+        }
+
+        // Buff icon exists at 18x18 & spell profile exists with normal==null
+        assertImage("/assets/solarion/textures/mob_effect/forge_empower.png", 18, 18);
+        var book = SpellBook.BOOKS.get("volcano_magma_blade");
+        assertNotNull("Missing SpellBook volcano_magma_blade", book);
+        assertNull("volcano_magma_blade left-click must remain normal melee", book.normal());
+        assertEquals(2, book.skills().size());
+        assertEquals("arms_rain", book.skills().get(0).id());
+        assertEquals(30, book.skills().get(0).mana());
+        assertEquals(160, book.skills().get(0).cooldown());
+        assertEquals("forge_buff", book.skills().get(1).id());
+        assertEquals(40, book.skills().get(1).mana());
+        assertEquals(760, book.skills().get(1).cooldown());
+
+        // Model element counts & mcmeta crisp frame stepping
+        for (String w : List.of("volcano_magma_blade", "volcano_greathammer")) {
+            var m = readJson("/assets/solarion/models/item/" + w + ".json");
+            assertTrue(w + " expected >= 40 sculpted cuboids", m.getAsJsonArray("elements").size() >= 40);
+            var mcmeta = readJson("/assets/solarion/textures/item/" + w + "_anim.png.mcmeta").getAsJsonObject("animation");
+            assertFalse(w + " anim must use crisp pixel frames (interpolate=false)", mcmeta.get("interpolate").getAsBoolean());
         }
     }
 }

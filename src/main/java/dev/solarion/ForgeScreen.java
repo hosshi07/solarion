@@ -183,6 +183,8 @@ final class ForgeScreen extends AbstractContainerScreen<ForgeMenu> {
         var id=RECIPES.get(recipe);
         var out=new ItemStack(GEAR.get(id).get());
         int required=DATA.recipes().get(id);
+        boolean needCore=DATA.requiresCore(id);
+        int cores=needCore?menu.inventory.items.stream().filter(s->s.is(TROPHIES.get(2).get())).mapToInt(ItemStack::getCount).sum():0;
         well(g,154,36,136,73);
         line(g,out.getHoverName(),222,42,122,IVORY);
         g.pose().pushPose();
@@ -192,8 +194,12 @@ final class ForgeScreen extends AbstractContainerScreen<ForgeMenu> {
         g.renderItem(out,0,0);
         g.pose().popPose();
         line(g,text("durability",out.getMaxDamage()),222,94,122,GOLD);
-        materials(g,List.of(new Cost(INGOT.get(),required,have)),false);
+        var matList=new ArrayList<Cost>();
+        matList.add(new Cost(INGOT.get(),required,have));
+        if(needCore)matList.add(new Cost(TROPHIES.get(2).get(),1,cores));
+        materials(g,matList,false);
         Component reason=have<required?text("missing",INGOT.get().getDescription(),required-have):
+                needCore && cores<1?text("missing",TROPHIES.get(2).get().getDescription(),1):
                 menu.inventory.getFreeSlot()<0?text("full"):null;
         confirm(g,reason,text("create"),MAKE+recipe);
     }
