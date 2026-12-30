@@ -252,7 +252,7 @@ public class VolcanoContentTest {
     public void volcanoCoreWeaponsAndAbilitiesValid() throws IOException {
         var cfg = VolcanoCoreWeapons.DATA;
         assertEquals(11.0, cfg.blade().attackDamage(), 0.001);
-        assertEquals(4, cfg.blade().armsRainCount());
+        assertEquals(2, cfg.blade().armsRainCount());
         assertEquals(0.20, cfg.blade().forgeAttackBonus(), 0.001);
         assertEquals(0.20, cfg.blade().forgeDefenseBonus(), 0.001);
         assertEquals(240, cfg.blade().forgeDurationTicks());
@@ -337,5 +337,78 @@ public class VolcanoContentTest {
             assertTrue(w + " firstperson translation[2] should keep depth <= -3.5, got " + t.get(2).getAsDouble(),
                     t.get(2).getAsDouble() <= -3.5);
         }
+    }
+
+    @Test public void furnaceFormsHaveDedicatedModelsAndSpells() throws IOException {
+        var rules=ForgingRules.DATA;
+        assertEquals(3,rules.forms().size());
+        var validAngles = java.util.Set.of(-45.0, -22.5, 0.0, 22.5, 45.0);
+        for(String id:rules.coreRecipes()){
+            assertEquals(1,rules.recipes().get(id).intValue());
+            var base=readJson("/assets/solarion/models/item/"+id+".json");
+            var override=base.getAsJsonArray("overrides").get(0).getAsJsonObject();
+            assertEquals(1,override.getAsJsonObject("predicate").get("solarion:furnace_core").getAsInt());
+            assertEquals("solarion:item/"+id+"_core",override.get("model").getAsString());
+            var model=readJson("/assets/solarion/models/item/"+id+"_core.json");
+            if("volcano_chestplate".equals(id)){
+                // Inventory uses a 2D animated icon; worn armor uses 3D coreOnly plates.
+                assertEquals("minecraft:item/generated",model.get("parent").getAsString());
+                assertEquals("solarion:item/volcano_chestplate_core",
+                        model.getAsJsonObject("textures").get("layer0").getAsString());
+                assertFalse(model.has("elements"));
+                assertImage("/assets/solarion/textures/item/volcano_chestplate_core.png",32,256);
+                var cm=readJson("/assets/solarion/textures/item/volcano_chestplate_core.png.mcmeta").getAsJsonObject("animation");
+                assertFalse(cm.get("interpolate").getAsBoolean());
+            }else{
+                assertTrue(id+"_core expected >= 60 sculpted elements",model.getAsJsonArray("elements").size()>=60);
+                var texObj=model.getAsJsonObject("textures");
+                for(var entry:texObj.entrySet()){
+                    String val=entry.getValue().getAsString();
+                    assertFalse(id+"_core must not use vanilla minecraft:block texture: "+val,val.contains("minecraft:block/"));
+                }
+                for(var el:model.getAsJsonArray("elements")){
+                    var obj=el.getAsJsonObject();
+                    if(obj.has("rotation")){
+                        double ang=obj.getAsJsonObject("rotation").get("angle").getAsDouble();
+                        assertTrue(id+"_core invalid rotation angle "+ang,validAngles.contains(ang));
+                    }
+                }
+                var disp=model.getAsJsonObject("display");
+                assertEquals(disp.getAsJsonObject("firstperson_righthand"),disp.getAsJsonObject("firstperson_lefthand"));
+                assertImage("/assets/solarion/textures/item/"+id+"_core.png",64,64);
+                assertImage("/assets/solarion/textures/item/"+id+"_core_anim.png",32,256);
+                var am=readJson("/assets/solarion/textures/item/"+id+"_core_anim.png.mcmeta").getAsJsonObject("animation");
+                assertFalse(am.get("interpolate").getAsBoolean());
+            }
+        }
+        // Verify worn 3D evolved chestplate coreOnly plates live in dedicated y>=68 atlas region
+        var geo=readJson("/assets/solarion/models/armor/volcano_armor_3d.geo.json");
+        int bodyCore=0, rArmCore=0, lArmCore=0;
+        for(var pEl:geo.getAsJsonArray("parts")){
+            var part=pEl.getAsJsonObject();
+            String name=part.get("name").getAsString();
+            for(var bEl:part.getAsJsonArray("boxes")){
+                var bx=bEl.getAsJsonObject();
+                if(!bx.has("coreOnly") || !bx.get("coreOnly").getAsBoolean())continue;
+                var uv=bx.getAsJsonArray("uv");
+                int u=uv.get(0).getAsInt(), v=uv.get(1).getAsInt();
+                assertTrue("coreOnly UV out of bounds/base region: "+u+","+v, u>=0 && u<256 && v>=68 && v<256);
+                if("body".equals(name))bodyCore++;
+                else if("right_arm".equals(name))rArmCore++;
+                else if("left_arm".equals(name))lArmCore++;
+            }
+        }
+        assertTrue("body coreOnly boxes expected >= 20, got "+bodyCore, bodyCore>=20);
+        assertTrue("right_arm coreOnly boxes expected >= 8, got "+rArmCore, rArmCore>=8);
+        assertTrue("left_arm coreOnly boxes expected >= 8, got "+lArmCore, lArmCore>=8);
+
+        int blades=VolcanoCoreWeapons.DATA.blade().armsRainCount();
+        assertEquals(blades,SpellBook.BOOKS.get("volcano_magma_blade").skills().get(0).shots());
+        assertEquals(4,blades+rules.forms().get("volcano_magma_blade").extraBlades());
+        assertTrue(rules.forms().get("volcano_greathammer").diagonal());
+        assertTrue(rules.forms().get("volcano_chestplate").igniteSeconds()>0);
+        var vfx=readJson("/assets/solarion/vfx/sigils.json").getAsJsonObject("styles");
+        for(String id:List.of("core_rain","core_buff","core_eruption","core_nova","core_guard"))
+            assertTrue(vfx.getAsJsonObject(id).getAsJsonArray("planes").size()>1);
     }
 }

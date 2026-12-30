@@ -592,6 +592,7 @@
   "guide.solarion.bench_refine": "Refining",
   "guide.solarion.bench_crystallize": "Crystallization",
   "guide.solarion.bench_infuse": "Infusion",
+  "guide.solarion.bench_nova": "Nova Upgrade",
   "guide.solarion.bench_energy": "Energy cost %s",
   "guide.solarion.bench_time": "Time %s s",
   "guide.solarion.bench_summary": "%1$s  Energy %2$s  %3$s",

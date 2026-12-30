@@ -18,9 +18,10 @@ import net.minecraftforge.client.event.EntityRenderersEvent;
 
 final class VolcanoArmor extends HumanoidModel<LivingEntity> {
     private static final EnumMap<EquipmentSlot,VolcanoArmor> CACHE=new EnumMap<>(EquipmentSlot.class);
-    private VolcanoArmor(EquipmentSlot slot){super(bake(slot));}
+    private static final EnumMap<EquipmentSlot,VolcanoArmor> CORE_CACHE=new EnumMap<>(EquipmentSlot.class);
+    private VolcanoArmor(EquipmentSlot slot,boolean core){super(bake(slot,core));}
 
-    private static ModelPart bake(EquipmentSlot slot){
+    private static ModelPart bake(EquipmentSlot slot,boolean core){
         var mesh=new MeshDefinition();
         var root=mesh.getRoot();
         root.addOrReplaceChild("hat",CubeListBuilder.create(),PartPose.ZERO);
@@ -36,6 +37,7 @@ final class VolcanoArmor extends HumanoidModel<LivingEntity> {
                 int i=0;
                 for(var cube:part.getAsJsonArray("boxes")){
                     var box=cube.getAsJsonObject();
+                    if(box.has("coreOnly") && !core)continue;
                     // The exported leg combines greaves and sabatons. Keep their meshes disjoint.
                     boolean boot=name.endsWith("_leg") && box.getAsJsonArray("origin").get(1).getAsFloat()>=8;
                     var owner=name.equals("head")?EquipmentSlot.HEAD:!name.endsWith("_leg")?EquipmentSlot.CHEST:
@@ -47,8 +49,8 @@ final class VolcanoArmor extends HumanoidModel<LivingEntity> {
             return LayerDefinition.create(mesh,size.get(0).getAsInt(),size.get(1).getAsInt()).bakeRoot();
         }catch(java.io.IOException ex){throw new IllegalStateException(ex);}
     }
-    static VolcanoArmor model(EquipmentSlot slot,HumanoidModel<?> pose){
-        var m=CACHE.computeIfAbsent(slot,VolcanoArmor::new);
+    static VolcanoArmor model(EquipmentSlot slot,HumanoidModel<?> pose,boolean core){
+        var m=(core?CORE_CACHE:CACHE).computeIfAbsent(slot,k->new VolcanoArmor(k,core));
         m.young=pose.young; m.crouching=pose.crouching; m.riding=pose.riding;
         m.head.copyFrom(pose.head); m.body.copyFrom(pose.body);
         m.rightArm.copyFrom(pose.rightArm); m.leftArm.copyFrom(pose.leftArm);
@@ -57,6 +59,7 @@ final class VolcanoArmor extends HumanoidModel<LivingEntity> {
     }
     static void addLayers(EntityRenderersEvent.AddLayers event){
         CACHE.clear();
+        CORE_CACHE.clear();
         for(String skin:event.getSkins())if(event.getSkin(skin) instanceof PlayerRenderer renderer)
             renderer.addLayer(new Glow(renderer));
     }
@@ -68,9 +71,11 @@ final class VolcanoArmor extends HumanoidModel<LivingEntity> {
             if(p.isInvisible())return;
             for(var type:net.minecraft.world.item.ArmorItem.Type.values()){
                 var slot=type.getSlot();
-                if(p.getItemBySlot(slot).is(ForgeGear.GEAR.get("volcano_"+type.getName()).get()))
-                    model(slot,getParentModel()).renderToBuffer(pose,buffers.getBuffer(LIGHT),
-                            LightTexture.FULL_BRIGHT,OverlayTexture.NO_OVERLAY,1,1,1,1);
+                var piece=p.getItemBySlot(slot);
+                if(!piece.is(ForgeGear.GEAR.get("volcano_"+type.getName()).get()))continue;
+                boolean core=ForgeGear.core(piece);
+                model(slot,getParentModel(),core).renderToBuffer(pose,buffers.getBuffer(LIGHT),
+                        LightTexture.FULL_BRIGHT,OverlayTexture.NO_OVERLAY,1,core?.28f:1,core?.06f:1,1);
             }
         }
     }

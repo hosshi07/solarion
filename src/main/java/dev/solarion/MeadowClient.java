@@ -38,6 +38,11 @@ public final class MeadowClient {
         e.enqueueWork(()->net.minecraft.client.gui.screens.MenuScreens.register(FlowerMenu.TYPE.get(),FlowerScreen::new));
         e.enqueueWork(()->net.minecraft.client.gui.screens.MenuScreens.register(MagicBench.MENU.get(),BenchScreen::new));
         e.enqueueWork(FormClient::setup);
+        e.enqueueWork(()->{
+            for(String id:ForgingRules.DATA.coreRecipes())
+                net.minecraft.client.renderer.item.ItemProperties.register(ForgeGear.GEAR.get(id).get(),Meadow.id("furnace_core"),
+                        (stack,level,entity,seed)->ForgeGear.core(stack)?1f:0f);
+        });
     }
 
     @SubscribeEvent public static void particles(RegisterParticleProvidersEvent event) {

@@ -436,10 +436,12 @@ final class LawTempleContent {
         @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
             var s = CFG.swordOfLight();
             lines.add(Component.translatable("tooltip.solarion.sword_of_light",
-                    (int) Math.round(s.waveDamage()),
-                    s.waveManaCost(),
-                    String.format(Locale.ROOT, "%.1f", s.waveCooldownTicks() / 20.0)));
+                    WeaponTooltip.power(stack,s.waveDamage()),
+                    WeaponTooltip.mana(stack,s.waveManaCost()),
+                    WeaponTooltip.cooldown(stack,s.waveCooldownTicks())));
             lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
+            WeaponTooltip.extra(lines,stack,"distance",
+                    WeaponTooltip.reach(stack,s.waveRange()));
         }
     }
 

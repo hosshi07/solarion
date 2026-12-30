@@ -4512,5 +4512,6 @@
       },
       "shade": false
     }
-  ]
+  ],
+  "overrides": [{"predicate":{"solarion:furnace_core":1},"model":"solarion:item/volcano_magma_blade_core"}]
 }

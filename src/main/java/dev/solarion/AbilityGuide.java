@@ -164,7 +164,7 @@ final class AbilityGuide {
         portraitWidth=summon==null?0:Math.min(122,width/3);
         int textWidth=width-12-portraitWidth;
         if(summon!=null && profiles.isEmpty())profiles=summons.pages(summon,textWidth,count);
-        var pages=AbilityTooltip.pages(font,AbilitySheet.describe(stack,true,preview),textWidth,count);
+        var pages=AbilityTooltip.pages(font,AbilitySheet.describe(stack.getItem().getDefaultInstance(),true,preview),textWidth,count);
         if(pages.isEmpty()){list();return;}
         limit=pages.size()+profiles.size()-1;
         detail=Math.min(detail,limit);

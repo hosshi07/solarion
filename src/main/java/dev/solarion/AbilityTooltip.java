@@ -125,7 +125,7 @@ public final class AbilityTooltip {
         int height=mc.getWindow().getGuiScaledHeight();
         // Leave space for the title, the tooltip frame and Forge's item attributes.
         var footer=new java.util.ArrayList<Component>();
-        ForgeGear.appendUpgrades(stack,footer);
+        ForgeGear.appendUpgrades(stack,footer,mc.player);
         int available=Math.max(1,(height-38)/(mc.font.lineHeight+1)-base.size()-footer.size()-1);
         var sections=pages(mc.font,rows,width,available);
         total=sections.size();

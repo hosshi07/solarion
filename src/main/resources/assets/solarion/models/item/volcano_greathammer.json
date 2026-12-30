@@ -3840,5 +3840,6 @@
         "angle": 45
       }
     }
-  ]
+  ],
+  "overrides": [{"predicate":{"solarion:furnace_core":1},"model":"solarion:item/volcano_greathammer_core"}]
 }

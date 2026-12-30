@@ -33,6 +33,7 @@ final class ForgeGear {
         for(var type:ArmorItem.Type.values()){
             String id="volcano_"+type.getName();
             GEAR.put(id,ITEMS.register(id,()->new ArmorItem(ArmorMaterials.NETHERITE,type,new Item.Properties().fireResistant()){
+                @Override public Component getName(ItemStack s){return FurnaceCore.name(s,super.getName(s));}
                 @Override public String getArmorTexture(ItemStack stack,Entity entity,EquipmentSlot slot,String variant){
                     return "solarion:textures/models/armor/volcano_armor_3d.png";
                 }
@@ -40,7 +41,7 @@ final class ForgeGear {
                     consumer.accept(new net.minecraftforge.client.extensions.common.IClientItemExtensions(){
                         @Override public net.minecraft.client.model.HumanoidModel<?> getHumanoidArmorModel(
                                 LivingEntity entity,ItemStack stack,EquipmentSlot slot,net.minecraft.client.model.HumanoidModel<?> original){
-                            return VolcanoArmor.model(slot,original);
+                            return VolcanoArmor.model(slot,original,core(stack));
                         }
                     });
                 }
@@ -98,10 +99,13 @@ final class ForgeGear {
     static List<String> selected(ItemStack s){return UpgradeRules.selected(EquipmentUpgrades.state(s));}
     static double bonus(ItemStack s,String key){return EquipmentUpgrades.bonus(s,key);}
     static final String CORE="solarion_furnace_core";
-    static boolean core(ItemStack s){return s.hasTag() && s.getTag().getBoolean(CORE);}
-    static double coreBonus(ItemStack s){return core(s)?DATA.coreBonus():0;}
-    static double power(ItemStack s){return 1+bonus(s,"ability")+coreBonus(s);}
-    static double attack(ItemStack s){return 1+bonus(s,"attack")+coreBonus(s);}
+    static boolean core(ItemStack s){
+        if(!s.hasTag() || !s.getTag().getBoolean(CORE))return false;
+        var id=ForgeRegistries.ITEMS.getKey(s.getItem());
+        return id!=null && id.getNamespace().equals(Solarion.ID) && DATA.requiresCore(id.getPath());
+    }
+    static double power(ItemStack s){return 1+bonus(s,"ability")+FurnaceCore.form(s).power();}
+    static double attack(ItemStack s){return 1+bonus(s,"attack")+FurnaceCore.form(s).attack();}
     static double worn(Player p,String key){
         double value=0;
         for(var piece:p.getArmorSlots())value+=bonus(piece,key);
@@ -115,11 +119,16 @@ final class ForgeGear {
         return SpellWand.held(p)==p.getMainHandItem().getItem()?p.getMainHandItem():p.getOffhandItem();
     }
     @SubscribeEvent(priority=EventPriority.LOWEST) public static void tooltip(ItemTooltipEvent e){
-        appendUpgrades(e.getItemStack(),e.getToolTip());
+        var stack=e.getItemStack();
+        if(attack(stack)!=1 && !(stack.getItem() instanceof ArmorItem))WeaponTooltip.melee(e);
+        appendUpgrades(stack,e.getToolTip(),e.getEntity());
     }
-    static void appendUpgrades(ItemStack s,List<Component> lines){
+    static void appendUpgrades(ItemStack s,List<Component> lines,Player player){
         if(s.is(HEARTH.get()))lines.add(text("reset_hint",DATA.reset()));
-        if(core(s))lines.add(text("core",number(DATA.coreBonus()*100)).copy().withStyle(net.minecraft.ChatFormatting.GOLD));
+        if(core(s)){
+            lines.add(text("core_title").copy().withStyle(net.minecraft.ChatFormatting.GOLD));
+            for(var row:FurnaceCore.comparison(s,player))lines.add(row.copy().withStyle(net.minecraft.ChatFormatting.AQUA));
+        }
         if(rank(s)<=0)return;
         lines.add(text("rank",rank(s),Allocation.DATA.limit()).copy().withStyle(net.minecraft.ChatFormatting.GOLD));
         var tag=EquipmentUpgrades.state(s);
@@ -128,13 +137,13 @@ final class ForgeGear {
             lines.add(text("legacy",old).copy().withStyle(net.minecraft.ChatFormatting.GOLD));
             for(String key:UpgradeRules.STATS){
                 double value=EquipmentUpgrades.legacyBonus(s,key);
-                if(value>0)lines.add(text(key.equals("armor")?"legacy_armor":key,number(key.equals("armor")?value:value*100))
+                if(value>0 && !key.equals("armor") && !key.equals("attack"))lines.add(text(key,number(value*100))
                         .copy().withStyle(net.minecraft.ChatFormatting.GOLD));
             }
         }
         for(String key:Allocation.DATA.stats().keySet()){
             double amount=Allocation.DATA.bonus(tag,key);
-            if(amount>0)lines.add(label(key,amount).copy().withStyle(net.minecraft.ChatFormatting.GOLD));
+            if(amount>0 && !key.equals("attack") && !key.equals("armor"))lines.add(label(key,amount).copy().withStyle(net.minecraft.ChatFormatting.GOLD));
         }
     }
     static String number(double value){
@@ -150,19 +159,34 @@ final class ForgeGear {
     @SubscribeEvent public static void armor(net.minecraftforge.event.ItemAttributeModifierEvent e){
         var s=e.getItemStack();
         if(!(s.getItem() instanceof ArmorItem armor) || armor.getEquipmentSlot()!=e.getSlotType() || !s.hasTag())return;
-        double defense=EquipmentUpgrades.legacyBonus(s,"armor")
-                +armor.getDefense()*(Allocation.DATA.bonus(EquipmentUpgrades.state(s),"armor")+coreBonus(s));
-        modifier(e,Attributes.ARMOR,defense);
+        double defense=FurnaceCore.armor(s,armor);
+        if(defense>0){
+            // Keep the original slot UUID so vanilla emits a single armor line.
+            var base=e.getModifiers().get(Attributes.ARMOR).stream()
+                    .filter(m->m.getOperation()==AttributeModifier.Operation.ADDITION).findFirst().orElse(null);
+            if(base==null)modifier(e,Attributes.ARMOR,defense);
+            else {
+                e.removeModifier(Attributes.ARMOR,base);
+                e.addModifier(Attributes.ARMOR,new AttributeModifier(base.getId(),base.getName(),
+                        base.getAmount()+defense,base.getOperation()));
+            }
+        }
         modifier(e,Attributes.MAX_HEALTH,bonus(s,"hp"));
     }
     private static void modifier(net.minecraftforge.event.ItemAttributeModifierEvent e,Attribute attr,double value){
         if(value>0)e.addModifier(attr,new AttributeModifier(UUID.nameUUIDFromBytes(("solarion.forge."+attr.getDescriptionId()+e.getSlotType())
                 .getBytes(java.nio.charset.StandardCharsets.UTF_8)),"Solarion forging",value,AttributeModifier.Operation.ADDITION));
     }
+    // Physical skills keep their damage type and armor behavior, without a second melee multiplier.
+    static final class SkillHit extends net.minecraft.world.damagesource.DamageSource {
+        SkillHit(ServerPlayer p){super(p.damageSources().playerAttack(p).typeHolder(),p,p);}
+    }
+    @SubscribeEvent(priority=EventPriority.LOWEST)
+    public static void retaliate(net.minecraftforge.event.entity.living.LivingDamageEvent e){FurnaceCore.retaliate(e);}
     @SubscribeEvent public static void hit(LivingHurtEvent e){
         if(e.getEntity().level().isClientSide)return;
         double scale=1;
-        if(e.getSource().getDirectEntity() instanceof ServerPlayer p && e.getSource().is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK)){
+        if(!(e.getSource() instanceof SkillHit) && e.getSource().getDirectEntity() instanceof ServerPlayer p && e.getSource().is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK)){
             var weapon=p.getMainHandItem();
             scale*=attack(weapon);
             for(var armor:p.getArmorSlots())scale*=1+bonus(armor,"attack");

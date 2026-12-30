@@ -140,11 +140,32 @@ final class ForgeScreen extends AbstractContainerScreen<ForgeMenu> {
         for(int i=0;i<=RECIPES.size();i++){
             int id=i,x=17+32*i;
             var gear=new ItemStack(i==RECIPES.size()?HEARTH.get():GEAR.get(RECIPES.get(i)).get());
+            if(i!=RECIPES.size()){
+                var input=menu.input.getItem(0);
+                gear=FurnaceCore.transform(input.is(gear.getItem())?input:gear);
+            }
             boolean hot=control(x,76,29,27,()->recipe=id);
             box(g,x,76,29,27,i==recipe,hot);
             g.renderItem(gear,x+6,81);
             if(hot)hints.add(gear.getHoverName());
             if(i!=recipe)continue;
+            if(i!=RECIPES.size()){
+                g.fill(156,38,288,137,0xff24132d);
+                g.fill(158,39,286,40,0xffff8438);
+                backlight(g,171,55,12);
+                g.renderItem(gear,163,47);
+                line(g,gear.getItem().getName(gear),232,46,99,0xffffec8a);
+                line(g,text("core_title"),232,58,100,0xffffa757);
+                var rows=FurnaceCore.comparison(gear,menu.inventory.player);
+                int step=64/rows.size();
+                for(int j=0;j<rows.size();j++)
+                    line(g,rows.get(j),222,69+j*step+(step-9)/2,124,j%2==0?IVORY:MINT);
+                if(mx>=154 && mx<290 && my>=36 && my<139){
+                    hints.addAll(rows);
+                    hints.add(text("base_hint"));
+                }
+                continue;
+            }
             line(g,gear.getHoverName(),222,44,124,IVORY);
             backlight(g,222,77,20);
             g.pose().pushPose();
@@ -154,8 +175,10 @@ final class ForgeScreen extends AbstractContainerScreen<ForgeMenu> {
             g.pose().popPose();
         }
         boolean hearth=recipe==RECIPES.size();
-        line(g,hearth?text("remake"):text("core",number(DATA.coreBonus()*100)),222,103,124,GOLD);
-        line(g,text(hearth?"hearth_hint":"base_hint"),222,120,124,PALE);
+        if(hearth){
+            line(g,text("remake"),222,103,124,GOLD);
+            line(g,text("hearth_hint"),222,120,124,PALE);
+        }
         materials(g,List.of(menu.craftCost(recipe)));
         confirm(g,menu.craftReason(recipe),text(hearth?"create":"infuse"),MAKE+recipe);
     }

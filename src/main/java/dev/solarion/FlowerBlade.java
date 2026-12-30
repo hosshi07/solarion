@@ -45,7 +45,8 @@ public final class FlowerBlade extends Item implements DebugItems.AbilityItem {
 
     @Override public void appendHoverText(ItemStack stack,Level level,List<Component> lines,TooltipFlag flag) {
         lines.add(Component.translatable("blade.solarion.sweep"));
-        lines.add(Component.translatable("blade.solarion.bind",DATA.mana(),DATA.cooldownTicks()/20.0));
+        lines.add(Component.translatable("blade.solarion.bind",WeaponTooltip.mana(stack,DATA.mana()),WeaponTooltip.cooldown(stack,DATA.cooldownTicks())));
+        WeaponTooltip.extra(lines,stack,"damage_range",WeaponTooltip.power(stack,DATA.damage(0)),WeaponTooltip.reach(stack,DATA.bindRange()));
     }
 
     private static List<LivingEntity> targets(ServerPlayer p,double range) {
@@ -72,14 +73,15 @@ public final class FlowerBlade extends Item implements DebugItems.AbilityItem {
         var forward=Vec3.directionFromRotation(0,p.getYRot());
         var eye=p.getEyePosition();
         Content.play(p,"blade_sweep");
-        for (var mob:targets(p,DATA.reach())) {
+        double reach=DATA.reach()*ForgeGear.reach(p.getMainHandItem());
+        for (var mob:targets(p,reach)) {
             var delta=mob.position().subtract(p.position()).multiply(1,0,1);
             if (delta.lengthSqr()>0 && !DATA.inside(delta.normalize().dot(forward))) continue;
             if (mob.hurt(p.damageSources().playerAttack(p),(float)DATA.attack()))
                 Content.play(mob,"blade_hit");
         }
         HereticVfxEntity.flowerSweep(p.serverLevel(),eye.add(0,-.45,0),p.getYRot(),
-                (float)DATA.reach(),(float)DATA.sweepDegrees());
+                (float)reach,(float)DATA.sweepDegrees());
     }
 
     private static LivingEntity aim(ServerPlayer p, double bindRange) {

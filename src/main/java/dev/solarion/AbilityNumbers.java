@@ -37,7 +37,9 @@ final class AbilityNumbers {
     }
 
     static double spellPower(PlayerData data,ItemStack gear,Spell s) {
-        return AffinityScaling.power(data,s.affinity())*(s.damage()>0?ForgeGear.power(gear):1+EquipmentUpgrades.legacyBonus(gear,"attack"));
+        double multiplier=gear.getItem() instanceof SpellWand wand && s==wand.book.normal()
+                ?ForgeGear.attack(gear):s.damage()>0?ForgeGear.power(gear):1+EquipmentUpgrades.legacyBonus(gear,"attack");
+        return AffinityScaling.power(data,s.affinity())*multiplier;
     }
 
     static double spellReach(PlayerData data,ItemStack gear,Spell s) {

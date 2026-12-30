@@ -986,19 +986,21 @@ public final class VolcanoForge extends SavedData {
             entityData.set(FX,(float)flank.x);entityData.set(FY,(float)flank.y);entityData.set(FZ,(float)flank.z);
         }
 
+        private boolean coreRain;
         void setupPlayerArmsRain(ServerPlayer owner,int slot,int targetId,Vec3 start,Vec3 aimPos,
                                  float dmg,float radius,int windup,int activeTicks,double speed,int fireSeconds){
             this.ownerUuid=owner.getUUID();
             this.damage=dmg;
             this.speed=speed;
             this.fireSeconds=fireSeconds;
+            this.coreRain=ForgeGear.core(ForgeGear.wand(owner));
             this.flightDir=null;
             this.traveled=0.0;
             Vec3 dir=aimPos.subtract(start);
             if(dir.lengthSqr()<1e-5)dir=owner.getLookAngle();
             if(dir.lengthSqr()<1e-5)dir=new Vec3(0,0,1);else dir=dir.normalize();
             entityData.set(OWNER_ID,owner.getId());
-            entityData.set(SLOT,Mth.clamp(slot,0,3));
+            entityData.set(SLOT,Math.floorMod(slot,4));
             entityData.set(MODE,MODE_PLAYER_ARMS_RAIN);
             entityData.set(TARGET_ID,targetId);
             entityData.set(AGE,0);
@@ -1217,7 +1219,7 @@ public final class VolcanoForge extends SavedData {
                 victim.hurt(owner.damageSources().indirectMagic(owner,owner),dealt);
                 victim.setSecondsOnFire(fireSeconds);
                 Vec3 hp=victim.position().add(0,victim.getBbHeight()*0.5,0);
-                PixelFx.play(owner,"volcano_arms_rain_hit",hp,hp);
+                if(coreRain)FurnaceCore.flash(owner,hp,"core_guard");
                 w.sendParticles(ParticleTypes.LAVA,hp.x,hp.y,hp.z,4,0.2,0.2,0.2,0.08);
                 w.playSound(null,hp.x,hp.y,hp.z,SoundEvents.FIRECHARGE_USE,SoundSource.PLAYERS,0.55f,1.2f);
                 discard();
@@ -1225,7 +1227,7 @@ public final class VolcanoForge extends SavedData {
             }
             BlockPos bp=BlockPos.containing(next);
             if(age>=wind+act || (traveled>1.2 && !w.getBlockState(bp).getCollisionShape(w,bp).isEmpty())){
-                PixelFx.play(owner,"volcano_arms_rain_hit",next,next);
+                if(coreRain)FurnaceCore.flash(owner,next,"core_guard");
                 discard();
             }
         }

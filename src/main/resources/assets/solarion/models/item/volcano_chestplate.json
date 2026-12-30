@@ -2,5 +2,6 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "solarion:item/volcano_chestplate"
-  }
+  },
+  "overrides": [{"predicate":{"solarion:furnace_core":1},"model":"solarion:item/volcano_chestplate_core"}]
 }

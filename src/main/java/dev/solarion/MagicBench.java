@@ -203,10 +203,13 @@ final class MagicBench extends Block implements EntityBlock {
             // Inventory and energy commit together, once per block tick, never per open menu.
             fuel-=recipe.energy();
             progress=0;
-            items.removeItem(1,1);
+            var consumed=items.removeItem(1,1);
             if(option!=null) items.removeItem(2,1);
-            if(out.isEmpty()) items.setItem(3,new ItemStack(product,amount));
-            else out.grow(amount);
+            if(out.isEmpty()){
+                var result=new ItemStack(product,amount);
+                if("nova".equals(recipe.type()) && consumed.hasTag()) result.setTag(consumed.getTag().copy());
+                items.setItem(3,result);
+            }else out.grow(amount);
         }
         private void reset(Status reason){
             status=reason;

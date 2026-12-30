@@ -137,6 +137,17 @@ final class CastleProjectile extends ThrowableProjectile {
     static void fire(ServerLevel level, LivingEntity shooter, int kind, int element,
                      Vec3 start, Vec3 dir, float damage, double speed, int maxTicks,
                      int debuffTicks, boolean playerOwned, double maxRange, double aoeRadius) {
+        fire(level, shooter, kind, element, start, dir, damage, speed, maxTicks, debuffTicks,
+                playerOwned, maxRange, aoeRadius, 1.0);
+    }
+
+    // Snapshot the casting weapon. A later hand change must not overwrite the bleed.
+    private double bleedPower = 1.0;
+
+    static void fire(ServerLevel level, LivingEntity shooter, int kind, int element,
+                     Vec3 start, Vec3 dir, float damage, double speed, int maxTicks,
+                     int debuffTicks, boolean playerOwned, double maxRange, double aoeRadius, double bleedPower) {
+
         var proj = CastleMobs.PROJECTILE.get().create(level);
         if (proj == null) return;
         proj.setOwner(shooter);
@@ -150,6 +161,7 @@ final class CastleProjectile extends ThrowableProjectile {
         proj.debuffTicks = debuffTicks;
         proj.playerOwned = playerOwned;
         proj.maxRange = maxRange;
+        proj.bleedPower = bleedPower;
         proj.aoeRadius = aoeRadius;
         proj.setPos(start);
         Vec3 norm = dir.lengthSqr() > 1e-6 ? dir.normalize() : new Vec3(0, 0, 1);
@@ -301,7 +313,7 @@ final class CastleProjectile extends ThrowableProjectile {
                     if (dmg > 0f && BranchEffects.chaos(getOwner(),target,src,dmg)) {
                         if (spOwner != null) {
                             var rw = CastleMobs.CFG.rewards();
-                            CastleRewards.applyCrimsonBleed(target, spOwner, (float) rw.crimsonFanBleedDamage(),
+                            CastleRewards.applyCrimsonBleed(target, spOwner, (float) (rw.crimsonFanBleedDamage() * bleedPower),
                                     rw.crimsonFanBleedTicks(), rw.crimsonFanBleedIntervalTicks());
                         }
                         server.sendParticles(VAMPIRE_SWORD_TRAIL, target.getX(), target.getY() + target.getBbHeight() * 0.5,

@@ -47,7 +47,7 @@
       {
         "id":"arms_rain", "visual":"volcano_arms_rain_hit", "circle":"volcano_arms_rain_sigil", "kind":"CIRCLES", "glyph":0, "affinity":"NATURE",
         "damage":14, "mana":30, "cooldown":160, "range":32, "speed":1.55, "width":1.35, "homing":false,
-        "circles":1, "shots":4, "interval":2, "orbit":1.4, "radius":1.35, "repeat":false,
+        "circles":1, "shots":2, "interval":2, "orbit":1.4, "radius":1.35, "repeat":false,
         "colors":["FF6A28","FFE27A","E8263C"]
       },
       {

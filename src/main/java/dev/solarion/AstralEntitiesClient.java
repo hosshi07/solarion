@@ -1695,11 +1695,20 @@ final class AstralEntitiesClient {
     }
 
     // -----------------------------------------------------------------------
-    // 10. DARK NEBULA RENDERER — Dark Vortex Absorb -> Multi-Color Hypernova
+    // 10. DARK NEBULA RENDERER — Dark Vortex Absorb -> Galaxia Textured Nebula Hypernova
     // -----------------------------------------------------------------------
     private static final class DarkNebulaRenderer extends EntityRenderer<AstralWeapons.DarkNebulaEntity> {
         private static final ResourceLocation WHITE_TEX =
                 ResourceLocation.fromNamespaceAndPath("minecraft", "textures/misc/white.png");
+        private static final ResourceLocation GALAXIA_NEBULA_TEX =
+                AstralCavern.id("textures/item/galaxia_nebula.png");
+        private static final int[][] GALAXIA_STAR_COLS = {
+                {224, 244, 255}, // starlight white-cyan
+                {96, 208, 255},  // sapphire-cyan
+                {82, 224, 186},  // emerald-teal aurora
+                {128, 148, 248}, // cosmic indigo
+                {42, 146, 232}   // royal sapphire
+        };
 
         DarkNebulaRenderer(EntityRendererProvider.Context ctx) {
             super(ctx);
@@ -1776,29 +1785,71 @@ final class AstralEntitiesClient {
                 VegaStarRenderer.emitSphere(buf, mat, coreR * 0.85f, 10, 6, 8, 12, 38, (int) (170 * p), 0f);
                 tess.end();
             } else {
-                // Radiant additive multi-color Hypernova (deep navy / deep blue / cyan / emerald-green)!
-                RenderSystem.blendFuncSeparate(
-                        GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
-                        GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
-                buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
                 float t = Mth.clamp((time - absorb) / AstralWeapons.DarkNebulaEntity.NOVA_DURATION, 0f, 1f);
                 float ease = 1f - (1f - t) * (1f - t) * (1f - t);
                 float fade = 1f - t * t;
-                float domeR = Mth.lerp(ease, 1.2f, novaR * 1.12f);
+                float domeR = Mth.lerp(ease, 1.0f, novaR * 1.12f);
+                int fi0 = ((int) (time * 0.5f)) & 15;
+                int fi1 = (fi0 + 5) & 15;
+                int fi2 = (fi0 + 10) & 15;
 
-                // Layered cosmic aurora hypernova spheres
-                VegaStarRenderer.emitSphere(buf, mat, domeR * 1.10f, 14, 10, 18, 44, 148, (int) (95 * fade), time * 0.03f);   // deep navy
-                VegaStarRenderer.emitSphere(buf, mat, domeR * 0.88f, 14, 10, 28, 102, 224, (int) (125 * fade), -time * 0.04f); // deep blue
-                VegaStarRenderer.emitSphere(buf, mat, domeR * 0.66f, 12, 8, 36, 208, 174, (int) (135 * fade), time * 0.05f);   // emerald-green aurora
-                VegaStarRenderer.emitSphere(buf, mat, domeR * 0.46f, 12, 8, 92, 232, 255, (int) (185 * fade), -time * 0.06f);  // cyan core
-                VegaStarRenderer.emitSphere(buf, mat, domeR * 0.24f, 10, 6, 232, 252, 255, (int) (220 * fade), 0f);            // bright star flash
+                // Layer 1: Textured swirling dark-navy nebula cloud shell & 6 3D spiral arms (normal alpha blend!)
+                RenderSystem.defaultBlendFunc();
+                RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+                RenderSystem.setShaderTexture(0, GALAXIA_NEBULA_TEX);
+                buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+                emitTexturedNebulaDome(buf, mat, domeR * 1.04f, 16, 10, fi0, 120, 148, 224, (int) (175 * fade), time * 0.025f);
+                emitTexturedSpiralArms(buf, mat, domeR * 1.24f, 6, 14, fi0, time, fade);
+                tess.end();
 
-                // 4 counter-tilted expanding multi-color shockwave rings
-                float waveR = Mth.lerp(ease, 1.4f, novaR * 1.42f);
-                VegaStarRenderer.drawFlatRing(buf, mat, -0.3f, waveR * 0.78f, waveR, 24, 62, 188, (int) (200 * fade));
-                VegaStarRenderer.drawFlatRing(buf, mat, 0.1f, waveR * 0.86f, waveR * 1.06f, 88, 226, 255, (int) (225 * fade));
-                VegaStarRenderer.drawTiltedRing(buf, mat, waveR * 0.70f, waveR * 0.86f, time * 0.07f, 0.50f, 34, 212, 158, (int) (190 * fade));
-                VegaStarRenderer.drawTiltedRing(buf, mat, waveR * 0.60f, waveR * 0.76f, -time * 0.08f, -0.58f, 32, 108, 242, (int) (180 * fade));
+                // Layer 2: Additive counter-tilted textured aurora nebula veil disks
+                RenderSystem.blendFuncSeparate(
+                        GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
+                        GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+                RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+                RenderSystem.setShaderTexture(0, GALAXIA_NEBULA_TEX);
+                buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+                emitTexturedNebulaDisk(buf, mat, domeR * 0.16f, domeR * 1.18f, 24, fi1,
+                        time * 0.06f, 0.38f, 96, 245, 205, (int) (150 * fade));
+                emitTexturedNebulaDisk(buf, mat, domeR * 0.14f, domeR * 1.08f, 24, fi2,
+                        -time * 0.07f, -0.46f, 100, 196, 255, (int) (145 * fade));
+                tess.end();
+
+                // Layer 3 & 4: Crisp shockwave rings, compact star flash & 48 twinkling 4-point stars
+                RenderSystem.setShader(GameRenderer::getPositionColorShader);
+                buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+                float waveR = Mth.lerp(ease, 1.2f, novaR * 1.38f);
+                VegaStarRenderer.drawFlatRing(buf, mat, -0.25f, waveR * 0.86f, waveR, 28, 72, 196, (int) (185 * fade));
+                VegaStarRenderer.drawTiltedRing(buf, mat, waveR * 0.72f, waveR * 0.84f, time * 0.07f, 0.44f, 64, 224, 182, (int) (190 * fade));
+                VegaStarRenderer.drawTiltedRing(buf, mat, waveR * 0.60f, waveR * 0.70f, -time * 0.08f, -0.52f, 96, 222, 255, (int) (180 * fade));
+
+                if (t < 0.35f) {
+                    float flash = 1f - t / 0.35f;
+                    VegaStarRenderer.emitSphere(buf, mat, domeR * 0.26f, 10, 6, 92, 228, 255, (int) (165 * flash), 0f);
+                    VegaStarRenderer.emitSphere(buf, mat, domeR * 0.14f, 8, 6, 232, 252, 255, (int) (225 * flash), 0f);
+                }
+
+                var camRot = this.entityRenderDispatcher.cameraOrientation();
+                for (int i = 0; i < 48; i++) {
+                    double phi = Math.acos(1.0 - 2.0 * ((i + 0.5) / 48.0));
+                    double theta = Math.PI * (1.0 + Math.sqrt(5.0)) * i + time * 0.012;
+                    double dist = novaR * (0.24 + 0.96 * (1.0 - Math.pow(1.0 - t, 1.55)))
+                            * (0.62 + 0.38 * ((i * 37) % 11) / 10.0);
+                    double sx = Math.sin(phi) * Math.cos(theta) * dist;
+                    double sy = Math.cos(phi) * dist * 0.68;
+                    double sz = Math.sin(phi) * Math.sin(theta) * dist;
+                    float twinkle = 0.42f + 0.58f * Math.abs(Mth.sin(time * (0.16f + (i % 5) * 0.03f) + i * 1.7f));
+                    int[] col = GALAXIA_STAR_COLS[i % GALAXIA_STAR_COLS.length];
+                    int al = (int) (245 * fade * twinkle);
+                    if (al <= 4) continue;
+                    stack.pushPose();
+                    stack.translate(sx, sy, sz);
+                    stack.mulPose(camRot);
+                    float len = (0.20f + 0.18f * (i % 3)) * twinkle;
+                    PocketStarRenderer.emitSpike(buf, stack.last().pose(), len, len * 0.22f,
+                            255, 255, 255, col[0], col[1], col[2], al);
+                    stack.popPose();
+                }
                 tess.end();
             }
 
@@ -1807,6 +1858,98 @@ final class AstralEntitiesClient {
             RenderSystem.enableCull();
             RenderSystem.disableBlend();
             stack.popPose();
+        }
+
+        private static void emitTexturedNebulaDome(BufferBuilder buf, Matrix4f mat, float radius,
+                                                   int slices, int stacks, int frameIdx,
+                                                   int cr, int cg, int cb, int alpha, float rotY) {
+            if (alpha <= 2) return;
+            float pad = 0.002f;
+            float vf0 = frameIdx / 16.0f + pad;
+            float vf1 = (frameIdx + 1) / 16.0f - pad;
+            for (int st = 0; st < stacks; st++) {
+                float p0 = (float) (-Math.PI * 0.5 + Math.PI * st / stacks);
+                float p1 = (float) (-Math.PI * 0.5 + Math.PI * (st + 1) / stacks);
+                float v0 = Mth.lerp(st / (float) stacks, vf0, vf1);
+                float v1 = Mth.lerp((st + 1) / (float) stacks, vf0, vf1);
+                float cp0 = Mth.cos(p0), sp0 = Mth.sin(p0);
+                float cp1 = Mth.cos(p1), sp1 = Mth.sin(p1);
+                for (int sl = 0; sl < slices; sl++) {
+                    float t0 = (float) (Math.PI * 2.0 * sl / slices) + rotY;
+                    float t1 = (float) (Math.PI * 2.0 * (sl + 1) / slices) + rotY;
+                    float u0 = sl / (float) slices;
+                    float u1 = (sl + 1) / (float) slices;
+                    buf.vertex(mat, cp0 * Mth.cos(t0) * radius, sp0 * radius, cp0 * Mth.sin(t0) * radius)
+                            .uv(u0, v0).color(cr, cg, cb, alpha).endVertex();
+                    buf.vertex(mat, cp0 * Mth.cos(t1) * radius, sp0 * radius, cp0 * Mth.sin(t1) * radius)
+                            .uv(u1, v0).color(cr, cg, cb, alpha).endVertex();
+                    buf.vertex(mat, cp1 * Mth.cos(t1) * radius, sp1 * radius, cp1 * Mth.sin(t1) * radius)
+                            .uv(u1, v1).color(cr, cg, cb, alpha).endVertex();
+                    buf.vertex(mat, cp1 * Mth.cos(t0) * radius, sp1 * radius, cp1 * Mth.sin(t0) * radius)
+                            .uv(u0, v1).color(cr, cg, cb, alpha).endVertex();
+                }
+            }
+        }
+
+        private static void emitTexturedSpiralArms(BufferBuilder buf, Matrix4f mat, float maxR,
+                                                   int arms, int segs, int frameIdx, float time, float fade) {
+            float pad = 0.002f;
+            float vf0 = frameIdx / 16.0f + pad;
+            float vf1 = (frameIdx + 1) / 16.0f - pad;
+            for (int arm = 0; arm < arms; arm++) {
+                float baseA = (float) (arm * Math.PI * 2.0 / arms) + time * 0.055f;
+                float ySign = (arm % 2 == 0) ? 1.0f : -1.0f;
+                boolean emerald = (arm % 2 == 1);
+                int cr = emerald ? 96 : 108;
+                int cg = emerald ? 236 : 168;
+                int cb = emerald ? 196 : 255;
+                for (int i = 0; i < segs; i++) {
+                    float u0 = i / (float) segs;
+                    float u1 = (i + 1) / (float) segs;
+                    float r0 = Mth.lerp(u0, 0.35f, maxR);
+                    float r1 = Mth.lerp(u1, 0.35f, maxR);
+                    float a0 = baseA + u0 * 2.35f;
+                    float a1 = baseA + u1 * 2.35f;
+                    float y0 = ySign * Mth.sin(u0 * Mth.PI * 1.4f + arm) * (0.45f + maxR * 0.14f);
+                    float y1 = ySign * Mth.sin(u1 * Mth.PI * 1.4f + arm) * (0.45f + maxR * 0.14f);
+                    float hw0 = (0.38f + 0.95f * Mth.sin(u0 * Mth.PI));
+                    float hw1 = (0.38f + 0.95f * Mth.sin(u1 * Mth.PI));
+                    int al0 = (int) (205 * fade * (1.0f - u0 * 0.65f));
+                    int al1 = (int) (205 * fade * (1.0f - u1 * 0.65f));
+                    float x0 = Mth.cos(a0) * r0, z0 = Mth.sin(a0) * r0;
+                    float x1 = Mth.cos(a1) * r1, z1 = Mth.sin(a1) * r1;
+                    float v0 = Mth.lerp(u0, vf0, vf1);
+                    float v1 = Mth.lerp(u1, vf0, vf1);
+                    buf.vertex(mat, x0, y0 - hw0, z0).uv(0.05f, v0).color(cr, cg, cb, al0).endVertex();
+                    buf.vertex(mat, x0, y0 + hw0, z0).uv(0.95f, v0).color(cr, cg, cb, al0).endVertex();
+                    buf.vertex(mat, x1, y1 + hw1, z1).uv(0.95f, v1).color(cr, cg, cb, al1).endVertex();
+                    buf.vertex(mat, x1, y1 - hw1, z1).uv(0.05f, v1).color(cr, cg, cb, al1).endVertex();
+                }
+            }
+        }
+
+        private static void emitTexturedNebulaDisk(BufferBuilder buf, Matrix4f mat, float rIn, float rOut,
+                                                   int segs, int frameIdx, float spin, float tiltX,
+                                                   int cr, int cg, int cb, int alpha) {
+            if (alpha <= 2) return;
+            float pad = 0.002f;
+            float vf0 = frameIdx / 16.0f + pad;
+            float vf1 = (frameIdx + 1) / 16.0f - pad;
+            float cx = Mth.cos(tiltX), sx = Mth.sin(tiltX);
+            for (int i = 0; i < segs; i++) {
+                float a0 = (float) (i * Math.PI * 2.0 / segs) + spin;
+                float a1 = (float) ((i + 1) * Math.PI * 2.0 / segs) + spin;
+                float u0 = i / (float) segs;
+                float u1 = (i + 1) / (float) segs;
+                float xi0 = Mth.cos(a0) * rIn, zi0 = Mth.sin(a0) * rIn;
+                float xo0 = Mth.cos(a0) * rOut, zo0 = Mth.sin(a0) * rOut;
+                float xi1 = Mth.cos(a1) * rIn, zi1 = Mth.sin(a1) * rIn;
+                float xo1 = Mth.cos(a1) * rOut, zo1 = Mth.sin(a1) * rOut;
+                buf.vertex(mat, xi0, -zi0 * sx, zi0 * cx).uv(u0, vf0).color(cr, cg, cb, alpha).endVertex();
+                buf.vertex(mat, xi1, -zi1 * sx, zi1 * cx).uv(u1, vf0).color(cr, cg, cb, alpha).endVertex();
+                buf.vertex(mat, xo1, -zo1 * sx, zo1 * cx).uv(u1, vf1).color(cr, cg, cb, alpha / 3).endVertex();
+                buf.vertex(mat, xo0, -zo0 * sx, zo0 * cx).uv(u0, vf1).color(cr, cg, cb, alpha / 3).endVertex();
+            }
         }
     }
 }

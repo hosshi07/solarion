@@ -206,9 +206,11 @@ final class LawTempleAngelGear {
         @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
             var l = CFG.lance();
             lines.add(Component.translatable("tooltip.solarion.angelic_lance",
-                    (int) Math.round(l.dashDamage()), l.dashMana(),
-                    String.format(Locale.ROOT, "%.1f", l.dashCooldownTicks() / 20.0)));
+                    WeaponTooltip.power(stack,l.dashDamage()), WeaponTooltip.mana(stack,l.dashMana()),
+                    WeaponTooltip.cooldown(stack,l.dashCooldownTicks())));
             lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
+            WeaponTooltip.extra(lines,stack,"distance",
+                    WeaponTooltip.reach(stack,l.dashRange()));
         }
     }
 
@@ -242,7 +244,7 @@ final class LawTempleAngelGear {
         @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
             var a = CFG.aegis();
             lines.add(Component.translatable("tooltip.solarion.chalk_aegis",
-                    (int) Math.round(a.counterDamage()), a.counterMana()));
+                    WeaponTooltip.power(stack,a.counterDamage()), WeaponTooltip.mana(stack,a.counterMana())));
             lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
         }
     }
@@ -335,9 +337,11 @@ final class LawTempleAngelGear {
         @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
             var s = CFG.staff();
             lines.add(Component.translatable("tooltip.solarion.angelic_staff",
-                    (int) Math.round(s.healAmount()), s.mana(),
-                    String.format(Locale.ROOT, "%.1f", s.cooldownTicks() / 20.0)));
+                    (int) Math.round(s.healAmount()), WeaponTooltip.mana(stack,s.mana()),
+                    WeaponTooltip.cooldown(stack,s.cooldownTicks())));
             lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
+            WeaponTooltip.extra(lines,stack,"radius",
+                    WeaponTooltip.reach(stack,s.healRadius()));
         }
     }
 
@@ -508,7 +512,7 @@ final class LawTempleAngelGear {
                 DASHES.remove(sp.getUUID());
                 return;
             }
-            var src = sp.damageSources().playerAttack(sp);
+            var src = new ForgeGear.SkillHit(sp);
             for (var target : server.getEntitiesOfClass(LivingEntity.class, sp.getBoundingBox().inflate(1.5, 0.9, 1.5),
                     e -> FormBehaviors.validTarget(sp, e))) {
                 if (!dash.hit.add(target.getUUID())) continue;

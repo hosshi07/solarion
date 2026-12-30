@@ -34,9 +34,8 @@ ASSETS = ROOT / "src/main/resources/assets/solarion"
 TEX_ITM = ASSETS / "textures/item"
 MOD_ITM = ASSETS / "models/item"
 PREV_BUILD = ROOT / "build/astral_cavern_previews"
-PREV_ART = Path(r"C:\Users\hosshi\.gemini\antigravity\brain\9d24963a-da7b-4077-93d2-353cf25f61cc\astral_cavern_previews")
 
-for d in (TEX_ITM, MOD_ITM, PREV_BUILD, PREV_ART):
+for d in (TEX_ITM, MOD_ITM, PREV_BUILD):
     d.mkdir(parents=True, exist_ok=True)
 
 VALID_ANGLES = {-45, -22.5, 0, 22.5, 45}
@@ -279,74 +278,97 @@ def build_model_json() -> dict[str, Any]:
     UV_TIP = [0.15, 4.15, 3.85, 7.85]
 
     UV_NEB_A = [0.2, 0.2, 15.8, 15.8]
-    UV_NEB_B = [1.5, 0.5, 14.5, 12.5]
-    UV_NEB_C = [2.0, 4.0, 14.0, 15.6]
-    UV_NEB_TIP = [3.2, 0.2, 12.8, 8.8]
+    UV_NEB_B = [1.2, 0.4, 14.8, 13.0]
+    UV_NEB_C = [2.0, 3.6, 14.0, 15.6]
+    UV_NEB_D = [0.5, 2.2, 12.6, 14.8]
+    UV_NEB_TIP = [3.0, 0.2, 13.0, 9.2]
 
     els: list[dict[str, Any]] = [
-        # ===== 1. FACETED CRYSTAL POMMEL & GRIP (pure luminous sapphire-indigo crystal!) =====
-        make_box([7.35, -13.0, 7.35], [8.65, -10.9, 8.65], "#crystal", UV_TIP, glow=10),
-        make_box([6.75, -11.3, 6.9], [9.25, -9.1, 9.1], "#crystal", UV_SHARD,
-                 rot={"origin": [8.0, -10.2, 8.0], "axis": "z", "angle": 45}),
-        make_box([7.35, -10.75, 6.55], [8.65, -9.55, 9.45], "#crystal", UV_PRISM, glow=13),
-        # Slender faceted octagonal crystal grip
-        make_box([7.15, -9.2, 7.15], [8.85, 0.6, 8.85], "#crystal", UV_GRIP, glow=9),
-        make_box([7.28, -8.8, 7.28], [8.72, 0.2, 8.72], "#crystal", UV_DARK,
-                 rot={"origin": [8.0, -4.3, 8.0], "axis": "y", "angle": 45}),
-        make_box([6.75, -7.8, 6.75], [9.25, -7.05, 9.25], "#crystal", UV_SHARD),
-        make_box([6.82, -4.4, 6.82], [9.18, -3.65, 9.18], "#crystal", UV_SHARD),
-        make_box([6.65, -0.75, 6.65], [9.35, 0.35, 9.35], "#crystal", UV_SHARD),
+        # ===== 1. COMPACT CRYSTAL POMMEL & GRIP (Y: -13.0 .. -1.4) =====
+        make_box([7.4, -13.0, 7.4], [8.6, -11.2, 8.6], "#crystal", UV_TIP, glow=10),
+        make_box([6.85, -11.5, 6.95], [9.15, -9.5, 9.05], "#crystal", UV_SHARD,
+                 rot={"origin": [8.0, -10.5, 8.0], "axis": "z", "angle": 45}),
+        make_box([7.4, -11.0, 6.65], [8.6, -9.9, 9.35], "#crystal", UV_PRISM, glow=13),
+        # Compact octagonal faceted crystal grip (shortened so nebula blade dominates!)
+        make_box([7.2, -9.6, 7.2], [8.8, -1.8, 8.8], "#crystal", UV_GRIP, glow=9),
+        make_box([7.32, -9.3, 7.32], [8.68, -2.0, 8.68], "#crystal", UV_DARK,
+                 rot={"origin": [8.0, -5.65, 8.0], "axis": "y", "angle": 45}),
+        make_box([6.82, -8.0, 6.82], [9.18, -7.3, 9.18], "#crystal", UV_SHARD),
+        make_box([6.86, -4.8, 6.86], [9.14, -4.1, 9.14], "#crystal", UV_SHARD),
+        make_box([6.65, -2.3, 6.65], [9.35, -1.4, 9.35], "#crystal", UV_SHARD),
 
-        # ===== 2. CENTRAL CRYSTAL HEART & UPWARD-SWEEPING DEEP-NAVY CRYSTAL CRADLE =====
-        # Faceted dark-navy crystal chalice housing the base of the nebula
-        make_box([5.5, 0.2, 6.5], [10.5, 3.8, 9.5], "#crystal", UV_DARK),
+        # ===== 2. SHORT, SLEEK CRYSTAL GUARD CRADLE (Y: -1.6 .. +5.4 max, down from +16.4!) =====
+        # Compact dark-navy chalice socket at the nebula root
+        make_box([5.7, -1.6, 6.65], [10.3, 1.4, 9.35], "#crystal", UV_DARK),
         # Luminous central sapphire-emerald diamond prism core
-        make_box([6.75, 1.0, 5.75], [9.25, 3.5, 10.25], "#crystal", UV_PRISM,
-                 rot={"origin": [8.0, 2.25, 8.0], "axis": "z", "angle": 45}, glow=13),
+        make_box([6.85, -0.8, 5.95], [9.15, 1.6, 10.05], "#crystal", UV_PRISM,
+                 rot={"origin": [8.0, 0.4, 8.0], "axis": "z", "angle": 45}, glow=13),
 
-        # Sleek lower angled outer navy crystal thorns curving UPWARD around hilt (mathematically flush!)
-        make_box([2.2, 1.0, 7.05], [4.4, 8.2, 8.95], "#crystal", UV_SHARD,
-                 rot={"origin": [4.4, 1.8, 8.0], "axis": "z", "angle": 22.5}, glow=7),
-        make_box([11.6, 1.0, 7.05], [13.8, 8.2, 8.95], "#crystal", UV_SHARD,
-                 rot={"origin": [11.6, 1.8, 8.0], "axis": "z", "angle": -22.5}, glow=7),
-        # Outer tapered crystal points sharing exact pivot so tips connect seamlessly with zero gap
-        make_box([2.55, 7.8, 7.25], [4.05, 11.8, 8.75], "#crystal", UV_TIP,
-                 rot={"origin": [4.4, 1.8, 8.0], "axis": "z", "angle": 22.5}, glow=9),
-        make_box([11.95, 7.8, 7.25], [13.45, 11.8, 8.75], "#crystal", UV_TIP,
-                 rot={"origin": [11.6, 1.8, 8.0], "axis": "z", "angle": -22.5}, glow=9),
+        # Swept outward sharp crystal crossguard wings (sleek pointed thorns joined flush to chalice)
+        make_box([2.2, -0.5, 7.15], [4.4, 3.0, 8.85], "#crystal", UV_SHARD,
+                 rot={"origin": [4.4, 0.0, 8.0], "axis": "z", "angle": 22.5}, glow=7),
+        make_box([11.6, -0.5, 7.15], [13.8, 3.0, 8.85], "#crystal", UV_SHARD,
+                 rot={"origin": [11.6, 0.0, 8.0], "axis": "z", "angle": -22.5}, glow=7),
+        make_box([2.75, 2.7, 7.35], [3.85, 4.9, 8.65], "#crystal", UV_TIP,
+                 rot={"origin": [4.4, 0.0, 8.0], "axis": "z", "angle": 22.5}, glow=9),
+        make_box([12.15, 2.7, 7.35], [13.25, 4.9, 8.65], "#crystal", UV_TIP,
+                 rot={"origin": [11.6, 0.0, 8.0], "axis": "z", "angle": -22.5}, glow=9),
+        make_box([3.05, 4.5, 7.55], [3.55, 5.7, 8.45], "#crystal", UV_TIP,
+                 rot={"origin": [4.4, 0.0, 8.0], "axis": "z", "angle": 22.5}, glow=11),
+        make_box([12.45, 4.5, 7.55], [12.95, 5.7, 8.45], "#crystal", UV_TIP,
+                 rot={"origin": [11.6, 0.0, 8.0], "axis": "z", "angle": -22.5}, glow=11),
 
-        # Tall inner upward-sweeping deep-navy crystal jaws tightly cradling lower blade
-        make_box([4.0, 2.6, 6.75], [5.85, 12.8, 9.25], "#crystal", UV_SHARD, glow=8),
-        make_box([10.15, 2.6, 6.75], [12.0, 12.8, 9.25], "#crystal", UV_SHARD, glow=8),
-        # Sharp inner crystal spires bending inward over the nebula core
-        make_box([4.2, 12.2, 7.05], [5.55, 16.4, 8.95], "#crystal", UV_TIP,
-                 rot={"origin": [4.9, 12.6, 8.0], "axis": "z", "angle": -22.5}, glow=10),
-        make_box([10.45, 12.2, 7.05], [11.8, 16.4, 8.95], "#crystal", UV_TIP,
-                 rot={"origin": [11.1, 12.6, 8.0], "axis": "z", "angle": 22.5}, glow=10),
+        # Short inner crystal fangs cradling only the very root of the nebula (tapered points!)
+        make_box([4.5, 0.5, 6.85], [5.8, 3.7, 9.15], "#crystal", UV_SHARD, glow=8),
+        make_box([10.2, 0.5, 6.85], [11.5, 3.7, 9.15], "#crystal", UV_SHARD, glow=8),
+        make_box([4.75, 3.3, 7.10], [5.55, 5.1, 8.90], "#crystal", UV_TIP,
+                 rot={"origin": [5.15, 3.5, 8.0], "axis": "z", "angle": -22.5}, glow=10),
+        make_box([10.45, 3.3, 7.10], [11.25, 5.1, 8.90], "#crystal", UV_TIP,
+                 rot={"origin": [10.85, 3.5, 8.0], "axis": "z", "angle": 22.5}, glow=10),
 
-        # Front & back central upward-pointing navy crystal clasp ribs (rich 3D depth)
-        make_box([6.75, 2.8, 5.98], [9.25, 9.0, 7.02], "#crystal", UV_DARK, glow=7),
-        make_box([6.75, 2.8, 8.98], [9.25, 9.0, 10.02], "#crystal", UV_DARK, glow=7),
-        make_box([7.3, 8.6, 6.28], [8.7, 12.2, 6.96], "#crystal", UV_TIP, glow=10),
-        make_box([7.3, 8.6, 9.04], [8.7, 12.2, 9.72], "#crystal", UV_TIP, glow=10),
+        # Short front & back central crystal clasp ribs
+        make_box([6.95, 0.4, 6.18], [9.05, 3.0, 7.08], "#crystal", UV_DARK, glow=7),
+        make_box([6.95, 0.4, 8.92], [9.05, 3.0, 9.82], "#crystal", UV_DARK, glow=7),
+        make_box([7.4, 2.7, 6.38], [8.6, 3.85, 6.98], "#crystal", UV_TIP, glow=10),
+        make_box([7.4, 2.7, 9.02], [8.6, 3.85, 9.62], "#crystal", UV_TIP, glow=10),
 
-        # ===== 3. PURE SWIRLING NEBULA BLADE (NO metal blade — clean, sleek, high-contrast!) =====
-        # Lower nebula body nestled inside the upward-sweeping crystal cradle
-        make_box([5.65, 2.8, 7.38], [10.35, 12.2, 8.62], "#nebula", UV_NEB_A, glow=13),
-        # Main sleek flowing mid-blade nebula core
-        make_box([5.35, 11.4, 7.42], [10.65, 21.8, 8.58], "#nebula", UV_NEB_B, glow=13),
-        # Graceful undulating side-swirl cosmic ribbons (hugging blade edges for fluid silhouette)
-        make_box([4.75, 13.0, 7.68], [6.45, 20.6, 8.32], "#nebula", UV_NEB_C,
-                 rot={"origin": [5.6, 16.8, 8.0], "axis": "z", "angle": -22.5}, glow=13),
-        make_box([9.55, 14.6, 7.68], [11.25, 22.0, 8.32], "#nebula", UV_NEB_C,
-                 rot={"origin": [10.4, 18.2, 8.0], "axis": "z", "angle": 22.5}, glow=13),
-        # Slender twisted central energy thread giving depth from side/3-4 angles
-        make_box([6.85, 4.6, 7.12], [9.15, 25.0, 8.88], "#nebula", UV_NEB_A,
-                 rot={"origin": [8.0, 14.8, 8.0], "axis": "y", "angle": 45}, glow=12),
-        # Sleek tapering upper nebula blade (reads unmistakably as a sharp cosmic sword!)
-        make_box([6.05, 21.2, 7.50], [9.95, 26.2, 8.50], "#nebula", UV_NEB_TIP, glow=13),
-        make_box([6.70, 25.6, 7.60], [9.30, 29.0, 8.40], "#nebula", UV_NEB_TIP, glow=14),
-        make_box([7.30, 28.4, 7.70], [8.70, 30.9, 8.30], "#nebula", UV_NEB_TIP, glow=14),
+        # ===== 3. EXTENDED, DYNAMIC, UNDULATING NEBULA BLADE (Y: +1.0 .. +31.95!) =====
+        # S-curve undulating core segments so the blade visibly flows & dances
+        make_box([5.55, 1.0, 7.36], [10.25, 7.8, 8.64], "#nebula", UV_NEB_A, glow=13),
+        make_box([5.10, 7.0, 7.40], [10.30, 14.0, 8.60], "#nebula", UV_NEB_B, glow=13),
+        make_box([5.65, 13.2, 7.42], [10.95, 20.2, 8.58], "#nebula", UV_NEB_D, glow=13),
+        make_box([5.25, 19.4, 7.46], [10.35, 25.0, 8.54], "#nebula", UV_NEB_A, glow=14),
+
+        # 6 Staggered sweeping outer aurora-nebula edge ribbons (hugging core for cohesive fluid flame!)
+        make_box([4.75, 3.0, 7.64], [6.65, 10.6, 8.36], "#nebula", UV_NEB_C,
+                 rot={"origin": [5.9, 6.8, 8.0], "axis": "z", "angle": 22.5}, glow=13),
+        make_box([9.40, 5.4, 7.64], [11.30, 13.0, 8.36], "#nebula", UV_NEB_D,
+                 rot={"origin": [10.1, 9.2, 8.0], "axis": "z", "angle": -22.5}, glow=13),
+        make_box([4.55, 11.2, 7.66], [6.50, 19.2, 8.34], "#nebula", UV_NEB_D,
+                 rot={"origin": [5.6, 15.2, 8.0], "axis": "z", "angle": -22.5}, glow=13),
+        make_box([9.50, 13.4, 7.66], [11.45, 21.4, 8.34], "#nebula", UV_NEB_C,
+                 rot={"origin": [10.4, 17.4, 8.0], "axis": "z", "angle": 22.5}, glow=13),
+        make_box([5.05, 19.2, 7.70], [6.75, 25.6, 8.30], "#nebula", UV_NEB_C,
+                 rot={"origin": [6.0, 22.4, 8.0], "axis": "z", "angle": -22.5}, glow=14),
+        make_box([9.25, 21.0, 7.70], [10.95, 27.6, 8.30], "#nebula", UV_NEB_TIP,
+                 rot={"origin": [10.0, 24.3, 8.0], "axis": "z", "angle": 22.5}, glow=14),
+
+        # Front/back 3D billowing nebula veil layers & twisted central cosmic spine
+        make_box([6.75, 2.0, 7.05], [9.25, 28.2, 8.95], "#nebula", UV_NEB_A,
+                 rot={"origin": [8.0, 15.1, 8.0], "axis": "y", "angle": 45}, glow=12),
+        make_box([6.30, 5.2, 6.72], [8.85, 17.0, 7.52], "#nebula", UV_NEB_B,
+                 rot={"origin": [7.6, 11.1, 7.12], "axis": "z", "angle": 22.5}, glow=13),
+        make_box([7.15, 11.0, 8.48], [9.70, 23.0, 9.28], "#nebula", UV_NEB_D,
+                 rot={"origin": [8.4, 17.0, 8.88], "axis": "z", "angle": -22.5}, glow=13),
+
+        # Graceful tapering upper nebula blade + delicate upper wisps
+        make_box([5.95, 22.5, 7.52], [10.05, 26.8, 8.48], "#nebula", UV_NEB_TIP, glow=14),
+        make_box([6.65, 26.2, 7.62], [9.35, 29.2, 8.38], "#nebula", UV_NEB_TIP, glow=14),
+        make_box([5.90, 25.0, 7.72], [7.25, 28.6, 8.28], "#nebula", UV_NEB_C,
+                 rot={"origin": [6.8, 26.5, 8.0], "axis": "z", "angle": -22.5}, glow=14),
+        make_box([8.75, 25.8, 7.72], [10.10, 29.0, 8.28], "#nebula", UV_NEB_D,
+                 rot={"origin": [9.2, 27.2, 8.0], "axis": "z", "angle": 22.5}, glow=14),
+        make_box([7.25, 28.6, 7.70], [8.75, 31.0, 8.30], "#nebula", UV_NEB_TIP, glow=14),
         # Razor-sharp luminous apex star-tip
         make_box([7.65, 30.4, 7.78], [8.35, 31.95, 8.22], "#nebula", UV_NEB_TIP, glow=15),
     ]
@@ -530,15 +552,125 @@ def make_preview(model: dict[str, Any], cry_tex: Image.Image, frames: list[Image
     lines = [
         "■ Recipe : Shaped [B][S][B]  (B = solarion:pseudo_black_hole ×2,  S = solarion:nebula_sword ×1)",
         "■ Combat : 空間属性 (Space) | 攻撃力 12 (耐久なし / Rarity.EPIC) | 地形破壊なし",
-        "■ Left   : 通常命中→紺色粒子爆発(周囲ダメージ+弱体化)  /  クリティカル→青系へ変化・範囲拡大・鈍化追加",
-        "■ Right  : ダークネビュラ (MP 110 / CT 8秒 / 威力 20) — 暗星と煙を螺旋吸収 → 紺/青/水/緑のハイパーノヴァ爆発＋鈍化",
-        "■ Design : 金属刀身を廃し、結晶の柄＋上向き紺色結晶群が星雲のうねり（16フレーム発光）を包み込む造形",
+        "■ Hilt   : 結晶の柄・鍔を Y <= 5.4 に短縮（旧版 Y=16.4 から大幅短縮し刀身比率を改善）",
+        "■ Blade  : 星雲刀身を Y = 1.0..31.95 まで伸長し、S字のうねり＋6本の外縁リボン＋立体ベールで動きを強調",
+        "■ Right  : ダークネビュラ — 暗星と煙を吸収 → 星雲テクスチャ＋6螺旋腕＋48星のハイパーノヴァ（色調を剣と統一）",
     ]
     for i, line in enumerate(lines):
         d.text((38, 462 + i * 28), line, fill=(224, 236, 250), font=fs)
 
     canvas.save(PREV_BUILD / "galaxia_preview.png")
-    canvas.save(PREV_ART / "galaxia_preview.png")
+
+
+def make_nebula_vfx_preview(frames: list[Image.Image]) -> None:
+    """Visual concept sheet of the upgraded Dark Nebula right-click Hypernova explosion."""
+    W, H = 1040, 440
+    canvas = Image.new("RGBA", (W, H), (8, 11, 22, 255))
+    d = ImageDraw.Draw(canvas)
+    ft, fs, fx = load_font(18), load_font(13), load_font(11)
+    d.text((20, 12), "Dark Nebula Hypernova — Galaxia Palette Swirling Nebula Explosion Preview",
+           fill=(164, 228, 255), font=ft)
+
+    neb_tex = frames[2].convert("RGBA")
+    star_cols = [
+        (224, 244, 255),  # white-cyan starlight
+        (96, 208, 255),   # sapphire-cyan
+        (82, 224, 186),   # emerald-teal aurora
+        (128, 148, 248),  # cosmic indigo
+        (42, 146, 232),   # royal sapphire
+    ]
+
+    # Left: Spiral cosmic nebula burst (top-down / 3/4 composite)
+    cx, cy = 270, 235
+    d.rectangle((20, 48, 520, 420), fill=(6, 9, 20, 255), outline=(62, 102, 168))
+    d.text((32, 56), "Explosion Composite (6 Spiral Nebula Arms + 48 Stars)", fill=(214, 238, 255), font=fs)
+
+    # Dark void backdrop cloud + deep navy texture shell
+    for rad, col, alpha in (
+        (145, (10, 18, 52), 185),
+        (120, (16, 36, 108), 145),
+        (88, (22, 92, 138), 115),
+    ):
+        ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        od = ImageDraw.Draw(ov)
+        od.ellipse((cx - rad, cy - rad, cx + rad, cy + rad), fill=col + (alpha,))
+        canvas = Image.alpha_composite(canvas, ov)
+
+    # 6 Swirling nebula ribbon arms in Galaxia colors
+    d = ImageDraw.Draw(canvas)
+    for arm in range(6):
+        ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        od = ImageDraw.Draw(ov)
+        base_a = arm * (math.tau / 6.0)
+        is_em = (arm % 2 == 1)
+        for step in range(28):
+            u = step / 27.0
+            r = 14 + u * 145
+            a = base_a + u * 2.55
+            px = cx + math.cos(a) * r
+            py = cy + math.sin(a) * r * 0.86
+            sz = 10 + (1.0 - abs(u - 0.55) * 1.4) * 20
+            if u < 0.25:
+                col = lerp((200, 246, 255), (82, 224, 186) if is_em else (64, 168, 248), u / 0.25)
+            elif u < 0.7:
+                col = lerp((56, 206, 172) if is_em else (28, 92, 212), (14, 34, 96), (u - 0.25) / 0.45)
+            else:
+                col = lerp((14, 34, 96), (6, 10, 32), (u - 0.7) / 0.3)
+            alpha = clamp((1.0 - u * 0.72) * 115)
+            od.ellipse((px - sz, py - sz * 0.75, px + sz, py + sz * 0.75), fill=col + (alpha,))
+        canvas = Image.alpha_composite(canvas, ov)
+
+    # Counter-tilted crisp shockwave rings
+    ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    od = ImageDraw.Draw(ov)
+    od.ellipse((cx - 158, cy - 110, cx + 158, cy + 110), outline=(42, 102, 224, 190), width=3)
+    od.ellipse((cx - 126, cy - 82, cx + 126, cy + 82), outline=(82, 224, 186, 195), width=2)
+    od.ellipse((cx - 98, cy - 128, cx + 98, cy + 128), outline=(96, 208, 255, 175), width=2)
+    # Compact bright star flash core
+    od.ellipse((cx - 26, cy - 26, cx + 26, cy + 26), fill=(118, 228, 255, 170))
+    od.ellipse((cx - 13, cy - 13, cx + 13, cy + 13), fill=(236, 252, 255, 240))
+    # 48 twinkling 4-point diamond stars
+    rng = random.Random(2026)
+    for i in range(48):
+        u = (i + 0.5) / 48.0
+        a = u * math.tau * 3.0 + rng.uniform(-0.3, 0.3)
+        r = 24 + math.sqrt(u) * 145
+        sx = cx + math.cos(a) * r
+        sy = cy + math.sin(a) * r * 0.86
+        slen = rng.choice((4, 6, 8, 10))
+        col = star_cols[i % len(star_cols)]
+        od.polygon([(sx, sy - slen), (sx + 2, sy), (sx, sy + slen), (sx - 2, sy)], fill=col + (245,))
+        od.polygon([(sx - slen, sy), (sx, sy - 2), (sx + slen, sy), (sx, sy + 2)], fill=col + (245,))
+        od.ellipse((sx - 1.5, sy - 1.5, sx + 1.5, sy + 1.5), fill=(255, 255, 255, 255))
+    canvas = Image.alpha_composite(canvas, ov)
+
+    # Right: Layer Breakdown & Palette Matching Galaxia Sword
+    d = ImageDraw.Draw(canvas)
+    rx, ry = 540, 48
+    d.rectangle((rx, ry, W - 20, 420), fill=(18, 22, 36, 255), outline=(62, 102, 168))
+    d.text((rx + 16, ry + 12), "Explosion Architecture (DarkNebulaRenderer)", fill=(164, 228, 255), font=fs)
+    rows = [
+        ("PHASE_ABSORB", "維持（暗星・煙・紺粒子の螺旋吸収）", (96, 128, 224)),
+        ("Layer 1 (Tex)", "galaxia_nebula.png 雲ドーム + 6本の3D螺旋腕（通常ブレンド）", (18, 56, 172)),
+        ("Layer 2 (Add)", "逆傾斜の星雲ベール円盤×2（エメラルド緑 / サファイア水色）", (56, 206, 172)),
+        ("Layer 3 (Ring)", "衝撃波リング×3 + 短時間の小型スター閃光（青塗り潰し廃止）", (96, 208, 255)),
+        ("Layer 4 (Star)", "4点星スパークル48個（白水色・水色・緑・藍・青）", (224, 244, 255)),
+        ("Particles", "6螺旋腕バースト + 18tick残響星雲ドリフト（NOVA_DURATION=36）", (128, 148, 248)),
+    ]
+    for idx, (tag, desc, sw) in enumerate(rows):
+        yy = ry + 48 + idx * 40
+        d.rectangle((rx + 16, yy + 2, rx + 30, yy + 16), fill=sw + (255,), outline=(210, 232, 255))
+        d.text((rx + 40, yy), tag, fill=(235, 244, 255), font=fs)
+        d.text((rx + 40, yy + 16), desc, fill=(182, 204, 234), font=fx)
+
+    # Embedded sword nebula swatch
+    sw_img = neb_tex.resize((44, 44), Image.NEAREST)
+    canvas.paste(sw_img, (rx + 16, ry + 306), sw_img)
+    d.rectangle((rx + 16, ry + 306, rx + 59, ry + 349), outline=(120, 178, 242))
+    d.text((rx + 72, ry + 312), "使用テクスチャ: galaxia_nebula.png (32×512 / 16f)", fill=(214, 236, 255), font=fx)
+    d.text((rx + 72, ry + 330), "各フレームを V=[fi/16, (fi+1)/16] で切り出して回転描画", fill=(176, 200, 230), font=fx)
+
+    canvas.save(PREV_BUILD / "galaxia_nebula_vfx_preview.png")
 
 
 def main() -> None:
@@ -546,7 +678,8 @@ def main() -> None:
     frames = make_nebula_sheet(16)
     model = build_model_json()
     make_preview(model, cry, frames)
-    print("DONE! Galaxia 3D model, crystal atlas, 16-frame nebula texture & preview saved.")
+    make_nebula_vfx_preview(frames)
+    print(f"DONE! Galaxia 3D model ({len(model['elements'])} elements), previews saved to {PREV_BUILD}")
 
 
 if __name__ == "__main__":

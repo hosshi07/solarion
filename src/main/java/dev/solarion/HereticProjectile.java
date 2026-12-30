@@ -45,7 +45,7 @@ final class HereticProjectile extends ThrowableProjectile {
         return entityData.get(KIND);
     }
 
-    static boolean fireSilverBullet(ServerLevel level, LivingEntity shooter, double upgrade) {
+    static boolean fireSilverBullet(ServerLevel level, LivingEntity shooter, net.minecraft.world.item.ItemStack weapon) {
         var cfg = HereticForest.SETTINGS.gear();
         var proj = HereticForest.PROJECTILE.get().create(level);
         if (proj == null) return false;
@@ -58,8 +58,8 @@ final class HereticProjectile extends ThrowableProjectile {
         }
         proj.setOwner(shooter);
         proj.entityData.set(KIND, KIND_SILVER_BULLET);
-        proj.entityData.set(DAMAGE, (float) (cfg.silverBulletDamage() * power * upgrade));
-        proj.maxTicks = Math.max(1, (int) Math.round(cfg.silverBulletMaxTicks() * reach));
+        proj.entityData.set(DAMAGE, (float) (cfg.silverBulletDamage() * power * ForgeGear.power(weapon)));
+        proj.maxTicks = Math.max(1, (int) Math.round(cfg.silverBulletMaxTicks() * reach * ForgeGear.reach(weapon)));
         Vec3 eye = shooter.getEyePosition().add(0, -0.1, 0);
         Vec3 look = shooter.getLookAngle().normalize();
         proj.setPos(eye.add(look.scale(0.65)));

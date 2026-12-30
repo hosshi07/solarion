@@ -392,7 +392,9 @@ final class AstralWeapons {
 
         @Override public void appendHoverText(ItemStack stack, Level level, List<Component> tip, TooltipFlag flag) {
             var c = AstralWeaponsRules.DATA.siriusLance();
-            tip.add(Component.translatable("tooltip.solarion.sirius_lance", c.baseLength(), c.mana(), fmtSec(c.cooldownTicks())));
+            tip.add(Component.translatable("tooltip.solarion.sirius_lance", Math.min(c.maxLength(),Math.round(c.baseLength()*ForgeGear.reach(stack))), WeaponTooltip.mana(stack,c.mana()), WeaponTooltip.cooldown(stack,c.cooldownTicks())));
+            WeaponTooltip.extra(tip,stack,"damage",
+                    WeaponTooltip.power(stack,c.damage()));
         }
     }
 
@@ -429,7 +431,7 @@ final class AstralWeapons {
             var data = Solarion.get(player);
             double craterRadius = Math.min(cfg.maxRadius(),
                     cfg.baseRadius() * AffinityScaling.range(data, PlayerData.Affinity.NATURE) * ForgeGear.reach(stack));
-            BlockPos impact = rayGroundTarget(player, cfg.castRange());
+            BlockPos impact = rayGroundTarget(player, cfg.castRange()*ForgeGear.reach(stack));
             Vec3 skyCenter = new Vec3(impact.getX() + 0.5, impact.getY() + cfg.skyHeight(), impact.getZ() + 0.5);
 
             VegaStarEntity star = VEGA_STAR.get().create(server);
@@ -453,7 +455,9 @@ final class AstralWeapons {
         @Override public void appendHoverText(ItemStack stack, Level level, List<Component> tip, TooltipFlag flag) {
             var c = AstralWeaponsRules.DATA.vegaBreaker();
             tip.add(Component.translatable("tooltip.solarion.vega_breaker",
-                    fmtSec(c.chargeTicks()), String.format("%.1f", c.baseRadius()), c.mana(), fmtSec(c.cooldownTicks())));
+                    fmtSec(c.chargeTicks()), ForgeGear.number(Math.min(c.maxRadius(),c.baseRadius()*ForgeGear.reach(stack))), WeaponTooltip.mana(stack,c.mana()), WeaponTooltip.cooldown(stack,c.cooldownTicks())));
+            WeaponTooltip.extra(tip,stack,"damage_range",
+                    WeaponTooltip.power(stack,c.damage()), WeaponTooltip.reach(stack,c.castRange()));
         }
     }
 
@@ -794,7 +798,9 @@ final class AstralWeapons {
 
         @Override public void appendHoverText(ItemStack stack, Level level, List<Component> tip, TooltipFlag flag) {
             var c = AstralWeaponsRules.DATA.altairCleaver();
-            tip.add(Component.translatable("tooltip.solarion.altair_cleaver", c.baseLength(), c.mana(), fmtSec(c.cooldownTicks())));
+            tip.add(Component.translatable("tooltip.solarion.altair_cleaver", Math.min(c.maxLength(),Math.round(c.baseLength()*ForgeGear.reach(stack))), WeaponTooltip.mana(stack,c.mana()), WeaponTooltip.cooldown(stack,c.cooldownTicks())));
+            WeaponTooltip.extra(tip,stack,"damage",
+                    WeaponTooltip.power(stack,c.damage()));
         }
     }
 
@@ -850,7 +856,9 @@ final class AstralWeapons {
             var c = AstralWeaponsRules.DATA.antaresCore();
             int hearts = (int) Math.round(c.barrierHp() / 2.0);
             tip.add(Component.translatable("tooltip.solarion.antares_core",
-                    fmtSec(c.durationTicks()), hearts, fmtSec(c.weaknessTicks()), c.mana(), fmtSec(c.cooldownTicks())));
+                    fmtSec(c.durationTicks()), hearts, fmtSec(c.weaknessTicks()), WeaponTooltip.mana(stack,c.mana()), WeaponTooltip.cooldown(stack,c.cooldownTicks())));
+            WeaponTooltip.extra(tip,stack,"orbit",
+                    WeaponTooltip.power(stack,c.orbitDamage()), WeaponTooltip.reach(stack,c.orbitRadius()));
         }
     }
 
@@ -946,8 +954,8 @@ final class AstralWeapons {
             setup(ownerEntityId, ownerUuid, (float) spec.barrierHp(), spec.durationTicks(),
                     (float) (spec.orbitDamage()*ForgeGear.power(stack)), (float) (spec.orbitRadius()*ForgeGear.reach(stack)),
                     spec.hitIntervalTicks(), spec.weaknessTicks(), spec.weaknessAmplifier());
-            this.planetScanRange = spec.planetScanRange();
-            this.planetCooldownBase = spec.planetCooldownTicks();
+            this.planetScanRange = spec.planetScanRange()*ForgeGear.reach(stack);
+            this.planetCooldownBase = ForgeGear.reduce(stack,"cooldown",spec.planetCooldownTicks());
             this.planetWindupBase = spec.planetWindupTicks();
             this.aoeRadius = (spec.aoeRadius()*ForgeGear.reach(stack));
             this.aoeDamage = (float) (spec.aoeDamage()*ForgeGear.power(stack));
@@ -1459,7 +1467,9 @@ final class AstralWeapons {
         @Override public void appendHoverText(ItemStack stack, Level level, List<Component> tip, TooltipFlag flag) {
             var c = AstralWeaponsRules.DATA.novaSiriusLance();
             tip.add(Component.translatable("tooltip.solarion.nova_sirius_lance",
-                    fmtSec(c.chargeTicks()), (int) Math.round(c.baseRange()), c.mana(), fmtSec(c.cooldownTicks())));
+                    fmtSec(c.chargeTicks()), ForgeGear.number(Math.min(c.maxRange(),c.baseRange()*ForgeGear.reach(stack))), WeaponTooltip.mana(stack,c.mana()), WeaponTooltip.cooldown(stack,c.cooldownTicks())));
+            WeaponTooltip.extra(tip,stack,"explosion",
+                    WeaponTooltip.power(stack,c.damage()), WeaponTooltip.power(stack,c.explosionDamage()));
         }
     }
 
@@ -1716,7 +1726,9 @@ final class AstralWeapons {
         @Override public void appendHoverText(ItemStack stack, Level level, List<Component> tip, TooltipFlag flag) {
             var c = AstralWeaponsRules.DATA.novaAltairCleaver();
             tip.add(Component.translatable("tooltip.solarion.nova_altair_cleaver",
-                    fmtSec(c.durationTicks()), c.mana(), fmtSec(c.cooldownTicks())));
+                    fmtSec(c.durationTicks()), WeaponTooltip.mana(stack,c.mana()), WeaponTooltip.cooldown(stack,c.cooldownTicks())));
+            WeaponTooltip.extra(tip,stack,"orbit_explosion",
+                    WeaponTooltip.power(stack,c.damage()), ForgeGear.number(Math.min(c.maxOrbitRadius(),c.baseOrbitRadius()*ForgeGear.reach(stack))), WeaponTooltip.power(stack,c.explosionDamage()));
         }
     }
 
@@ -1897,8 +1909,8 @@ final class AstralWeapons {
             ServerLevel server = player.serverLevel();
             var data = Solarion.get(player);
             double blastR = Math.min(cfg.maxRadius(),
-                    cfg.baseRadius() * Math.max(1.0, AffinityScaling.range(data, PlayerData.Affinity.NATURE) * ForgeGear.reach(stack) * 0.90));
-            BlockPos impact = rayGroundTarget(player, cfg.castRange());
+                    cfg.baseRadius() * Math.max(1.0, AffinityScaling.range(data, PlayerData.Affinity.NATURE) * 0.90) * ForgeGear.reach(stack));
+            BlockPos impact = rayGroundTarget(player, cfg.castRange()*ForgeGear.reach(stack));
             Vec3 skyCenter = new Vec3(impact.getX() + 0.5, impact.getY() + cfg.skyHeight(), impact.getZ() + 0.5);
 
             NovaVegaStarEntity star = NOVA_VEGA_STAR.get().create(server);
@@ -1920,7 +1932,9 @@ final class AstralWeapons {
 
         @Override public void appendHoverText(ItemStack stack, Level level, List<Component> tip, TooltipFlag flag) {
             var c = AstralWeaponsRules.DATA.novaVegaBreaker();
-            tip.add(Component.translatable("tooltip.solarion.nova_vega_breaker", c.mana(), fmtSec(c.cooldownTicks())));
+            tip.add(Component.translatable("tooltip.solarion.nova_vega_breaker", WeaponTooltip.mana(stack,c.mana()), WeaponTooltip.cooldown(stack,c.cooldownTicks())));
+            WeaponTooltip.extra(tip,stack,"meteor",
+                    WeaponTooltip.power(stack,c.damage()), WeaponTooltip.reach(stack,c.castRange()), ForgeGear.number(Math.min(c.maxRadius(),c.baseRadius()*ForgeGear.reach(stack))));
         }
     }
 
@@ -2200,7 +2214,11 @@ final class AstralWeapons {
             int hearts = (int) Math.round(c.barrierHp() / 2.0);
             int healHearts = (int) Math.round(c.barrierHealAmount() / 2.0);
             tip.add(Component.translatable("tooltip.solarion.nova_antares_core",
-                    fmtSec(c.durationTicks()), hearts, healHearts, c.mana(), fmtSec(c.cooldownTicks())));
+                    fmtSec(c.durationTicks()), hearts, healHearts, WeaponTooltip.mana(stack,c.mana()), WeaponTooltip.cooldown(stack,c.cooldownTicks())));
+            WeaponTooltip.extra(tip,stack,"planets",WeaponTooltip.power(stack,c.aoeDamage()),
+                    WeaponTooltip.power(stack,c.volleyDamage()),WeaponTooltip.reach(stack,c.planetScanRange()));
+            WeaponTooltip.extra(tip,stack,"radius_ct",WeaponTooltip.reach(stack,c.aoeRadius()),
+                    WeaponTooltip.cooldown(stack,c.planetCooldownTicks()));
         }
     }
 
@@ -2256,7 +2274,9 @@ final class AstralWeapons {
         @Override public void appendHoverText(ItemStack stack, Level level, List<Component> tip, TooltipFlag flag) {
             var c = AstralWeaponsRules.DATA.galaxia();
             tip.add(Component.translatable("tooltip.solarion.galaxia",
-                    (int) Math.round(c.skillDamage()), c.mana(), fmtSec(c.cooldownTicks())));
+                    WeaponTooltip.power(stack,c.skillDamage()), WeaponTooltip.mana(stack,c.mana()), WeaponTooltip.cooldown(stack,c.cooldownTicks())));
+            WeaponTooltip.extra(tip,stack,"radius",
+                    ForgeGear.number(Math.min(c.maxHypernovaRadius(),c.baseHypernovaRadius()*ForgeGear.reach(stack))));
         }
     }
 
@@ -2294,8 +2314,8 @@ final class AstralWeapons {
         event.setAmount((float) (event.getAmount() * mainFactor));
 
         if (!(victim.level() instanceof ServerLevel server)) return;
-        double rad = isCrit ? cfg.critSplashRadius() : cfg.hitSplashRadius();
-        float splashBase = (float) (isCrit ? cfg.critSplashDamage() : cfg.hitSplashDamage());
+        double rad = (isCrit ? cfg.critSplashRadius() : cfg.hitSplashRadius()) * ForgeGear.reach(attacker.getMainHandItem());
+        float splashBase = (float) ((isCrit ? cfg.critSplashDamage() : cfg.hitSplashDamage()) * ForgeGear.attack(attacker.getMainHandItem()));
         int weakTicks = isCrit ? cfg.critWeaknessTicks() : cfg.hitWeaknessTicks();
 
         Vec3 c = victim.position().add(0, victim.getBbHeight() * 0.55, 0);
@@ -2343,7 +2363,7 @@ final class AstralWeapons {
     static final class DarkNebulaEntity extends Entity {
         static final int PHASE_ABSORB = 0;
         static final int PHASE_HYPERNOVA = 1;
-        static final int NOVA_DURATION = 24;
+        static final int NOVA_DURATION = 36;
 
         static final DustParticleOptions NAVY_DUST =
                 new DustParticleOptions(new Vector3f(0.08f, 0.16f, 0.48f), 1.45f);
@@ -2355,6 +2375,8 @@ final class AstralWeapons {
                 new DustParticleOptions(new Vector3f(0.32f, 0.90f, 1.0f), 1.40f);
         static final DustParticleOptions EMERALD_AURORA_DUST =
                 new DustParticleOptions(new Vector3f(0.16f, 0.88f, 0.64f), 1.40f);
+        static final DustParticleOptions NEBULA_INDIGO_DUST =
+                new DustParticleOptions(new Vector3f(0.46f, 0.56f, 0.96f), 1.45f);
         static final DustParticleOptions DARK_VOID_DUST =
                 new DustParticleOptions(new Vector3f(0.04f, 0.05f, 0.16f), 1.55f);
 
@@ -2455,13 +2477,33 @@ final class AstralWeapons {
                 }
             }
 
-            // Radiant multi-color Hypernova burst (navy / deep blue / cyan / emerald-green)
-            server.sendParticles(NAVY_DUST, center.x, center.y, center.z, 55, rad * 0.45, rad * 0.30, rad * 0.45, 0.22);
-            server.sendParticles(ROYAL_BLUE_DUST, center.x, center.y, center.z, 50, rad * 0.42, rad * 0.28, rad * 0.42, 0.24);
-            server.sendParticles(CYAN_AURORA_DUST, center.x, center.y, center.z, 48, rad * 0.40, rad * 0.26, rad * 0.40, 0.26);
-            server.sendParticles(EMERALD_AURORA_DUST, center.x, center.y, center.z, 46, rad * 0.42, rad * 0.26, rad * 0.42, 0.24);
-            server.sendParticles(AstralCavern.ASTRAL_STAR.get(), center.x, center.y, center.z, 64, rad * 0.50, rad * 0.35, rad * 0.50, 0.28);
-            server.sendParticles(ParticleTypes.END_ROD, center.x, center.y, center.z, 36, rad * 0.38, rad * 0.28, rad * 0.38, 0.22);
+            // Swirling cosmic nebula burst matching Galaxia (6 spiral arms + void puffs + aurora + starlight)
+            int arms = 6;
+            for (int arm = 0; arm < arms; arm++) {
+                double baseA = arm * (Math.PI * 2.0 / arms);
+                boolean emerald = (arm % 2 == 1);
+                for (int step = 0; step < 10; step++) {
+                    double u = step / 9.0;
+                    double r = 0.6 + u * rad * 0.92;
+                    double ang = baseA + u * 2.2;
+                    double dy = Math.sin(u * Math.PI * 1.5 + arm) * (rad * 0.18);
+                    double px = center.x + Math.cos(ang) * r;
+                    double py = center.y + dy;
+                    double pz = center.z + Math.sin(ang) * r;
+                    var dust = u < 0.30 ? CYAN_AURORA_DUST
+                            : u < 0.62 ? (emerald ? EMERALD_AURORA_DUST : ROYAL_BLUE_DUST)
+                            : (step % 2 == 0 ? NAVY_DUST : DARK_VOID_DUST);
+                    server.sendParticles(dust, px, py, pz, 2, 0.35, 0.25, 0.35, 0.08);
+                    if (step % 2 == 0) {
+                        server.sendParticles(AstralCavern.ASTRAL_STAR.get(), px, py, pz, 1, 0.28, 0.22, 0.28, 0.06);
+                    }
+                }
+            }
+            server.sendParticles(DARK_VOID_DUST, center.x, center.y, center.z, 34, rad * 0.56, rad * 0.34, rad * 0.56, 0.14);
+            server.sendParticles(NEBULA_INDIGO_DUST, center.x, center.y, center.z, 36, rad * 0.48, rad * 0.30, rad * 0.48, 0.18);
+            server.sendParticles(EMERALD_AURORA_DUST, center.x, center.y, center.z, 32, rad * 0.44, rad * 0.28, rad * 0.44, 0.20);
+            server.sendParticles(CYAN_AURORA_DUST, center.x, center.y, center.z, 28, rad * 0.38, rad * 0.26, rad * 0.38, 0.22);
+            server.sendParticles(ParticleTypes.END_ROD, center.x, center.y, center.z, 28, rad * 0.40, rad * 0.30, rad * 0.40, 0.18);
 
             server.playSound(null, blockPosition(), SFX_GALAXIA_HYPERNOVA.get(), SoundSource.PLAYERS, 3.0f, 1.0f);
             server.playSound(null, blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.8f, 1.15f);
@@ -2504,10 +2546,39 @@ final class AstralWeapons {
                     level().addParticle(AstralCavern.ASTRAL_STAR.get(), px, py, pz,
                             (getX() - px) * 0.12, (getY() - py) * 0.12, (getZ() - pz) * 0.12);
                 }
-            } else if (!shakeTriggered) {
-                shakeTriggered = true;
-                DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
-                        CastleStage3Client.triggerCameraShake(position(), 2.2f));
+            } else {
+                if (!shakeTriggered) {
+                    shakeTriggered = true;
+                    DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+                            CastleStage3Client.triggerCameraShake(position(), 2.2f));
+                }
+                // Lingering cosmic nebula drift along 4 rotating spiral arms for 18 ticks after detonation
+                int novaAge = age - absorbTicks();
+                if (novaAge >= 0 && novaAge <= 18) {
+                    float rad = novaRadius();
+                    float u = novaAge / 18.0f;
+                    for (int i = 0; i < 4; i++) {
+                        double a = i * (Math.PI * 0.5) + novaAge * 0.22;
+                        double r = (0.35 + u * 0.85) * rad * (0.75 + random.nextDouble() * 0.35);
+                        double dy = (random.nextDouble() - 0.5) * rad * 0.42;
+                        double px = getX() + Math.cos(a) * r;
+                        double py = getY() + dy;
+                        double pz = getZ() + Math.sin(a) * r;
+                        double vx = -Math.sin(a) * 0.08 + Math.cos(a) * 0.05;
+                        double vy = (random.nextDouble() - 0.45) * 0.04;
+                        double vz = Math.cos(a) * 0.08 + Math.sin(a) * 0.05;
+                        var p = switch (i) {
+                            case 0 -> DARK_VOID_DUST;
+                            case 1 -> NAVY_DUST;
+                            case 2 -> EMERALD_AURORA_DUST;
+                            default -> CYAN_AURORA_DUST;
+                        };
+                        level().addParticle(p, px, py, pz, vx, vy, vz);
+                        if (novaAge % 2 == 0) {
+                            level().addParticle(AstralCavern.ASTRAL_STAR.get(), px, py, pz, vx * 0.6, vy + 0.02, vz * 0.6);
+                        }
+                    }
+                }
             }
         }
 

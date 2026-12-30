@@ -349,7 +349,7 @@ public final class StoneCave {
                     var delta = target.position().subtract(center);
                     if (delta.horizontalDistanceSqr() > radius * radius) continue;
                     float dmg = AffinityScaling.damage(caster, target, PlayerData.Affinity.SPACE, cfg.slamDamage() * ForgeGear.power(stack));
-                    if (dmg > 0f && BranchEffects.hurt(caster,PlayerData.Affinity.SPACE,target,caster.damageSources().playerAttack(caster),dmg)) {
+                    if (dmg > 0f && BranchEffects.hurt(caster,PlayerData.Affinity.SPACE,target,new ForgeGear.SkillHit(caster),dmg)) {
                         var push = delta.multiply(1, 0, 1);
                         var dir = push.lengthSqr() > 1e-4 ? push.normalize() : forward;
                         target.knockback(cfg.slamKnockback(), -dir.x, -dir.z);
@@ -386,10 +386,10 @@ public final class StoneCave {
         @Override public void appendHoverText(ItemStack stack, Level level, List<net.minecraft.network.chat.Component> lines, TooltipFlag flag) {
             var cfg = GolemRules.DATA.gauntlet();
             lines.add(net.minecraft.network.chat.Component.translatable("tooltip.solarion.crystal_golem_gauntlet",
-                    (int) Math.round(cfg.slamDamage()),
-                    (int) Math.round(cfg.slamRadius()),
-                    cfg.mana(),
-                    cfg.cooldownTicks() / 20));
+                    WeaponTooltip.power(stack,cfg.slamDamage()),
+                    WeaponTooltip.reach(stack,cfg.slamRadius()),
+                    WeaponTooltip.mana(stack,cfg.mana()),
+                    WeaponTooltip.cooldown(stack,cfg.cooldownTicks())));
             lines.add(net.minecraft.network.chat.Component.translatable("tooltip.solarion.heretic_unbreakable"));
         }
     }

@@ -1216,7 +1216,7 @@ public final class CastleRewards {
     }
 
     private static void gauntletPunch(ServerPlayer p, GolemRules.GauntletSpec cfg) {
-        double reachScale = AffinityScaling.range(Solarion.get(p), PlayerData.Affinity.SPACE);
+        double reachScale = AffinityScaling.range(Solarion.get(p), PlayerData.Affinity.SPACE) * ForgeGear.reach(p.getMainHandItem());
         double reach = cfg.reach() * reachScale;
         double minDot = Math.cos(Math.toRadians(cfg.sweepDegrees() * 0.5));
         Vec3 forward = Vec3.directionFromRotation(0, p.getYRot()).normalize();
@@ -1246,7 +1246,7 @@ public final class CastleRewards {
     }
 
     private static void crimsonFanSweep(ServerPlayer p, CastleMobsRules.RewardSpec cfg) {
-        double reachScale = AffinityScaling.range(Solarion.get(p), PlayerData.Affinity.CHAOS);
+        double reachScale = AffinityScaling.range(Solarion.get(p), PlayerData.Affinity.CHAOS) * ForgeGear.reach(p.getMainHandItem());
         double reach = cfg.crimsonFanSweepReach() * reachScale;
         double minDot = Math.cos(Math.toRadians(cfg.crimsonFanSweepDegrees() * 0.5));
         Vec3 forward = Vec3.directionFromRotation(0, p.getYRot());
@@ -1271,7 +1271,7 @@ public final class CastleRewards {
     }
 
     private static void reaperCleave(ServerPlayer p, CastleMobsRules.RewardSpec cfg) {
-        double reachScale = AffinityScaling.range(Solarion.get(p), PlayerData.Affinity.CHAOS);
+        double reachScale = AffinityScaling.range(Solarion.get(p), PlayerData.Affinity.CHAOS) * ForgeGear.reach(p.getMainHandItem());
         double reach = cfg.guapalScytheReach() * reachScale;
         double minDot = Math.cos(Math.toRadians(cfg.guapalScytheSweepDegrees() * 0.5));
         Vec3 forward = Vec3.directionFromRotation(0, p.getYRot());
@@ -1297,7 +1297,7 @@ public final class CastleRewards {
     }
 
     private static void hellfireSlam(ServerPlayer p, CastleMobsRules.RewardSpec cfg) {
-        double reachScale = AffinityScaling.range(Solarion.get(p), PlayerData.Affinity.NATURE);
+        double reachScale = AffinityScaling.range(Solarion.get(p), PlayerData.Affinity.NATURE) * ForgeGear.reach(p.getMainHandItem());
         double range = cfg.demonGreatswordLineRange() * reachScale;
         double width = cfg.demonGreatswordLineWidth() * reachScale;
         double halfWidth = width * 0.5;
@@ -1391,7 +1391,7 @@ public final class CastleRewards {
                 for (LivingEntity target : server.getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(r),
                         e -> FormBehaviors.validTarget(caster, e) && caster.distanceToSqr(e) <= r * r)) {
                     float dmg = AffinityScaling.damage(caster, target, PlayerData.Affinity.SPACE, cfg.sataratBellSlashDamage() * ForgeGear.power(stack));
-                    if (dmg > 0f) BranchEffects.hurt(caster,PlayerData.Affinity.SPACE,target,caster.damageSources().playerAttack(caster),dmg);
+                    if (dmg > 0f) BranchEffects.hurt(caster,PlayerData.Affinity.SPACE,target,new ForgeGear.SkillHit(caster),dmg);
                 }
                 HereticVfxEntity.spawnSlashArc(server, caster.getEyePosition().add(0, -0.3, 0), caster.getYRot(), 0f,
                         (float) (3.0 * AffinityScaling.range(data, PlayerData.Affinity.SPACE) * ForgeGear.reach(stack)));
@@ -1407,8 +1407,10 @@ public final class CastleRewards {
 
         @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
             var cfg = CastleMobs.CFG.rewards();
-            lines.add(Component.translatable("tooltip.solarion.satarat_bell", (int) Math.round(cfg.sataratBellSlashDamage()), cfg.sataratBellMana()));
+            lines.add(Component.translatable("tooltip.solarion.satarat_bell", WeaponTooltip.power(stack,cfg.sataratBellSlashDamage()), WeaponTooltip.mana(stack,cfg.sataratBellMana())));
             lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
+            WeaponTooltip.extra(lines,stack,"radius_ct",
+                    WeaponTooltip.reach(stack,cfg.sataratBellSlashRadius()), WeaponTooltip.cooldown(stack,cfg.sataratBellCooldownTicks()));
         }
     }
 
@@ -1476,10 +1478,10 @@ public final class CastleRewards {
         @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
             var cfg = CastleMobs.CFG.rewards();
             lines.add(Component.translatable("tooltip.solarion.guapal_scythe",
-                    (int) Math.round(cfg.guapalScytheThrowDamage()),
-                    (int) Math.round(cfg.guapalScytheThrowRange()),
-                    cfg.guapalScytheMana(),
-                    cfg.guapalScytheCooldownTicks() / 20));
+                    WeaponTooltip.power(stack,cfg.guapalScytheThrowDamage()),
+                    WeaponTooltip.reach(stack,cfg.guapalScytheThrowRange()),
+                    WeaponTooltip.mana(stack,cfg.guapalScytheMana()),
+                    WeaponTooltip.cooldown(stack,cfg.guapalScytheCooldownTicks())));
             lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
         }
     }
@@ -1527,7 +1529,7 @@ public final class CastleRewards {
                 for (LivingEntity target : server.getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(r),
                         e -> FormBehaviors.validTarget(caster, e) && caster.distanceToSqr(e) <= r * r)) {
                     float dmg = AffinityScaling.damage(caster, target, PlayerData.Affinity.NATURE, cfg.demonGreatswordWaveDamage() * ForgeGear.power(stack));
-                    if (dmg > 0f) BranchEffects.hurt(caster,PlayerData.Affinity.NATURE,target,caster.damageSources().playerAttack(caster),dmg);
+                    if (dmg > 0f) BranchEffects.hurt(caster,PlayerData.Affinity.NATURE,target,new ForgeGear.SkillHit(caster),dmg);
                     Vec3 push = target.position().subtract(caster.position()).multiply(1, 0, 1);
                     if (push.lengthSqr() > 1e-4) {
                         push = push.normalize();
@@ -1554,11 +1556,13 @@ public final class CastleRewards {
         @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
             var cfg = CastleMobs.CFG.rewards();
             lines.add(Component.translatable("tooltip.solarion.demon_heart_greatsword",
-                    (int) Math.round(cfg.demonGreatswordLineRange()),
-                    (int) Math.round(cfg.demonGreatswordWaveDamage()),
-                    cfg.demonGreatswordMana(),
-                    cfg.demonGreatswordCooldownTicks() / 20));
+                    WeaponTooltip.reach(stack,cfg.demonGreatswordLineRange()),
+                    WeaponTooltip.power(stack,cfg.demonGreatswordWaveDamage()),
+                    WeaponTooltip.mana(stack,cfg.demonGreatswordMana()),
+                    WeaponTooltip.cooldown(stack,cfg.demonGreatswordCooldownTicks())));
             lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
+            WeaponTooltip.extra(lines,stack,"radius",
+                    WeaponTooltip.reach(stack,cfg.demonGreatswordWaveRadius()));
         }
     }
 
@@ -1639,9 +1643,11 @@ public final class CastleRewards {
         @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
             var cfg = CastleMobs.CFG.rewards();
             lines.add(Component.translatable("tooltip.solarion.dark_knight_sword",
-                    (int) Math.round(cfg.darkKnightSwordWaveDamage()),
-                    cfg.darkKnightSwordMana(),
-                    cfg.darkKnightSwordCooldownTicks() / 20));
+                    WeaponTooltip.power(stack,cfg.darkKnightSwordWaveDamage()),
+                    WeaponTooltip.mana(stack,cfg.darkKnightSwordMana()),
+                    WeaponTooltip.cooldown(stack,cfg.darkKnightSwordCooldownTicks())));
+            WeaponTooltip.extra(lines,stack,"distance",
+                    WeaponTooltip.reach(stack,cfg.darkKnightSwordWaveRange()));
         }
     }
 
@@ -1719,12 +1725,14 @@ public final class CastleRewards {
         @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
             var cfg = CastleMobs.CFG.rewards();
             lines.add(Component.translatable("tooltip.solarion.kurenai",
-                    (int) Math.round(cfg.kurenaiMeleeDamage()),
-                    (int) Math.round(cfg.kurenaiBowDamage()),
-                    (int) Math.round(cfg.kurenaiBowRadius()),
-                    cfg.kurenaiBowMana(),
-                    cfg.kurenaiBowCooldownTicks() / 20));
+                    ForgeGear.number(cfg.kurenaiMeleeDamage()*ForgeGear.attack(stack)),
+                    WeaponTooltip.power(stack,cfg.kurenaiBowDamage()),
+                    WeaponTooltip.reach(stack,cfg.kurenaiBowRadius()),
+                    WeaponTooltip.mana(stack,cfg.kurenaiBowMana()),
+                    WeaponTooltip.cooldown(stack,cfg.kurenaiBowCooldownTicks())));
             lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
+            WeaponTooltip.extra(lines,stack,"distance",
+                    WeaponTooltip.reach(stack,cfg.kurenaiBowRange()));
         }
     }
 
@@ -1772,11 +1780,11 @@ public final class CastleRewards {
         @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
             var cfg = CastleMobs.CFG.rewards();
             lines.add(Component.translatable("tooltip.solarion.red_crystal",
-                    (int) Math.round(cfg.redCrystalRadius()),
-                    (int) Math.round(cfg.redCrystalDamage()),
+                    WeaponTooltip.reach(stack,cfg.redCrystalRadius()),
+                    WeaponTooltip.power(stack,cfg.redCrystalDamage()),
                     cfg.redCrystalFreezeTicks() / 20,
-                    cfg.redCrystalMana(),
-                    cfg.redCrystalCooldownTicks() / 20));
+                    WeaponTooltip.mana(stack,cfg.redCrystalMana()),
+                    WeaponTooltip.cooldown(stack,cfg.redCrystalCooldownTicks())));
             lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
         }
     }
@@ -1842,11 +1850,13 @@ public final class CastleRewards {
         @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
             var cfg = CastleMobs.CFG.rewards();
             lines.add(Component.translatable("tooltip.solarion.demon_grimoire",
-                    (int) Math.round(cfg.demonGrimoireDamage()),
-                    (int) Math.round(cfg.demonGrimoireRange()),
-                    cfg.demonGrimoireMana(),
-                    cfg.demonGrimoireCooldownTicks() / 20));
+                    WeaponTooltip.power(stack,cfg.demonGrimoireDamage()),
+                    WeaponTooltip.reach(stack,cfg.demonGrimoireRange()),
+                    WeaponTooltip.mana(stack,cfg.demonGrimoireMana()),
+                    WeaponTooltip.cooldown(stack,cfg.demonGrimoireCooldownTicks())));
             lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
+            WeaponTooltip.extra(lines,stack,"radius",
+                    WeaponTooltip.reach(stack,cfg.demonGrimoirePillarRadius()));
         }
     }
 
@@ -2352,11 +2362,13 @@ public final class CastleRewards {
         @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
             var cfg = CastleMobs.CFG.rewards();
             lines.add(Component.translatable("tooltip.solarion.violet_lightning_grimoire",
-                    (int) Math.round(cfg.violetLightningDamage()),
+                    WeaponTooltip.power(stack,cfg.violetLightningDamage()),
                     cfg.violetLightningMaxTargets(),
-                    cfg.violetLightningMana(),
-                    cfg.violetLightningCooldownTicks() / 20));
+                    WeaponTooltip.mana(stack,cfg.violetLightningMana()),
+                    WeaponTooltip.cooldown(stack,cfg.violetLightningCooldownTicks())));
             lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
+            WeaponTooltip.extra(lines,stack,"chain",
+                    WeaponTooltip.reach(stack,cfg.violetLightningRange()), WeaponTooltip.reach(stack,cfg.violetLightningChainRadius()), WeaponTooltip.power(stack,cfg.violetLightningChainDamage()), WeaponTooltip.power(stack,cfg.violetLightningShockDamage()));
         }
     }
 
@@ -2503,11 +2515,13 @@ public final class CastleRewards {
         @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
             var cfg = CastleMobs.CFG.rewards();
             lines.add(Component.translatable("tooltip.solarion.demon_lord_spear",
-                    (int) Math.round(cfg.demonLordSpearImpactDamage()),
-                    (int) Math.round(cfg.demonLordSpearDotDamage()),
-                    (int) Math.round(cfg.demonLordSpearFinalDamage()),
+                    WeaponTooltip.power(stack,cfg.demonLordSpearImpactDamage()),
+                    WeaponTooltip.power(stack,cfg.demonLordSpearDotDamage()),
+                    WeaponTooltip.power(stack,cfg.demonLordSpearFinalDamage()),
                     cfg.demonLordSpearDebuffTicks() / 20));
             lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
+            WeaponTooltip.extra(lines,stack,"range_ct",
+                    WeaponTooltip.reach(stack,cfg.demonLordSpearRange()), WeaponTooltip.cooldown(stack,cfg.demonLordSpearCooldownTicks()));
         }
     }
 
@@ -2575,10 +2589,12 @@ public final class CastleRewards {
         @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
             var cfg = CastleMobs.CFG.rewards();
             lines.add(Component.translatable("tooltip.solarion.nightwing_mantle",
-                    (int) Math.round(cfg.nightwingMantleDamage()),
-                    cfg.nightwingMantleMana(),
-                    String.format(java.util.Locale.ROOT, "%.1f", cfg.nightwingMantleCooldownTicks() / 20.0)));
+                    WeaponTooltip.power(stack,cfg.nightwingMantleDamage()),
+                    WeaponTooltip.mana(stack,cfg.nightwingMantleMana()),
+                    WeaponTooltip.cooldown(stack,cfg.nightwingMantleCooldownTicks())));
             lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
+            WeaponTooltip.extra(lines,stack,"radius",
+                    WeaponTooltip.reach(stack,cfg.nightwingMantleRadius()));
         }
     }
 
@@ -2655,7 +2671,7 @@ public final class CastleRewards {
                 CastleProjectile.fire(server, caster, CastleProjectile.KIND_FEATHER_BLADE, 0,
                         eye.add(dir.scale(0.9)).add(0, -0.15, 0), dir,
                         (float) (cfg.crimsonFanFeatherDamage() * ForgeGear.power(stack)), cfg.crimsonFanFeatherSpeed(),
-                        fMaxTicks, 0, true, fRange, 0.0);
+                        fMaxTicks, 0, true, fRange, 0.0, ForgeGear.power(stack));
             }
 
             // 2) Frontal gale burst + knockback + Crimson Bleed
@@ -2703,11 +2719,13 @@ public final class CastleRewards {
             var cfg = CastleMobs.CFG.rewards();
             lines.add(Component.translatable("tooltip.solarion.crimson_wing_fan",
                     cfg.crimsonFanFeatherCount(),
-                    (int) Math.round(cfg.crimsonFanGustDamage()),
-                    (int) Math.round(cfg.crimsonFanBleedDamage()),
-                    cfg.crimsonFanMana(),
-                    String.format(java.util.Locale.ROOT, "%.1f", cfg.crimsonFanCooldownTicks() / 20.0)));
+                    WeaponTooltip.power(stack,cfg.crimsonFanGustDamage()),
+                    WeaponTooltip.power(stack,cfg.crimsonFanBleedDamage()),
+                    WeaponTooltip.mana(stack,cfg.crimsonFanMana()),
+                    WeaponTooltip.cooldown(stack,cfg.crimsonFanCooldownTicks())));
             lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
+            WeaponTooltip.extra(lines,stack,"fan",
+                    WeaponTooltip.power(stack,cfg.crimsonFanFeatherDamage()), WeaponTooltip.reach(stack,cfg.crimsonFanFeatherRange()), WeaponTooltip.reach(stack,cfg.crimsonFanGustRange()));
         }
     }
 }

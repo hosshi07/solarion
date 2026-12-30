@@ -207,7 +207,6 @@ public class AstralWeaponsTest {
         assertEquals(40, altair.durationTicks());
         assertTrue(altair.explosionRadius() <= 2.5);
 
-        var guide = readText("/solarion-guide.json");
         var creative = readText("/solarion-creative.json");
         for (String[] pair : new String[][]{
                 {"nova_sirius_lance", "sirius_lance"},
@@ -223,10 +222,7 @@ public class AstralWeaponsTest {
             var model = JsonParser.parseString(readText("/assets/solarion/models/item/" + id + ".json")).getAsJsonObject();
             assertEquals("minecraft:item/handheld", model.get("parent").getAsString());
 
-            var recipe = readText("/data/solarion/recipes/" + id + ".json");
-            assertTrue(recipe.contains("solarion:pseudo_neutron_star"));
-            assertTrue(recipe.contains("solarion:" + base));
-            assertTrue(guide.contains("\"solarion:" + id + "\""));
+            assertNovaProcessing(base, "pseudo_neutron_star");
             assertTrue(creative.contains("\"" + id + "\""));
             for (String locale : List.of("ja_jp", "en_us")) {
                 var lang = JsonParser.parseString(readText("/assets/solarion/lang/" + locale + ".json")).getAsJsonObject();
@@ -277,10 +273,7 @@ public class AstralWeaponsTest {
         }
         assertNotNull(getClass().getResource("/assets/solarion/textures/item/nova_vega_breaker.png.mcmeta"));
         assertNotNull(getClass().getResource("/assets/solarion/models/item/nova_vega_breaker.json"));
-        var recipe = readText("/data/solarion/recipes/nova_vega_breaker.json");
-        assertTrue(recipe.contains("solarion:pseudo_black_hole"));
-        assertTrue(recipe.contains("solarion:vega_breaker"));
-        assertTrue(readText("/solarion-guide.json").contains("\"solarion:nova_vega_breaker\""));
+        assertNovaProcessing("vega_breaker", "pseudo_black_hole");
         assertTrue(readText("/solarion-creative.json").contains("\"nova_vega_breaker\""));
         for (String locale : List.of("ja_jp", "en_us")) {
             var lang = JsonParser.parseString(readText("/assets/solarion/lang/" + locale + ".json")).getAsJsonObject();
@@ -306,10 +299,7 @@ public class AstralWeaponsTest {
         }
         assertNotNull(getClass().getResource("/assets/solarion/textures/item/nova_antares_core.png.mcmeta"));
         assertNotNull(getClass().getResource("/assets/solarion/models/item/nova_antares_core.json"));
-        var recipe = readText("/data/solarion/recipes/nova_antares_core.json");
-        assertTrue(recipe.contains("solarion:pseudo_black_hole"));
-        assertTrue(recipe.contains("solarion:antares_core"));
-        assertTrue(readText("/solarion-guide.json").contains("\"solarion:nova_antares_core\""));
+        assertNovaProcessing("antares_core", "pseudo_black_hole");
         assertTrue(readText("/solarion-creative.json").contains("\"nova_antares_core\""));
         for (String locale : List.of("ja_jp", "en_us")) {
             var lang = JsonParser.parseString(readText("/assets/solarion/lang/" + locale + ".json")).getAsJsonObject();
@@ -391,12 +381,61 @@ public class AstralWeaponsTest {
             assertTrue(lang.has("guide.solarion.source.nebula_sword"));
         }
 
+        // Verify crystal hilt/guard stays compact while nebula blade spans full dynamic length
+        double crystalMaxY = Double.NEGATIVE_INFINITY;
+        double nebulaMinY = Double.POSITIVE_INFINITY;
+        double nebulaMaxY = Double.NEGATIVE_INFINITY;
+        int rotatedNebula = 0;
+        for (var el : model.getAsJsonArray("elements")) {
+            var obj = el.getAsJsonObject();
+            String tex = obj.getAsJsonObject("faces").getAsJsonObject("north").get("texture").getAsString();
+            double y0 = obj.getAsJsonArray("from").get(1).getAsDouble();
+            double y1 = obj.getAsJsonArray("to").get(1).getAsDouble();
+            if ("#crystal".equals(tex)) crystalMaxY = Math.max(crystalMaxY, Math.max(y0, y1));
+            if ("#nebula".equals(tex)) {
+                nebulaMinY = Math.min(nebulaMinY, Math.min(y0, y1));
+                nebulaMaxY = Math.max(nebulaMaxY, Math.max(y0, y1));
+                if (obj.has("rotation")) rotatedNebula++;
+            }
+        }
+        assertTrue("Galaxia crystal hilt/guard must stay compact (<= 6.5), got " + crystalMaxY, crystalMaxY <= 6.5);
+        assertTrue("Galaxia nebula blade must extend down near hilt (<= 2.5), got " + nebulaMinY, nebulaMinY <= 2.5);
+        assertTrue("Galaxia nebula blade must reach apex (>= 31.0), got " + nebulaMaxY, nebulaMaxY >= 31.0);
+        assertTrue("Galaxia nebula blade span must be >= 28.0, got " + (nebulaMaxY - nebulaMinY),
+                (nebulaMaxY - nebulaMinY) >= 28.0);
+        assertTrue("Galaxia nebula blade must have multiple rotated flowing segments, got " + rotatedNebula,
+                rotatedNebula >= 6);
+
         // Verify Nova Antares skips the tilted blue Hymetius ring in both entity & renderer
+        // and DarkNebulaRenderer uses the animated Galaxia nebula texture for Hypernova
         var weaponsSrc = java.nio.file.Files.readString(
                 java.nio.file.Path.of("src/main/java/dev/solarion/AstralWeapons.java"), StandardCharsets.UTF_8);
         var clientSrc = java.nio.file.Files.readString(
                 java.nio.file.Path.of("src/main/java/dev/solarion/AstralEntitiesClient.java"), StandardCharsets.UTF_8);
         assertTrue(weaponsSrc.contains("if (!isNovaMode())"));
         assertTrue(clientSrc.contains("if (!e.isNovaMode())"));
+        assertTrue(clientSrc.contains("GALAXIA_NEBULA_TEX"));
+        assertTrue(clientSrc.contains("textures/item/galaxia_nebula.png"));
+    }
+
+    private void assertNovaProcessing(String base, String material) throws IOException {
+        var rules = BenchRules.DATA;
+        String input = "solarion:" + base, option = "solarion:" + material;
+        String output = "solarion:nova_" + base;
+        var recipe = rules.match(input, option);
+        assertNotNull(base, recipe);
+        assertEquals("nova", recipe.type());
+        assertEquals(output, recipe.output());
+        assertEquals(120, recipe.energy());
+        assertEquals(1, recipe.outputCount());
+        assertEquals(1, rules.destination(input, null, option));
+        assertEquals(2, rules.destination(option, input, null));
+        assertNull(rules.match(option, input));
+        assertNull(rules.match(input, null));
+        assertNull(rules.match(input, option.endsWith("black_hole")
+                ? "solarion:pseudo_neutron_star" : "solarion:pseudo_black_hole"));
+        assertNull(getClass().getResource("/data/solarion/recipes/nova_" + base + ".json"));
+        assertFalse(readText("/solarion-guide.json").contains("\"" + output + "\""));
+        assertEquals(output, GuideData.Recipe.processing(recipe).item());
     }
 }

@@ -159,6 +159,10 @@ final class VolcanoCoreWeapons {
     static final class MagmaBladeItem extends SpellWand {
         private final Multimap<Attribute, AttributeModifier> modifiers;
 
+        @Override public net.minecraft.network.chat.Component getName(ItemStack s){
+            return FurnaceCore.name(s,super.getName(s));
+        }
+
         MagmaBladeItem() {
             super(new Item.Properties().durability(Tiers.NETHERITE.getUses()).fireResistant(), "volcano_magma_blade");
             var cfg = DATA.blade();
@@ -187,8 +191,7 @@ final class VolcanoCoreWeapons {
         public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
             stack.hurtAndBreak(1, attacker, p -> p.broadcastBreakEvent(EquipmentSlot.MAINHAND));
             if (attacker instanceof ServerPlayer sp) {
-                Vec3 look = sp.getLookAngle();
-                PixelFx.play(sp, "volcano_blade_slash", sp.getEyePosition().add(look.scale(1.1)), target.position().add(0, target.getBbHeight() * 0.5, 0));
+                if(ForgeGear.core(stack))FurnaceCore.flash(sp,target.position().add(0,.12,0),"core_guard");
             }
             return true;
         }
@@ -219,20 +222,18 @@ final class VolcanoCoreWeapons {
                         double dot = to.normalize().dot(look);
                         candidates.add(new AimCandidate(e.getId(), dot, distSqr));
                     }
-                    int count = cfg.armsRainCount();
+                    int count = FurnaceCore.blades(gear);
                     var assigned = assignArmsRainTargets(count, candidates);
 
                     Vec3 right = new Vec3(-look.z, 0.0, look.x);
                     if (right.lengthSqr() < 1e-4) right = new Vec3(1.0, 0.0, 0.0);
                     else right = right.normalize();
                     Vec3 sigilAt = eye.add(look.scale(1.6)).add(0.0, 0.65, 0.0);
-                    var sigilPkt = new SigilStart("volcano_arms_rain_sigil", level.getGameTime(),
+                    var sigilPkt = new SigilStart(ForgeGear.core(gear)?"core_rain":"volcano_arms_rain_sigil", level.getGameTime(),
                             p.getId(), sigilAt, p.getYRot(), p.getXRot(), level.random.nextLong());
-                    for (var viewer : level.players()) {
-                        if (viewer.position().closerThan(sigilAt, 64)) PlayerSync.startCircle(viewer, sigilPkt);
-                    }
+                    PlayerSync.startCircle(p, sigilPkt);
 
-                    double power = AbilityNumbers.spellPower(data, gear, s);
+                    double power = ForgeGear.power(gear); // Affinity is applied on impact.
                     float dmg = (float) (s.damage() * power);
                     for (int i = 0; i < count; i++) {
                         double side = (i - (count - 1) * 0.5) * 1.15;
@@ -262,12 +263,9 @@ final class VolcanoCoreWeapons {
                     int duration = AbilityNumbers.duration(p, data, s);
                     p.addEffect(new MobEffectInstance(BranchRuntime.FORGE_EMPOWER.get(), duration, 0, false, true, true));
                     Vec3 pos = p.position().add(0, 0.12, 0);
-                    var sigilPkt = new SigilStart("volcano_forge_buff_sigil", level.getGameTime(),
+                    var sigilPkt = new SigilStart(ForgeGear.core(gear)?"core_buff":"volcano_forge_buff_sigil", level.getGameTime(),
                             p.getId(), pos, p.getYRot(), -90f, level.random.nextLong());
-                    for (var viewer : level.players()) {
-                        if (viewer.position().closerThan(pos, 64)) PlayerSync.startCircle(viewer, sigilPkt);
-                    }
-                    PixelFx.play(p, "volcano_forge_buff", pos, pos);
+                    PlayerSync.startCircle(p, sigilPkt);
                     level.playSound(null, p.getX(), p.getY() + 1.0, p.getZ(),
                             SoundEvents.ANVIL_PLACE, SoundSource.PLAYERS, 0.7f, 1.35f);
                     level.playSound(null, p.getX(), p.getY() + 1.0, p.getZ(),
@@ -283,6 +281,10 @@ final class VolcanoCoreWeapons {
     // 2. 熾火の大槌 (volcano_greathammer) — Explosive Melee + 16-Sigil Eruption
     // -----------------------------------------------------------------------
     static final class GreathammerItem extends SwordItem {
+        @Override public net.minecraft.network.chat.Component getName(ItemStack s){
+            return FurnaceCore.name(s,super.getName(s));
+        }
+
         GreathammerItem() {
             super(Tiers.NETHERITE, ForgingRules.DATA.hammerBonus(), ForgingRules.DATA.hammerSpeed(),
                     new Item.Properties().fireResistant());
@@ -299,7 +301,7 @@ final class VolcanoCoreWeapons {
 
             var level = p.serverLevel();
             Vec3 center = target.position().add(0, target.getBbHeight() * 0.4, 0);
-            double r = cfg.blastRadius();
+            double r = cfg.blastRadius()*ForgeGear.reach(stack);
             IN_BLAST.set(true);
             try {
                 var hit = level.getEntitiesOfClass(LivingEntity.class,
@@ -322,7 +324,7 @@ final class VolcanoCoreWeapons {
             } finally {
                 IN_BLAST.set(false);
             }
-            PixelFx.play(p, "volcano_hammer_blast", center, center);
+            if(ForgeGear.core(stack))FurnaceCore.flash(p,target.position().add(0,.12,0),"core_nova");
             level.sendParticles(ParticleTypes.LAVA, center.x, center.y, center.z, 12, 0.6, 0.3, 0.6, 0.14);
             level.playSound(null, center.x, center.y, center.z,
                     VolcanoForge.SFX_HAMMER_SMASH.get(), SoundSource.PLAYERS, 1.0f, 0.92f);
@@ -349,14 +351,17 @@ final class VolcanoCoreWeapons {
 
             var server = p.serverLevel();
             long now = server.getGameTime();
-            var spots = eruptionPositions(p.position(), p.getYRot(), cfg.eruptionStepsPerDir(), cfg.eruptionSpacing()*(1+ForgeGear.bonus(stack,"range")));
+            double spacing=cfg.eruptionSpacing()*ForgeGear.reach(stack);
+            var spots = eruptionPositions(p.position(), p.getYRot(), cfg.eruptionStepsPerDir(), spacing);
+            if(FurnaceCore.form(stack).diagonal()){
+                spots.addAll(eruptionPositions(p.position(),p.getYRot()+45f,cfg.eruptionStepsPerDir(),spacing));
+                FurnaceCore.flash(p,p.position().add(0,.14,0),"core_nova");
+            }
             for (Vec3 raw : spots) {
                 Vec3 ground = snapToGround(server, raw);
-                var sigilPkt = new SigilStart("volcano_eruption_sigil", now,
+                var sigilPkt = new SigilStart(ForgeGear.core(stack)?"core_eruption":"volcano_eruption_sigil", now,
                         -1, ground.add(0, 0.08, 0), 0f, -90f, server.random.nextLong());
-                for (var viewer : server.players()) {
-                    if (viewer.position().closerThan(ground, 64)) PlayerSync.startCircle(viewer, sigilPkt);
-                }
+                PlayerSync.startCircle(p, sigilPkt);
                 var hz = VolcanoForge.VOLCANO_HAZARD.get().create(server);
                 if (hz != null) {
                     hz.setPos(ground.x, ground.y, ground.z);

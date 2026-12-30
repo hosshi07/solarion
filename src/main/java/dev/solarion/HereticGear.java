@@ -176,7 +176,7 @@ public final class HereticGear {
                     caster.displayClientMessage(Component.translatable("message.solarion.mana"), true);
                     return InteractionResultHolder.fail(stack);
                 }
-                if (!HereticProjectile.fireSilverBullet(server, player, ForgeGear.power(stack))) return InteractionResultHolder.fail(stack);
+                if (!HereticProjectile.fireSilverBullet(server, player, stack)) return InteractionResultHolder.fail(stack);
                 price.apply(caster);
                 magic.spendForm(price.cost()).commit(caster);
                 if(!DebugItems.unlimited(player)) player.getCooldowns().addCooldown(this,
@@ -195,10 +195,12 @@ public final class HereticGear {
         @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
             var cfg = HereticForest.SETTINGS.gear();
             lines.add(Component.translatable("tooltip.solarion.silver_bullet",
-                    (int) Math.round(cfg.silverBulletDamage()), cfg.silverBulletUndeadMultiplier()));
-            lines.add(Component.translatable("tooltip.solarion.silver_bullet_mana", cfg.silverBulletMana()));
+                    WeaponTooltip.power(stack,cfg.silverBulletDamage()), cfg.silverBulletUndeadMultiplier()));
+            lines.add(Component.translatable("tooltip.solarion.silver_bullet_mana", WeaponTooltip.mana(stack,cfg.silverBulletMana())));
             lines.add(Component.translatable("tooltip.solarion.silver_bullet_cd",
-                    String.format(java.util.Locale.ROOT, "%.1f", cfg.silverBulletCooldownTicks() / 20.0)));
+                    WeaponTooltip.cooldown(stack,cfg.silverBulletCooldownTicks())));
+            WeaponTooltip.extra(lines,stack,"distance",ForgeGear.number(cfg.silverBulletSpeed()
+                    * Math.round(cfg.silverBulletMaxTicks()*ForgeGear.reach(stack))));
         }
     }
 
@@ -387,12 +389,12 @@ public final class HereticGear {
         @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
             var cfg = HereticForest.SETTINGS.extraGear();
             lines.add(Component.translatable("tooltip.solarion.voltaic_censer",
-                    (int) Math.round(cfg.censerRadius()),
-                    (int) Math.round(cfg.censerDamage()),
+                    WeaponTooltip.reach(stack,cfg.censerRadius()),
+                    WeaponTooltip.power(stack,cfg.censerDamage()),
                     cfg.censerUndeadMultiplier()));
             lines.add(Component.translatable("tooltip.solarion.voltaic_censer_cost",
-                    cfg.censerMana(),
-                    String.format(java.util.Locale.ROOT, "%.1f", cfg.censerCooldownTicks() / 20.0)));
+                    WeaponTooltip.mana(stack,cfg.censerMana()),
+                    WeaponTooltip.cooldown(stack,cfg.censerCooldownTicks())));
         }
     }
 

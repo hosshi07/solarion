@@ -169,6 +169,38 @@
       "output": "solarion:purple_box",
       "energy": 120,
       "ticks": 180
+    },
+    {
+      "type": "nova",
+      "input": "solarion:antares_core",
+      "option": "solarion:pseudo_black_hole",
+      "output": "solarion:nova_antares_core",
+      "energy": 120,
+      "ticks": 180
+    },
+    {
+      "type": "nova",
+      "input": "solarion:vega_breaker",
+      "option": "solarion:pseudo_black_hole",
+      "output": "solarion:nova_vega_breaker",
+      "energy": 120,
+      "ticks": 180
+    },
+    {
+      "type": "nova",
+      "input": "solarion:sirius_lance",
+      "option": "solarion:pseudo_neutron_star",
+      "output": "solarion:nova_sirius_lance",
+      "energy": 120,
+      "ticks": 180
+    },
+    {
+      "type": "nova",
+      "input": "solarion:altair_cleaver",
+      "option": "solarion:pseudo_neutron_star",
+      "output": "solarion:nova_altair_cleaver",
+      "energy": 120,
+      "ticks": 180
     }
   ]
 }

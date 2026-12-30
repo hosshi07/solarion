@@ -103,7 +103,7 @@ final class AbilitySheet {
         var title=Component.translatable(key);
         if(affinity!=null)title.setStyle(attribute(affinity).getStyle());
         if(normal)primary=title;
-        else actions.add(actions.isEmpty()?tr("first",title,cost):title);
+        else actions.add(actions.isEmpty() || ForgeGear.rank(stack)>0?tr("first",title,cost):title);
         if(!detailed)return null;
         var meta=DATA.abilities().get(key);
         rows.add(title.copy().withStyle(ChatFormatting.BOLD));
@@ -197,7 +197,7 @@ final class AbilitySheet {
         } else if(ward)pairPower("ward",s.hp(),(float)(s.hp()*power));
         else {
             // Bell area attacks are resolved by the projectile and pillar handlers, not by a generic bolt.
-            double hit=("volley".equals(meta.metric()) || pillar)
+            double hit=("volley".equals(meta.metric()) || pillar || "arms_rain".equals(s.id()))
                     ? AffinityScaling.damage(data,player,a,(float)(s.damage()*ForgeGear.power(stack)),1,passive)
                     : AbilityNumbers.hit(s.damage()*power,1,passive);
             pairPower("attack",s.damage(),(float)hit);
@@ -214,7 +214,7 @@ final class AbilitySheet {
         }else if(!ward && !buff){
             area("width",s.width(),AbilityNumbers.boltWidth(data,s));
             if(s.kind()==SpellBook.Kind.CIRCLES) {
-                field("number",s.circles()*s.shots());
+                field("number","arms_rain".equals(s.id())?FurnaceCore.blades(stack):s.circles()*s.shots());
                 if(!"volley".equals(meta.metric()))field("interval",time(s.interval()));
             }
         }
@@ -309,6 +309,26 @@ final class AbilitySheet {
         int cost=price(b.affinity(),b.mana());
         var meta=start(b.name(),b.affinity(),Component.translatable(b.control()),false,cost);
         if(meta==null)return;
+        if(stack.getItem() instanceof VolcanoCoreWeapons.GreathammerItem){
+            var hammer=VolcanoCoreWeapons.DATA.hammer();
+            boolean blast=b.name().equals("ability.solarion.hammer_blast");
+            double base=blast?hammer.attackDamage():hammer.eruptionDamage();
+            int mana=blast?0:hammer.eruptionMana();
+            int ticks=blast?b.cooldown():hammer.eruptionCooldownTicks();
+            double damage=base*(blast?ForgeGear.attack(stack):ForgeGear.power(stack));
+            pairPower("attack",base,AffinityScaling.damage(data,player,b.affinity(),(float)damage,1,passive));
+            costs(mana,price(b.affinity(),mana),ticks,blast?ticks:AbilityNumbers.cooldown(data,stack,b.affinity(),ticks));
+            if(!blast){
+                field("number",FurnaceCore.directions(stack)*hammer.eruptionStepsPerDir());
+                double reach=hammer.eruptionSpacing()*hammer.eruptionStepsPerDir();
+                area("range",reach,reach*ForgeGear.reach(stack));
+            }
+            if(blast)area("radius",hammer.blastRadius(),hammer.blastRadius()*ForgeGear.reach(stack));
+            else field("area",blocks(hammer.eruptionRadius()));
+            if(!blast)field("duration",time(hammer.eruptionDurationTicks()));
+            finish(meta);
+            return;
+        }
         pairPower("attack",b.power(),b.power()*AffinityScaling.power(data,b.affinity())*ForgeGear.power(stack)*passive);
         costs(b.mana(),cost,b.cooldown(),AbilityNumbers.cooldown(data,stack,b.affinity(),b.cooldown()));
         if(b.range()>0)area("range",b.range(),b.range()*AffinityScaling.range(data,b.affinity())*ForgeGear.reach(stack));

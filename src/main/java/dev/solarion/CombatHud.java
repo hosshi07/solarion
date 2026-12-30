@@ -180,6 +180,10 @@ public final class CombatHud {
         int base=theme==null ? color("ink") : theme.shadow();
         int accent=theme==null ? color("mana") : theme.accent();
         int light=theme==null ? color("gold") : theme.light();
+        boolean core=wand!=null && ForgeGear.core(ForgeGear.wand(Minecraft.getInstance().player));
+        if(core){
+            rim=0xffda7338; base=0xff24132d; accent=0xffff7130; light=0xffffec8a;
+        }
         int highlight=now<flashEnd ? accent : light;
         for (int i=window.first();i<window.first()+window.count();i++) {
             Slot slot;
@@ -197,6 +201,10 @@ public final class CombatHud {
             int box=active ? layout.selected() : layout.cell();
             int cx=left+box/2;
             if (theme!=null) {
+                if(core){
+                    frame(g,left-2,cy-box/2-2,box+4,box+4,active?light:rim,base,base);
+                    diamond(g,left+box/2,cy-box/2-2,active?light:accent);
+                }
                 g.blit(active ? theme.selected() : theme.motif(),left,cy-box/2,box,box,0f,0f,40,40,40,40);
             } else {
                 frame(g,left,cy-box/2,box,box,active ? highlight : rim,rim,base);

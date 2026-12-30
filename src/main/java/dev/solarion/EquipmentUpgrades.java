@@ -50,7 +50,6 @@ public final class EquipmentUpgrades {
             return Allocation.DATA.weapon();
         if(item instanceof LawTempleAngelGear.AngelicStaffItem)return List.of("attack","mana_cost","cooldown","range");
         if(item instanceof CastleRewards.DemonLordSpearItem)return List.of("attack","ability","cooldown","range");
-        if(item instanceof HereticGear.SilverBulletItem)return List.of("attack","ability","mana_cost","cooldown");
         if(item instanceof DebugItems.AbilityItem && !(item instanceof LawTempleAngelGear.AngelFeatherCharmItem))
             return Allocation.DATA.weapon();
         if(item instanceof ProjectileWeaponItem || item instanceof TridentItem || !track(s).isEmpty()

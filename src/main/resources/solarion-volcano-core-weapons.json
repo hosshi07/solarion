@@ -2,7 +2,7 @@
   "blade": {
     "attackDamage": 11.0,
     "attackSpeed": -2.2,
-    "armsRainCount": 4,
+    "armsRainCount": 2,
     "armsRainFireSeconds": 4,
     "armsRainWindupTicks": 6,
     "armsRainStaggerTicks": 2,

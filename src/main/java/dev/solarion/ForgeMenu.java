@@ -201,8 +201,7 @@ final class ForgeMenu extends AbstractContainerMenu {
                 if(ForgeProgress.stage(Solarion.persisted(sp))<2 || !pay(INGOT.get(),DATA.hearthCost()))return false;
                 inventory.add(new ItemStack(HEARTH.get()));
             }else{
-                var result=s.copy();
-                result.getOrCreateTag().putBoolean(CORE,true);
+                var result=FurnaceCore.transform(s);
                 if(!pay(TROPHIES.get(2).get(),DATA.recipes().get(RECIPES.get(index))))return false;
                 input.setItem(0,result);
             }

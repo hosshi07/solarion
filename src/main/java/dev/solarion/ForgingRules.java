@@ -4,7 +4,7 @@ import java.util.*;
 
 record ForgingRules(List<Battle> battles,int reset,int shardsPerIngot,
                     Map<String,Integer> recipes,List<String> coreRecipes,
-                    double coreBonus,int hearthCost,int fangDrop,double catalystDrop,int repeatCore,
+                    Map<String,Form> forms,int hearthCost,int fangDrop,double catalystDrop,int repeatCore,
                     int bladeBonus,int hammerBonus,float bladeSpeed,float hammerSpeed) {
     static final ForgingRules DATA=FormDefinitions.read("/solarion-forging.json",ForgingRules.class);
     record Battle(double health,int delay,int windup,int fastDelay,int fastWindup,float damage,double radius,
@@ -15,9 +15,15 @@ record ForgingRules(List<Battle> battles,int reset,int shardsPerIngot,
                     shards<1 || shards>64 || first<1 || first>64) throw new IllegalArgumentException("Invalid forge battle");
         }
     }
+    record Form(double attack,double power,double armor,int extraBlades,boolean diagonal,int igniteSeconds){
+        Form {
+            if(!(attack>=0 && power>=0 && armor>=0) || !Double.isFinite(attack+power+armor)
+                    || extraBlades<0 || igniteSeconds<0)throw new IllegalArgumentException("Invalid furnace form");
+        }
+    }
     ForgingRules {
         coreRecipes=coreRecipes==null?List.of():List.copyOf(coreRecipes);
-        if(coreBonus<=0 || !recipes.keySet().equals(new HashSet<>(coreRecipes)) || hearthCost<1 || fangDrop<1 || repeatCore<1 || catalystDrop<0 || catalystDrop>1
+        if(!forms.keySet().equals(recipes.keySet()) || !recipes.keySet().equals(new HashSet<>(coreRecipes)) || hearthCost<1 || fangDrop<1 || repeatCore<1 || catalystDrop<0 || catalystDrop>1
                 || battles.size()!=3 || shardsPerIngot<1 || shardsPerIngot>64 || reset<1 || reset>64
                 || recipes.isEmpty() || recipes.values().stream().anyMatch(v->v<1 || v>64))
             throw new IllegalArgumentException("Invalid forge recipes");

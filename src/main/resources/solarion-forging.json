@@ -53,9 +53,24 @@
   "hammerBonus": 10,
   "bladeSpeed": -2.2,
   "hammerSpeed": -3.2,
-  "coreBonus": 0.16,
   "hearthCost": 4,
   "fangDrop": 2,
   "catalystDrop": 0.15,
-  "repeatCore": 1
+  "repeatCore": 1,
+  "forms": {
+    "volcano_magma_blade": {
+      "attack": 0.18,
+      "power": 0.25,
+      "extraBlades": 2
+    },
+    "volcano_greathammer": {
+      "attack": 0.24,
+      "power": 0.2,
+      "diagonal": true
+    },
+    "volcano_chestplate": {
+      "armor": 0.25,
+      "igniteSeconds": 4
+    }
+  }
 }
