@@ -135,6 +135,12 @@ public final class Encounters extends SimpleJsonResourceReloadListener {
                 ? individual : species.get(affinity.ordinal());
     }
 
+    static List<Double> speciesFactors(String id) {
+        var key = ResourceLocation.tryParse(id);
+        var profile = key == null ? null : profiles.get(key);
+        return profile != null ? profile.factors() : null;
+    }
+
     static double factor(LivingEntity target, PlayerData.Affinity affinity) {
         var id = EntityType.getKey(target.getType());
         var profile = profiles.get(id);

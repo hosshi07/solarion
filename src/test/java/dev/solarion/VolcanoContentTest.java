@@ -411,4 +411,71 @@ public class VolcanoContentTest {
         for(String id:List.of("core_rain","core_buff","core_eruption","core_nova","core_guard"))
             assertTrue(vfx.getAsJsonObject(id).getAsJsonArray("planes").size()>1);
     }
+
+    @Test
+    public void volcanoEncountersHaveBalancedResistancesAndGuideDrops() throws IOException {
+        var expectedDrops = java.util.Map.of(
+                "solarion:forge_upper", List.of("solarion:volcano_slag_shard", "solarion:magma_beast_fang", "solarion:tempering_catalyst"),
+                "solarion:forge_middle", List.of("solarion:volcano_slag_shard", "solarion:tempering_catalyst"),
+                "solarion:forge_deep", List.of("solarion:volcano_slag_shard", "solarion:tempering_catalyst"),
+                "solarion:forge_guardian_one", List.of("solarion:magma_beast_fang", "solarion:forged_ember_ingot"),
+                "solarion:forge_guardian_two", List.of("solarion:smith_spirit_ember", "solarion:forged_ember_ingot"),
+                "solarion:furnace_heart", List.of("solarion:furnace_heart_core", "solarion:forged_ember_ingot")
+        );
+        var guide = readJson("/solarion-guide.json").getAsJsonObject("additionalDrops");
+
+        for (String name : List.of(
+                "forge_upper", "forge_middle", "forge_deep",
+                "forge_guardian_one", "forge_guardian_two", "furnace_heart")) {
+            var enc = readJson("/data/solarion/solarion_encounters/" + name + ".json");
+            var f = enc.getAsJsonArray("factors");
+            assertEquals(name + " factors length", 4, f.size());
+            double nature = f.get(0).getAsDouble();
+            double space = f.get(1).getAsDouble();
+            double order = f.get(2).getAsDouble();
+            double chaos = f.get(3).getAsDouble();
+            for (double v : new double[]{nature, space, order, chaos}) {
+                assertTrue(name + " non-finite factor", Double.isFinite(v));
+            }
+            assertTrue(name + " nature should be resistant [0.55, 0.85], got " + nature, nature >= 0.55 && nature <= 0.85);
+            assertTrue(name + " space should be weak [1.15, 1.35], got " + space, space >= 1.15 && space <= 1.35);
+            assertTrue(name + " order should stay moderate [0.80, 1.15], got " + order, order >= 0.80 && order <= 1.15);
+            assertTrue(name + " chaos should stay moderate [0.80, 1.15], got " + chaos, chaos >= 0.80 && chaos <= 1.15);
+
+            String id = "solarion:" + name;
+            assertTrue("Missing additionalDrops for " + id, guide.has(id));
+            var arr = guide.getAsJsonArray(id);
+            var actual = new java.util.ArrayList<String>();
+            for (var el : arr) actual.add(el.getAsString());
+            assertEquals("additionalDrops mismatch for " + id, expectedDrops.get(id), actual);
+
+            var entry = new net.minecraft.nbt.CompoundTag();
+            Guide.volcanoDrops(entry, id);
+            var drops = entry.getList("drops", net.minecraft.nbt.Tag.TAG_STRING);
+            assertEquals(expectedDrops.get(id).size(), drops.size());
+            // Calling twice must not duplicate drops
+            Guide.volcanoDrops(entry, id);
+            assertEquals(expectedDrops.get(id).size(), entry.getList("drops", net.minecraft.nbt.Tag.TAG_STRING).size());
+
+            var rates = entry.getCompound("rates");
+            switch (id) {
+                case "solarion:forge_upper" -> {
+                    assertEquals(1.0, rates.getDouble("solarion:volcano_slag_shard"), 0.0001);
+                    assertEquals(1.0, rates.getDouble("solarion:magma_beast_fang"), 0.0001);
+                    assertEquals(0.15, rates.getDouble("solarion:tempering_catalyst"), 0.0001);
+                }
+                case "solarion:forge_middle", "solarion:forge_deep" -> {
+                    assertEquals(1.0, rates.getDouble("solarion:volcano_slag_shard"), 0.0001);
+                    assertEquals(0.15, rates.getDouble("solarion:tempering_catalyst"), 0.0001);
+                }
+                case "solarion:furnace_heart" -> {
+                    assertEquals(1.0, rates.getDouble("solarion:furnace_heart_core"), 0.0001);
+                    assertFalse("forged_ember_ingot should stay conditional", rates.contains("solarion:forged_ember_ingot"));
+                }
+                default -> {
+                    assertFalse("first-clear guardian ingot should stay conditional", rates.contains("solarion:forged_ember_ingot"));
+                }
+            }
+        }
+    }
 }

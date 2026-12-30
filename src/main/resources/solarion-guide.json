@@ -46,7 +46,18 @@
     "minecraft:wither": "wither",
     "minecraft:ender_dragon": "dragon"
   },
-  "additionalDrops": {"solarion:archangel":["solarion:archangel_core","solarion:archangel_halo_fragment","solarion:seal_of_law","solarion:angel_feather","minecraft:emerald"],"solarion:crystal_golem":["solarion:radiant_violet_core","solarion:crystal_golem_gauntlet","minecraft:emerald"],"solarion:flower_guardian":["solarion:guardian_core","solarion:guiding_petal","solarion:flower_box","minecraft:emerald"],"minecraft:wither": ["minecraft:nether_star"]},
+  "additionalDrops": {
+    "solarion:archangel": ["solarion:archangel_core", "solarion:archangel_halo_fragment", "solarion:seal_of_law", "solarion:angel_feather", "minecraft:emerald"],
+    "solarion:crystal_golem": ["solarion:radiant_violet_core", "solarion:crystal_golem_gauntlet", "minecraft:emerald"],
+    "solarion:flower_guardian": ["solarion:guardian_core", "solarion:guiding_petal", "solarion:flower_box", "minecraft:emerald"],
+    "solarion:forge_upper": ["solarion:volcano_slag_shard", "solarion:magma_beast_fang", "solarion:tempering_catalyst"],
+    "solarion:forge_middle": ["solarion:volcano_slag_shard", "solarion:tempering_catalyst"],
+    "solarion:forge_deep": ["solarion:volcano_slag_shard", "solarion:tempering_catalyst"],
+    "solarion:forge_guardian_one": ["solarion:magma_beast_fang", "solarion:forged_ember_ingot"],
+    "solarion:forge_guardian_two": ["solarion:smith_spirit_ember", "solarion:forged_ember_ingot"],
+    "solarion:furnace_heart": ["solarion:furnace_heart_core", "solarion:forged_ember_ingot"],
+    "minecraft:wither": ["minecraft:nether_star"]
+  },
   "recipes": [
     {"item":"solarion:ascension_beacon","materials":{"solarion:pure_crystal":3,"solarion:mana_core":1,"solarion:crystal_shell":1}},
     {"item":"solarion:magic_workbench","materials":{"solarion:pale_crystal":2,"solarion:crystal_shell":1,"solarion:pearl_shale":5,"solarion:mana_core":1}},

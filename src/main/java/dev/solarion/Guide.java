@@ -29,6 +29,9 @@ import static dev.solarion.MagicConfig.*;
 @Mod.EventBusSubscriber(modid = Solarion.ID)
 public final class Guide {
     enum Action { TALK, OPEN, RESEARCH, NAVIGATION }
+    private static final Set<String> VOLCANO_ENTITIES = Set.of(
+            "solarion:forge_upper", "solarion:forge_middle", "solarion:forge_deep",
+            "solarion:forge_guardian_one", "solarion:forge_guardian_two", "solarion:furnace_heart");
 
     static void handle(ServerPlayer player, Action action) {
         if (action==Action.NAVIGATION && player!=null && player.isAlive() && !player.isSpectator()) {
@@ -87,8 +90,16 @@ public final class Guide {
                     || BossBars.DATA.themes().containsKey(net.minecraft.resources.ResourceLocation.tryParse(id)));
             entry.putInt("enemyLevel", Encounters.enemyLevel(id));
             entry.putInt("defeatXp", Encounters.defeatXp(id, playerLevel));
-            // Old research snapshots predate personal rewards. Keep pins and read status intact.
+            // Old research snapshots predate personal rewards and volcano elemental resistances. Keep pins and read status intact.
             if (id.equals(Meadow.GUARDIAN.getId().toString())) guardianDrops(entry,id);
+            else if (VOLCANO_ENTITIES.contains(id)) {
+                volcanoDrops(entry,id);
+                var species = Encounters.speciesFactors(id);
+                if (species != null && isAllNeutral(entry)) {
+                    for (var affinity : PlayerData.Affinity.values())
+                        entry.putDouble(affinity.name(), species.get(affinity.ordinal()));
+                }
+            }
             if (!entry.contains("rates")) EntityType.byString(id).ifPresent(type ->
                     entry.put("rates",DropRates.read(player.server.getLootData(),type.getDefaultLootTable(),id)));
             if (Encounters.boostsSecondaryDrops(id)) {
@@ -138,7 +149,43 @@ public final class Guide {
         entry.put("boostable",boostable);
         if (target instanceof FlowerGuardian) guardianDrops(entry,id);
         else if (target instanceof CrystalGolem) golemDrops(entry,id);
+        else if (VOLCANO_ENTITIES.contains(id)) volcanoDrops(entry,id);
         return entry;
+    }
+
+    private static boolean isAllNeutral(CompoundTag entry) {
+        for (var affinity : PlayerData.Affinity.values())
+            if (Math.abs(entry.getDouble(affinity.name()) - 1.0) > 1e-6) return false;
+        return true;
+    }
+
+    static void volcanoDrops(CompoundTag entry, String id) {
+        if (!VOLCANO_ENTITIES.contains(id)) return;
+        var drops = entry.getList("drops", net.minecraft.nbt.Tag.TAG_STRING);
+        for (var item : DATA.additionalDrops().getOrDefault(id, List.of())) {
+            var name = StringTag.valueOf(item);
+            if (!drops.contains(name)) drops.add(name);
+        }
+        entry.put("drops", drops);
+        var rates = entry.getCompound("rates");
+        var cfg = ForgingRules.DATA;
+        switch (id) {
+            case "solarion:forge_upper" -> {
+                rates.putDouble("solarion:volcano_slag_shard", 1.0);
+                rates.putDouble("solarion:magma_beast_fang", cfg.fangDrop() > 0 ? 1.0 : 0.0);
+                rates.putDouble("solarion:tempering_catalyst", cfg.catalystDrop());
+            }
+            case "solarion:forge_middle", "solarion:forge_deep" -> {
+                rates.putDouble("solarion:volcano_slag_shard", 1.0);
+                rates.putDouble("solarion:tempering_catalyst", cfg.catalystDrop());
+            }
+            case "solarion:furnace_heart" ->
+                rates.putDouble("solarion:furnace_heart_core", cfg.repeatCore() > 0 ? 1.0 : 0.0);
+            default -> {
+                // First-clear guardian trophies and ingots intentionally stay unrated (conditional).
+            }
+        }
+        entry.put("rates", rates);
     }
 
     private static void golemDrops(CompoundTag entry,String id) {
