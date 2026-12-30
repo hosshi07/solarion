@@ -2226,7 +2226,7 @@ final class AstralWeapons {
     // 9. GALAXIA (SPACE) — Crystal-cradled Nebula Blade + Dark Nebula Hypernova
     //    (Zero terrain destruction!)
     // -----------------------------------------------------------------------
-    static final class GalaxiaItem extends net.minecraft.world.item.SwordItem implements DebugItems.AbilityItem {
+    static final class GalaxiaItem extends net.minecraft.world.item.SwordItem implements DebugItems.AbilityItem, SpellUser {
         private static final net.minecraft.world.item.Tier TIER = new net.minecraft.world.item.Tier() {
             @Override public int getUses() { return AstralWeaponsRules.DATA.galaxia().durability(); }
             @Override public float getSpeed() { return 9.0f; }
@@ -2245,38 +2245,35 @@ final class AstralWeapons {
                     new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());
         }
 
-        @Override public InteractionResultHolder<ItemStack> use(Level level, Player user, InteractionHand hand) {
-            ItemStack stack = user.getItemInHand(hand);
-            if (!(user instanceof ServerPlayer player)) return InteractionResultHolder.success(stack);
-            if (!DebugItems.unlimited(player) && player.getCooldowns().isOnCooldown(this)) {
-                return InteractionResultHolder.pass(stack);
-            }
-            var cfg = AstralWeaponsRules.DATA.galaxia();
-            if (!spendMana(player, PlayerData.Affinity.SPACE, ForgeGear.reduce(stack,"mana_cost",cfg.mana()))) return InteractionResultHolder.fail(stack);
+        @Override public String profile() { return "galaxia"; }
 
-            ServerLevel server = player.serverLevel();
-            double radius = Mth.clamp(
-                    cfg.baseHypernovaRadius() * AffinityScaling.range(Solarion.get(player), PlayerData.Affinity.SPACE) * ForgeGear.reach(stack),
-                    cfg.baseHypernovaRadius(), cfg.maxHypernovaRadius());
-            DarkNebulaEntity entity = DARK_NEBULA.get().create(server);
-            if (entity != null) {
-                entity.setup(player.getId(), player.getUUID(), cfg.absorbTicks(),
-                        (float) radius, (float) (cfg.skillDamage() * ForgeGear.power(stack)), cfg.skillSlowTicks());
-                entity.moveTo(player.getX(), player.getY(), player.getZ(), 0f, 0f);
-                server.addFreshEntity(entity);
-            }
-            server.playSound(null, player.blockPosition(), SFX_GALAXIA_CHARGE.get(),
-                    SoundSource.PLAYERS, 2.2f, 1.0f);
-            applyCooldown(player, this, PlayerData.Affinity.SPACE, ForgeGear.reduce(stack,"cooldown",cfg.cooldownTicks()));
-            return InteractionResultHolder.success(stack);
+        @Override public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
+            consumer.accept(SpellVisuals.GALAXIA_HAND);
         }
 
-        @Override public void appendHoverText(ItemStack stack, Level level, List<Component> tip, TooltipFlag flag) {
-            var c = AstralWeaponsRules.DATA.galaxia();
-            tip.add(Component.translatable("tooltip.solarion.galaxia",
-                    WeaponTooltip.power(stack,c.skillDamage()), WeaponTooltip.mana(stack,c.mana()), WeaponTooltip.cooldown(stack,c.cooldownTicks())));
-            WeaponTooltip.extra(tip,stack,"radius",
-                    ForgeGear.number(Math.min(c.maxHypernovaRadius(),c.baseHypernovaRadius()*ForgeGear.reach(stack))));
+        @Override public InteractionResultHolder<ItemStack> use(Level level, Player user, InteractionHand hand) {
+            return useSkill(level,user,hand);
+        }
+
+        @Override public boolean executeSkill(ServerPlayer player, SpellBook.Spell skill) {
+            if (skill.kind()!=SpellBook.Kind.NEBULA) {
+                if(!SpellCasting.begin(player,skill)) return false;
+                var sound=skill.kind()==SpellBook.Kind.RIFT ? net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_SWEEP
+                        : net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME;
+                player.serverLevel().playSound(null,player.blockPosition(),sound,SoundSource.PLAYERS,1.1f,.85f);
+                return true;
+            }
+            var stack=ForgeGear.wand(player);
+            var server=player.serverLevel();
+            var entity=DARK_NEBULA.get().create(server);
+            if(entity==null) return false;
+            double radius=AbilityNumbers.nebulaRadius(Solarion.get(player),stack,skill);
+            entity.setup(player.getId(),player.getUUID(),skill.duration(),(float)radius,
+                    (float)(skill.damage()*ForgeGear.power(stack)),AstralWeaponsRules.DATA.galaxia().skillSlowTicks());
+            entity.moveTo(player.getX(),player.getY(),player.getZ(),0f,0f);
+            if(!server.addFreshEntity(entity)) return false;
+            server.playSound(null,player.blockPosition(),SFX_GALAXIA_CHARGE.get(),SoundSource.PLAYERS,2.2f,1.0f);
+            return true;
         }
     }
 
@@ -2296,7 +2293,7 @@ final class AstralWeapons {
 
     @SubscribeEvent
     public static void onGalaxiaHurt(LivingHurtEvent event) {
-        if (GALAXIA_SPLASH_GUARD.get()) return;
+        if (GALAXIA_SPLASH_GUARD.get() || !event.getSource().is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK)) return;
         if (event.getEntity().level().isClientSide || event.getAmount() <= 0f) return;
         if (!(event.getSource().getEntity() instanceof ServerPlayer attacker)) return;
         if (event.getSource().getDirectEntity() != attacker) return;

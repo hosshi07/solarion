@@ -77,13 +77,16 @@ final class SigilRenderer {
 
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut e) { shows.clear(); }
 
+    static void ensureLoaded() {
+        if (art != null) return;
+        try { reload(Minecraft.getInstance().getResourceManager()); }
+        catch (IOException ex) { throw new UncheckedIOException(ex); }
+    }
+
     static void start(SigilStart packet) {
         var level = Minecraft.getInstance().level;
         if(PocketFx.matches(packet)) PocketFx.begin(packet);
-        if (art == null) {
-            try { reload(Minecraft.getInstance().getResourceManager()); }
-            catch (IOException ex) { throw new UncheckedIOException(ex); }
-        }
+        ensureLoaded();
         var pattern = patterns.get(packet.definition());
         if(level!=null && packet.definition().startsWith("branch_")){
             var owner=level.getEntity(packet.anchor());
@@ -112,19 +115,21 @@ final class SigilRenderer {
     }
 
     @SubscribeEvent public static void render(RenderLevelStageEvent event) {
-        if (shows.isEmpty()) return;
+        var mc = Minecraft.getInstance();
+        var level = mc.level;
+        boolean ambient = level != null && WorldLibraryClient.hasAmbientSigils(level, event.getCamera().getPosition());
+        if (shows.isEmpty() && !ambient) return;
         // Preserve the world view before Forge switches stacks for the end-of-level event.
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
             VIEW.set(event.getPoseStack().last().pose());
             return;
         }
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
-        var mc = Minecraft.getInstance();
-        var level = mc.level;
         if (level == null) { shows.clear(); return; }
         double now = (double) level.getGameTime() + event.getPartialTick();
         shows.removeIf(s -> s.level != level || now - s.packet.start() >= lifetime(s) || now < s.packet.start() - 20);
-        if (shows.isEmpty()) return;
+        if (shows.isEmpty() && !ambient) return;
+        if (ambient) ensureLoaded();
         var camera = event.getCamera();
         var eye = camera.getPosition();
         shows.sort(Comparator.comparingDouble(s -> s.packet.position().distanceToSqr(eye)));
@@ -305,7 +310,9 @@ final class SigilRenderer {
                 var center = anchor.subtract(eye);
                 double distance = center.length();
                 var parts = distance > art.simplifyAt() ? show.pattern.far() : show.pattern.near();
-                var color = show.pattern.palette()[i % show.pattern.palette().length];
+                var palette = show.pattern.palette();
+                boolean multiTone = "wave_star_sigil".equals(p.definition());
+                var color = palette[i % palette.length];
                 double lock = style.assemble() + i * s.interval();
                 double t = limit(age / lock);
                 double fade = limit((lifetime(show) - age) / style.fade());
@@ -314,13 +321,16 @@ final class SigilRenderer {
                 double scale = s.radius() * style.scale() * (1 - style.recoil() * pulse);
                 double seed = ((p.seed() >>> i) & 15) * TAU / 16;
 
-                var brush = new Brush(mesh, center, right, up, axis, scale,
-                        art.minPixels() * pixel * distance, color);
+                double minWidth = art.minPixels() * pixel * distance;
                 double activeAge = Math.max(0.0, age - lock);
+                int pieceIdx = 0;
                 for (var piece : parts) {
                     var part = piece.part();
                     double progress = limit((t - part.at()) / part.span());
+                    pieceIdx++;
                     if (progress <= 0) continue;
+                    int pieceColor = multiTone ? palette[(pieceIdx - 1) % palette.length] : color;
+                    var brush = new Brush(mesh, center, right, up, axis, scale, minWidth, pieceColor);
                     double timeLeft = (1 - t) * lock;
                     // Fast alignment spin during assembly, then continuous slow layer rotation while active
                     double spin = -Math.toRadians(part.spin()) * timeLeft * (1 - t) * 0.5
@@ -331,11 +341,41 @@ final class SigilRenderer {
                 count++;
             }
         }
+        if (ambient && art != null) {
+            int[] rem = {art.maxSymbols() - symbols};
+            WorldLibraryClient.renderAmbientSigils(mesh, level, eye, now, pixel, rem);
+        }
         tess.end();
         RenderSystem.defaultBlendFunc();
         RenderSystem.depthMask(true);
         RenderSystem.enableCull();
         RenderSystem.disableBlend();
+    }
+
+    /** Draw a persistent multi-tone 3D sigil at an arbitrary world position and axis. */
+    static void drawWorldSigil(SpellVisuals.Mesh mesh, Vec3 worldPos, Vec3 eye, Vec3 axis,
+                               String id, double ticks, double pixel, double scaleMul, double alpha, int[] remaining) {
+        var pattern = patterns.get(id);
+        if (pattern == null || art == null) return;
+        var style = pattern.style();
+        var center = worldPos.subtract(eye);
+        double distance = center.length();
+        double cullDist = Math.max(120.0, style.scale() * scaleMul * 8.0);
+        if (distance > cullDist) return;
+        var normAxis = axis.lengthSqr() < 1e-6 ? new Vec3(0, 1, 0) : axis.normalize();
+        var right = basisRight(normAxis);
+        var up = normAxis.cross(right).normalize();
+        var parts = distance > art.simplifyAt() ? pattern.far() : pattern.near();
+        var palette = pattern.palette();
+        double minWidth = art.minPixels() * pixel * distance;
+        int idx = 0;
+        for (var piece : parts) {
+            int color = palette[idx++ % palette.length];
+            var brush = new Brush(mesh, center, right, up, normAxis, style.scale() * scaleMul, minWidth, color);
+            double spin = Math.toRadians((ticks * piece.part().idleSpin()) % 360.0);
+            int used = brush.draw(piece, 1.0, spin, 0.0, style, alpha, 0.0, Math.max(0, remaining[0]));
+            remaining[0] -= used;
+        }
     }
 
     // A persistent, wall-facing emblem uses the same precompiled strokes as cast sigils.

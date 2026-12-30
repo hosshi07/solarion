@@ -49,6 +49,9 @@ public final class TradeTown extends SavedData {
         var town=get(w);
         if(town.center()==null)town.find(w);
     }
+    private boolean overlapsShrine(ServerLevel w){
+        return AbandonedShrine.location(w).filter(site->ShrineSite.conflictsWithTown(site.center(),candidate)).isPresent();
+    }
     private void find(ServerLevel w){
         var rules=TradeCatalog.DATA;
         int extra=TownQuarter.CFG.fallbackDistance()-rules.maxDistance();
@@ -68,7 +71,7 @@ public final class TradeTown extends SavedData {
             candidate=spawn.offset((int)Math.round(Math.cos(angle)*distance),0,(int)Math.round(Math.sin(angle)*distance));
             attempt++;
             int dx=Math.max(rules.width()/2,TownTerrain.extent()),dz=Math.max(rules.depth()/2,TownTerrain.extent());
-            if(!w.getWorldBorder().isWithinBounds(candidate.offset(dx,0,dz))
+            if(overlapsShrine(w) || !w.getWorldBorder().isWithinBounds(candidate.offset(dx,0,dz))
                     || !w.getWorldBorder().isWithinBounds(candidate.offset(-dx,0,-dz))){candidate=null;return;}
             started=w.getGameTime();
             ChunkPos.rangeClosed(new ChunkPos(candidate.offset(-dx,0,-dz)),new ChunkPos(candidate.offset(dx,0,dz)))
@@ -77,7 +80,7 @@ public final class TradeTown extends SavedData {
         boolean timeout=w.getGameTime()-started>rules.waitTicks();
         if(!timeout && chunks.stream().anyMatch(pos->w.getChunkSource().getChunkNow(pos.x,pos.z)==null))return;
         try{
-            if(timeout)return;
+            if(timeout || overlapsShrine(w))return;
             var center=TownTerrain.prepare(w,candidate);
             if(center==null)return;
             var positions=new CompoundTag();

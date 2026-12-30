@@ -50,7 +50,7 @@ final class AbilitySheet {
         var summon=CastleRewards.Summoner.of(item);
         if(summon!=null)sheet.summon(summon);
         else if(item instanceof FormItem token)sheet.form(token.definition());
-        else if(item instanceof SpellWand wand)sheet.spells(wand.book);
+        else if(item instanceof SpellUser wand)sheet.spells(wand.book());
         else if(item instanceof ButterflyWand)sheet.starter();
         else if(entry.skills()!=null)for(var skill:entry.skills())sheet.basic(skill);
         if(!detailed){
@@ -197,17 +197,25 @@ final class AbilitySheet {
         } else if(ward)pairPower("ward",s.hp(),(float)(s.hp()*power));
         else {
             // Bell area attacks are resolved by the projectile and pillar handlers, not by a generic bolt.
-            double hit=("volley".equals(meta.metric()) || pillar || "arms_rain".equals(s.id()))
+            double hit=("volley".equals(meta.metric()) || pillar || s.kind()==SpellBook.Kind.NEBULA || "arms_rain".equals(s.id()))
                     ? AffinityScaling.damage(data,player,a,(float)(s.damage()*ForgeGear.power(stack)),1,passive)
                     : AbilityNumbers.hit(s.damage()*power,1,passive);
             pairPower("attack",s.damage(),(float)hit);
         }
         costs(s.mana(),cost,s.cooldown(),AbilityNumbers.cooldown(data,stack,a,s.cooldown()));
+        if(s.kind()==SpellBook.Kind.NEBULA) {
+            area("radius",s.radius(),AbilityNumbers.nebulaRadius(data,stack,s));
+            field("start",time(s.duration()));
+            finish(meta);
+            return;
+        }
         if(!ward && !buff)area("range",s.range(),s.range()*reach);
         if(pillar) {
             field("number",LawTempleContent.JudgmentBellItem.PILLARS);
             area("radius",s.width(),s.width());
             field("start",time(LawTempleContent.JudgmentBellItem.WINDUP));
+        }else if(s.kind()==SpellBook.Kind.RIFT){
+            area("width",s.width(),AbilityNumbers.laserWidth(data,s,reach));
         }else if(s.kind()==SpellBook.Kind.LASER){
             area("width",s.width(),AbilityNumbers.laserWidth(data,s,reach));
             field("interval",time(s.interval()));

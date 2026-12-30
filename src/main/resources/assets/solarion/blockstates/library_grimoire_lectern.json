@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "solarion:block/library_grimoire_lectern"
+    },
+    "facing=east": {
+      "model": "solarion:block/library_grimoire_lectern",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "solarion:block/library_grimoire_lectern",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "solarion:block/library_grimoire_lectern",
+      "y": 270
+    }
+  }
+}

@@ -241,7 +241,7 @@ final class PlayerSync {
     }
     static void editMap(MapEdit change) { CHANNEL.sendToServer(change); }
 
-    enum Route { CAVE, VAULT, WARP, MEADOW, TEMPLE, TEMPLE_WARP, VOLCANO, VOLCANO_WARP, TOWN, CHART_PETAL, CHART_FOREST, CHART_RUIN, CHART_CEMETERY, CHART_SHRINE, CHART_ASTRAL }
+    enum Route { CAVE, VAULT, WARP, MEADOW, TEMPLE, TEMPLE_WARP, VOLCANO, VOLCANO_WARP, TOWN, CHART_PETAL, CHART_FOREST, CHART_RUIN, CHART_CEMETERY, CHART_SHRINE, CHART_ASTRAL, CHART_LIBRARY }
     static void route(Route route) { CHANNEL.sendToServer(route); }
     static void chart(ServerPlayer player,net.minecraft.nbt.CompoundTag data) {
         CHANNEL.send(PacketDistributor.PLAYER.with(()->player),new Chart(data));

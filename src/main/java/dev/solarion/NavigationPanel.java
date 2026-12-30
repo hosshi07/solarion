@@ -21,7 +21,7 @@ final class NavigationPanel {
         w=width-side-20;
         mapX=x+width-side-6;
         mapY=y+6;
-        for (var route:new Route[]{Route.TOWN,Route.MEADOW,Route.CAVE,Route.VAULT,Route.TEMPLE,Route.VOLCANO,Route.CHART_PETAL,Route.CHART_FOREST,Route.CHART_RUIN,Route.CHART_CEMETERY,Route.CHART_SHRINE,Route.CHART_ASTRAL}) {
+        for (var route:new Route[]{Route.TOWN,Route.MEADOW,Route.CAVE,Route.VAULT,Route.TEMPLE,Route.VOLCANO,Route.CHART_PETAL,Route.CHART_FOREST,Route.CHART_RUIN,Route.CHART_CEMETERY,Route.CHART_SHRINE,Route.CHART_ASTRAL,Route.CHART_LIBRARY}) {
             int icon=switch(route) { case TOWN->GuideButton.FLAG; case MEADOW->8; case CAVE->GuideButton.CAVE; case TEMPLE->GuideButton.CRYSTAL; case VOLCANO->GuideButton.CAVE; default->GuideButton.VAULT; };
             var button=new GuideButton(text("start"),icon,x,y,w,26,b->PlayerSync.route(route));
             button.navigation=true;

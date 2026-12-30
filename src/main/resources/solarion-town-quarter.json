@@ -1,4 +1,5 @@
 {
+  "shrineBuffer": 24,
   "radius": 37,
   "fallbackDistance": 256,
   "avenue": 21,

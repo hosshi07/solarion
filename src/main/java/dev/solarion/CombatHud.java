@@ -165,13 +165,13 @@ public final class CombatHud {
 
     private static void wand(GuiGraphics g, MagicState.Display data, long now, int x, int bottom) {
         var wand=SpellWand.held(Minecraft.getInstance().player);
-        var item=wand==null ? Magic.WAND.get() : wand;
+        var item=wand==null ? Magic.WAND.get() : (net.minecraft.world.item.Item)wand;
         var theme=ui.items().get(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(item));
         var playerData=ClientPlayerData.current().orElse(null);
         var layout=ui.layout();
         var settings=wand==null ? null : wand.settings(SpellVisuals.state);
         var abilities=Ability.values();
-        int count=wand==null ? abilities.length : wand.book.skills().size();
+        int count=wand==null ? abilities.length : wand.book().skills().size();
         if (count==0) return;
         int selected=wand==null ? data.selected().ordinal() : Math.floorMod(settings.getInt("selected"),count);
         var window=layout.window(count,selected);
@@ -192,9 +192,10 @@ public final class CombatHud {
                 slot=new Slot(a.id(),i,AffinityScaling.mana(playerData,a.affinity(),a.cost()),
                         AffinityScaling.cooldownWithPassives(playerData,a.affinity(),a.cooldown()),data.ready(a),a.title());
             } else {
-                var a=wand.book.slot(i);
-                slot=new Slot(a.id(),a.glyph(),AffinityScaling.mana(playerData,a.affinity(),a.mana()),
-                        AffinityScaling.cooldownWithPassives(playerData,a.affinity(),a.cooldown()),
+                var a=wand.book().slot(i);
+                var gear=ForgeGear.wand(Minecraft.getInstance().player);
+                slot=new Slot(a.id(),a.glyph(),AffinityScaling.mana(playerData,a.affinity(),ForgeGear.reduce(gear,"mana_cost",a.mana())),
+                        AbilityNumbers.cooldown(playerData,gear,a.affinity(),a.cooldown()),
                         settings.getLong(a.id()),SpellWand.title(a));
             }
             boolean active=i==selected;
@@ -246,10 +247,10 @@ public final class CombatHud {
             g.blit(icon,x,y,16,16,0f,0f,24,24,24,24);
             return true;
         }
-        if(item instanceof SpellWand wand){
-            var spell=wand.book.normal();
+        if(item instanceof SpellUser wand){
+            var spell=wand.book().normal();
             if(spell==null || !key.equals(AbilityCatalog.spellKey(spell))){
-                spell=wand.book.skills().stream().filter(s->key.equals(AbilityCatalog.spellKey(s))).findFirst().orElse(null);
+                spell=wand.book().skills().stream().filter(s->key.equals(AbilityCatalog.spellKey(s))).findFirst().orElse(null);
             }
             if(spell==null)return false;
             g.blit(SKILLS,x,y,16,16,spell.glyph()*24f,0f,24,24,120,24);

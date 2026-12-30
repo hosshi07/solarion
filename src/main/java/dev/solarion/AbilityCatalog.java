@@ -33,9 +33,9 @@ final class AbilityCatalog {
             var form=token.definition();
             if(form.normal()!=null)keys.add(form.normal().label());
             for(var skill:form.skills())keys.add(skill.label());
-        }else if(item instanceof SpellWand wand){
-            if(wand.book.normal()!=null)keys.add(spellKey(wand.book.normal()));
-            for(var spell:wand.book.skills())keys.add(spellKey(spell));
+        }else if(item instanceof SpellUser wand){
+            if(wand.book().normal()!=null)keys.add(spellKey(wand.book().normal()));
+            for(var spell:wand.book().skills())keys.add(spellKey(spell));
         }else if(item instanceof ButterflyWand){
             for(var ability:Ability.values())keys.add("ability.solarion."+ability.id());
         }else if(entry!=null && entry.skills()!=null){

@@ -1,0 +1,44 @@
+[
+  {
+    "prompt": "Brass clockwork automaton halberd slash slicing through parchment air with crisp porcelain and golden gear chime resonance, isolated game sound effect",
+    "seconds": 1.1,
+    "seed": 91201,
+    "out": "solarion/src/main/resources/assets/solarion/sounds/library_automaton_slash.ogg"
+  },
+  {
+    "prompt": "Ancient brass seal circle snapping shut on stone floor with a deep resonant library bell hum and crystalline silence pulse, isolated magic game sound effect",
+    "seconds": 1.6,
+    "seed": 91202,
+    "out": "solarion/src/main/resources/assets/solarion/sounds/library_automaton_seal.ogg"
+  },
+  {
+    "prompt": "Enchanted grimoire pages fluttering rapidly followed by three sparkling cyan and amethyst arcane bolts launching in a musical shimmer, isolated game sound effect",
+    "seconds": 1.5,
+    "seed": 91203,
+    "out": "solarion/src/main/resources/assets/solarion/sounds/library_weaver_volley.ogg"
+  },
+  {
+    "prompt": "Delicate dimensional bookmark blink warp with crisp page snap and glassy astral chime vanish, isolated game sound effect",
+    "seconds": 1.0,
+    "seed": 91204,
+    "out": "solarion/src/main/resources/assets/solarion/sounds/library_weaver_blink.ogg"
+  },
+  {
+    "prompt": "Giant brass armillary sphere gears clicking into alignment and charging a resonant celestial starlight prism hum before firing, isolated sci-fantasy game sound effect",
+    "seconds": 1.9,
+    "seed": 91205,
+    "out": "solarion/src/main/resources/assets/solarion/sounds/library_astrolabe_charge.ogg"
+  },
+  {
+    "prompt": "Focused celestial starlight prism beam blasting across a grand stone cathedral library with crystalline harmonic roar, isolated game sound effect",
+    "seconds": 1.8,
+    "seed": 91206,
+    "out": "solarion/src/main/resources/assets/solarion/sounds/library_astrolabe_beam.ogg"
+  },
+  {
+    "prompt": "Heavy arcane gravity pulse imploding and bursting outward in a shimmering brass and amethyst shockwave ring, isolated game sound effect",
+    "seconds": 1.6,
+    "seed": 91207,
+    "out": "solarion/src/main/resources/assets/solarion/sounds/library_astrolabe_gravity.ogg"
+  }
+]

@@ -33,7 +33,7 @@
       "renewal_dew", "bloom_return", "geode_return", "heaven_return", "astral_return", "shrine_return", "forge_return_one", "forge_return_two", "furnace_return",
       "guardian_seed", "flower_box", "white_box", "purple_box", "magic_workbench",
       "travel_crystal", "weapon_stand",
-      "chart_petal", "chart_forest", "chart_ruin", "chart_cemetery", "chart_shrine", "chart_astral",
+      "chart_petal", "chart_forest", "chart_ruin", "chart_cemetery", "chart_shrine", "chart_astral", "chart_library",
       "merchant_satchel", "wayfarer_lantern", "town_compass", "miner_charm", "collector_magnet",
       "small_skill_crystal", "large_skill_crystal", "guardian_core",
       "voltaic_bolt", "silvered_fang", "crimson_vial", "grave_ash", "silver_ingot", "crimson_gem",
@@ -61,7 +61,8 @@
       "shrine_mossy_stairs", "shrine_mossy_slab", "shrine_roof_stairs", "shrine_roof_slab", "shrine_torii_beam", "shrine_ofuda_pillar", "shrine_cedar_lattice", "shrine_komainu", "shrine_offering_box", "shrine_ema_rack", "shrine_gravel",
       "trade_plaster_wall", "trade_timber_beam", "trade_stone_plinth", "trade_cobble", "trade_cobble_mosaic", "trade_roof_tile", "trade_roof_stairs", "trade_roof_slab",
       "trade_awning_emerald", "trade_awning_cobalt", "trade_awning_plum", "trade_awning_ochre",
-      "trade_counter", "trade_sign_consumables", "trade_sign_materials", "trade_sign_books", "trade_sign_utilities", "trade_streetlamp"
+      "trade_counter", "trade_sign_consumables", "trade_sign_materials", "trade_sign_books", "trade_sign_utilities", "trade_streetlamp",
+      "library_ivory_stone", "library_ivory_brick", "library_ivory_stairs", "library_ivory_slab", "library_slate_tile", "library_gilded_pillar", "library_carved_cornice", "library_carpet_indigo", "library_stained_glass", "library_dome_glass", "library_brass_railing", "library_walnut_planks", "library_bookshelf", "library_arcane_bookshelf", "library_star_lantern", "library_candelabra", "library_rune_floor_lamp", "library_sigil_floor", "library_grimoire_lectern", "library_book_stack", "library_celestial_orrery"
     ]
   },
   {
@@ -76,7 +77,8 @@
       "angel_judgment_spawn_egg", "angel_prayer_spawn_egg", "angel_support_spawn_egg", "angel_guardian_spawn_egg", "archangel_spawn_egg",
       "starman_spawn_egg", "outer_fish_spawn_egg", "gitogremitok_spawn_egg", "tzitzimitl_spawn_egg",
       "shrine_oni_spawn_egg", "shrine_tengu_spawn_egg", "shrine_kappa_spawn_egg", "shrine_lantern_spawn_egg", "shrine_umbrella_spawn_egg", "shrine_one_eye_spawn_egg", "shrine_nine_tails_spawn_egg",
-      "forge_upper_spawn_egg", "forge_middle_spawn_egg", "forge_deep_spawn_egg", "forge_guardian_one_spawn_egg", "forge_guardian_two_spawn_egg", "furnace_heart_spawn_egg"
+      "forge_upper_spawn_egg", "forge_middle_spawn_egg", "forge_deep_spawn_egg", "forge_guardian_one_spawn_egg", "forge_guardian_two_spawn_egg", "furnace_heart_spawn_egg",
+      "library_automaton_spawn_egg", "library_weaver_spawn_egg", "library_astrolabe_spawn_egg"
     ]
   }
 ]

@@ -6,6 +6,17 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class TownQuarterTest {
+    @Test public void shrineAndTownReserveTheirEntireFootprints(){
+        var center=net.minecraft.core.BlockPos.ZERO;
+        int extra=TownTerrain.extent()+TownQuarter.CFG.shrineBuffer();
+        assertTrue(ShrineSite.conflictsWithTown(center,center.above(100)));
+        assertTrue(ShrineSite.conflictsWithTown(center,center.south(extra+ShrineSite.SOUTH)));
+        assertFalse(ShrineSite.conflictsWithTown(center,center.south(extra+ShrineSite.SOUTH+1)));
+        assertTrue(ShrineSite.conflictsWithTown(center,center.north(extra+ShrineSite.NORTH)));
+        assertFalse(ShrineSite.conflictsWithTown(center,center.north(extra+ShrineSite.NORTH+1)));
+        assertTrue(ShrineSite.conflictsWithTown(center,center.east(extra+ShrineSite.HALF_WIDTH)));
+        assertFalse(ShrineSite.conflictsWithTown(center,center.west(extra+ShrineSite.HALF_WIDTH+1)));
+    }
     @Test public void chartsHaveArtAndAreCheaperThanBooks(){
         var prices=new HashMap<String,Integer>();
         for(var o:TradeCatalog.DATA.offers())prices.put(o.id(),o.price());
@@ -15,7 +26,10 @@ public class TownQuarterTest {
             var sale=TradeCatalog.DATA.offers().stream().filter(o->o.item().equals("solarion:"+map.key())).findFirst().orElseThrow();
             assertEquals("books",sale.merchant());
             assertTrue(sale.wins().isEmpty());
-            assertTrue(sale.price()>0 && sale.price()<prices.get("book_"+references.get(i++)));
+            if(map.route()==PlayerSync.Route.CHART_LIBRARY){
+                assertEquals(50,sale.price());
+                assertEquals(1,sale.count());
+            }else assertTrue(sale.price()>0 && sale.price()<prices.get("book_"+references.get(i++)));
             assertNotNull(getClass().getResource("/assets/solarion/textures/item/"+map.key()+".png"));
             assertNotNull(getClass().getResource("/assets/solarion/models/item/"+map.key()+".json"));
         }

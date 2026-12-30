@@ -1,5 +1,9 @@
 {
   "items": {
+    "solarion:galaxia": {
+      "role": "ability_info.solarion.role.galaxia",
+      "hint": "ability_info.solarion.hint.galaxia"
+    },
     "solarion:butterfly_wand": {
       "role": "ability_info.solarion.role.butterfly_wand",
       "hint": "ability_info.solarion.hint.butterfly_wand"
@@ -74,6 +78,24 @@
     }
   },
   "abilities": {
+    "ability.solarion.dark_nebula": {
+      "description": "ability_info.solarion.desc.dark_nebula",
+      "target": "ability_info.solarion.target.dark_nebula",
+      "effect": "ability_info.solarion.effect.dark_nebula",
+      "metric": "blast"
+    },
+    "ability.solarion.wave_star": {
+      "description": "ability_info.solarion.desc.wave_star",
+      "target": "ability_info.solarion.target.wave_star",
+      "effect": "ability_info.solarion.effect.wave_star",
+      "metric": "multi"
+    },
+    "ability.solarion.cosmic_rupture": {
+      "description": "ability_info.solarion.desc.cosmic_rupture",
+      "target": "ability_info.solarion.target.cosmic_rupture",
+      "effect": "ability_info.solarion.effect.cosmic_rupture",
+      "metric": "slash"
+    },
     "ability.solarion.arrow": {
       "description": "ability_info.solarion.desc.arrow",
       "target": "ability_info.solarion.target.arrow",

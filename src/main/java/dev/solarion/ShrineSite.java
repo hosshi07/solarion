@@ -42,6 +42,17 @@ public record ShrineSite(BlockPos center,BlockPos hall,BlockPos chest,List<Block
         return new ShrineSite(points.get(0),points.get(1).above(),points.get(2).above(),
                 List.copyOf(points.subList(4,7)),points.get(3),List.copyOf(points.subList(7,points.size())));
     }
+    // Include the southern approach, spirit cedars and grading, not only the hall.
+    static final int HALF_WIDTH=38, NORTH=26, SOUTH=46;
+
+    static boolean conflictsWithTown(BlockPos shrine,BlockPos town){
+        if(town==null)return false;
+        int margin=TownTerrain.extent()+TownQuarter.CFG.shrineBuffer();
+        int dz=town.getZ()-shrine.getZ();
+        return Math.abs(town.getX()-shrine.getX())<=HALF_WIDTH+margin
+                && dz>=-NORTH-margin && dz<=SOUTH+margin;
+    }
+
     static final class Search {
         private static final TicketType<ChunkPos> REGION=TicketType.create("solarion_shrine",Comparator.comparingLong(ChunkPos::toLong));
         private final List<ChunkPos> pending=new ArrayList<>();
@@ -61,9 +72,10 @@ public record ShrineSite(BlockPos center,BlockPos hall,BlockPos chest,List<Block
                 DATA.shrines().forEach(v->targets.add(offset.apply(v)));
                 DATA.patrol().forEach(v->targets.add(offset.apply(v)));
                 started=w.getGameTime();
+                if(conflictsWithTown(c,TradeTown.get(w).center()))return true;
                 if(targets.stream().anyMatch(p->!w.getWorldBorder().isWithinBounds(p)))return true;
-                var min=new ChunkPos(c.offset(-38,0,-26));
-                var max=new ChunkPos(c.offset(38,0,46));
+                var min=new ChunkPos(c.offset(-HALF_WIDTH,0,-NORTH));
+                var max=new ChunkPos(c.offset(HALF_WIDTH,0,SOUTH));
                 if(!w.getWorldBorder().isWithinBounds(min) || !w.getWorldBorder().isWithinBounds(max))return true;
                 ChunkPos.rangeClosed(min,max).forEach(pos->{
                     pending.add(pos);
@@ -76,6 +88,8 @@ public record ShrineSite(BlockPos center,BlockPos hall,BlockPos chest,List<Block
         ShrineSite finish(ServerLevel w){
             try{
                 if(pending.isEmpty() || w.getGameTime()-started>DATA.chunkWait())return null;
+                // The town may have finished loading while these tickets were outstanding.
+                if(conflictsWithTown(targets.get(0),TradeTown.get(w).center()))return null;
                 var points=new ArrayList<BlockPos>();
                 for(var target:targets){
                     var pos=w.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,target);

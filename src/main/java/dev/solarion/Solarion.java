@@ -28,6 +28,7 @@ public final class Solarion {
         context.registerConfig(ModConfig.Type.SERVER, GrowthConfig.SPEC, "solarion-growth.toml");
         context.registerConfig(ModConfig.Type.SERVER, FormConfig.SPEC, "solarion-form.toml");
         VolcanoForge.register(context.getModEventBus());
+        WorldLibrary.register(context.getModEventBus());
         Progression.register(context.getModEventBus());
         StoneCave.register(context.getModEventBus());
         Meadow.register(context.getModEventBus());

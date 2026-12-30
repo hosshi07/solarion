@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "solarion:block/library_ivory_stone",
+    "bottom": "solarion:block/library_slate_tile",
+    "side": "solarion:block/library_ivory_brick"
+  }
+}

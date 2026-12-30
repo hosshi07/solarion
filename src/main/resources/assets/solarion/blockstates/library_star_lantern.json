@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "solarion:block/library_star_lantern"
+    },
+    "hanging=true": {
+      "model": "solarion:block/library_star_lantern_hanging"
+    }
+  }
+}

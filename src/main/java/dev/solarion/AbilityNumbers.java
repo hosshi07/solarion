@@ -46,6 +46,11 @@ final class AbilityNumbers {
         return AffinityScaling.range(data,s.affinity())*(1+ForgeGear.bonus(gear,"range"));
     }
 
+    static double nebulaRadius(PlayerData data,ItemStack gear,Spell s) {
+        return net.minecraft.util.Mth.clamp(s.radius()*spellReach(data,gear,s),s.radius(),
+                AstralWeaponsRules.DATA.galaxia().maxHypernovaRadius());
+    }
+
     static double boltWidth(PlayerData data,Spell s) {
         return s.width()*BranchEffects.reach(data,s.affinity());
     }

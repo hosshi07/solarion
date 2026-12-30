@@ -70,6 +70,8 @@ final class Atlas {
         if(MC.level.dimension()==PocketSpace.KEY) return Component.translatable("dimension.solarion.pocket_space");
         if(MC.level.dimension()==Castle.KEY) return Component.translatable("dimension.solarion.elisabeth_castle");
         var p=MC.player;
+        if(home() && data.contains("librarySite") && WorldLibraryRules.DATA.inside(point("librarySite"),p.blockPosition()))
+            return text("chart_library");
         if(home() && data.getBoolean("inTemple"))return text("law_site");
         for (var key:List.of("vault","cave","warp","templeWarp","temple","volcano","town")) {
             if (home() && data.contains(key) && BlockPos.of(data.getLong(key)).closerToCenterThan(p.position(),AtlasRules.DATA.arrival()))
@@ -166,13 +168,19 @@ final class Atlas {
                     g.blit(tex,l,t,px((a+1)*span)-l,py((b+1)*span)-t,0f,0f,128,128,128,128);
                     if (full) for (var key:tile.labels.getAllKeys()) {
                         var pos=BlockPos.of(tile.labels.getLong(key));
-                        if (inside(px(pos.getX()),py(pos.getZ()))) names.putIfAbsent(key,pos);
+                        if(home() && data.contains("librarySite")){
+                        var center=point("librarySite");
+                        if(WorldLibraryRules.DATA.inside(center,pos.atY(center.getY())))continue;
+                    }
+                    if (inside(px(pos.getX()),py(pos.getZ()))) names.putIfAbsent(key,pos);
                     }
                 }
             }
             var used=new ArrayList<int[]>();
             var goal=hud && !ROUTE.on()?null:destination();
             String route=hud && !ROUTE.on()?"":data.getString("route");
+            if(full && home() && data.contains("librarySite") && !"CHART_LIBRARY".equals(route))
+                mark(g,point("librarySite"),text("chart_library"),0xffffdf92,used,3);
             if (home() && (!hud || TRAVEL.on())) {
                 if(data.contains("town") && !"TOWN".equals(route))
                     mark(g,point("town"),full?text("town"):null,0xff56eda0,used,1);

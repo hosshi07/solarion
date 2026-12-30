@@ -209,6 +209,7 @@ public final class Navigation {
                     if(town!=null && town.closerToCenterThan(p.position(),DATA.arrival()))clearMarkerRoute(state);
                 }
                 welcome(p);
+                discoverLibrary(p,state);
                 volcano(p,state,temple);
                 MeadowSearch.update(p,state);
                 TownChart.tick(p,state);
@@ -242,6 +243,30 @@ public final class Navigation {
         return book.getCompound("wins").getBoolean("solarion:crystal_golem")
                 || state.getBoolean("templeGoal") || state.getBoolean("templeVisited");
     }
+    private static final java.util.UUID LIBRARY_STOP=java.util.UUID.nameUUIDFromBytes(
+            "solarion:world_library".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+    private static boolean libraryLanding(ServerLevel world,BlockPos pos){
+        var rules=WorldLibraryRules.DATA;
+        return pos.equals(rules.entrancePos(rules.center(pos.getX(),pos.getZ())))
+                && world.getBlockState(pos.east(4).below()).is(WorldLibraryBlocks.SLATE_TILE.get())
+                && world.getBlockState(pos.east(7).north()).is(WorldLibraryBlocks.GILDED_PILLAR.get());
+    }
+
+    private static void discoverLibrary(ServerPlayer p,CompoundTag state){
+        var rules=WorldLibraryRules.DATA;
+        var center=rules.center(p.getBlockX(),p.getBlockZ());
+        var gate=rules.entrancePos(center);
+        boolean inside=rules.inside(center,p.blockPosition());
+        if((!inside && !gate.closerToCenterThan(p.position(),DATA.arrival()))
+                || !p.level().getWorldBorder().isWithinBounds(gate))return;
+        if(state.contains("libraryWarp") && state.getLong("libraryWarp")==gate.asLong())return;
+        if(!libraryLanding(p.serverLevel(),gate))return;
+        state.putLong("libraryWarp",gate.asLong());
+        tell(p,"library_unlocked");
+        send(p);
+    }
+
     private static void volcano(ServerPlayer p,CompoundTag a,LawTemple temple){
         if(!a.contains("volcano")){
             if(!book(p).getCompound("wins").getBoolean("solarion:archangel") &&
@@ -340,6 +365,15 @@ public final class Navigation {
         if(a.contains("volcanoWarp") && p.level().dimension()==Level.OVERWORLD)
             out.putLong("volcanoWarp",a.getLong("volcanoWarp"));
         if(p.level().dimension()==Level.OVERWORLD){
+            if(a.contains("libraryWarp")){
+                var gate=BlockPos.of(a.getLong("libraryWarp"));
+                out.putLong("librarySite",WorldLibraryRules.DATA.center(gate.getX(),gate.getZ()).asLong());
+                var row=new CompoundTag();
+                row.putLong("pos",a.getLong("libraryWarp"));
+                row.putUUID("id",LIBRARY_STOP);
+                row.putString("translation","map.solarion.library_gate");
+                out.getCompound("crystals").put("library",row);
+            }
             if(a.getBoolean("townWarp") && town!=null){
                 var row=new CompoundTag();
                 row.putLong("pos",TownQuarter.waystone(p.serverLevel()).asLong());
@@ -479,6 +513,12 @@ public final class Navigation {
     }
     static boolean visitForge(ServerPlayer p,TravelCrystal.Visit request){
         if(p.level().dimension()!=Level.OVERWORLD)return false;
+        if(request.id().equals(LIBRARY_STOP)){
+            var a=state(p);
+            if(a.contains("libraryWarp") && a.getLong("libraryWarp")==request.pos().asLong())
+                warpTo(p,request.pos(),false);
+            return true;
+        }
         if(request.id().equals(TownQuarter.STOP)){
             if(state(p).getBoolean("townWarp") && request.pos().equals(TownQuarter.waystone(p.serverLevel())))
                 warpTo(p,request.pos(),false);
@@ -519,14 +559,19 @@ public final class Navigation {
             crystal=VolcanoForge.landing(w,crystal);
             if(crystal==null){tell(p,"unsafe");return;}
         }
+        boolean library=!arena && !custom && a.contains("libraryWarp") && a.getLong("libraryWarp")==crystal.asLong();
         boolean volcano=arena || !custom && a.contains("volcanoWarp") && a.getLong("volcanoWarp")==crystal.asLong();
         if (!w.getWorldBorder().isWithinBounds(crystal) || !arena && !(w.getBlockState(crystal).is(custom?Meadow.TRAVEL.get():Meadow.WARP.get())
+                || library && libraryLanding(w,crystal)
                 || volcano && w.getBlockState(crystal.below()).is(Blocks.POLISHED_BLACKSTONE_BRICKS))
                 || custom && !w.getBlockState(crystal).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)) {
             tell(p,"unsafe"); return;
         }
         boolean town=!custom && crystal.equals(TownQuarter.waystone(w));
         if(town)crystal=crystal.below(2).south(4);
+        // Older porticos used carpet as the central ground layer. Land on the paved side.
+        if(library && !w.getBlockState(crystal.below()).is(WorldLibraryBlocks.SLATE_TILE.get()))
+            crystal=crystal.east(4);
         boolean temple=!custom && crystal.equals(LawTemple.get(w).crystal);
         for (var pos:BlockPos.spiralAround(crystal,arena?0:DATA.landingRadius(),net.minecraft.core.Direction.SOUTH,net.minecraft.core.Direction.EAST)) {
             var floor=w.getBlockState(pos.below());
@@ -536,6 +581,8 @@ public final class Navigation {
                         || floor.is(Blocks.CAMPFIRE) || floor.is(Blocks.SOUL_CAMPFIRE) || floor.is(Blocks.POWDER_SNOW)) continue;
             } else if(town){
                 if(!floor.is(TradeTownContent.COBBLE.get()) && !floor.is(TradeTownContent.COBBLE_MOSAIC.get()))continue;
+            } else if(library){
+                if(!floor.is(WorldLibraryBlocks.SLATE_TILE.get()))continue;
             } else if(volcano){
                 // Arena landing() already verified the pedestal and landing surface.
                 if(!arena && !floor.is(VolcanoBlocks.BRICK.get()) && !floor.is(Blocks.POLISHED_BLACKSTONE_BRICKS))continue;
@@ -552,7 +599,7 @@ public final class Navigation {
             p.hurtMarked=true;
             if (DATA.warpMana()>0) magic.spendForm(DATA.warpMana()).commit(p);
             a.putLong("ready",now+DATA.cooldown());
-            tell(p,town?"fountain":arena?"forge_arrived":volcano?"volcano_arrived":temple?"temple_arrived":custom?"travelled":"warped");
+            tell(p,library?"library_arrived":town?"fountain":arena?"forge_arrived":volcano?"volcano_arrived":temple?"temple_arrived":custom?"travelled":"warped");
             return;
         }
         tell(p,"unsafe");

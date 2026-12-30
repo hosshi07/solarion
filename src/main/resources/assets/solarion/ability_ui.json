@@ -1,6 +1,21 @@
 {
   "layout": {"width":110, "cell":32, "selected":40, "gap":2, "iconPercent":60},
   "items": {
+    "solarion:galaxia": {
+      "primary": "535DC4",
+      "shadow": "100E2D",
+      "light": "DDFAFF",
+      "accent": "53FFD3",
+      "cooldown": "A599FF",
+      "lowMana": "FF739E",
+      "motif": "solarion:textures/gui/abilities/galaxia.png",
+      "selected": "solarion:textures/gui/abilities/galaxia_crown.png",
+      "icons": {
+        "dark_nebula": "solarion:textures/gui/abilities/dark_nebula.png",
+        "wave_star": "solarion:textures/gui/abilities/wave_star.png",
+        "cosmic_rupture": "solarion:textures/gui/abilities/cosmic_rupture.png"
+      }
+    },
     "solarion:agra_staff": {
       "primary":"773E96", "shadow":"1B0E22", "light":"FFE1BC", "accent":"FF4663",
       "cooldown":"BE94FF", "lowMana":"FF5E78",

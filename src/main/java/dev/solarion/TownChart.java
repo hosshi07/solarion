@@ -21,7 +21,7 @@ final class TownChart extends Item {
         static final List<Chart> ALL=List.of(new Chart(Route.CHART_PETAL,"petal_vault"),
                 new Chart(Route.CHART_FOREST,null),new Chart(Route.CHART_RUIN,"heretic_ruin"),
                 new Chart(Route.CHART_CEMETERY,"heretic_cemetery"),new Chart(Route.CHART_SHRINE,null),
-                new Chart(Route.CHART_ASTRAL,null));
+                new Chart(Route.CHART_ASTRAL,null),new Chart(Route.CHART_LIBRARY,null));
     }
     private final Chart chart;
     TownChart(Chart chart){super(new Properties().stacksTo(1));this.chart=chart;}
@@ -62,6 +62,15 @@ final class TownChart extends Item {
     static boolean select(ServerPlayer p,CompoundTag a,Route route){
         for(var chart:Chart.ALL)if(route==chart.route()){
             if(a.getCompound("charts").getBoolean(chart.key()) && p.level().dimension()==Level.OVERWORLD){
+                if(route==Route.CHART_LIBRARY){
+                    var rules=WorldLibraryRules.DATA;
+                    var gate=rules.entrancePos(rules.center(p.getBlockX(),p.getBlockZ()));
+                    if(!p.level().getWorldBorder().isWithinBounds(gate)){
+                        p.displayClientMessage(Component.translatable("map.solarion.chart_failed"),false);
+                        return true;
+                    }
+                    a.putLong(chart.key(),gate.asLong());
+                }
                 Navigation.toggle(a,route);
                 a.putLong("chartOrigin",p.blockPosition().asLong());
                 a.putInt("chartCursor",0);
@@ -76,7 +85,7 @@ final class TownChart extends Item {
             var w=p.serverLevel();
             if(a.contains(chart.key())){
                 var dest=BlockPos.of(a.getLong(chart.key()));
-                boolean underground=chart.route()==Route.CHART_ASTRAL;
+                boolean underground=chart.route()==Route.CHART_ASTRAL || chart.route()==Route.CHART_LIBRARY;
                 if(Math.hypot(p.getX()-dest.getX()-.5,p.getZ()-dest.getZ()-.5)<=AtlasRules.DATA.arrival()
                         && (!underground || Math.abs(p.getY()-dest.getY())<=AtlasRules.DATA.arrival()))a.remove("route");
                 return;

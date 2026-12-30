@@ -33,6 +33,9 @@
     "solarion:shrine_umbrella": "shrine_umbrella",
     "solarion:shrine_one_eye": "shrine_one_eye",
     "solarion:shrine_nine_tails": "shrine_nine_tails",
+    "solarion:library_automaton": "library_automaton",
+    "solarion:library_weaver": "library_weaver",
+    "solarion:library_astrolabe": "library_astrolabe",
     "minecraft:zombie": "zombie",
     "minecraft:husk": "zombie",
     "minecraft:skeleton": "skeleton",
@@ -56,6 +59,9 @@
     "solarion:forge_guardian_one": ["solarion:magma_beast_fang", "solarion:forged_ember_ingot"],
     "solarion:forge_guardian_two": ["solarion:smith_spirit_ember", "solarion:forged_ember_ingot"],
     "solarion:furnace_heart": ["solarion:furnace_heart_core", "solarion:forged_ember_ingot"],
+    "solarion:library_automaton": ["solarion:order_essence", "solarion:space_essence", "solarion:torn_grimoire", "minecraft:emerald"],
+    "solarion:library_weaver": ["solarion:space_essence", "solarion:torn_grimoire", "solarion:stardust", "minecraft:emerald"],
+    "solarion:library_astrolabe": ["solarion:space_essence", "solarion:order_essence", "solarion:stardust", "solarion:mana_core", "minecraft:emerald"],
     "minecraft:wither": ["minecraft:nether_star"]
   },
   "recipes": [

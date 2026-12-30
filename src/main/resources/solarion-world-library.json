@@ -1,0 +1,81 @@
+{
+  "originX": -896,
+  "originZ": 640,
+  "spacing": 4096,
+  "baseY": 68,
+  "halfExtent": 47,
+  "vaultDepth": 12,
+  "domeApex": 60,
+  "plinthFloorMin": 44,
+  "lights": {
+    "stainedGlass": 5,
+    "domeGlass": 7,
+    "arcaneBookshelf": 9,
+    "lectern": 10,
+    "sigilFloor": 11,
+    "orrery": 12,
+    "runeLamp": 13,
+    "candelabra": 14,
+    "starLantern": 15
+  },
+  "ambient": {
+    "renderDistance": 96,
+    "flyingGrimoireCount": 28,
+    "floatingSigilCount": 10,
+    "particleRate": 6
+  },
+  "mobs": {
+    "spawner": {
+      "intervalTicks": 50,
+      "maxPerLibrary": 16,
+      "maxAstrolabe": 3,
+      "minPlayerDist": 14.0,
+      "maxPlayerDist": 44.0,
+      "activationRange": 28.0,
+      "attemptsPerTick": 24
+    },
+    "automaton": {
+      "hp": 84.0,
+      "armor": 8.0,
+      "speed": 0.29,
+      "attackDamage": 13.0,
+      "thrustDamage": 18.0,
+      "sealDamage": 16.0,
+      "thrustCooldownTicks": 76,
+      "sealCooldownTicks": 110,
+      "sealRadius": 2.4,
+      "knockbackResistance": 0.35
+    },
+    "weaver": {
+      "hp": 68.0,
+      "armor": 4.0,
+      "speed": 0.27,
+      "orbDamage": 11.0,
+      "orbSpeed": 1.12,
+      "orbCount": 3,
+      "volleyCooldownTicks": 72,
+      "blinkCooldownTicks": 105,
+      "novaDamage": 10.0,
+      "novaRadius": 4.2,
+      "preferredRange": 11.5,
+      "knockbackResistance": 0.20
+    },
+    "astrolabe": {
+      "hp": 148.0,
+      "armor": 12.0,
+      "speed": 0.24,
+      "beamDamage": 20.0,
+      "beamRange": 22.0,
+      "beamWindupTicks": 24,
+      "beamDurationTicks": 12,
+      "beamCooldownTicks": 130,
+      "orbDamage": 12.0,
+      "orbSpeed": 1.05,
+      "barrageCooldownTicks": 95,
+      "gravityDamage": 14.0,
+      "gravityRadius": 6.0,
+      "gravityCooldownTicks": 145,
+      "knockbackResistance": 0.85
+    }
+  }
+}

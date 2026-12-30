@@ -79,6 +79,7 @@
     {"id": "chart_cemetery", "merchant": "books", "item": "solarion:chart_cemetery", "book": "", "count": 1, "price": 24, "buyback": 0, "stock": -1, "wins": []},
     {"id": "chart_shrine", "merchant": "books", "item": "solarion:chart_shrine", "book": "", "count": 1, "price": 30, "buyback": 0, "stock": -1, "wins": []},
     {"id": "chart_astral", "merchant": "books", "item": "solarion:chart_astral", "book": "", "count": 1, "price": 50, "buyback": 0, "stock": -1, "wins": []},
+    {"id": "chart_library", "merchant": "books", "item": "solarion:chart_library", "book": "", "count": 1, "price": 50, "buyback": 0, "stock": -1, "wins": []},
     {"id": "book_meadow", "merchant": "books", "item": "", "book": "meadow_recipes", "count": 1, "price": 12, "buyback": 0, "stock": 1, "wins": ["solarion:flower_guardian"]},
     {"id": "book_heretic", "merchant": "books", "item": "", "book": "heretic_recipes", "count": 1, "price": 28, "buyback": 0, "stock": 1, "wins": ["solarion:flower_guardian"]},
     {"id": "book_cave", "merchant": "books", "item": "", "book": "cave_recipes", "count": 1, "price": 42, "buyback": 0, "stock": 1, "wins": ["solarion:crystal_golem"]},

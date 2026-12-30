@@ -11,10 +11,10 @@ import net.minecraft.world.level.block.state.properties.*;
 import static dev.solarion.TradeTownContent.*;
 
 final class TownQuarter {
-    record Settings(int radius,int avenue,List<Integer> lots,int maxCut,int maxFill,int residentsPerHouse,
+    record Settings(int radius,int shrineBuffer,int avenue,List<Integer> lots,int maxCut,int maxFill,int residentsPerHouse,
                     int buildInterval,int samples,int searchRadius,int structureRings,int fallbackDistance){
         Settings {
-            if(fallbackDistance<0 || fallbackDistance>4096 || radius<avenue+15 || radius>52 || avenue<21 || lots.isEmpty() || maxCut<0 || maxFill<1
+            if(shrineBuffer<0 || shrineBuffer>128 || fallbackDistance<0 || fallbackDistance>4096 || radius<avenue+15 || radius>52 || avenue<21 || lots.isEmpty() || maxCut<0 || maxFill<1
                     || residentsPerHouse<0 || residentsPerHouse>2 || buildInterval<1 || samples<1 || searchRadius<1 || structureRings<1)
                 throw new IllegalArgumentException("Invalid town expansion");
             lots=List.copyOf(lots);

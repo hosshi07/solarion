@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "solarion:block/library_gilded_pillar_top",
+    "side": "solarion:block/library_gilded_pillar_side"
+  }
+}

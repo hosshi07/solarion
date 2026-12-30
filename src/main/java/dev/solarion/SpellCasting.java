@@ -152,6 +152,7 @@ final class SpellCasting {
         final Set<UUID> damaged=new HashSet<>();
         final List<Bolt> bolts=new ArrayList<>();
         Vec3[] fixedAnchors;
+        Vec3 slashStart,slashEnd;
         int age;
         final int duration;
         final double boltWidth;
@@ -183,7 +184,20 @@ final class SpellCasting {
             var eye=p.getEyePosition();
             var look=p.getLookAngle();
             boolean pending=false;
-            if(s.kind()==Kind.LASER) {
+            if(s.kind()==Kind.RIFT) {
+                if(age==0) {
+                    slashStart=eye;
+                    slashEnd=clip(p,eye,eye.add(look.scale(range))).getLocation();
+                    p.swing(ForgeGear.wand(p)==p.getMainHandItem()?net.minecraft.world.InteractionHand.MAIN_HAND:
+                            net.minecraft.world.InteractionHand.OFF_HAND,true);
+                    for(var hit:contacts(p,eye,slashEnd,laserWidth/2)) {
+                        if(hit.target.getBoundingBox().getCenter().subtract(eye).dot(look)>0) damage(p,hit.target);
+                    }
+                }
+                // Lock the cut to the initial aim. Later frames only animate its afterglow.
+                shapes.add(new Shape(Kind.RIFT,slashStart,slashEnd,(age+1f)/duration,s.color(0),s.visual(),false));
+                pending=age+1<duration;
+            } else if(s.kind()==Kind.LASER) {
                 if(age==0 && s.circle()!=null) PlayerSync.startCircle(p,SigilStart.of(p,s));
                 var block=clip(p,eye,eye.add(look.scale(range)));
                 var end=block.getLocation();
@@ -220,7 +234,7 @@ final class SpellCasting {
                     else aimDir=aimDir.normalize();
                     if(s.circle()==null) shapes.add(new Shape(Kind.CIRCLES,origin,origin.add(aimDir),(float)s.radius(),s.color(i),s.visual(),false));
                     if(s.firing(age) && age/s.interval()%s.circles()==i)
-                        bolts.add(new Bolt(p,origin,aimDir,s.color(i)));
+                        bolts.add(new Bolt(p,origin,aimDir,s.color(s.circles()==1?age/s.interval():i)));
                 }
                 pending=age<((long)s.circles()*s.shots()-1)*s.interval();
             }

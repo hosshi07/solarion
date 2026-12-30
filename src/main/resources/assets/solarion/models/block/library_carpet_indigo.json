@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/carpet",
+  "textures": {
+    "wool": "solarion:block/library_carpet_indigo"
+  }
+}

@@ -311,11 +311,61 @@ public class AstralWeaponsTest {
     }
 
     @Test
+    public void galaxiaCyclesThreeIndependentSkillsAndKeepsMelee() {
+        var book = SpellBook.BOOKS.get("galaxia");
+        var cfg = AstralWeaponsRules.DATA.galaxia();
+        assertNull(book.normal());
+        assertEquals(List.of("dark_nebula", "wave_star", "cosmic_rupture"),
+                book.skills().stream().map(SpellBook.Spell::id).toList());
+        assertSame(book.slot(0), book.slot(3));
+        assertSame(book.slot(2), book.slot(-1));
+        for(var s:book.skills()) assertEquals(PlayerData.Affinity.SPACE, s.affinity());
+        var nova = book.slot(0);
+        assertEquals(cfg.skillDamage(), nova.damage(), 0.001);
+        assertEquals(cfg.baseHypernovaRadius(), nova.radius(), 0.001);
+        assertEquals(cfg.cooldownTicks(), nova.cooldown());
+        assertEquals(cfg.mana(), nova.mana());
+        assertEquals(cfg.absorbTicks(), nova.duration());
+        var wave = book.slot(1);
+        assertEquals(1, wave.circles());
+        assertEquals(0, wave.orbit(), 0.001);
+        assertEquals("wave_star_sigil", wave.circle());
+        assertTrue(wave.repeat());
+        assertTrue(wave.colors().size()>1);
+        assertEquals(6, java.util.stream.IntStream.range(0,100).filter(wave::firing).count());
+        try (var reader = new java.io.InputStreamReader(
+                java.util.Objects.requireNonNull(getClass().getResourceAsStream("/assets/solarion/vfx/sigils.json")),
+                StandardCharsets.UTF_8)) {
+            var art = SigilArt.read(reader);
+            var pat = art.compile("wave_star_sigil");
+            assertTrue("wave_star_sigil should have >= 3 planes", pat.style().planes().size() >= 3);
+            assertTrue("wave_star_sigil should have >= 6 prismatic palette colors", pat.style().palette().size() >= 6);
+            assertFalse(pat.near().isEmpty());
+            assertFalse(pat.far().isEmpty());
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+        var cut = book.slot(2);
+        assertEquals(SpellBook.Kind.RIFT, cut.kind());
+        assertTrue(cut.damage()>nova.damage());
+        assertEquals(18, cut.range(), 0.001);
+        assertEquals(14, cut.duration());
+        try {
+            String visualsSrc = java.nio.file.Files.readString(
+                    java.nio.file.Path.of("src/main/java/dev/solarion/SpellVisuals.java"), StandardCharsets.UTF_8);
+            assertTrue("Cosmic Rupture must use Galaxia animated nebula texture",
+                    visualsSrc.contains("textures/item/galaxia_nebula.png"));
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    @Test
     public void galaxiaSpec3DModelAudioRecipeAndLangComplete() throws IOException {
         var g = AstralWeaponsRules.DATA.galaxia();
         assertEquals(12.0, g.meleeDamage(), 0.001);
         assertEquals(0, g.durability());
-        assertEquals(20.0, g.skillDamage(), 0.001);
+        assertEquals(34.0, g.skillDamage(), 0.001);
         assertEquals(110, g.mana());
         assertEquals(160, g.cooldownTicks());
         assertTrue(g.critSplashRadius() > g.hitSplashRadius());
