@@ -59,6 +59,18 @@
           "duration": 60
         }
       ]
+    },
+    "solarion:bell_of_memories": {
+      "role": "ability_info.solarion.role.bell_of_memories",
+      "hint": "ability_info.solarion.hint.bell_of_memories"
+    },
+    "solarion:walpurgis_night": {
+      "role": "ability_info.solarion.role.walpurgis_night",
+      "hint": "ability_info.solarion.hint.walpurgis_night"
+    },
+    "solarion:queens_coffin": {
+      "role": "ability_info.solarion.role.queens_coffin",
+      "hint": "ability_info.solarion.hint.queens_coffin"
     }
   },
   "abilities": {
@@ -259,6 +271,24 @@
       "target": "ability_info.solarion.target.magma_eruption",
       "effect": "ability_info.solarion.effect.magma_eruption",
       "metric": "sigil"
+    },
+    "ability_info.solarion.call.bell": {
+      "metric": "call",
+      "description": "ability_info.solarion.call.bell.description",
+      "target": "ability_info.solarion.call.bell.target",
+      "effect": "ability_info.solarion.call.bell.effect"
+    },
+    "ability_info.solarion.call.night": {
+      "metric": "call",
+      "description": "ability_info.solarion.call.night.description",
+      "target": "ability_info.solarion.call.night.target",
+      "effect": "ability_info.solarion.call.night.effect"
+    },
+    "ability_info.solarion.call.coffin": {
+      "metric": "call",
+      "description": "ability_info.solarion.call.coffin.description",
+      "target": "ability_info.solarion.call.coffin.target",
+      "effect": "ability_info.solarion.call.coffin.effect"
     }
   }
 }

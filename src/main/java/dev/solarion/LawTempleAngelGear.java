@@ -165,7 +165,7 @@ final class LawTempleAngelGear {
                     var magic = ClientPlayerData.magic;
                     var pd = ClientPlayerData.current().orElse(null);
                     int base = CFG.lance().dashMana();
-                    int cost = magic == null ? base : magic.cost(AffinityScaling.mana(pd, PlayerData.Affinity.ORDER, base), pd);
+                    int cost = magic == null ? base : magic.cost(AffinityScaling.mana(pd, PlayerData.Affinity.ORDER, ForgeGear.reduce(stack,"mana_cost",base)), pd);
                     if (magic == null || magic.mana() >= cost) {
                         CastleMobsClient.triggerMotion(CastleMobsClient.MOTION_LANCE_THRUST, 9);
                     }
@@ -178,7 +178,7 @@ final class LawTempleAngelGear {
             if (!sp.isAlive() || sp.isSpectator() || Form.active(sp)) return InteractionResultHolder.fail(stack);
             var data = Solarion.get(sp);
             var magic = MagicState.get(sp);
-            var price = AffinityScaling.price(sp, PlayerData.Affinity.ORDER, CFG.lance().dashMana());
+            var price = AffinityScaling.price(sp, PlayerData.Affinity.ORDER, ForgeGear.reduce(stack,"mana_cost",CFG.lance().dashMana()));
             if (magic.mana() < price.cost()) {
                 sp.displayClientMessage(Component.translatable("message.solarion.mana"), true);
                 return InteractionResultHolder.fail(stack);
@@ -190,14 +190,14 @@ final class LawTempleAngelGear {
             Vec3 horiz = Vec3.directionFromRotation(0f, sp.getYRot()).normalize();
             sp.setDeltaMovement(horiz.scale(CFG.lance().dashSpeed()).add(0, 0.14, 0));
             sp.hurtMarked = true;
-            double scaledRange = CFG.lance().dashRange() * AffinityScaling.range(data, PlayerData.Affinity.ORDER);
-            DASHES.put(sp.getUUID(), new ActiveDash((float) CFG.lance().dashDamage(), scaledRange, 10));
+            double scaledRange = CFG.lance().dashRange() * AffinityScaling.range(data, PlayerData.Affinity.ORDER) * ForgeGear.reach(stack);
+            DASHES.put(sp.getUUID(), new ActiveDash((float) (CFG.lance().dashDamage() * ForgeGear.power(stack)), scaledRange, 10));
             HereticVfxEntity.spawnLawSlash(server, sp.getEyePosition().add(0, -0.25, 0), sp.getYRot(), 3.6f);
             server.playSound(null, sp.getX(), sp.getY() + 1.0, sp.getZ(),
                     SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, 0.9f, 1.35f);
             if (!DebugItems.unlimited(sp)) {
                 sp.getCooldowns().addCooldown(this,
-                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.ORDER, CFG.lance().dashCooldownTicks()));
+                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.ORDER, ForgeGear.reduce(stack,"cooldown",CFG.lance().dashCooldownTicks())));
             }
             sp.swing(hand, true);
             return InteractionResultHolder.consume(stack);
@@ -271,7 +271,7 @@ final class LawTempleAngelGear {
                     var magic = ClientPlayerData.magic;
                     var pd = ClientPlayerData.current().orElse(null);
                     int base = CFG.staff().mana();
-                    int cost = magic == null ? base : magic.cost(AffinityScaling.mana(pd, PlayerData.Affinity.ORDER, base), pd);
+                    int cost = magic == null ? base : magic.cost(AffinityScaling.mana(pd, PlayerData.Affinity.ORDER, ForgeGear.reduce(stack,"mana_cost",base)), pd);
                     if (magic == null || magic.mana() >= cost) {
                         CastleMobsClient.triggerMotion(CastleMobsClient.MOTION_STAFF_CAST, 10);
                     }
@@ -284,7 +284,7 @@ final class LawTempleAngelGear {
             if (!sp.isAlive() || sp.isSpectator() || Form.active(sp)) return InteractionResultHolder.fail(stack);
             var data = Solarion.get(sp);
             var magic = MagicState.get(sp);
-            var price = AffinityScaling.price(sp, PlayerData.Affinity.ORDER, CFG.staff().mana());
+            var price = AffinityScaling.price(sp, PlayerData.Affinity.ORDER, ForgeGear.reduce(stack,"mana_cost",CFG.staff().mana()));
             if (magic.mana() < price.cost()) {
                 sp.displayClientMessage(Component.translatable("message.solarion.mana"), true);
                 return InteractionResultHolder.fail(stack);
@@ -292,7 +292,7 @@ final class LawTempleAngelGear {
             price.apply(sp);
             magic.spendForm(price.cost()).commit(sp);
 
-            double radius = BranchEffects.support(data, CFG.staff().healRadius() * AffinityScaling.range(data, PlayerData.Affinity.ORDER));
+            double radius = BranchEffects.support(data, CFG.staff().healRadius() * AffinityScaling.range(data, PlayerData.Affinity.ORDER) * ForgeGear.reach(stack));
             float healAmt = (float) (CFG.staff().healAmount() * AffinityScaling.power(data, PlayerData.Affinity.ORDER));
             int absTicks = BranchEffects.buff(data, CFG.staff().absorptionTicks());
 
@@ -316,7 +316,7 @@ final class LawTempleAngelGear {
                     SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0f, 1.35f);
             if (!DebugItems.unlimited(sp)) {
                 sp.getCooldowns().addCooldown(this,
-                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.ORDER, CFG.staff().cooldownTicks()));
+                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.ORDER, ForgeGear.reduce(stack,"cooldown",CFG.staff().cooldownTicks())));
             }
             sp.swing(hand, true);
             return InteractionResultHolder.consume(stack);
@@ -402,7 +402,7 @@ final class LawTempleAngelGear {
             if (!sp.isAlive() || sp.isSpectator() || Form.active(sp)) return InteractionResultHolder.fail(stack);
             var data = Solarion.get(sp);
             var magic = MagicState.get(sp);
-            var price = AffinityScaling.price(sp, PlayerData.Affinity.ORDER, CFG.charm().mana());
+            var price = AffinityScaling.price(sp, PlayerData.Affinity.ORDER, ForgeGear.reduce(stack,"mana_cost",CFG.charm().mana()));
             if (magic.mana() < price.cost()) {
                 sp.displayClientMessage(Component.translatable("message.solarion.mana"), true);
                 return InteractionResultHolder.fail(stack);
@@ -423,7 +423,7 @@ final class LawTempleAngelGear {
                     SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.85f, 1.7f);
             if (!DebugItems.unlimited(sp)) {
                 sp.getCooldowns().addCooldown(this,
-                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.ORDER, CFG.charm().cooldownTicks()));
+                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.ORDER, ForgeGear.reduce(stack,"cooldown",CFG.charm().cooldownTicks())));
             }
             return InteractionResultHolder.consume(stack);
         }

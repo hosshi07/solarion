@@ -39,8 +39,7 @@ final class ForgeMenu extends AbstractContainerMenu {
             else root.put(HELD,stack.save(new net.minecraft.nbt.CompoundTag()));
         });
         addSlot(new Slot(input,0,INPUT_X,INPUT_Y){
-            @Override public boolean isActive(){return !crafting;}
-            @Override public boolean mayPlace(ItemStack s){return !crafting && !EquipmentUpgrades.track(s).isEmpty();}
+            @Override public boolean mayPlace(ItemStack s){return !EquipmentUpgrades.options(s).isEmpty();}
         });
         for(int row=0;row<3;row++)for(int i=0;i<9;i++)
             addSlot(new Slot(inv,9+row*9+i,BAG_X+18*i,BAG_Y+18*row));
@@ -82,15 +81,14 @@ final class ForgeMenu extends AbstractContainerMenu {
         var s=slot.getItem();
         var before=s.copy();
         if(s.isEmpty() || !slot.isActive())return ItemStack.EMPTY;
-        boolean moved=crafting?(index<28?moveItemStackTo(s,28,37,false):moveItemStackTo(s,1,28,false))
-                :(index==0?moveItemStackTo(s,1,37,true):moveItemStackTo(s,0,1,false));
+        boolean moved=(index==0?moveItemStackTo(s,1,37,true):moveItemStackTo(s,0,1,false));
         if(!moved)return ItemStack.EMPTY;
         if(s.isEmpty())slot.set(ItemStack.EMPTY);
         slot.setChanged();
         slot.onTake(p,s);
         return before;
     }
-    static final List<String> RECIPES=List.copyOf(DATA.recipes().keySet());
+    static final List<String> RECIPES=DATA.coreRecipes();
     record Cost(Item item,int required,int available){}
     List<Cost> costs(UpgradeRules.Plan plan){
         var result=new ArrayList<Cost>();
@@ -107,6 +105,7 @@ final class ForgeMenu extends AbstractContainerMenu {
     Component reason(UpgradeRules.Plan plan,int choice){
         if(plan.error()!=null)return text(plan.error());
         if(!plan.allowed(choice))return text("choose_first");
+        if(plan.materials().isEmpty())return text("choose_first");
         var costs=costs(plan);
         if(costs.size()!=plan.materials().size())return text("changed");
         for(var cost:costs)if(cost.available<cost.required)
@@ -114,14 +113,14 @@ final class ForgeMenu extends AbstractContainerMenu {
         return null;
     }
     private boolean upgrade(ItemStack s,int choice){
-        var plan=EquipmentUpgrades.plan(s);
+        var plan=EquipmentUpgrades.plan(s,choice);
         var reason=reason(plan,choice);
         if(reason!=null){
             inventory.player.displayClientMessage(reason,true);
             return false;
         }
         var result=s.copy();
-        result.getOrCreateTag().put(UpgradeRules.KEY,UpgradeRules.apply(EquipmentUpgrades.state(s),plan,choice));
+        result.getOrCreateTag().put(UpgradeRules.KEY,Allocation.apply(EquipmentUpgrades.state(s),plan,choice));
         // Stage every debit before changing any slot. All writes run in the same server packet.
         var changes=new LinkedHashMap<Integer,ItemStack>();
         for(var cost:costs(plan)){
@@ -141,6 +140,31 @@ final class ForgeMenu extends AbstractContainerMenu {
         input.setItem(0,result);
         inventory.setChanged();
         return true;
+    }
+    int have(Item item){
+        return inventory.items.stream().filter(s->s.is(item)).mapToInt(ItemStack::getCount).sum();
+    }
+    Component resetReason(){
+        if(rank(input.getItem(0))<=0)return text("no_trait");
+        if(have(HEARTH.get())==0)return text("need_hearth");
+        int missing=DATA.reset()-have(CATALYST.get());
+        return missing>0?text("missing",CATALYST.get().getDescription(),missing):null;
+    }
+    Cost craftCost(int index){
+        boolean hearth=index==RECIPES.size();
+        Item item=hearth?INGOT.get():TROPHIES.get(2).get();
+        return new Cost(item,hearth?DATA.hearthCost():DATA.recipes().get(RECIPES.get(index)),have(item));
+    }
+    Component craftReason(int index){
+        if(index==RECIPES.size()){
+            if(inventory.getFreeSlot()<0)return text("full");
+        }else{
+            var s=input.getItem(0);
+            if(s.getCount()!=1 || !s.is(GEAR.get(RECIPES.get(index)).get()))return text("need_base");
+            if(core(s))return text("already_core");
+        }
+        var cost=craftCost(index);
+        return cost.available<cost.required?text("missing",cost.item.getDescription(),cost.required-cost.available):null;
     }
     private boolean pay(Item item,int cost){
         int available=0;
@@ -165,44 +189,31 @@ final class ForgeMenu extends AbstractContainerMenu {
             return true;
         }
         var s=input.getItem(0);
-        if(action==SMELT || action>=MAKE){
-            if(action>=MAKE && (!crafting || action-MAKE>=RECIPES.size()))return false;
-            boolean smelt=action==SMELT;
-            String id=smelt?"":RECIPES.get(action-MAKE);
-            Item result=smelt?INGOT.get():GEAR.get(id).get();
-            var out=new ItemStack(result);
-            if(inventory.getFreeSlot()<0 && inventory.getSlotWithRemainingSpace(out)<0){
-                p.displayClientMessage(text("full"),true);
-                return false;
-            }
-            int ingotCost=smelt?DATA.shardsPerIngot():DATA.recipes().get(id);
-            boolean needCore=!smelt && DATA.requiresCore(id);
-            if(needCore){
-                Item coreItem=TROPHIES.get(2).get();
-                int ingots=0,cores=0;
-                for(var stack:inventory.items){
-                    if(stack.is(INGOT.get()))ingots+=stack.getCount();
-                    if(stack.is(coreItem))cores+=stack.getCount();
-                }
-                if(ingots<ingotCost){
-                    inventory.player.displayClientMessage(text("missing",INGOT.get().getDescription(),ingotCost-ingots),true);
-                    return false;
-                }
-                if(cores<1){
-                    inventory.player.displayClientMessage(text("missing",coreItem.getDescription(),1),true);
-                    return false;
-                }
-                pay(INGOT.get(),ingotCost);
-                pay(coreItem,1);
-            }else if(!pay(smelt?SHARD.get():INGOT.get(),ingotCost))return false;
+        if(action==SMELT){
+            var out=new ItemStack(INGOT.get());
+            if(inventory.getFreeSlot()<0 && inventory.getSlotWithRemainingSpace(out)<0)return false;
+            if(!pay(SHARD.get(),DATA.shardsPerIngot()))return false;
             inventory.add(out);
+        }else if(crafting){
+            int index=action-MAKE;
+            if(index<0 || index>RECIPES.size() || craftReason(index)!=null)return false;
+            if(index==RECIPES.size()){
+                if(ForgeProgress.stage(Solarion.persisted(sp))<2 || !pay(INGOT.get(),DATA.hearthCost()))return false;
+                inventory.add(new ItemStack(HEARTH.get()));
+            }else{
+                var result=s.copy();
+                result.getOrCreateTag().putBoolean(CORE,true);
+                if(!pay(TROPHIES.get(2).get(),DATA.recipes().get(RECIPES.get(index))))return false;
+                input.setItem(0,result);
+            }
         }else{
-            if(crafting || s.isEmpty() || s.getCount()!=1 || EquipmentUpgrades.track(s).isEmpty())return false;
+            if(s.isEmpty() || s.getCount()!=1 || EquipmentUpgrades.options(s).isEmpty())return false;
             if(action==RESET){
-                if(selected(s).isEmpty() || !pay(INGOT.get(),DATA.reset()))return false;
-                EquipmentUpgrades.state(s).remove("traits");
-                input.setChanged();
-            }else if(action<UPGRADE || !upgrade(s,action==UPGRADE?-1:action-CHOOSE))return false;
+                if(resetReason()!=null || !pay(CATALYST.get(),DATA.reset()))return false;
+                var clean=s.copy();
+                clean.removeTagKey(UpgradeRules.KEY);
+                input.setItem(0,clean);
+            }else if(action<CHOOSE || action>=MAKE || !upgrade(s,action-CHOOSE))return false;
         }
         collect(sp);
         broadcastChanges();

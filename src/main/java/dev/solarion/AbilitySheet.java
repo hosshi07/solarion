@@ -40,13 +40,16 @@ final class AbilitySheet {
         var data=ClientPlayerData.current();
         if(data.isEmpty() || ClientPlayerData.magic==null)return List.of(tr("unknown_value"));
         var sheet=new AbilitySheet(stack,data.get(),detailed,preview);
-        sheet.rows.add(Component.translatable(entry.role()).withStyle(ChatFormatting.AQUA));
-        if(detailed){
+        if(!detailed || item instanceof FormItem)
+            sheet.rows.add(Component.translatable(entry.role()).withStyle(ChatFormatting.AQUA));
+        if(detailed && item instanceof FormItem){
             sheet.rows.add(tr("subtitle").withStyle(ChatFormatting.GRAY));
             sheet.rows.add(tr("context").withStyle(ChatFormatting.GRAY));
             if(preview)sheet.rows.add(tr("preview").withStyle(ChatFormatting.GRAY));
         }
-        if(item instanceof FormItem token)sheet.form(token.definition());
+        var summon=CastleRewards.Summoner.of(item);
+        if(summon!=null)sheet.summon(summon);
+        else if(item instanceof FormItem token)sheet.form(token.definition());
         else if(item instanceof SpellWand wand)sheet.spells(wand.book);
         else if(item instanceof ButterflyWand)sheet.starter();
         else if(entry.skills()!=null)for(var skill:entry.skills())sheet.basic(skill);
@@ -77,7 +80,15 @@ final class AbilitySheet {
     }
 
     private void field(String label,Object value){
-        rows.add(tr("line",tr("field."+label).withStyle(ChatFormatting.GRAY),value));
+        var tint=switch(label){
+            case "mana","cooldown","gauge","charge" -> ChatFormatting.BLUE;
+            case "attribute","control","exit","form" -> ChatFormatting.YELLOW;
+            case "target","effect" -> ChatFormatting.LIGHT_PURPLE;
+            default -> ChatFormatting.GRAY;
+        };
+        var name=tr("field."+label).withStyle(tint);
+        if(tint==ChatFormatting.BLUE)name.withStyle(style->style.withColor(0x9dcaff));
+        rows.add(tr("line",name,value));
     }
 
     private void pair(String label,Object base,Object current){
@@ -90,17 +101,22 @@ final class AbilitySheet {
 
     private Detail start(String key,PlayerData.Affinity affinity,Component operation,boolean normal,int cost) {
         var title=Component.translatable(key);
+        if(affinity!=null)title.setStyle(attribute(affinity).getStyle());
         if(normal)primary=title;
         else actions.add(actions.isEmpty()?tr("first",title,cost):title);
         if(!detailed)return null;
         var meta=DATA.abilities().get(key);
-        rows.add(title.copy().withStyle(ChatFormatting.GOLD,ChatFormatting.BOLD));
+        rows.add(title.copy().withStyle(ChatFormatting.BOLD));
         if(meta==null || meta.description()==null || meta.effect()==null || meta.target()==null || meta.metric()==null){
             rows.add(tr("no_data"));
             return null;
         }
-        rows.add(Component.translatable(meta.description()));
-        field("attribute",affinity==null?tr("none"):Component.translatable("guide.solarion."+affinity.name().toLowerCase(Locale.ROOT)));
+        rows.add(Component.translatable(meta.description()).withStyle(ChatFormatting.WHITE));
+        if(!(stack.getItem() instanceof FormItem)){
+            boolean estimate=preview && !"call".equals(meta.metric());
+            rows.add(tr(estimate?"estimate":"subtitle").withStyle(ChatFormatting.GRAY));
+        }
+        field("attribute",affinity==null?tr("none"):attribute(affinity));
         field("control",operation);
         return meta;
     }
@@ -120,6 +136,28 @@ final class AbilitySheet {
     private int price(PlayerData.Affinity affinity,int mana) {
         return AbilityNumbers.price(data,credit,stack,affinity,mana).cost();
     }
+    static MutableComponent attribute(PlayerData.Affinity a){
+        var tint=switch(a){
+            case NATURE -> ChatFormatting.GREEN;
+            case SPACE -> ChatFormatting.AQUA;
+            case ORDER -> ChatFormatting.YELLOW;
+            case CHAOS -> ChatFormatting.LIGHT_PURPLE;
+        };
+        return Component.translatable("guide.solarion."+a.name().toLowerCase(Locale.ROOT)).withStyle(tint);
+    }
+
+    private void summon(CastleRewards.Summoner summon){
+        var a=summon.affinity();
+        int cost=MagicState.price(AffinityScaling.mana(data,a,summon.mana()),data,credit).cost();
+        var meta=start(summon.label(),a,use(),false,cost);
+        if(meta==null)return;
+        pair("mana",summon.mana(),cost);
+        field("cooldown",tr("none"));
+        field("start",time(summon.delay()));
+        field("exit",tr("dismiss",MagicClient.DISMISS.getTranslatedKeyMessage()));
+        finish(meta);
+    }
+
     private void starter(){
         for(var skill:Ability.values()){
             var a=skill.affinity();
@@ -273,7 +311,7 @@ final class AbilitySheet {
         if(meta==null)return;
         pairPower("attack",b.power(),b.power()*AffinityScaling.power(data,b.affinity())*ForgeGear.power(stack)*passive);
         costs(b.mana(),cost,b.cooldown(),AbilityNumbers.cooldown(data,stack,b.affinity(),b.cooldown()));
-        if(b.range()>0)area("range",b.range(),b.range()*AffinityScaling.range(data,b.affinity()));
+        if(b.range()>0)area("range",b.range(),b.range()*AffinityScaling.range(data,b.affinity())*ForgeGear.reach(stack));
         if(b.area()>0)field("area",blocks(b.area()));
         if(b.duration()>0)field("duration",time(b.duration()));
         finish(meta);

@@ -29,7 +29,7 @@ final class AbilityNumbers {
     }
 
     static float healing(PlayerData data,ItemStack gear,Affinity affinity) {
-        return (float)(MagicConfig.HEAL.get()*ForgeGear.power(gear)*AffinityScaling.power(data,affinity)*BranchEffects.healing(data));
+        return (float)(MagicConfig.HEAL.get()*(1+EquipmentUpgrades.legacyBonus(gear,"attack"))*AffinityScaling.power(data,affinity)*BranchEffects.healing(data));
     }
 
     static float hit(double power,double factor,double passive) {
@@ -37,7 +37,7 @@ final class AbilityNumbers {
     }
 
     static double spellPower(PlayerData data,ItemStack gear,Spell s) {
-        return AffinityScaling.power(data,s.affinity())*ForgeGear.power(gear);
+        return AffinityScaling.power(data,s.affinity())*(s.damage()>0?ForgeGear.power(gear):1+EquipmentUpgrades.legacyBonus(gear,"attack"));
     }
 
     static double spellReach(PlayerData data,ItemStack gear,Spell s) {

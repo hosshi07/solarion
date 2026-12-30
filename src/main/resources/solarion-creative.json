@@ -28,7 +28,7 @@
     "id": "exploration",
     "icon": "guiding_petal",
     "items": [
-      "forge_upgrade_bench", "volcano_slag_shard", "forged_ember_ingot", "tempering_catalyst", "magma_beast_fang", "smith_spirit_ember", "furnace_heart_core",
+      "forge_upgrade_bench", "volcano_slag_shard", "forged_ember_ingot", "tempering_catalyst", "magma_beast_fang", "smith_spirit_ember", "smith_hearth", "furnace_heart_core",
       "guiding_petal", "ascension_beacon", "pocket_key", "elisabeth_invitation", "queens_return",
       "renewal_dew", "bloom_return", "geode_return", "heaven_return", "astral_return", "shrine_return", "forge_return_one", "forge_return_two", "furnace_return",
       "guardian_seed", "flower_box", "white_box", "purple_box", "magic_workbench",

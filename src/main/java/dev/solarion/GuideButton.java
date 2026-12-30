@@ -12,6 +12,8 @@ import static dev.solarion.MagicClient.color;
 
 /** Shared cut-corner controls. Keep translated names even on icon-only buttons for narration. */
 final class GuideButton extends Button {
+    static final int ABILITY_BOOK=30;
+    private static final ResourceLocation ABILITIES=Meadow.id("textures/gui/ability_book.png");
     private static final ResourceLocation TRAVEL=Meadow.id("textures/gui/travel.png");
     static final int COMPASS=24,PROGRESS=25,CRYSTAL=26,CAVE=27,VAULT=28,FLAG=29;
     private static final ResourceLocation SIGILS = Meadow.id("textures/gui/sigils.png");
@@ -31,6 +33,7 @@ final class GuideButton extends Button {
         g.fill(x+7,y+9,x+9,y+14,tint);
         g.fill(x+6,y+3,x+7,y+6,0xfffff4cf);
     }
+    ItemStack labelIcon = ItemStack.EMPTY;
     ItemStack material = ItemStack.EMPTY;
     ItemStack stack = ItemStack.EMPTY;
     BestiaryFace face;
@@ -56,6 +59,10 @@ final class GuideButton extends Button {
 
     static void icon(GuiGraphics g, int index, int x, int y, int size) {
         if (index < 0) return;
+        if(index==ABILITY_BOOK){
+            g.blit(ABILITIES,x,y,size,size,0f,0f,16,16,16,16);
+            return;
+        }
         if (index>=COMPASS) {
             g.blit(TRAVEL,x,y,size,size,(index-COMPASS)*16f,0f,16,16,96,16);
             return;
@@ -112,6 +119,11 @@ final class GuideButton extends Button {
         }
         if (navigation && !compact) {
             g.fill(x+26, y+5, x+27, y+h-5, color(selected ? "rim" : "track"));
+        }
+        if(!labelIcon.isEmpty()){
+            g.renderItem(labelIcon,x+4,cy-8);
+            fit(g,getMessage(),x+25,cy-4,w-29,tint);
+            return;
         }
         if (face != null || !stack.isEmpty()) {
             if (face != null) face.draw(g, x, y, w);

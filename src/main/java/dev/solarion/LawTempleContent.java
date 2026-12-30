@@ -393,7 +393,7 @@ final class LawTempleContent {
                     var magic = ClientPlayerData.magic;
                     var pd = ClientPlayerData.current().orElse(null);
                     int base = CFG.swordOfLight().waveManaCost();
-                    int cost = magic == null ? base : magic.cost(AffinityScaling.mana(pd, PlayerData.Affinity.ORDER, base), pd);
+                    int cost = magic == null ? base : magic.cost(AffinityScaling.mana(pd, PlayerData.Affinity.ORDER, ForgeGear.reduce(stack,"mana_cost",base)), pd);
                     if (magic == null || magic.mana() >= cost) {
                         CastleMobsClient.triggerMotion(CastleMobsClient.MOTION_LIGHT_WAVE, 10);
                     }
@@ -406,7 +406,7 @@ final class LawTempleContent {
             if (!caster.isAlive() || caster.isSpectator() || Form.active(caster)) return InteractionResultHolder.fail(stack);
             var data = Solarion.get(caster);
             var magic = MagicState.get(caster);
-            var price = AffinityScaling.price(caster, PlayerData.Affinity.ORDER, CFG.swordOfLight().waveManaCost());
+            var price = AffinityScaling.price(caster, PlayerData.Affinity.ORDER, ForgeGear.reduce(stack,"mana_cost",CFG.swordOfLight().waveManaCost()));
             if (magic.mana() < price.cost()) {
                 caster.displayClientMessage(Component.translatable("message.solarion.mana"), true);
                 return InteractionResultHolder.fail(stack);
@@ -414,8 +414,8 @@ final class LawTempleContent {
             price.apply(caster);
             magic.spendForm(price.cost()).commit(caster);
             Vec3 look = caster.getLookAngle().normalize();
-            double range = CFG.swordOfLight().waveRange() * AffinityScaling.range(data, PlayerData.Affinity.ORDER);
-            float dmg = (float) (CFG.swordOfLight().waveDamage() * AffinityScaling.power(data, PlayerData.Affinity.ORDER)
+            double range = CFG.swordOfLight().waveRange() * AffinityScaling.range(data, PlayerData.Affinity.ORDER) * ForgeGear.reach(stack);
+            float dmg = (float) (CFG.swordOfLight().waveDamage() * AffinityScaling.power(data, PlayerData.Affinity.ORDER) * ForgeGear.power(stack)
                     * orderSetDamageMultiplier(caster));
             int maxTicks = Math.max(24, (int) Math.ceil(range / CFG.swordOfLight().waveSpeed()) + 6);
             CastleProjectile.fire(server, caster, CastleProjectile.KIND_LIGHT_WAVE, 3,
@@ -427,7 +427,7 @@ final class LawTempleContent {
                     SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.85f, 1.6f);
             if (!DebugItems.unlimited(caster)) {
                 caster.getCooldowns().addCooldown(this,
-                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.ORDER, CFG.swordOfLight().waveCooldownTicks()));
+                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.ORDER, ForgeGear.reduce(stack,"cooldown",CFG.swordOfLight().waveCooldownTicks())));
             }
             caster.swing(hand, true);
             return InteractionResultHolder.consume(stack);

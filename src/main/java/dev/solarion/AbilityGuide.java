@@ -18,15 +18,34 @@ import static dev.solarion.MagicClient.color;
 final class AbilityGuide {
     private final Minecraft minecraft=Minecraft.getInstance();
     private final CompoundTag book;
-    private final List<String> ids=List.copyOf(AbilityCatalog.DATA.items().keySet());
+    private final List<String> ids;
     private final List<GuideButton> entries=new ArrayList<>();
     private final GuideButton back,previous,next;
     private final int left,top,width,height;
     private int index,detail,limit;
     private String selected;
+    private final SummonGuide summons=new SummonGuide();
+    private List<SummonGuide.Page> profiles=List.of();
+    private int portraitWidth;
+    private float rotation;
+    private boolean dragging;
+
+    boolean startDrag(double x,double y){
+        dragging=portraitWidth>0 && x>=left && x<left+portraitWidth && y>=top+22 && y<top+height-24;
+        return dragging;
+    }
+
+    boolean drag(double dx){
+        if(dragging)rotation+=(float)dx*0.025f;
+        return dragging;
+    }
+
+    void release(){dragging=false;}
 
     AbilityGuide(CompoundTag book,int left,int top,int width,int height,Consumer<GuideButton> add){
         this.book=book;
+        ids=AbilityCatalog.DATA.items().keySet().stream()
+                .sorted(Comparator.comparing(id->!known(id))).toList();
         this.left=left;
         this.top=top;
         this.width=width;
@@ -55,6 +74,10 @@ final class AbilityGuide {
 
     void list(){
         selected=null;
+        profiles=List.of();
+        portraitWidth=0;
+        rotation=0;
+        dragging=false;
         detail=0;
         limit=Math.max(0,(ids.size()-1)/entries.size());
     }
@@ -115,7 +138,7 @@ final class AbilityGuide {
             if(known(id)){
                 var item=ForgeRegistries.ITEMS.getValue(ResourceLocation.tryParse(id));
                 button.visible=true;
-                button.icon=CRYSTAL;
+                button.labelIcon=item==null?ItemStack.EMPTY:item.getDefaultInstance();
                 button.setMessage(item==null?tr("no_data"):item.getDescription());
             }else{
                 var hint=Component.translatable(AbilityCatalog.DATA.items().get(id).hint());
@@ -135,18 +158,30 @@ final class AbilityGuide {
             stack=item.getDefaultInstance();
         }
         var font=minecraft.font;
-        int step=font.lineHeight+2;
+        int step=font.lineHeight+(height<200?1:2);
         int count=Math.max(1,(height-48)/step);
-        var pages=AbilityTooltip.pages(font,AbilitySheet.describe(stack,true,preview),width-12,count);
+        var summon=CastleRewards.Summoner.of(stack);
+        portraitWidth=summon==null?0:Math.min(122,width/3);
+        int textWidth=width-12-portraitWidth;
+        if(summon!=null && profiles.isEmpty())profiles=summons.pages(summon,textWidth,count);
+        var pages=AbilityTooltip.pages(font,AbilitySheet.describe(stack,true,preview),textWidth,count);
         if(pages.isEmpty()){list();return;}
-        limit=pages.size()-1;
+        limit=pages.size()+profiles.size()-1;
         detail=Math.min(detail,limit);
+        int profileIndex=detail-pages.size();
+        var lines=profileIndex<0?pages.get(detail):profiles.get(profileIndex).lines();
         g.renderItem(stack,left+2,top);
-        fit(g,stack.getHoverName(),left+23,top+4,width-25,color("gold"));
+        if(profileIndex<0 && !lines.isEmpty() && lines.get(0).getStyle().isBold())
+            CombatHud.guideIcon(g,stack.getItem(),lines.get(0),left+width-18,top);
+        fit(g,stack.getHoverName(),left+23,top+4,width-46,color("gold"));
         g.fill(left,top+18,left+width,top+19,color("rim"));
         int y=top+23;
-        for(var line:pages.get(detail)){
-            g.drawString(font,line,left+5,y,color("paper"));
+        if(!profiles.isEmpty()){
+            var model=profiles.get(Math.max(0,profileIndex)).model();
+            SummonGuide.portrait(g,model,left,y,portraitWidth,height-48,rotation);
+        }
+        for(var line:lines){
+            g.drawString(font,line,left+portraitWidth+5,y,color("paper"));
             y+=step;
         }
     }

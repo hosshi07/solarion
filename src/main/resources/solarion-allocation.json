@@ -1,0 +1,71 @@
+{
+  "limit": 5,
+  "perStat": 3,
+  "ingot": "solarion:forged_ember_ingot",
+  "ingots": [
+    1,
+    2,
+    3
+  ],
+  "materials": [
+    2,
+    4,
+    6
+  ],
+  "weapon": [
+    "attack",
+    "ability",
+    "mana_cost",
+    "cooldown",
+    "range"
+  ],
+  "armor": [
+    "armor",
+    "defense",
+    "hp",
+    "mp",
+    "regen"
+  ],
+  "stats": {
+    "attack": {
+      "value": 0.08,
+      "material": "solarion:magma_beast_fang"
+    },
+    "ability": {
+      "value": 0.08,
+      "material": "solarion:chaos_essence"
+    },
+    "mana_cost": {
+      "value": 0.07,
+      "material": "solarion:mana_core"
+    },
+    "cooldown": {
+      "value": 0.07,
+      "material": "solarion:comet_shard"
+    },
+    "range": {
+      "value": 0.1,
+      "material": "solarion:angel_feather"
+    },
+    "armor": {
+      "value": 0.08,
+      "material": "solarion:volcano_basalt"
+    },
+    "defense": {
+      "value": 0.05,
+      "material": "solarion:order_essence"
+    },
+    "hp": {
+      "value": 4,
+      "material": "solarion:guiding_petal"
+    },
+    "mp": {
+      "value": 6,
+      "material": "solarion:nebula_pearl"
+    },
+    "regen": {
+      "value": 0.08,
+      "material": "solarion:flower_nectar"
+    }
+  }
+}

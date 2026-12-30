@@ -13,10 +13,10 @@
   "arenaRadius": 11,
   "rim": 10,
   "interval": 20,
-  "respawnTicks": 600,
+  "deckCount": 1,
+  "spawnAttempts": 32,
   "activation": 24,
   "verticalRange": 8,
-  "leash": 16,
   "speed": 0.24,
   "layers": [
     {

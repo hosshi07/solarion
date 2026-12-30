@@ -42,15 +42,38 @@ public final class EquipmentUpgrades {
     static CompoundTag state(ItemStack s){
         return s.hasTag()?s.getTag().getCompound(UpgradeRules.KEY):new CompoundTag();
     }
-    static UpgradeRules.Plan plan(ItemStack s){return UpgradeRules.plan(track(s),state(s));}
+    static List<String> options(ItemStack s){
+        var item=s.getItem();
+        if(s.isEmpty() || s.getMaxStackSize()!=1 || item instanceof FormItem)return List.of();
+        if(item instanceof ArmorItem)return Allocation.DATA.armor();
+        if(item instanceof SpellWand || item instanceof ButterflyWand || item instanceof VolcanoCoreWeapons.GreathammerItem)
+            return Allocation.DATA.weapon();
+        if(item instanceof LawTempleAngelGear.AngelicStaffItem)return List.of("attack","mana_cost","cooldown","range");
+        if(item instanceof CastleRewards.DemonLordSpearItem)return List.of("attack","ability","cooldown","range");
+        if(item instanceof HereticGear.SilverBulletItem)return List.of("attack","ability","mana_cost","cooldown");
+        if(item instanceof DebugItems.AbilityItem && !(item instanceof LawTempleAngelGear.AngelFeatherCharmItem))
+            return Allocation.DATA.weapon();
+        if(item instanceof ProjectileWeaponItem || item instanceof TridentItem || !track(s).isEmpty()
+                || item instanceof HereticGear.SilverKnifeItem || item instanceof HereticGear.FangClawsItem
+                || s.getAttributeModifiers(EquipmentSlot.MAINHAND).containsKey(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE))
+            return List.of("attack");
+        return List.of();
+    }
+    static UpgradeRules.Plan plan(ItemStack s,int choice){
+        return Allocation.DATA.plan(state(s),options(s),choice);
+    }
+    static double legacyBonus(ItemStack s,String key){
+        var tag=Allocation.legacy(state(s));
+        return UpgradeRules.rank(tag)==0?0:UpgradeRules.DATA.bonus(track(s),tag,key);
+    }
     public static double bonus(ItemStack s,String key){
         if(!s.hasTag() || !s.getTag().contains(UpgradeRules.KEY))return 0;
-        return UpgradeRules.DATA.bonus(track(s),state(s),key);
+        return legacyBonus(s,key.equals("ability")?"attack":key)+Allocation.DATA.bonus(state(s),key);
     }
     static void trigger(ServerPlayer p,EquipmentSlot slot,LivingHurtEvent e,boolean attacking){
         var stack=p.getItemBySlot(slot);
         if(!stack.hasTag() || !stack.getTag().contains(UpgradeRules.KEY))return;
-        var tag=state(stack);
+        var tag=Allocation.legacy(state(stack));
         var choices=UpgradeRules.selected(tag);
         var steps=track(stack);
         int index=0;

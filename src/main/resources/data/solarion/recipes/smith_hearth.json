@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IEI",
+    "BBB"
+  ],
+  "key": {
+    "I": {
+      "item": "solarion:forged_ember_ingot"
+    },
+    "B": {
+      "item": "solarion:volcano_basalt"
+    },
+    "E": {
+      "item": "solarion:smith_spirit_ember"
+    }
+  },
+  "result": {
+    "item": "solarion:smith_hearth"
+  }
+}

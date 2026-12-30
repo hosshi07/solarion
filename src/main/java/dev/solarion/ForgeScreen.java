@@ -12,8 +12,7 @@ import static dev.solarion.ForgeArt.*;
 import static dev.solarion.ForgingRules.DATA;
 
 final class ForgeScreen extends AbstractContainerScreen<ForgeMenu> {
-    private static final int PAGE=5;
-    private int choice=-1,recipe,first;
+    private int choice=-1,recipe;
     private ItemStack last=ItemStack.EMPTY;
     private final List<Component> hints=new ArrayList<>();
     private final List<Control> controls=new ArrayList<>();
@@ -47,6 +46,7 @@ final class ForgeScreen extends AbstractContainerScreen<ForgeMenu> {
         boolean active=menu.crafting==craft;
         boolean hot=control(x,9,139,22,()->{
             if(menu.crafting==craft)return;
+            choice=-1;
             menu.crafting=craft;
             send(craft?TAB_CRAFT:TAB_UPGRADE);
         });
@@ -57,153 +57,108 @@ final class ForgeScreen extends AbstractContainerScreen<ForgeMenu> {
     private void well(GuiGraphics g,int x,int y,int w,int h){
         plate(g,x,y,w,h,0xff634133,0xff18131d,0xff281b22);
     }
+    private void inputPanel(GuiGraphics g,ItemStack stack){
+        well(g,10,36,140,73);
+        box(g,15,40,28,28,!stack.isEmpty(),false);
+        if(stack.isEmpty())glyph(g,5,22,48);
+        line(g,stack.isEmpty()?text("insert"):stack.getHoverName(),96,43,96,IVORY);
+    }
     private void upgrade(GuiGraphics g,ItemStack stack){
-        boolean empty=stack.isEmpty();
-        var plan=EquipmentUpgrades.plan(stack);
-        var track=EquipmentUpgrades.track(stack);
-        int rank=plan.rank();
+        inputPanel(g,stack);
+        var rules=Allocation.DATA;
+        var plan=EquipmentUpgrades.plan(stack,choice);
         var options=plan.choices();
-        well(g,10,36,140,103);
-        box(g,15,40,28,28,!empty,false);
-        if(empty)glyph(g,5,22,48);
-        line(g,empty?text("insert"):stack.getHoverName(),96,43,96,IVORY);
-        if(!empty){
-            line(g,text("ranks",rank,plan.target()),96,56,94,GOLD);
-            int count=Math.min(40,track.size());
-            for(int i=0;i<count;i++){
-                int from=17+126*i/count,to=17+126*(i+1)/count;
-                g.fill(from,72,to-1,75,i<rank?GOLD:i<plan.target()?0xffe6632e:0xff53323a);
-            }
-        }else line(g,text("eligible"),96,57,96,PALE);
-
-        var known=selected(stack);
-        boolean selectable=!options.isEmpty();
-        var icons=selectable?options:known;
-        line(g,text(selectable?"select":"equipped"),52,81,74,GOLD);
-        if(!known.isEmpty()){
-            boolean hot=control(93,79,53,13,()->send(RESET));
-            box(g,93,79,53,13,false,hot);
-            line(g,text("reset",DATA.reset()),119,81,48,PALE);
-            if(hot)hints.add(text("reset_hint",DATA.reset()));
-        }
-        int size=Math.min(PAGE,icons.size());
-        if(icons.size()>PAGE && mx>=15 && mx<146 && my>=94 && my<120)hints.add(Gamepad.icons()?GamepadScreen.label("scroll",PadHints.icon(4),PadHints.icon(5)):text("scroll"));
-        for(int i=0;i<size;i++){
-            int id=first+i,x=80-size*13+26*i+1;
-            String key=icons.get(id);
-            var trait=UpgradeRules.DATA.traits().get(key);
-            boolean hot=control(x,95,24,24,()->{if(selectable)choice=id;});
-            box(g,x,95,24,24,selectable && id==choice,hot);
-            if(trait!=null && trait.icon()>=0 && trait.icon()<5)glyph(g,trait.icon(),x+5,100);
-            if(hot)hints.add(label(key));
-        }
-        Component note=choice>=0?label(options.get(choice)):selectable?text("choose_first"):
-                known.isEmpty()?text("no_trait"):text("trait_count",known.size());
-        line(g,note,80,124,130,choice>=0?MINT:PALE);
-        if(empty){
-            well(g,154,36,136,103);
-            glyph(g,5,215,55);
-            line(g,text("unsupported_hint"),222,79,124,IVORY);
-            line(g,text("compare_hint"),222,96,124,PALE);
-        }else{
-            compare(g,stack,plan,track);
-            materials(g,menu.costs(plan),plan.target()==rank && plan.error()==null);
-        }
-        Component reason=empty?text("insert"):menu.reason(plan,choice);
-        if(!menu.getCarried().isEmpty() && EquipmentUpgrades.track(menu.getCarried()).isEmpty())reason=text("unsupported");
-        confirm(g,reason,text(plan.target()==rank?"apply_trait":"confirm_step",plan.target()),
-                choice<0?UPGRADE:CHOOSE+choice);
-    }
-    private static String amount(String key,double value){
-        boolean armor=key.equals("armor");
-        return java.math.BigDecimal.valueOf(armor?value:value*100).setScale(2,java.math.RoundingMode.HALF_UP)
-                .stripTrailingZeros().toPlainString()+(armor?"":"%");
-    }
-    private void compare(GuiGraphics g,ItemStack s,UpgradeRules.Plan plan,List<UpgradeRules.Step> track){
+        boolean reset=choice==-2;
+        line(g,stack.isEmpty()?text("eligible"):text("rank",plan.rank(),rules.limit()),96,57,96,GOLD);
         well(g,154,36,136,73);
-        line(g,text("bonus"),181,41,46,GOLD);
-        line(g,text("before"),222,41,32,PALE);
-        line(g,text("after"),267,41,38,MINT);
-        g.fill(160,52,284,53,0xff694131);
-        var before=EquipmentUpgrades.state(s);
-        // Show guaranteed stat changes before a trait is chosen, without committing that choice.
-        var after=before.copy();
-        after.putInt("rank",plan.target());
-        if(plan.allowed(choice))after=UpgradeRules.apply(before,plan,choice);
-        var rows=new ArrayList<String>();
-        for(String key:UpgradeRules.STATS){
-            if(UpgradeRules.DATA.bonus(track,before,key)!=0 || UpgradeRules.DATA.bonus(track,after,key)!=0)
-                rows.add(key);
+        if(stack.isEmpty()){
+            line(g,text("unsupported_hint"),222,60,124,IVORY);
+            line(g,text("compare_hint"),222,81,124,PALE);
+        }else{
+            line(g,text("bonus"),182,41,47,GOLD);
+            line(g,text("before"),225,41,32,PALE);
+            line(g,text("after"),267,41,38,MINT);
+            g.fill(160,52,284,53,0xff694131);
         }
-        int step=rows.size()>5?9:Math.min(15,52/Math.max(1,rows.size()));
-        int y=55+(52-step*rows.size())/2;
-        for(String key:rows){
-            double a=UpgradeRules.DATA.bonus(track,before,key),b=UpgradeRules.DATA.bonus(track,after,key);
-            line(g,text("stat."+key),181,y,45,IVORY);
-            line(g,Component.literal(amount(key,a)),222,y,32,PALE);
-            line(g,Component.literal("→"),243,y,10,a==b?PALE:GOLD);
-            line(g,Component.literal(amount(key,b)),267,y,36,a==b?PALE:MINT);
-            y+=step;
+        var tag=EquipmentUpgrades.state(stack);
+        for(int i=0;i<options.size();i++){
+            int id=i,x=81-options.size()*13+26*i,y=55+i*10;
+            String key=options.get(i);
+            var stat=rules.stats().get(key);
+            boolean hot=control(x,72,24,34,()->choice=id);
+            box(g,x,72,24,34,i==choice,hot);
+            var item=net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(net.minecraft.resources.ResourceLocation.tryParse(stat.material()));
+            if(item!=null)g.renderItem(new ItemStack(item),x+4,74);
+            int count=Allocation.count(tag,key)+Collections.frequency(selected(stack),key);
+            line(g,Component.literal(count+"/"+rules.perStat()),x+12,94,19,GOLD);
+            if(hot){
+                hints.add(label(key,stat.value()));
+                hints.add(text("rank",count,rules.perStat()));
+            }
+            double before=rules.bonus(tag,key);
+            double after=reset?0:before+(choice==i && plan.allowed(i)?stat.value():0);
+            line(g,text("stat."+key),182,y,47,i==choice?GOLD:IVORY);
+            line(g,amount(key,before),225,y,32,PALE);
+            line(g,Component.literal("→"),245,y,10,before==after?PALE:GOLD);
+            line(g,amount(key,after),268,y,34,before==after?PALE:MINT);
         }
-    }
-    private void materials(GuiGraphics g,List<Cost> costs,boolean paid){
         well(g,154,111,136,28);
-        if(costs.isEmpty()){
-            line(g,text(paid?"paid":"no_cost"),222,121,124,PALE);
-            return;
+        if(plan.rank()>0){
+            boolean hot=control(222,114,64,22,()->choice=reset?-1:-2);
+            box(g,222,114,64,22,reset,hot);
+            line(g,text(reset?"cancel":"reset"),254,121,57,IVORY);
+            if(hot || reset && mx>=181 && mx<290 && my>=162 && my<186)hints.add(text("reset_hint",DATA.reset()));
         }
-        boolean hot=mx>=154 && mx<290 && my>=111 && my<139;
-        int count=Math.min(3,costs.size());
-        if(count==1)line(g,text("materials"),182,121,46,GOLD);
-        for(int i=0;i<costs.size();i++){
-            var cost=costs.get(i);
-            if(hot)hints.add(text("cost",cost.item().getDescription(),cost.available(),cost.required()));
-            if(i>=count)continue;
-            int x=count==1?210:158+i*129/count;
+        line(g,choice>=0?label(options.get(choice),rules.stats().get(options.get(choice)).value()):
+                text(reset?"no_refund":"select"),plan.rank()>0?188:222,121,plan.rank()>0?62:124,GOLD);
+        materials(g,reset?List.of(new Cost(HEARTH.get(),1,menu.have(HEARTH.get())),
+                new Cost(CATALYST.get(),DATA.reset(),menu.have(CATALYST.get()))):menu.costs(plan));
+        Component reason=stack.isEmpty()?text("insert"):reset?menu.resetReason():menu.reason(plan,choice);
+        if(!menu.getCarried().isEmpty() && EquipmentUpgrades.options(menu.getCarried()).isEmpty())reason=text("unsupported");
+        confirm(g,reason,reset?text("reset_confirm"):text("confirm_step",plan.target()),reset?RESET:CHOOSE+choice);
+    }
+    private Component amount(String key,double value){
+        return Component.literal(number(flat(key)?value:value*100)+(flat(key)?"":"%"));
+    }
+    private void materials(GuiGraphics g,List<Cost> costs){
+        well(g,10,111,140,28);
+        if(costs.isEmpty())line(g,text("choose_first"),80,121,124,PALE);
+        int x=costs.size()==1?51:16;
+        for(var cost:costs){
+            if(mx>=x && mx<x+64 && my>=111 && my<139)
+                hints.add(text("cost",cost.item().getDescription(),cost.available(),cost.required()));
             g.renderItem(new ItemStack(cost.item()),x,117);
-            line(g,Component.literal(cost.available()+" / "+cost.required()),count==1?257:x+8+64/count,
-                    121,count==1?52:129/count-18,cost.available()>=cost.required()?MINT:RED);
+            line(g,Component.literal(cost.available()+" / "+cost.required()),x+40,121,44,
+                    cost.available()>=cost.required()?MINT:RED);
+            x+=66;
         }
     }
     private void craft(GuiGraphics g){
-        well(g,10,36,140,103);
-        line(g,text("catalog"),80,43,124,GOLD);
-        int have=ingots();
-        for(int i=0;i<RECIPES.size();i++){
-            int id=i,x=20+i%3*42,y=58+i/3*39;
-            var gear=new ItemStack(GEAR.get(RECIPES.get(i)).get());
-            boolean hot=control(x,y,36,35,()->recipe=id);
-            box(g,x,y,36,35,i==recipe,hot);
-            backlight(g,x+18,y+12,10);
-            g.renderItem(gear,x+10,y+5);
-            int price=DATA.recipes().get(RECIPES.get(i));
-            line(g,Component.literal("×"+price),x+18,y+23,30,have>=price?GOLD:RED);
+        inputPanel(g,menu.input.getItem(0));
+        line(g,text("catalog"),96,57,96,GOLD);
+        well(g,154,36,136,103);
+        for(int i=0;i<=RECIPES.size();i++){
+            int id=i,x=17+32*i;
+            var gear=new ItemStack(i==RECIPES.size()?HEARTH.get():GEAR.get(RECIPES.get(i)).get());
+            boolean hot=control(x,76,29,27,()->recipe=id);
+            box(g,x,76,29,27,i==recipe,hot);
+            g.renderItem(gear,x+6,81);
             if(hot)hints.add(gear.getHoverName());
+            if(i!=recipe)continue;
+            line(g,gear.getHoverName(),222,44,124,IVORY);
+            backlight(g,222,77,20);
+            g.pose().pushPose();
+            g.pose().translate(206,61,0);
+            g.pose().scale(2,2,1);
+            g.renderItem(gear,0,0);
+            g.pose().popPose();
         }
-        var id=RECIPES.get(recipe);
-        var out=new ItemStack(GEAR.get(id).get());
-        int required=DATA.recipes().get(id);
-        boolean needCore=DATA.requiresCore(id);
-        int cores=needCore?menu.inventory.items.stream().filter(s->s.is(TROPHIES.get(2).get())).mapToInt(ItemStack::getCount).sum():0;
-        well(g,154,36,136,73);
-        line(g,out.getHoverName(),222,42,122,IVORY);
-        g.pose().pushPose();
-        backlight(g,222,71,19);
-        g.pose().translate(206,55,0);
-        g.pose().scale(2,2,1);
-        g.renderItem(out,0,0);
-        g.pose().popPose();
-        line(g,text("durability",out.getMaxDamage()),222,94,122,GOLD);
-        var matList=new ArrayList<Cost>();
-        matList.add(new Cost(INGOT.get(),required,have));
-        if(needCore)matList.add(new Cost(TROPHIES.get(2).get(),1,cores));
-        materials(g,matList,false);
-        Component reason=have<required?text("missing",INGOT.get().getDescription(),required-have):
-                needCore && cores<1?text("missing",TROPHIES.get(2).get().getDescription(),1):
-                menu.inventory.getFreeSlot()<0?text("full"):null;
-        confirm(g,reason,text("create"),MAKE+recipe);
+        boolean hearth=recipe==RECIPES.size();
+        line(g,hearth?text("remake"):text("core",number(DATA.coreBonus()*100)),222,103,124,GOLD);
+        line(g,text(hearth?"hearth_hint":"base_hint"),222,120,124,PALE);
+        materials(g,List.of(menu.craftCost(recipe)));
+        confirm(g,menu.craftReason(recipe),text(hearth?"create":"infuse"),MAKE+recipe);
     }
-    private int ingots(){return menu.inventory.items.stream().filter(s->s.is(INGOT.get())).mapToInt(ItemStack::getCount).sum();}
     private void confirm(GuiGraphics g,Component reason,Component title,int action){
         boolean hot=control(181,162,109,24,()->{if(reason==null)send(action);});
         line(g,reason==null?text("ready"):reason,235,148,109,reason==null?MINT:RED);
@@ -224,7 +179,7 @@ final class ForgeScreen extends AbstractContainerScreen<ForgeMenu> {
         mx=x-leftPos;my=y-topPos;
         controls.clear();hints.clear();
         var stack=menu.input.getItem(0);
-        if(!ItemStack.matches(stack,last)){last=stack.copy();choice=-1;first=0;}
+        if(!ItemStack.matches(stack,last)){last=stack.copy();choice=-1;}
         g.pose().pushPose();
         g.pose().translate(leftPos,topPos,0);
         surround(g,imageWidth,imageHeight);
@@ -232,16 +187,6 @@ final class ForgeScreen extends AbstractContainerScreen<ForgeMenu> {
         tab(g,151,true);
         if(menu.crafting)craft(g);else upgrade(g,stack);
         g.pose().popPose();
-    }
-    @Override public boolean mouseScrolled(double x,double y,double delta){
-        if(!menu.crafting && x-leftPos>=10 && x-leftPos<150 && y-topPos>=94 && y-topPos<121){
-            var s=menu.input.getItem(0);
-            var plan=EquipmentUpgrades.plan(s);
-            int n=plan.needsChoice()?plan.choices().size():selected(s).size();
-            first=Math.max(0,Math.min(n-PAGE,first-(int)Math.signum(delta)));
-            return true;
-        }
-        return super.mouseScrolled(x,y,delta);
     }
     @Override public boolean mouseClicked(double x,double y,int button){
         if(button==0 && menu.getCarried().isEmpty()){

@@ -144,16 +144,19 @@ final class GuideScreen extends Screen {
         if (tab==4 && button==0 && craft.follow(mx,my)) return true;
         if (tab==6 && button==0 && navigation.openMap(mx,my)) return true;
         if (tab == 1 && button == 1 && growth.toggle(mx,my)) return true;
+        if (tab == 7 && button == 0 && abilities.startDrag(mx,my)) return true;
         if (tab == 3 && button == 0 && bestiary.startDrag(mx, my)) return true;
         return super.mouseClicked(mx, my, button);
     }
 
     @Override public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        if (tab == 7 && button == 0 && abilities.drag(dx)) return true;
         if (tab == 3 && button == 0 && bestiary.drag(dx)) return true;
         return super.mouseDragged(mx, my, button, dx, dy);
     }
 
     @Override public boolean mouseReleased(double mx, double my, int button) {
+        abilities.release();
         bestiary.stopDrag();
         return super.mouseReleased(mx, my, button);
     }
@@ -219,7 +222,7 @@ final class GuideScreen extends Screen {
                     && data.evolutions().isEmpty() && data.level() < GrowthConfig.EVOLUTION.get());
             button.selected = i == tab;
             button.active = !locked && !button.selected;
-            button.icon = locked ? 12 : i==7 ? CRYSTAL : i==6 ? COMPASS : i==5 ? PROGRESS : i;
+            button.icon = locked ? 12 : i==7 ? ABILITY_BOOK : i==6 ? COMPASS : i==5 ? PROGRESS : i;
             Component hint = button.compact ? button.getMessage() : null;
             if (locked) hint = text("locked", button.getMessage(), guided ? text("unlock_evolution", GrowthConfig.EVOLUTION.get())
                     : Component.translatable("message.solarion.guide"));

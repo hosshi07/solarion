@@ -306,7 +306,7 @@ final class VolcanoCoreWeapons {
                         new AABB(center, center).inflate(r, r, r),
                         e -> e == target || (e.distanceToSqr(center) <= r * r && BranchRuntime.enemy(p, e)));
                 float splashDmg = AffinityScaling.damage(p, target, PlayerData.Affinity.NATURE,
-                        cfg.attackDamage() * ForgeGear.power(stack));
+                        cfg.attackDamage() * ForgeGear.attack(stack));
                 for (var e : hit) {
                     if (e != target) {
                         e.hurt(p.damageSources().indirectMagic(p, p), splashDmg);
@@ -349,7 +349,7 @@ final class VolcanoCoreWeapons {
 
             var server = p.serverLevel();
             long now = server.getGameTime();
-            var spots = eruptionPositions(p.position(), p.getYRot(), cfg.eruptionStepsPerDir(), cfg.eruptionSpacing());
+            var spots = eruptionPositions(p.position(), p.getYRot(), cfg.eruptionStepsPerDir(), cfg.eruptionSpacing()*(1+ForgeGear.bonus(stack,"range")));
             for (Vec3 raw : spots) {
                 Vec3 ground = snapToGround(server, raw);
                 var sigilPkt = new SigilStart("volcano_eruption_sigil", now,

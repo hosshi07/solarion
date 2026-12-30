@@ -429,7 +429,7 @@ final class CastleMobEntities {
                         CastleMobs.playSound(this, "agra_cast");
                         spawnAgraBarrageCircles(server, this, target);
                     } else if (boltCooldown <= 0 && dist <= 26.0) {
-                        boltCooldown = Math.max(20, cfg.castCooldownTicks() - 14);
+                        boltCooldown = cfg.boltDelay();
                         int el = cycle++ & 3;
                         entityData.set(ELEMENT, el);
                         startAction(1, 14);
@@ -717,7 +717,7 @@ final class CastleMobEntities {
                     blinkCooldown = cfg.blinkCooldownTicks();
                     startAction(3, 18);
                     faceTargetTicks = 18;
-                    performGuapalBlinkReap(server, this, target, (float) (cfg.damage() * 0.85),
+                    performGuapalBlinkReap(server, this, target, cfg.blinkDamage(),
                             cfg.debuffTicks(), e -> enemyHitFilter(this, e));
                 } else if (scytheCooldown <= 0 && dist >= 3.5 && hasLineOfSight(target)) {
                     // Skill 1: Boomerang Spectral Scythe
@@ -1626,7 +1626,7 @@ final class CastleMobEntities {
                         CastleMobs.playSound(this, "agra_cast");
                         spawnAgraBarrageCircles(server, this, target);
                     } else if (boltCooldown <= 0 && dist <= 26.0) {
-                        boltCooldown = Math.max(20, cfg.castCooldownTicks() - 14);
+                        boltCooldown = cfg.boltDelay();
                         int el = cycle++ & 3;
                         entityData.set(ELEMENT, el);
                         startAction(1, 14);
@@ -1719,7 +1719,7 @@ final class CastleMobEntities {
                     blinkCooldown = cfg.blinkCooldownTicks();
                     startAction(3, 18);
                     faceTargetTicks = 18;
-                    performGuapalBlinkReap(server, this, target, (float) (cfg.damage() * 0.85),
+                    performGuapalBlinkReap(server, this, target, cfg.blinkDamage(),
                             cfg.debuffTicks(), e -> e.isAlive() && canAttack(e));
                 } else if (scytheCooldown <= 0 && dist >= 3.5 && hasLineOfSight(target)) {
                     scytheCooldown = cfg.scytheCooldownTicks();

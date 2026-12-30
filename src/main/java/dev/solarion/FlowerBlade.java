@@ -106,9 +106,9 @@ public final class FlowerBlade extends Item implements DebugItems.AbilityItem {
         if (!(player instanceof ServerPlayer p) || !p.isAlive() || p.isSpectator() || Form.active(p)
                 || p.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
         var data=Solarion.get(p);
-        var mob=aim(p, DATA.bindRange() * AffinityScaling.range(data, PlayerData.Affinity.NATURE));
+        var mob=aim(p, DATA.bindRange() * AffinityScaling.range(data, PlayerData.Affinity.NATURE) * ForgeGear.reach(stack));
         if (mob==null) return InteractionResultHolder.fail(stack);
-        var price=AffinityScaling.price(p,PlayerData.Affinity.NATURE,DATA.mana());
+        var price=AffinityScaling.price(p,PlayerData.Affinity.NATURE,ForgeGear.reduce(stack,"mana_cost",DATA.mana()));
         var magic=MagicState.get(p);
         if (magic.mana()<price.cost()) {
             p.displayClientMessage(Component.translatable("message.solarion.mana"),true);
@@ -116,14 +116,14 @@ public final class FlowerBlade extends Item implements DebugItems.AbilityItem {
         }
         price.apply(p);
         magic.spendForm(price.cost()).commit(p);
-        if(!DebugItems.unlimited(p)) p.getCooldowns().addCooldown(this,AffinityScaling.cooldownWithPassives(data,PlayerData.Affinity.NATURE,DATA.cooldownTicks()));
+        if(!DebugItems.unlimited(p)) p.getCooldowns().addCooldown(this,AffinityScaling.cooldownWithPassives(data,PlayerData.Affinity.NATURE,ForgeGear.reduce(stack,"cooldown",DATA.cooldownTicks())));
         boolean boss=Survey.boss(mob);
         int ticks=BranchEffects.natureDuration(p,data,DATA.duration(AffinityScaling.points(data, PlayerData.Affinity.NATURE),boss));
         Content.play(p,"blade_briar");
         HereticVfxEntity.briarCast(p.serverLevel(),p.getEyePosition().add(0,-.35,0),mob.getBoundingBox().getCenter());
         HereticVfxEntity.briar(p.serverLevel(),mob,mob.getBbWidth()*.7f+.15f,
                 mob.getBbHeight(),ticks);
-        double damage=DATA.damage(AffinityScaling.points(data, PlayerData.Affinity.NATURE))*Encounters.factor(mob,PlayerData.Affinity.NATURE)*Passives.power(p);
+        double damage=ForgeGear.power(stack)*DATA.damage(AffinityScaling.points(data, PlayerData.Affinity.NATURE))*Encounters.factor(mob,PlayerData.Affinity.NATURE)*Passives.power(p);
         if (damage>0 && BranchEffects.hurt(p,PlayerData.Affinity.NATURE,mob,p.damageSources().indirectMagic(p,p),(float)damage)) Content.play(mob,"blade_hit");
         if (mob.isAlive() && ticks>0) {
             if (boss) mob.addEffect(new net.minecraft.world.effect.MobEffectInstance(

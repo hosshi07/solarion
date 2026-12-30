@@ -334,21 +334,21 @@ public final class StoneCave {
                 var cfg = GolemRules.DATA.gauntlet();
                 var data = Solarion.get(caster);
                 var magic = MagicState.get(caster);
-                var price = AffinityScaling.price(caster, PlayerData.Affinity.SPACE, cfg.mana());
+                var price = AffinityScaling.price(caster, PlayerData.Affinity.SPACE, ForgeGear.reduce(stack,"mana_cost",cfg.mana()));
                 if (magic.mana() < price.cost()) {
                     caster.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.solarion.mana"), true);
                     return net.minecraft.world.InteractionResultHolder.fail(stack);
                 }
                 var forward = net.minecraft.world.phys.Vec3.directionFromRotation(0, caster.getYRot()).normalize();
                 var center = caster.position().add(forward.scale(2.4));
-                double radius = cfg.slamRadius() * AffinityScaling.range(data, PlayerData.Affinity.SPACE);
+                double radius = cfg.slamRadius() * AffinityScaling.range(data, PlayerData.Affinity.SPACE) * ForgeGear.reach(stack);
                 for (LivingEntity target : server.getEntitiesOfClass(LivingEntity.class,
                         new net.minecraft.world.phys.AABB(center.x - radius, center.y - 2.0, center.z - radius,
                                 center.x + radius, center.y + 3.0, center.z + radius),
                         e -> FormBehaviors.validTarget(caster, e))) {
                     var delta = target.position().subtract(center);
                     if (delta.horizontalDistanceSqr() > radius * radius) continue;
-                    float dmg = AffinityScaling.damage(caster, target, PlayerData.Affinity.SPACE, cfg.slamDamage());
+                    float dmg = AffinityScaling.damage(caster, target, PlayerData.Affinity.SPACE, cfg.slamDamage() * ForgeGear.power(stack));
                     if (dmg > 0f && BranchEffects.hurt(caster,PlayerData.Affinity.SPACE,target,caster.damageSources().playerAttack(caster),dmg)) {
                         var push = delta.multiply(1, 0, 1);
                         var dir = push.lengthSqr() > 1e-4 ? push.normalize() : forward;
@@ -372,7 +372,7 @@ public final class StoneCave {
                 magic.spendForm(price.cost()).commit(caster);
                 if (!DebugItems.unlimited(player)) {
                     player.getCooldowns().addCooldown(this,
-                            AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.SPACE, cfg.cooldownTicks()));
+                            AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.SPACE, ForgeGear.reduce(stack,"cooldown",cfg.cooldownTicks())));
                 }
             }
             if (level.isClientSide) {

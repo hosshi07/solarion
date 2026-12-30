@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    "III",
+    "ISI"
+  ],
+  "key": {
+    "I": {
+      "item": "solarion:forged_ember_ingot"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "item": "solarion:volcano_magma_blade"
+  }
+}

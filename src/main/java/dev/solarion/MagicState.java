@@ -33,7 +33,7 @@ record MagicState(boolean guided, int mana, Ability selected, long arrowReady, l
 
     private static int ordinaryCapacity(ServerPlayer player) {
         var data = Solarion.get(player);
-        long bonus = (long) data.mp() * GrowthConfig.MP.get() + Evolution.bonus(data, false);
+        long bonus = (long) data.mp() * GrowthConfig.MP.get() + Evolution.bonus(data, false) + (long)ForgeGear.worn(player,"mp");
         return (int) Math.min(Integer.MAX_VALUE, CAPACITY.get() + bonus);
     }
 

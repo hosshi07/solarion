@@ -18,7 +18,8 @@ import static dev.solarion.AbilitySheet.tr;
 
 @Mod.EventBusSubscriber(modid=Solarion.ID,value=Dist.CLIENT)
 public final class AbilityTooltip {
-    private static ItemStack hovered=ItemStack.EMPTY;
+    private static net.minecraft.world.item.Item hovered;
+    private static net.minecraft.world.inventory.Slot hoveredSlot;
     private static Screen owner;
     private static int page,total;
     private static boolean drawn;
@@ -30,6 +31,10 @@ public final class AbilityTooltip {
     static List<Component> wrap(Font font,List<Component> fields,int width){
         var lines=new ArrayList<Component>();
         for(var value:fields){
+            if(font.width(value)<=width){
+                lines.add(value);
+                continue;
+            }
             for(var part:font.getSplitter().splitLines(value,Math.max(1,width),Style.EMPTY)){
                 var row=Component.empty();
                 part.visit((style,str)->{
@@ -48,7 +53,8 @@ public final class AbilityTooltip {
     }
     private static void reset(){
         page=total=0;
-        hovered=ItemStack.EMPTY;
+        hovered=null;
+        hoveredSlot=null;
         owner=null;
     }
 
@@ -106,15 +112,21 @@ public final class AbilityTooltip {
             base.addAll(wrap(mc.font,rows,width));
             return;
         }
-        if(owner!=mc.screen || !ItemStack.isSameItemSameTags(hovered,stack)){
+        // A charging item can receive fresh NBT every second while the pointer stays on its slot.
+        var slot=mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> menu
+                ? menu.getSlotUnderMouse() : null;
+        if(owner!=mc.screen || hovered!=stack.getItem() || hoveredSlot!=slot){
             page=0;
-            hovered=stack.copy();
+            hovered=stack.getItem();
+            hoveredSlot=slot;
             owner=mc.screen;
         }
         drawn=true;
         int height=mc.getWindow().getGuiScaledHeight();
         // Leave space for the title, the tooltip frame and Forge's item attributes.
-        int available=Math.max(1,(height-38)/(mc.font.lineHeight+1)-base.size()-1);
+        var footer=new java.util.ArrayList<Component>();
+        ForgeGear.appendUpgrades(stack,footer);
+        int available=Math.max(1,(height-38)/(mc.font.lineHeight+1)-base.size()-footer.size()-1);
         var sections=pages(mc.font,rows,width,available);
         total=sections.size();
         if(total==0)return;

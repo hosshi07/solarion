@@ -15,7 +15,7 @@ final class AbilityCatalog {
 
     private static final Set<String> METRICS=Set.of(
             "attack","heal","ward","volley","pillar","area","slash","multi","sigil","summon",
-            "illusion","sea","rain","mist","blast","buff");
+            "call","illusion","sea","rain","mist","blast","buff");
 
     static final Data DATA=FormDefinitions.read("/solarion-ability-info.json",Data.class);
     private AbilityCatalog() {}
@@ -27,7 +27,9 @@ final class AbilityCatalog {
 
     static List<String> skills(Item item,Entry entry) {
         var keys=new ArrayList<String>();
-        if(item instanceof FormItem token){
+        var summon=CastleRewards.Summoner.of(item);
+        if(summon!=null)keys.add(summon.label());
+        else if(item instanceof FormItem token){
             var form=token.definition();
             if(form.normal()!=null)keys.add(form.normal().label());
             for(var skill:form.skills())keys.add(skill.label());

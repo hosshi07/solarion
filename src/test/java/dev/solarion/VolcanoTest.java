@@ -7,6 +7,52 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class VolcanoTest {
+    @Test public void onlyOrdinaryEnemiesReturnOnATimer(){
+        var boss=new VolcanoRules.Anchor(BlockPos.ZERO,0,true);
+        var ordinary=new VolcanoRules.Anchor(BlockPos.ZERO,0,false);
+        var entry=new CompoundTag();
+        assertTrue(boss.available(entry,0));
+        entry.putFloat("hp",22);
+        assertTrue(boss.available(entry,5000));
+        entry.remove("hp");
+        entry.putLong("next",600);
+        assertFalse(boss.available(entry,599));
+        assertFalse(boss.available(entry,600));
+        assertFalse(boss.available(entry,Long.MAX_VALUE));
+        assertFalse(ordinary.available(entry,599));
+        assertTrue(ordinary.available(entry,600));
+        entry.remove("next");
+        entry.putBoolean("defeated",true);
+        assertFalse(boss.available(entry.copy(),Long.MAX_VALUE));
+    }
+
+    @Test public void randomLocationsStayOnTheirOwnFloor(){
+        var r=VolcanoRules.DATA;
+        var center=r.center(r.originX(),r.originZ());
+        var random=net.minecraft.util.RandomSource.create(1234L);
+        var slots=r.encounters(center);
+        assertEquals(r.anchors(center).size()+3*r.deckCount(),slots.size());
+        var keys=new HashSet<BlockPos>();
+        for(var slot:slots){
+            assertTrue(keys.add(slot.floor()));
+            var sites=new HashSet<BlockPos>();
+            for(int attempt=0;attempt<100;attempt++){
+                var p=r.candidate(slot,center,random);
+                sites.add(p);
+                int dx=p.getX()-center.getX(),dz=p.getZ()-center.getZ();
+                int landing=r.guardian(center,slot.layer()).getY();
+                if(r.deck(slot,center)){
+                    assertEquals(landing-(slot.layer()<2?1:0),p.getY());
+                    assertTrue(Math.hypot(dx,dz)>r.lavaRadius()+1);
+                    assertTrue(Math.hypot(dx,dz)<r.shaft()-r.width());
+                }else if(slot.boss()){
+                    assertTrue(p.getY()==landing || slot.layer()<2 && p.getY()==landing-1);
+                }else assertEquals(r.path(dx,dz,slot.layer()),p.getY());
+            }
+            assertTrue(sites.size()>1);
+        }
+    }
+
     @Test public void gatesAndCheckpointsArePersonalAndReplaySafe(){
         var player=new CompoundTag();
         var visitor=new CompoundTag();

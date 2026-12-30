@@ -37,22 +37,25 @@
       "first": 10
     }
   ],
-  "reset": 4,
+  "reset": 1,
   "shardsPerIngot": 3,
   "recipes": {
-    "volcano_magma_blade": 8,
-    "volcano_greathammer": 10,
-    "volcano_helmet": 5,
-    "volcano_chestplate": 8,
-    "volcano_leggings": 7,
-    "volcano_boots": 4
+    "volcano_magma_blade": 1,
+    "volcano_greathammer": 1,
+    "volcano_chestplate": 1
   },
   "coreRecipes": [
     "volcano_magma_blade",
-    "volcano_greathammer"
+    "volcano_greathammer",
+    "volcano_chestplate"
   ],
   "bladeBonus": 6,
   "hammerBonus": 10,
   "bladeSpeed": -2.2,
-  "hammerSpeed": -3.2
+  "hammerSpeed": -3.2,
+  "coreBonus": 0.16,
+  "hearthCost": 4,
+  "fangDrop": 2,
+  "catalystDrop": 0.15,
+  "repeatCore": 1
 }

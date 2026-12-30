@@ -4,6 +4,7 @@ import java.util.*;
 
 record ForgingRules(List<Battle> battles,int reset,int shardsPerIngot,
                     Map<String,Integer> recipes,List<String> coreRecipes,
+                    double coreBonus,int hearthCost,int fangDrop,double catalystDrop,int repeatCore,
                     int bladeBonus,int hammerBonus,float bladeSpeed,float hammerSpeed) {
     static final ForgingRules DATA=FormDefinitions.read("/solarion-forging.json",ForgingRules.class);
     record Battle(double health,int delay,int windup,int fastDelay,int fastWindup,float damage,double radius,
@@ -16,7 +17,8 @@ record ForgingRules(List<Battle> battles,int reset,int shardsPerIngot,
     }
     ForgingRules {
         coreRecipes=coreRecipes==null?List.of():List.copyOf(coreRecipes);
-        if(battles.size()!=3 || shardsPerIngot<1 || shardsPerIngot>64 || reset<1 || reset>64
+        if(coreBonus<=0 || !recipes.keySet().equals(new HashSet<>(coreRecipes)) || hearthCost<1 || fangDrop<1 || repeatCore<1 || catalystDrop<0 || catalystDrop>1
+                || battles.size()!=3 || shardsPerIngot<1 || shardsPerIngot>64 || reset<1 || reset>64
                 || recipes.isEmpty() || recipes.values().stream().anyMatch(v->v<1 || v>64))
             throw new IllegalArgumentException("Invalid forge recipes");
     }

@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    "III",
+    "BSB"
+  ],
+  "key": {
+    "I": {
+      "item": "solarion:forged_ember_ingot"
+    },
+    "B": {
+      "item": "solarion:volcano_basalt"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "item": "solarion:volcano_greathammer"
+  }
+}

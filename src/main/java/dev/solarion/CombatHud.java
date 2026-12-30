@@ -218,6 +218,38 @@ public final class CombatHud {
         }
     }
 
+    static boolean guideIcon(GuiGraphics g,net.minecraft.world.item.Item item,Component title,int x,int y){
+        if(!(title.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text))return false;
+        String key=text.getKey();
+        if(item instanceof FormItem token){
+            var form=token.definition();
+            var skill=form.normal();
+            if(skill==null || !key.equals(skill.label())){
+                skill=form.skills().stream().filter(k->key.equals(k.label())).findFirst().orElse(null);
+            }
+            if(skill==null)return false;
+            formIcon(g,form.theme(),skill.icon(),x+8,y+8,16,0,0,false);
+            return true;
+        }
+        if(ui==null || !key.startsWith("ability.solarion."))return false;
+        var theme=ui.items().get(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(item));
+        var icon=theme==null?null:theme.icons().get(key.substring("ability.solarion.".length()));
+        if(icon!=null){
+            g.blit(icon,x,y,16,16,0f,0f,24,24,24,24);
+            return true;
+        }
+        if(item instanceof SpellWand wand){
+            var spell=wand.book.normal();
+            if(spell==null || !key.equals(AbilityCatalog.spellKey(spell))){
+                spell=wand.book.skills().stream().filter(s->key.equals(AbilityCatalog.spellKey(s))).findFirst().orElse(null);
+            }
+            if(spell==null)return false;
+            g.blit(SKILLS,x,y,16,16,spell.glyph()*24f,0f,24,24,120,24);
+            return true;
+        }
+        return false;
+    }
+
     private static void drawSkill(GuiGraphics g,AbilityUi.Theme theme,Slot slot,int x,int y,int size,
                                   long remaining,boolean low) {
         var icon=theme==null ? null : theme.icons().get(slot.id());

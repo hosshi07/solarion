@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "solarion:volcano_slag_shard"
+    },
+    {
+      "item": "solarion:volcano_slag_shard"
+    },
+    {
+      "item": "solarion:volcano_slag_shard"
+    }
+  ],
+  "result": {
+    "item": "solarion:forged_ember_ingot",
+    "count": 1
+  }
+}

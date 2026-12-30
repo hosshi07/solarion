@@ -137,9 +137,11 @@ public final class VolcanoForge extends SavedData {
     private static String key(VolcanoRules.Anchor a){return Long.toString(a.floor().asLong());}
     private static boolean eligible(ServerPlayer p,VolcanoRules.Anchor a){
         var base=a.floor();
+        var center=DATA.center(base.getX(),base.getZ());
+        int radius=DATA.deck(a,center)?DATA.shaft():DATA.activation();
         return p.isAlive() && !p.isSpectator() && p.level().dimension()==Level.OVERWORLD
                 && Math.abs(p.getY()-base.getY()-1)<=DATA.verticalRange()
-                && base.closerToCenterThan(p.position(),DATA.activation())
+                && base.closerToCenterThan(p.position(),radius)
                 && ForgeProgress.canEnter(Solarion.persisted(p),a.layer());
     }
 
@@ -174,7 +176,7 @@ public final class VolcanoForge extends SavedData {
         state.active.values().removeIf(body->{
             if(body.isRemoved())return true;
             if(!body.isAlive())return false;
-            if(w.getDifficulty()!=Difficulty.PEACEFUL && w.players().stream().anyMatch(p->eligible(p,body.anchor)))return false;
+            if(w.getDifficulty()!=Difficulty.PEACEFUL)return false;
             body.discardDeployedWeapons();
             body.discard();
             return true;
@@ -185,9 +187,9 @@ public final class VolcanoForge extends SavedData {
             if(!p.isAlive() || p.isSpectator())continue;
             var c=DATA.center(p.getBlockX(),p.getBlockZ());
             if(Math.hypot(p.getX()-c.getX(),p.getZ()-c.getZ())>DATA.shaft()+DATA.activation() || !visited.add(c))continue;
-            for(var a:DATA.anchors(c)){
+            for(var a:DATA.encounters(c)){
                 if(state.active.containsKey(a.floor()) || w.players().stream().noneMatch(user->eligible(user,a)))continue;
-                state.spawn(w,a);
+                state.spawn(w,a,false);
             }
         }
     }
@@ -199,7 +201,7 @@ public final class VolcanoForge extends SavedData {
             if(!a.boss() || !TYPES_BY_LAYER.get(a.layer()+3).getId().toString().equals(seal.boss())
                     || !seal.nearby(pos,a.floor()) || state.active.containsKey(a.floor()))continue;
             var entry=state.records.getCompound(key(a));
-            if(entry.contains("next") && !entry.contains("hp"))return a;
+            if(a.defeated(entry))return a;
         }
         return null;
     }
@@ -208,28 +210,65 @@ public final class VolcanoForge extends SavedData {
         var a=revivalAnchor(w,p.blockPosition(),seal);
         if(a==null || !eligible(p,a))return false;
         var state=get(w);
-        var entry=state.records.getCompound(key(a));
-        long before=entry.getLong("next");
-        entry.remove("next");
-        state.spawn(w,a);
-        if(state.active.containsKey(a.floor())){state.setDirty();return true;}
-        entry.putLong("next",before);
+        if(w.getDifficulty()==Difficulty.PEACEFUL)return false;
+        return state.spawn(w,a,true);
+    }
+
+    private boolean spawn(ServerLevel w,VolcanoRules.Anchor a,boolean revival){
+        var pos=a.floor();
+        var entry=records.getCompound(key(a));
+        if(revival ? !a.defeated(entry) : !a.available(entry,w.getGameTime()))return false;
+        var center=DATA.center(pos.getX(),pos.getZ());
+        boolean deck=DATA.deck(a,center);
+        var marker=deck?DATA.guardian(center,a.layer()):pos;
+        if(!w.hasChunkAt(marker) || !pedestal(w,marker))return false;
+
+        var body=TYPES_BY_LAYER.get(a.layer()+(a.boss()?3:0)).get().create(w);
+        if(body==null)return false;
+        body.anchor=a;
+        if(entry.getFloat("hp")>0)body.setHealth(entry.getFloat("hp"));
+        body.setPersistenceRequired();
+        for(int attempt=0;attempt<=DATA.spawnAttempts();attempt++){
+            // Pre-deck volcanos can still use the original marked landings.
+            var floor=attempt==DATA.spawnAttempts()?marker:DATA.candidate(a,center,w.random);
+            if(!canPlace(w,body,floor))continue;
+            if(!w.addFreshEntity(body))return false;
+            active.put(pos,body);
+            if(revival){
+                records.remove(key(a));
+                setDirty();
+            }
+            return true;
+        }
         return false;
     }
 
-    private void spawn(ServerLevel w,VolcanoRules.Anchor a){
-        var pos=a.floor();
-        if(!w.hasChunkAt(pos) || !pedestal(w,pos))return;
-        var entry=records.getCompound(key(a));
-        if(entry.getLong("next")>w.getGameTime())return;
-        var body=TYPES_BY_LAYER.get(a.layer()+(a.boss()?3:0)).get().create(w);
-        if(body==null)return;
-        body.anchor=a;
-        body.moveTo(pos.getX()+.5,pos.getY()+1,pos.getZ()+.5,0,0);
-        if(!w.noCollision(body))return;
-        if(entry.getFloat("hp")>0)body.setHealth(entry.getFloat("hp"));
-        body.setPersistenceRequired();
-        if(w.addFreshEntity(body))active.put(pos,body);
+    private static boolean canPlace(ServerLevel w,Body body,BlockPos floor){
+        int pad=(int)Math.ceil(body.getBbWidth()/2);
+        if(!w.hasChunksAt(floor.offset(-pad,0,-pad),floor.offset(pad,0,pad)))return false;
+        var block=w.getBlockState(floor);
+        if(!(block.is(VolcanoBlocks.BRICK.get()) || block.is(VolcanoBlocks.GRATE.get())
+                || block.is(VolcanoBlocks.GLASS.get()) || block.is(VolcanoBlocks.CORE.get())
+                || block.is(VolcanoBlocks.BASALT.get()) || block.is(VolcanoBlocks.SCORIA.get())
+                || block.is(Blocks.POLISHED_BLACKSTONE_BRICKS) || block.is(Blocks.BLACKSTONE)
+                || pedestal(w,floor)))return false;
+        body.moveTo(floor.getX()+.5,floor.getY()+1,floor.getZ()+.5,w.random.nextFloat()*360,0);
+        var box=body.getBoundingBox();
+        for(var p:BlockPos.betweenClosed(BlockPos.containing(box.minX,floor.getY(),box.minZ),
+                BlockPos.containing(box.maxX,floor.getY(),box.maxZ))){
+            var support=w.getBlockState(p);
+            if(!support.isFaceSturdy(w,p,net.minecraft.core.Direction.UP) || support.is(Blocks.MAGMA_BLOCK)
+                    || !support.getFluidState().isEmpty())return false;
+        }
+        return w.noCollision(body) && !w.containsAnyLiquid(box)
+                && w.getEntitiesOfClass(LivingEntity.class,box,LivingEntity::isAlive).isEmpty();
+    }
+
+    private static boolean inCombatRange(ServerPlayer player,Body body){
+        return eligible(player,body.anchor) || player.isAlive() && !player.isSpectator()
+                && player.level()==body.level() && Math.abs(player.getY()-body.getY())<=DATA.verticalRange()
+                && player.distanceToSqr(body)<=DATA.activation()*DATA.activation()
+                && ForgeProgress.canEnter(Solarion.persisted(player),body.anchor.layer());
     }
 
     @SubscribeEvent(priority=EventPriority.LOWEST)
@@ -238,7 +277,7 @@ public final class VolcanoForge extends SavedData {
                 !(b.level() instanceof ServerLevel w) || event.getAmount()<=0)return;
         var a=b.anchor;
         var p=attacker(event.getSource());
-        if(p==null || !eligible(p,a)){ event.setCanceled(true);return; }
+        if(p==null || !inCombatRange(p,b)){ event.setCanceled(true);return; }
         var state=get(w);
         var entry=state.records.getCompound(key(a));
         entry.putBoolean(p.getStringUUID(),true);
@@ -264,20 +303,27 @@ public final class VolcanoForge extends SavedData {
         var entry=state.records.getCompound(key(a));
         if(a.boss() && attacker(event.getSource())!=null){
             for(var p:w.players()){
-                if(!eligible(p,a) || !entry.getBoolean(p.getStringUUID()))continue;
+                if(!inCombatRange(p,b) || !entry.getBoolean(p.getStringUUID()))continue;
                 var player=Solarion.persisted(p);
                 if(ForgeProgress.complete(player,a.layer())){
                     ForgeGear.reward(p,a.layer());
                     p.displayClientMessage(Component.translatable("message.solarion.forge_stage_"+(a.layer()+1)),true);
+                }else if(a.layer()==2 && w.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBLOOT)){
+                    p.getInventory().placeItemBackInInventory(new net.minecraft.world.item.ItemStack(
+                            ForgeGear.TROPHIES.get(2).get(),ForgingRules.DATA.repeatCore()));
                 }
                 ForgeProgress.checkpoint(player,a.layer(),a.floor());
                 Navigation.send(p);
             }
         }else if(!a.boss() && attacker(event.getSource())!=null && w.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBLOOT)){
+            var drops=ForgingRules.DATA;
+            if(a.layer()==0)b.spawnAtLocation(new net.minecraft.world.item.ItemStack(ForgeGear.TROPHIES.get(0).get(),drops.fangDrop()));
+            if(w.random.nextDouble()<drops.catalystDrop())b.spawnAtLocation(ForgeGear.CATALYST.get());
             b.spawnAtLocation(new net.minecraft.world.item.ItemStack(ForgeGear.SHARD.get(),ForgingRules.DATA.battles().get(a.layer()).shards()));
         }
         var cooldown=new CompoundTag();
-        cooldown.putLong("next",w.getGameTime()+(a.boss()?DATA.respawnTicks():ForgingRules.DATA.battles().get(a.layer()).respawn()));
+        if(a.boss())cooldown.putBoolean("defeated",true);
+        else cooldown.putLong("next",w.getGameTime()+ForgingRules.DATA.battles().get(a.layer()).respawn());
         state.records.put(key(a),cooldown);
         state.setDirty();
     }
@@ -858,31 +904,18 @@ public final class VolcanoForge extends SavedData {
             targetSelector.addGoal(1,new NearestAttackableTargetGoal<>(this,Player.class,true));
         }
         @Override public boolean canAttack(LivingEntity target){
-            return super.canAttack(target) && (anchor==null || (target instanceof ServerPlayer p && eligible(p,anchor)));
+            return super.canAttack(target) && (anchor==null || (target instanceof ServerPlayer p && inCombatRange(p,this)));
         }
         @Override public boolean hurt(DamageSource source,float damage){
             if(anchor!=null && anchor.boss()){
                 var p=attacker(source);
-                if(p==null || !eligible(p,anchor))return false;
+                if(p==null || !inCombatRange(p,this))return false;
             }
             return super.hurt(source,damage);
         }
         @Override public void tick(){
             super.tick();
             if(!isAlive() || level().isClientSide)return;
-            if(anchor!=null){
-                var base=anchor.floor();
-                if(Math.abs(getY()-base.getY()-1)>DATA.verticalRange() ||
-                        !base.closerToCenterThan(position(),DATA.leash())){
-                    clearAction();
-                    discardDeployedWeapons();
-                    getNavigation().stop();
-                    teleportTo(base.getX()+.5,base.getY()+1,base.getZ()+.5);
-                    setDeltaMovement(0,0,0);
-                    fallDistance=0;
-                    return;
-                }
-            }
             tickCombat((ServerLevel)level());
         }
     }

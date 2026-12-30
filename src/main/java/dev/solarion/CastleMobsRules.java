@@ -25,6 +25,8 @@ final class CastleMobsRules {
                     int castCooldownTicks, double sigilDamage, double sigilRadius,
                     int sigilWarningTicks, double orbDamage, double orbSpeed,
                     int barrageCooldownTicks, int sigilCooldownTicks) {
+        int boltDelay(){return Math.max(20,castCooldownTicks-14);}
+
         AgraSpec {
             if (hp <= 0 || damage < 0 || armor < 0 || knockbackResistance < 0 || knockbackResistance > 1
                     || speed <= 0 || follow <= 0 || width <= 0 || height <= 0
@@ -56,6 +58,8 @@ final class CastleMobsRules {
                       int meleeCooldownTicks, int scytheCooldownTicks, double scytheDamage,
                       double scytheSpeed, int debuffTicks,
                       int blinkCooldownTicks, int boomerangOutTicks) {
+        float blinkDamage(){return (float)(damage*0.85);}
+
         GuapalSpec {
             if (hp <= 0 || damage < 0 || armor < 0 || knockbackResistance < 0 || knockbackResistance > 1
                     || speed <= 0 || follow <= 0 || width <= 0 || height <= 0

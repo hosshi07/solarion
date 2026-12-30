@@ -357,12 +357,12 @@ final class AstralWeapons {
                 return InteractionResultHolder.pass(stack);
             }
             var cfg = AstralWeaponsRules.DATA.siriusLance();
-            if (!spendMana(player, PlayerData.Affinity.SPACE, cfg.mana())) return InteractionResultHolder.fail(stack);
+            if (!spendMana(player, PlayerData.Affinity.SPACE, ForgeGear.reduce(stack,"mana_cost",cfg.mana()))) return InteractionResultHolder.fail(stack);
 
             ServerLevel server = player.serverLevel();
             var data = Solarion.get(player);
             int length = (int) Math.min(cfg.maxLength(),
-                    Math.round(cfg.baseLength() * AffinityScaling.range(data, PlayerData.Affinity.SPACE)));
+                    Math.round(cfg.baseLength() * AffinityScaling.range(data, PlayerData.Affinity.SPACE) * ForgeGear.reach(stack)));
             Vec3 eye = player.getEyePosition();
             Vec3 dir = player.getLookAngle().normalize();
 
@@ -379,14 +379,14 @@ final class AstralWeapons {
                 Vec3 rel = e.getBoundingBox().getCenter().subtract(eye);
                 double along = rel.dot(dir);
                 if (along >= 0.0 && along <= length + 0.8 && rel.subtract(dir.scale(along)).length() <= cfg.tunnelRadius() + 0.95) {
-                    float dmg = AffinityScaling.damage(player, e, PlayerData.Affinity.SPACE, cfg.damage());
+                    float dmg = AffinityScaling.damage(player, e, PlayerData.Affinity.SPACE, cfg.damage() * ForgeGear.power(stack));
                     e.hurt(player.damageSources().indirectMagic(player, player), dmg);
                     e.push(dir.x * 0.55, 0.22, dir.z * 0.55);
                 }
             }
             server.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1.2f, 1.35f);
             server.playSound(null, player.blockPosition(), SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, 0.55f, 1.75f);
-            applyCooldown(player, this, PlayerData.Affinity.SPACE, cfg.cooldownTicks());
+            applyCooldown(player, this, PlayerData.Affinity.SPACE, ForgeGear.reduce(stack,"cooldown",cfg.cooldownTicks()));
             return InteractionResultHolder.success(stack);
         }
 
@@ -423,18 +423,18 @@ final class AstralWeapons {
                 return InteractionResultHolder.pass(stack);
             }
             var cfg = AstralWeaponsRules.DATA.vegaBreaker();
-            if (!spendMana(player, PlayerData.Affinity.NATURE, cfg.mana())) return InteractionResultHolder.fail(stack);
+            if (!spendMana(player, PlayerData.Affinity.NATURE, ForgeGear.reduce(stack,"mana_cost",cfg.mana()))) return InteractionResultHolder.fail(stack);
 
             ServerLevel server = player.serverLevel();
             var data = Solarion.get(player);
             double craterRadius = Math.min(cfg.maxRadius(),
-                    cfg.baseRadius() * AffinityScaling.range(data, PlayerData.Affinity.NATURE));
+                    cfg.baseRadius() * AffinityScaling.range(data, PlayerData.Affinity.NATURE) * ForgeGear.reach(stack));
             BlockPos impact = rayGroundTarget(player, cfg.castRange());
             Vec3 skyCenter = new Vec3(impact.getX() + 0.5, impact.getY() + cfg.skyHeight(), impact.getZ() + 0.5);
 
             VegaStarEntity star = VEGA_STAR.get().create(server);
             if (star != null) {
-                star.setup(player.getUUID(), impact, (float) craterRadius, (float) cfg.damage(),
+                star.setup(player.getUUID(), impact, (float) craterRadius, (float) (cfg.damage() * ForgeGear.power(stack)),
                         cfg.chargeTicks(), cfg.descentTicks(), (float) cfg.starMaxRadius(),
                         skyCenter.y, impact.getY() + 0.5);
                 star.moveTo(skyCenter.x, skyCenter.y, skyCenter.z, 0f, 0f);
@@ -446,7 +446,7 @@ final class AstralWeapons {
             server.playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.4f, 0.72f);
             server.playSound(null, impact, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.6f, 0.64f);
             player.displayClientMessage(Component.translatable("message.solarion.vega_ritual_start"), true);
-            applyCooldown(player, this, PlayerData.Affinity.NATURE, cfg.cooldownTicks());
+            applyCooldown(player, this, PlayerData.Affinity.NATURE, ForgeGear.reduce(stack,"cooldown",cfg.cooldownTicks()));
             return InteractionResultHolder.success(stack);
         }
 
@@ -760,12 +760,12 @@ final class AstralWeapons {
                 return InteractionResultHolder.pass(stack);
             }
             var cfg = AstralWeaponsRules.DATA.altairCleaver();
-            if (!spendMana(player, PlayerData.Affinity.ORDER, cfg.mana())) return InteractionResultHolder.fail(stack);
+            if (!spendMana(player, PlayerData.Affinity.ORDER, ForgeGear.reduce(stack,"mana_cost",cfg.mana()))) return InteractionResultHolder.fail(stack);
 
             ServerLevel server = player.serverLevel();
             var data = Solarion.get(player);
             int length = (int) Math.min(cfg.maxLength(),
-                    Math.round(cfg.baseLength() * AffinityScaling.range(data, PlayerData.Affinity.ORDER)));
+                    Math.round(cfg.baseLength() * AffinityScaling.range(data, PlayerData.Affinity.ORDER) * ForgeGear.reach(stack)));
             BlockPos origin = player.blockPosition();
             Vec3 look = player.getLookAngle();
             var slice = AstralWeaponsRules.collectFlatSlice(origin, look, length, cfg.halfWidth(), cfg.sliceHeight());
@@ -781,14 +781,14 @@ final class AstralWeapons {
             AABB area = new AABB(origin).expandTowards(hFwd.scale(length)).inflate(cfg.halfWidth(), cfg.sliceHeight(), cfg.halfWidth());
             for (LivingEntity e : server.getEntitiesOfClass(LivingEntity.class, area, ent -> isTargetable(player, ent))) {
                 if (slice.contains(e.blockPosition()) || slice.contains(e.blockPosition().above())) {
-                    float dmg = AffinityScaling.damage(player, e, PlayerData.Affinity.ORDER, cfg.damage());
+                    float dmg = AffinityScaling.damage(player, e, PlayerData.Affinity.ORDER, cfg.damage() * ForgeGear.power(stack));
                     e.hurt(player.damageSources().indirectMagic(player, player), dmg);
                     e.push(hFwd.x * 0.65, 0.25, hFwd.z * 0.65);
                 }
             }
             server.playSound(null, origin, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.3f, 1.25f);
             server.playSound(null, origin, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0f, 1.45f);
-            applyCooldown(player, this, PlayerData.Affinity.ORDER, cfg.cooldownTicks());
+            applyCooldown(player, this, PlayerData.Affinity.ORDER, ForgeGear.reduce(stack,"cooldown",cfg.cooldownTicks()));
             return InteractionResultHolder.success(stack);
         }
 
@@ -818,7 +818,7 @@ final class AstralWeapons {
                 return InteractionResultHolder.pass(stack);
             }
             var cfg = AstralWeaponsRules.DATA.antaresCore();
-            if (!spendMana(player, PlayerData.Affinity.CHAOS, cfg.mana())) return InteractionResultHolder.fail(stack);
+            if (!spendMana(player, PlayerData.Affinity.CHAOS, ForgeGear.reduce(stack,"mana_cost",cfg.mana()))) return InteractionResultHolder.fail(stack);
 
             ServerLevel server = player.serverLevel();
             clearWardFor(player.getUUID());
@@ -826,7 +826,7 @@ final class AstralWeapons {
             if (ward != null) {
                 ward.setup(player.getId(), player.getUUID(),
                         (float) cfg.barrierHp(), cfg.durationTicks(),
-                        (float) cfg.orbitDamage(), (float) cfg.orbitRadius(),
+                        (float) (cfg.orbitDamage() * ForgeGear.power(stack)), (float) (cfg.orbitRadius()*ForgeGear.reach(stack)),
                         cfg.hitIntervalTicks(), cfg.weaknessTicks(), cfg.weaknessAmplifier());
                 ward.moveTo(player.getX(), player.getY(), player.getZ(), 0f, 0f);
                 server.addFreshEntity(ward);
@@ -842,7 +842,7 @@ final class AstralWeapons {
             server.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.1f, 0.72f);
             server.playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.8f, 0.75f);
 
-            applyCooldown(player, this, PlayerData.Affinity.CHAOS, cfg.cooldownTicks());
+            applyCooldown(player, this, PlayerData.Affinity.CHAOS, ForgeGear.reduce(stack,"cooldown",cfg.cooldownTicks()));
             return InteractionResultHolder.success(stack);
         }
 
@@ -942,19 +942,19 @@ final class AstralWeapons {
         int aoePulse() { return entityData.get(AOE_PULSE); }
         int buffTicks() { return entityData.get(BUFF_TICKS); }
 
-        void setupNova(int ownerEntityId, UUID ownerUuid, AstralWeaponsRules.NovaAntaresSpec spec) {
+        void setupNova(int ownerEntityId, UUID ownerUuid, AstralWeaponsRules.NovaAntaresSpec spec, ItemStack stack) {
             setup(ownerEntityId, ownerUuid, (float) spec.barrierHp(), spec.durationTicks(),
-                    (float) spec.orbitDamage(), (float) spec.orbitRadius(),
+                    (float) (spec.orbitDamage()*ForgeGear.power(stack)), (float) (spec.orbitRadius()*ForgeGear.reach(stack)),
                     spec.hitIntervalTicks(), spec.weaknessTicks(), spec.weaknessAmplifier());
             this.planetScanRange = spec.planetScanRange();
             this.planetCooldownBase = spec.planetCooldownTicks();
             this.planetWindupBase = spec.planetWindupTicks();
-            this.aoeRadius = spec.aoeRadius();
-            this.aoeDamage = (float) spec.aoeDamage();
+            this.aoeRadius = (spec.aoeRadius()*ForgeGear.reach(stack));
+            this.aoeDamage = (float) (spec.aoeDamage()*ForgeGear.power(stack));
             this.barrierHealAmount = (float) spec.barrierHealAmount();
             this.buffDuration = spec.buffTicks();
             this.buffDamageMult = (float) spec.buffDamageMult();
-            this.volleyDamage = (float) spec.volleyDamage();
+            this.volleyDamage = (float) (spec.volleyDamage()*ForgeGear.power(stack));
             this.planetCooldown = 16;
             this.planetWindup = 0;
             entityData.set(NOVA_MODE, true);
@@ -1424,11 +1424,11 @@ final class AstralWeapons {
                 return InteractionResultHolder.pass(stack);
             }
             var cfg = AstralWeaponsRules.DATA.novaSiriusLance();
-            if (!spendMana(player, PlayerData.Affinity.SPACE, cfg.mana())) return InteractionResultHolder.fail(stack);
+            if (!spendMana(player, PlayerData.Affinity.SPACE, ForgeGear.reduce(stack,"mana_cost",cfg.mana()))) return InteractionResultHolder.fail(stack);
 
             ServerLevel server = player.serverLevel();
             var data = Solarion.get(player);
-            double rangeMult = AffinityScaling.range(data, PlayerData.Affinity.SPACE);
+            double rangeMult = AffinityScaling.range(data, PlayerData.Affinity.SPACE) * ForgeGear.reach(stack);
             double carveR = Math.min(cfg.maxCarveRadius(), cfg.carveRadius() * Math.max(1.0, rangeMult * 0.85));
             double travelRange = Math.min(cfg.maxRange(), cfg.baseRange() * rangeMult);
 
@@ -1441,7 +1441,7 @@ final class AstralWeapons {
             if (star != null) {
                 star.setup(player.getUUID(), dir, cfg.chargeTicks(), (float) cfg.starRadius(),
                         (float) carveR, (float) travelRange, (float) cfg.speed(),
-                        (float) cfg.explosionRadius(), (float) cfg.damage(), (float) cfg.explosionDamage());
+                        (float) cfg.explosionRadius(), (float) (cfg.damage() * ForgeGear.power(stack)), (float) (cfg.explosionDamage() * ForgeGear.power(stack)));
                 star.moveTo(starPos.x, starPos.y, starPos.z, player.getYRot(), player.getXRot());
                 server.addFreshEntity(star);
                 PlayerSync.startCircle(player, new SigilStart(
@@ -1452,7 +1452,7 @@ final class AstralWeapons {
                     SoundSource.PLAYERS, 1.15f, 1.35f);
             server.playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE,
                     SoundSource.PLAYERS, 0.75f, 1.55f);
-            applyCooldown(player, this, PlayerData.Affinity.SPACE, cfg.cooldownTicks());
+            applyCooldown(player, this, PlayerData.Affinity.SPACE, ForgeGear.reduce(stack,"cooldown",cfg.cooldownTicks()));
             return InteractionResultHolder.success(stack);
         }
 
@@ -1690,12 +1690,12 @@ final class AstralWeapons {
                 return InteractionResultHolder.pass(stack);
             }
             var cfg = AstralWeaponsRules.DATA.novaAltairCleaver();
-            if (!spendMana(player, PlayerData.Affinity.ORDER, cfg.mana())) return InteractionResultHolder.fail(stack);
+            if (!spendMana(player, PlayerData.Affinity.ORDER, ForgeGear.reduce(stack,"mana_cost",cfg.mana()))) return InteractionResultHolder.fail(stack);
 
             ServerLevel server = player.serverLevel();
             var data = Solarion.get(player);
             double orbitR = Math.min(cfg.maxOrbitRadius(),
-                    cfg.baseOrbitRadius() * AffinityScaling.range(data, PlayerData.Affinity.ORDER));
+                    cfg.baseOrbitRadius() * AffinityScaling.range(data, PlayerData.Affinity.ORDER) * ForgeGear.reach(stack));
             float startAngle = (float) Math.toRadians(player.getYRot() + 90.0f);
             Vec3 spawnPos = player.position().add(Math.cos(startAngle) * orbitR, 1.35, Math.sin(startAngle) * orbitR);
 
@@ -1703,13 +1703,13 @@ final class AstralWeapons {
             if (star != null) {
                 star.setup(player.getUUID(), startAngle, cfg.durationTicks(), (float) cfg.starRadius(),
                         (float) orbitR, (float) cfg.carveRadius(), (float) cfg.explosionRadius(),
-                        (float) cfg.damage(), (float) cfg.explosionDamage());
+                        (float) (cfg.damage() * ForgeGear.power(stack)), (float) (cfg.explosionDamage() * ForgeGear.power(stack)));
                 star.moveTo(spawnPos.x, spawnPos.y, spawnPos.z, 0f, 0f);
                 server.addFreshEntity(star);
             }
             server.playSound(null, player.blockPosition(), SFX_NOVA_ALTAIR_ORBIT.get(),
                     SoundSource.PLAYERS, 1.15f, 1.0f);
-            applyCooldown(player, this, PlayerData.Affinity.ORDER, cfg.cooldownTicks());
+            applyCooldown(player, this, PlayerData.Affinity.ORDER, ForgeGear.reduce(stack,"cooldown",cfg.cooldownTicks()));
             return InteractionResultHolder.success(stack);
         }
 
@@ -1892,18 +1892,18 @@ final class AstralWeapons {
                 return InteractionResultHolder.pass(stack);
             }
             var cfg = AstralWeaponsRules.DATA.novaVegaBreaker();
-            if (!spendMana(player, PlayerData.Affinity.NATURE, cfg.mana())) return InteractionResultHolder.fail(stack);
+            if (!spendMana(player, PlayerData.Affinity.NATURE, ForgeGear.reduce(stack,"mana_cost",cfg.mana()))) return InteractionResultHolder.fail(stack);
 
             ServerLevel server = player.serverLevel();
             var data = Solarion.get(player);
             double blastR = Math.min(cfg.maxRadius(),
-                    cfg.baseRadius() * Math.max(1.0, AffinityScaling.range(data, PlayerData.Affinity.NATURE) * 0.90));
+                    cfg.baseRadius() * Math.max(1.0, AffinityScaling.range(data, PlayerData.Affinity.NATURE) * ForgeGear.reach(stack) * 0.90));
             BlockPos impact = rayGroundTarget(player, cfg.castRange());
             Vec3 skyCenter = new Vec3(impact.getX() + 0.5, impact.getY() + cfg.skyHeight(), impact.getZ() + 0.5);
 
             NovaVegaStarEntity star = NOVA_VEGA_STAR.get().create(server);
             if (star != null) {
-                star.setup(player.getUUID(), impact, (float) blastR, (float) cfg.damage(),
+                star.setup(player.getUUID(), impact, (float) blastR, (float) (cfg.damage() * ForgeGear.power(stack)),
                         cfg.chargeTicks(), cfg.descentTicks(), (float) cfg.starMaxRadius(),
                         skyCenter.y, impact.getY() + 0.5);
                 star.moveTo(skyCenter.x, skyCenter.y, skyCenter.z, 0f, 0f);
@@ -1914,7 +1914,7 @@ final class AstralWeapons {
             }
             server.playSound(null, player.blockPosition(), SFX_NOVA_VEGA_SIGIL.get(), SoundSource.PLAYERS, 2.2f, 1.0f);
             server.playSound(null, impact, SFX_NOVA_VEGA_SIGIL.get(), SoundSource.PLAYERS, 2.8f, 0.92f);
-            applyCooldown(player, this, PlayerData.Affinity.NATURE, cfg.cooldownTicks());
+            applyCooldown(player, this, PlayerData.Affinity.NATURE, ForgeGear.reduce(stack,"cooldown",cfg.cooldownTicks()));
             return InteractionResultHolder.success(stack);
         }
 
@@ -2173,13 +2173,13 @@ final class AstralWeapons {
                 return InteractionResultHolder.pass(stack);
             }
             var cfg = AstralWeaponsRules.DATA.novaAntaresCore();
-            if (!spendMana(player, PlayerData.Affinity.CHAOS, cfg.mana())) return InteractionResultHolder.fail(stack);
+            if (!spendMana(player, PlayerData.Affinity.CHAOS, ForgeGear.reduce(stack,"mana_cost",cfg.mana()))) return InteractionResultHolder.fail(stack);
 
             ServerLevel server = player.serverLevel();
             clearWardFor(player.getUUID());
             AntaresWardEntity ward = ANTARES_WARD.get().create(server);
             if (ward != null) {
-                ward.setupNova(player.getId(), player.getUUID(), cfg);
+                ward.setupNova(player.getId(), player.getUUID(), cfg, stack);
                 ward.moveTo(player.getX(), player.getY(), player.getZ(), 0f, 0f);
                 server.addFreshEntity(ward);
                 ANTARES_WARDS.put(player.getUUID(), ward);
@@ -2191,7 +2191,7 @@ final class AstralWeapons {
             server.sendParticles(AstralCavern.ASTRAL_STAR.get(), cx, cy, cz, 24, 1.8, 0.8, 1.8, 0.12);
             server.playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.25f, 0.80f);
             server.playSound(null, player.blockPosition(), AstralEntities.SFX_PLANET_FLARE.get(), SoundSource.PLAYERS, 1.15f, 1.05f);
-            applyCooldown(player, this, PlayerData.Affinity.CHAOS, cfg.cooldownTicks());
+            applyCooldown(player, this, PlayerData.Affinity.CHAOS, ForgeGear.reduce(stack,"cooldown",cfg.cooldownTicks()));
             return InteractionResultHolder.success(stack);
         }
 
@@ -2234,22 +2234,22 @@ final class AstralWeapons {
                 return InteractionResultHolder.pass(stack);
             }
             var cfg = AstralWeaponsRules.DATA.galaxia();
-            if (!spendMana(player, PlayerData.Affinity.SPACE, cfg.mana())) return InteractionResultHolder.fail(stack);
+            if (!spendMana(player, PlayerData.Affinity.SPACE, ForgeGear.reduce(stack,"mana_cost",cfg.mana()))) return InteractionResultHolder.fail(stack);
 
             ServerLevel server = player.serverLevel();
             double radius = Mth.clamp(
-                    cfg.baseHypernovaRadius() * AffinityScaling.range(Solarion.get(player), PlayerData.Affinity.SPACE),
+                    cfg.baseHypernovaRadius() * AffinityScaling.range(Solarion.get(player), PlayerData.Affinity.SPACE) * ForgeGear.reach(stack),
                     cfg.baseHypernovaRadius(), cfg.maxHypernovaRadius());
             DarkNebulaEntity entity = DARK_NEBULA.get().create(server);
             if (entity != null) {
                 entity.setup(player.getId(), player.getUUID(), cfg.absorbTicks(),
-                        (float) radius, (float) cfg.skillDamage(), cfg.skillSlowTicks());
+                        (float) radius, (float) (cfg.skillDamage() * ForgeGear.power(stack)), cfg.skillSlowTicks());
                 entity.moveTo(player.getX(), player.getY(), player.getZ(), 0f, 0f);
                 server.addFreshEntity(entity);
             }
             server.playSound(null, player.blockPosition(), SFX_GALAXIA_CHARGE.get(),
                     SoundSource.PLAYERS, 2.2f, 1.0f);
-            applyCooldown(player, this, PlayerData.Affinity.SPACE, cfg.cooldownTicks());
+            applyCooldown(player, this, PlayerData.Affinity.SPACE, ForgeGear.reduce(stack,"cooldown",cfg.cooldownTicks()));
             return InteractionResultHolder.success(stack);
         }
 

@@ -687,12 +687,38 @@ public final class CastleRewards {
         final List<RetainerKind> kinds;
         Summoner(List<RetainerKind> kinds) { this.kinds = kinds; }
 
-        static Summoner of(ItemStack stack) {
-            if (stack.is(CastleMobs.BELL_OF_MEMORIES.get())) return BELL;
-            if (stack.is(CastleMobs.WALPURGIS_NIGHT.get())) return NIGHT;
-            if (stack.is(CastleMobs.QUEENS_COFFIN.get())) return COFFIN;
+        static Summoner of(ItemStack stack) { return of(stack.getItem()); }
+
+        static Summoner of(Item item) {
+            if(item==CastleMobs.BELL_OF_MEMORIES.get())return BELL;
+            if(item==CastleMobs.WALPURGIS_NIGHT.get())return NIGHT;
+            if(item==CastleMobs.QUEENS_COFFIN.get())return COFFIN;
             return null;
         }
+
+        PlayerData.Affinity affinity(){
+            return this==BELL ? PlayerData.Affinity.SPACE : PlayerData.Affinity.CHAOS;
+        }
+
+        int mana(){
+            var cfg=CastleMobs.CFG.rewards();
+            return switch(this){
+                case BELL -> cfg.bellOfMemoriesMana();
+                case NIGHT -> cfg.walpurgisMana();
+                case COFFIN -> cfg.queensCoffinMana();
+            };
+        }
+
+        int delay(){
+            var cfg=CastleMobs.CFG.rewards();
+            return switch(this){
+                case BELL -> cfg.bellOfMemoriesDelayTicks();
+                case NIGHT -> cfg.walpurgisDelayTicks();
+                case COFFIN -> cfg.queensCoffinDelayTicks();
+            };
+        }
+
+        String label(){return "ability_info.solarion.call."+name().toLowerCase(java.util.Locale.ROOT);}
 
         static Summoner held(Player player) {
             var main = of(player.getMainHandItem());
@@ -1348,7 +1374,7 @@ public final class CastleRewards {
                 var cfg = CastleMobs.CFG.rewards();
                 var data = Solarion.get(caster);
                 var magic = MagicState.get(caster);
-                var price = AffinityScaling.price(caster, PlayerData.Affinity.SPACE, cfg.sataratBellMana());
+                var price = AffinityScaling.price(caster, PlayerData.Affinity.SPACE, ForgeGear.reduce(stack,"mana_cost",cfg.sataratBellMana()));
                 if (magic.mana() < price.cost()) {
                     caster.displayClientMessage(Component.translatable("message.solarion.mana"), true);
                     return InteractionResultHolder.fail(stack);
@@ -1357,18 +1383,18 @@ public final class CastleRewards {
                 Passives.spaceCast(caster);
                 magic.spendForm(price.cost()).commit(caster);
                 if(!DebugItems.unlimited(player)) player.getCooldowns().addCooldown(this,
-                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.SPACE, cfg.sataratBellCooldownTicks()));
+                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.SPACE, ForgeGear.reduce(stack,"cooldown",cfg.sataratBellCooldownTicks())));
                 BranchRuntime.bless(caster,caster,new MobEffectInstance(MobEffects.INVISIBILITY, BranchEffects.buff(data,cfg.sataratBellInvisTicks()), 0));
                 BranchRuntime.bless(caster,caster,new MobEffectInstance(MobEffects.MOVEMENT_SPEED, BranchEffects.buff(data,cfg.sataratBellSpeedTicks()), 1));
                 server.sendParticles(ParticleTypes.LARGE_SMOKE, caster.getX(), caster.getY() + 0.8, caster.getZ(), 18, 0.4, 0.5, 0.4, 0.04);
-                double r = cfg.sataratBellSlashRadius() * AffinityScaling.range(data, PlayerData.Affinity.SPACE);
+                double r = cfg.sataratBellSlashRadius() * AffinityScaling.range(data, PlayerData.Affinity.SPACE) * ForgeGear.reach(stack);
                 for (LivingEntity target : server.getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(r),
                         e -> FormBehaviors.validTarget(caster, e) && caster.distanceToSqr(e) <= r * r)) {
-                    float dmg = AffinityScaling.damage(caster, target, PlayerData.Affinity.SPACE, cfg.sataratBellSlashDamage());
+                    float dmg = AffinityScaling.damage(caster, target, PlayerData.Affinity.SPACE, cfg.sataratBellSlashDamage() * ForgeGear.power(stack));
                     if (dmg > 0f) BranchEffects.hurt(caster,PlayerData.Affinity.SPACE,target,caster.damageSources().playerAttack(caster),dmg);
                 }
                 HereticVfxEntity.spawnSlashArc(server, caster.getEyePosition().add(0, -0.3, 0), caster.getYRot(), 0f,
-                        (float) (3.0 * AffinityScaling.range(data, PlayerData.Affinity.SPACE)));
+                        (float) (3.0 * AffinityScaling.range(data, PlayerData.Affinity.SPACE) * ForgeGear.reach(stack)));
                 CastleMobs.playSound(caster, "satarat_mirage");
             }
             if (level.isClientSide) {
@@ -1420,14 +1446,14 @@ public final class CastleRewards {
                 var cfg = CastleMobs.CFG.rewards();
                 var data = Solarion.get(caster);
                 var magic = MagicState.get(caster);
-                var price = AffinityScaling.price(caster, PlayerData.Affinity.CHAOS, cfg.guapalScytheMana());
+                var price = AffinityScaling.price(caster, PlayerData.Affinity.CHAOS, ForgeGear.reduce(stack,"mana_cost",cfg.guapalScytheMana()));
                 if (magic.mana() < price.cost()) {
                     caster.displayClientMessage(Component.translatable("message.solarion.mana"), true);
                     return InteractionResultHolder.fail(stack);
                 }
                 Vec3 look = caster.getLookAngle().normalize();
-                double range = cfg.guapalScytheThrowRange() * AffinityScaling.range(data, PlayerData.Affinity.CHAOS);
-                float dmg = (float) (cfg.guapalScytheThrowDamage() * AffinityScaling.power(data, PlayerData.Affinity.CHAOS));
+                double range = cfg.guapalScytheThrowRange() * AffinityScaling.range(data, PlayerData.Affinity.CHAOS) * ForgeGear.reach(stack);
+                float dmg = (float) (cfg.guapalScytheThrowDamage() * AffinityScaling.power(data, PlayerData.Affinity.CHAOS) * ForgeGear.power(stack));
                 int maxTicks = Math.max(40, (int) Math.ceil(range / cfg.guapalScytheThrowSpeed()) + 12);
                 CastleProjectile.fire(server, caster, CastleProjectile.KIND_REAPER_SCYTHE, 0,
                         caster.getEyePosition().add(look.scale(0.95)), look,
@@ -1436,7 +1462,7 @@ public final class CastleRewards {
                 price.apply(caster);
                 magic.spendForm(price.cost()).commit(caster);
                 if(!DebugItems.unlimited(player)) player.getCooldowns().addCooldown(this,
-                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.CHAOS, cfg.guapalScytheCooldownTicks()));
+                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.CHAOS, ForgeGear.reduce(stack,"cooldown",cfg.guapalScytheCooldownTicks())));
                 CastleMobs.playSound(caster, "guapal_scythe");
             }
             if (level.isClientSide) {
@@ -1492,15 +1518,15 @@ public final class CastleRewards {
                 var cfg = CastleMobs.CFG.rewards();
                 var data = Solarion.get(caster);
                 var magic = MagicState.get(caster);
-                var price = AffinityScaling.price(caster, PlayerData.Affinity.NATURE, cfg.demonGreatswordMana());
+                var price = AffinityScaling.price(caster, PlayerData.Affinity.NATURE, ForgeGear.reduce(stack,"mana_cost",cfg.demonGreatswordMana()));
                 if (magic.mana() < price.cost()) {
                     caster.displayClientMessage(Component.translatable("message.solarion.mana"), true);
                     return InteractionResultHolder.fail(stack);
                 }
-                double r = cfg.demonGreatswordWaveRadius() * AffinityScaling.range(data, PlayerData.Affinity.NATURE);
+                double r = cfg.demonGreatswordWaveRadius() * AffinityScaling.range(data, PlayerData.Affinity.NATURE) * ForgeGear.reach(stack);
                 for (LivingEntity target : server.getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(r),
                         e -> FormBehaviors.validTarget(caster, e) && caster.distanceToSqr(e) <= r * r)) {
-                    float dmg = AffinityScaling.damage(caster, target, PlayerData.Affinity.NATURE, cfg.demonGreatswordWaveDamage());
+                    float dmg = AffinityScaling.damage(caster, target, PlayerData.Affinity.NATURE, cfg.demonGreatswordWaveDamage() * ForgeGear.power(stack));
                     if (dmg > 0f) BranchEffects.hurt(caster,PlayerData.Affinity.NATURE,target,caster.damageSources().playerAttack(caster),dmg);
                     Vec3 push = target.position().subtract(caster.position()).multiply(1, 0, 1);
                     if (push.lengthSqr() > 1e-4) {
@@ -1514,7 +1540,7 @@ public final class CastleRewards {
                 price.apply(caster);
                 magic.spendForm(price.cost()).commit(caster);
                 if(!DebugItems.unlimited(player)) player.getCooldowns().addCooldown(this,
-                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.NATURE, cfg.demonGreatswordCooldownTicks()));
+                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.NATURE, ForgeGear.reduce(stack,"cooldown",cfg.demonGreatswordCooldownTicks())));
                 CastleMobs.playSound(caster, "demon_slam");
             }
             if (level.isClientSide) {
@@ -1586,14 +1612,14 @@ public final class CastleRewards {
                 var cfg = CastleMobs.CFG.rewards();
                 var data = Solarion.get(caster);
                 var magic = MagicState.get(caster);
-                var price = AffinityScaling.price(caster, PlayerData.Affinity.CHAOS, cfg.darkKnightSwordMana());
+                var price = AffinityScaling.price(caster, PlayerData.Affinity.CHAOS, ForgeGear.reduce(stack,"mana_cost",cfg.darkKnightSwordMana()));
                 if (magic.mana() < price.cost()) {
                     caster.displayClientMessage(Component.translatable("message.solarion.mana"), true);
                     return InteractionResultHolder.fail(stack);
                 }
                 Vec3 look = caster.getLookAngle().normalize();
-                double range = cfg.darkKnightSwordWaveRange() * AffinityScaling.range(data, PlayerData.Affinity.CHAOS);
-                float dmg = (float) (cfg.darkKnightSwordWaveDamage() * AffinityScaling.power(data, PlayerData.Affinity.CHAOS));
+                double range = cfg.darkKnightSwordWaveRange() * AffinityScaling.range(data, PlayerData.Affinity.CHAOS) * ForgeGear.reach(stack);
+                float dmg = (float) (cfg.darkKnightSwordWaveDamage() * AffinityScaling.power(data, PlayerData.Affinity.CHAOS) * ForgeGear.power(stack));
                 int maxTicks = Math.max(20, (int) Math.ceil(range / cfg.darkKnightSwordWaveSpeed()) + 6);
                 CastleProjectile.fire(server, caster, CastleProjectile.KIND_DARK_SLASH, 0,
                         caster.getEyePosition().add(look.scale(0.85)), look,
@@ -1602,7 +1628,7 @@ public final class CastleRewards {
                 price.apply(caster);
                 magic.spendForm(price.cost()).commit(caster);
                 if(!DebugItems.unlimited(player)) player.getCooldowns().addCooldown(this,
-                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.CHAOS, cfg.darkKnightSwordCooldownTicks()));
+                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.CHAOS, ForgeGear.reduce(stack,"cooldown",cfg.darkKnightSwordCooldownTicks())));
                 stack.hurtAndBreak(1, caster, p -> p.broadcastBreakEvent(hand));
                 CastleMobs.playSound(caster, "dark_knight_slash");
             }
@@ -1668,16 +1694,16 @@ public final class CastleRewards {
             var cfg = CastleMobs.CFG.rewards();
             var data = Solarion.get(caster);
             var magic = MagicState.get(caster);
-            var price = AffinityScaling.price(caster, PlayerData.Affinity.CHAOS, cfg.kurenaiBowMana());
+            var price = AffinityScaling.price(caster, PlayerData.Affinity.CHAOS, ForgeGear.reduce(stack,"mana_cost",cfg.kurenaiBowMana()));
             if (magic.mana() < price.cost()) {
                 caster.displayClientMessage(Component.translatable("message.solarion.mana"), true);
                 return;
             }
             Vec3 look = caster.getLookAngle().normalize();
-            double reachScale = AffinityScaling.range(data, PlayerData.Affinity.CHAOS);
+            double reachScale = AffinityScaling.range(data, PlayerData.Affinity.CHAOS) * ForgeGear.reach(stack);
             double range = cfg.kurenaiBowRange() * reachScale;
             double aoeRadius = cfg.kurenaiBowRadius() * reachScale;
-            float dmg = (float) (cfg.kurenaiBowDamage() * AffinityScaling.power(data, PlayerData.Affinity.CHAOS));
+            float dmg = (float) (cfg.kurenaiBowDamage() * AffinityScaling.power(data, PlayerData.Affinity.CHAOS) * ForgeGear.power(stack));
             int maxTicks = Math.max(20, (int) Math.ceil(range / cfg.kurenaiBowSpeed()) + 6);
             CastleProjectile.fire(server, caster, CastleProjectile.KIND_BLOOD_ARROW, 0,
                     caster.getEyePosition().add(look.scale(0.8)), look,
@@ -1686,7 +1712,7 @@ public final class CastleRewards {
             price.apply(caster);
             magic.spendForm(price.cost()).commit(caster);
             if(!DebugItems.unlimited(caster)) caster.getCooldowns().addCooldown(this,
-                    AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.CHAOS, cfg.kurenaiBowCooldownTicks()));
+                    AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.CHAOS, ForgeGear.reduce(stack,"cooldown",cfg.kurenaiBowCooldownTicks())));
             HereticForest.playSound(caster, "vampire_knife_cast");
         }
 
@@ -1718,7 +1744,7 @@ public final class CastleRewards {
                 var cfg = CastleMobs.CFG.rewards();
                 var data = Solarion.get(caster);
                 var magic = MagicState.get(caster);
-                var price = AffinityScaling.price(caster, PlayerData.Affinity.CHAOS, cfg.redCrystalMana());
+                var price = AffinityScaling.price(caster, PlayerData.Affinity.CHAOS, ForgeGear.reduce(stack,"mana_cost",cfg.redCrystalMana()));
                 if (magic.mana() < price.cost()) {
                     caster.displayClientMessage(Component.translatable("message.solarion.mana"), true);
                     return InteractionResultHolder.fail(stack);
@@ -1726,10 +1752,10 @@ public final class CastleRewards {
                 price.apply(caster);
                 magic.spendForm(price.cost()).commit(caster);
                 if(!DebugItems.unlimited(caster)) caster.getCooldowns().addCooldown(this,
-                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.CHAOS, cfg.redCrystalCooldownTicks()));
+                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.CHAOS, ForgeGear.reduce(stack,"cooldown",cfg.redCrystalCooldownTicks())));
                 long now = server.getGameTime();
-                double radius = cfg.redCrystalRadius() * AffinityScaling.range(data, PlayerData.Affinity.CHAOS);
-                float damage = (float) (cfg.redCrystalDamage() * AffinityScaling.power(data, PlayerData.Affinity.CHAOS));
+                double radius = cfg.redCrystalRadius() * AffinityScaling.range(data, PlayerData.Affinity.CHAOS) * ForgeGear.reach(stack);
+                float damage = (float) (cfg.redCrystalDamage() * AffinityScaling.power(data, PlayerData.Affinity.CHAOS) * ForgeGear.power(stack));
                 PlayerSync.startCircle(caster, new SigilStart("red_crystal_domain", now, caster.getId(),
                         caster.position(), caster.getYRot(), 0f, caster.getUUID().getLeastSignificantBits() ^ now));
                 PENDING_DOMAINS.add(new PendingDomain(server, caster.getUUID(), caster.position(),
@@ -1770,7 +1796,7 @@ public final class CastleRewards {
                 if (!caster.isAlive() || caster.isSpectator() || Form.active(caster)) return InteractionResultHolder.fail(stack);
                 var cfg = CastleMobs.CFG.rewards();
                 var data = Solarion.get(caster);
-                double range = cfg.demonGrimoireRange() * AffinityScaling.range(data, PlayerData.Affinity.CHAOS);
+                double range = cfg.demonGrimoireRange() * AffinityScaling.range(data, PlayerData.Affinity.CHAOS) * ForgeGear.reach(stack);
                 double minCos = Math.cos(Math.toRadians(cfg.demonGrimoireAimDegrees()));
                 Vec3 eye = caster.getEyePosition();
                 Vec3 look = caster.getLookAngle();
@@ -1787,7 +1813,7 @@ public final class CastleRewards {
                     return InteractionResultHolder.fail(stack);
                 }
                 var magic = MagicState.get(caster);
-                var price = AffinityScaling.price(caster, PlayerData.Affinity.CHAOS, cfg.demonGrimoireMana());
+                var price = AffinityScaling.price(caster, PlayerData.Affinity.CHAOS, ForgeGear.reduce(stack,"mana_cost",cfg.demonGrimoireMana()));
                 if (magic.mana() < price.cost()) {
                     caster.displayClientMessage(Component.translatable("message.solarion.mana"), true);
                     return InteractionResultHolder.fail(stack);
@@ -1795,14 +1821,14 @@ public final class CastleRewards {
                 price.apply(caster);
                 magic.spendForm(price.cost()).commit(caster);
                 if(!DebugItems.unlimited(caster)) caster.getCooldowns().addCooldown(this,
-                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.CHAOS, cfg.demonGrimoireCooldownTicks()));
+                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.CHAOS, ForgeGear.reduce(stack,"cooldown",cfg.demonGrimoireCooldownTicks())));
 
                 long now = server.getGameTime();
                 Vec3 groundPos = target.position();
                 double skyHeight = cfg.demonGrimoireSkyHeight();
                 Vec3 skyPos = groundPos.add(0, skyHeight, 0);
-                double radius = cfg.demonGrimoirePillarRadius() * AffinityScaling.range(data, PlayerData.Affinity.CHAOS);
-                float dmg = (float) (cfg.demonGrimoireDamage() * AffinityScaling.power(data, PlayerData.Affinity.CHAOS));
+                double radius = cfg.demonGrimoirePillarRadius() * AffinityScaling.range(data, PlayerData.Affinity.CHAOS) * ForgeGear.reach(stack);
+                float dmg = (float) (cfg.demonGrimoireDamage() * AffinityScaling.power(data, PlayerData.Affinity.CHAOS) * ForgeGear.power(stack));
                 PlayerSync.startCircle(caster, new SigilStart("demon_grimoire_sigil", now, caster.getId(),
                         skyPos, caster.getYRot(), 0f, caster.getUUID().getLeastSignificantBits() ^ now));
                 PENDING_PILLARS.add(new PendingPillar(server, caster.getUUID(), groundPos, skyHeight,
@@ -1842,7 +1868,7 @@ public final class CastleRewards {
                 }
                 var cfg = CastleMobs.CFG.rewards();
                 var magic = MagicState.get(caster);
-                var price = AffinityScaling.price(caster, PlayerData.Affinity.SPACE, cfg.bellOfMemoriesMana());
+                var price = AffinityScaling.price(caster, Summoner.BELL.affinity(), Summoner.BELL.mana());
                 if (magic.mana() < price.cost()) {
                     caster.displayClientMessage(Component.translatable("message.solarion.mana"), true);
                     return InteractionResultHolder.fail(stack);
@@ -1871,18 +1897,14 @@ public final class CastleRewards {
                 PlayerSync.startCircle(caster, new SigilStart("satarat_summon_circle", now, caster.getId(),
                         candidate, caster.getYRot(), 0f, caster.getUUID().getLeastSignificantBits() ^ now));
                 PENDING_SUMMONS.add(new PendingSummon(server, caster.getUUID(), RetainerKind.SATARAT, candidate,
-                        now, now + cfg.bellOfMemoriesDelayTicks()));
+                        now, now + Summoner.BELL.delay()));
                 CastleMobs.playSound(caster, "satarat_mirage");
             }
             player.swing(hand, true);
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         }
 
-        @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
-            var cfg = CastleMobs.CFG.rewards();
-            lines.add(Component.translatable("tooltip.solarion.bell_of_memories", cfg.bellOfMemoriesMana()));
-            lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
-        }
+
     }
 
     // -----------------------------------------------------------------------
@@ -1928,7 +1950,7 @@ public final class CastleRewards {
                 }
                 var cfg = CastleMobs.CFG.rewards();
                 var magic = MagicState.get(caster);
-                var price = AffinityScaling.price(caster, PlayerData.Affinity.CHAOS, cfg.walpurgisMana());
+                var price = AffinityScaling.price(caster, Summoner.NIGHT.affinity(), Summoner.NIGHT.mana());
                 if (magic.mana() < price.cost()) {
                     caster.displayClientMessage(Component.translatable("message.solarion.mana"), true);
                     return InteractionResultHolder.fail(stack);
@@ -1944,7 +1966,7 @@ public final class CastleRewards {
                     long seed = caster.getUUID().getLeastSignificantBits() ^ now ^ (kind.ordinal() * 0x9E3779B9L);
                     sendSummonSigilNearby(server, caster, kind.sigilId, pos, now, seed);
                     PENDING_SUMMONS.add(new PendingSummon(server, caster.getUUID(), kind, pos,
-                            now, now + cfg.walpurgisDelayTicks(), pos.y, true));
+                            now, now + Summoner.NIGHT.delay(), pos.y, true));
                 }
                 float vol = MagicConfig.EFFECT_VOLUME.get().floatValue();
                 server.playSound(null, caster.getX(), caster.getY(), caster.getZ(),
@@ -1959,11 +1981,7 @@ public final class CastleRewards {
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         }
 
-        @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
-            var cfg = CastleMobs.CFG.rewards();
-            lines.add(Component.translatable("tooltip.solarion.walpurgis_night", cfg.walpurgisMana()));
-            lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
-        }
+
     }
 
     // -----------------------------------------------------------------------
@@ -1989,7 +2007,7 @@ public final class CastleRewards {
                 }
                 var cfg = CastleMobs.CFG.rewards();
                 var magic = MagicState.get(caster);
-                var price = AffinityScaling.price(caster, PlayerData.Affinity.CHAOS, cfg.queensCoffinMana());
+                var price = AffinityScaling.price(caster, Summoner.COFFIN.affinity(), Summoner.COFFIN.mana());
                 if (magic.mana() < price.cost()) {
                     caster.displayClientMessage(Component.translatable("message.solarion.mana"), true);
                     return InteractionResultHolder.fail(stack);
@@ -2031,7 +2049,7 @@ public final class CastleRewards {
                     if (viewer.position().closerThan(skySigilPos, 96)) PlayerSync.startCircle(viewer, pkt);
                 }
                 PENDING_SUMMONS.add(new PendingSummon(server, caster.getUUID(), RetainerKind.ELISABETH,
-                        groundPos, now, now + cfg.queensCoffinDelayTicks(), skyY, false));
+                        groundPos, now, now + Summoner.COFFIN.delay(), skyY, false));
                 server.playSound(null, skySigilPos.x, skySigilPos.y, skySigilPos.z,
                         CastleMobs.sound("elisabeth_apocalypse_deploy"), net.minecraft.sounds.SoundSource.PLAYERS,
                         Math.max(1.0f, MagicConfig.EFFECT_VOLUME.get().floatValue() * 1.1f), 1.05f);
@@ -2041,11 +2059,7 @@ public final class CastleRewards {
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         }
 
-        @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
-            var cfg = CastleMobs.CFG.rewards();
-            lines.add(Component.translatable("tooltip.solarion.queens_coffin", cfg.queensCoffinMana()));
-            lines.add(Component.translatable("tooltip.solarion.heretic_unbreakable"));
-        }
+
     }
 
     // -----------------------------------------------------------------------
@@ -2261,7 +2275,7 @@ public final class CastleRewards {
                 if (!caster.isAlive() || caster.isSpectator() || Form.active(caster)) return InteractionResultHolder.fail(stack);
                 var cfg = CastleMobs.CFG.rewards();
                 var data = Solarion.get(caster);
-                double reachScale = AffinityScaling.range(data, PlayerData.Affinity.NATURE);
+                double reachScale = AffinityScaling.range(data, PlayerData.Affinity.NATURE) * ForgeGear.reach(stack);
                 double range = cfg.violetLightningRange() * reachScale;
                 double minCos = Math.cos(Math.toRadians(cfg.violetLightningAimDegrees()));
                 Vec3 eye = caster.getEyePosition();
@@ -2279,7 +2293,7 @@ public final class CastleRewards {
                     return InteractionResultHolder.fail(stack);
                 }
                 var magic = MagicState.get(caster);
-                var price = AffinityScaling.price(caster, PlayerData.Affinity.NATURE, cfg.violetLightningMana());
+                var price = AffinityScaling.price(caster, PlayerData.Affinity.NATURE, ForgeGear.reduce(stack,"mana_cost",cfg.violetLightningMana()));
                 if (magic.mana() < price.cost()) {
                     caster.displayClientMessage(Component.translatable("message.solarion.mana"), true);
                     return InteractionResultHolder.fail(stack);
@@ -2287,12 +2301,12 @@ public final class CastleRewards {
                 price.apply(caster);
                 magic.spendForm(price.cost()).commit(caster);
                 if(!DebugItems.unlimited(caster)) caster.getCooldowns().addCooldown(this,
-                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.NATURE, cfg.violetLightningCooldownTicks()));
+                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.NATURE, ForgeGear.reduce(stack,"cooldown",cfg.violetLightningCooldownTicks())));
 
                 // Sky bolt onto primary target + greedy chain jumps up to maxTargets
                 double chainR = cfg.violetLightningChainRadius() * reachScale;
                 double chainRSq = chainR * chainR;
-                float shockTickDmg = (float) (cfg.violetLightningShockDamage() * AffinityScaling.power(data, PlayerData.Affinity.NATURE));
+                float shockTickDmg = (float) (cfg.violetLightningShockDamage() * AffinityScaling.power(data, PlayerData.Affinity.NATURE) * ForgeGear.power(stack));
                 long now = server.getGameTime();
                 var hitSet = new java.util.HashSet<UUID>();
                 LivingEntity curr = primary;
@@ -2303,7 +2317,7 @@ public final class CastleRewards {
                     Vec3 currPos = curr.getBoundingBox().getCenter();
                     HereticVfxEntity.violetLightningArc(server, prevPos, currPos, step == 0);
                     double base = step == 0 ? cfg.violetLightningDamage() : cfg.violetLightningChainDamage();
-                    float dmg = AffinityScaling.damage(caster, curr, PlayerData.Affinity.NATURE, base);
+                    float dmg = AffinityScaling.damage(caster, curr, PlayerData.Affinity.NATURE, base * ForgeGear.power(stack));
                     if (dmg > 0f) BranchEffects.hurt(caster,PlayerData.Affinity.NATURE,curr,src,dmg);
                     if (curr.isAlive()) {
                         if (cfg.violetLightningSlowTicks() > 0) {
@@ -2443,7 +2457,7 @@ public final class CastleRewards {
 
             var cfg = CastleMobs.CFG.rewards();
             var data = Solarion.get(caster);
-            double range = cfg.demonLordSpearRange() * AffinityScaling.range(data, PlayerData.Affinity.CHAOS);
+            double range = cfg.demonLordSpearRange() * AffinityScaling.range(data, PlayerData.Affinity.CHAOS) * ForgeGear.reach(stack);
             double minCos = Math.cos(Math.toRadians(cfg.demonLordSpearAimDegrees()));
             Vec3 eye = caster.getEyePosition();
             Vec3 look = caster.getLookAngle().normalize();
@@ -2465,9 +2479,9 @@ public final class CastleRewards {
             Vec3 start = eye.add(aimDir.scale(0.85));
             CastleProjectile.fireDemonLordSpear(server, caster, start, aimDir,
                     locked != null ? locked.getUUID() : null,
-                    (float) cfg.demonLordSpearImpactDamage(),
-                    (float) cfg.demonLordSpearDotDamage(),
-                    (float) cfg.demonLordSpearFinalDamage(),
+                    (float) (cfg.demonLordSpearImpactDamage() * ForgeGear.power(stack)),
+                    (float) (cfg.demonLordSpearDotDamage() * ForgeGear.power(stack)),
+                    (float) (cfg.demonLordSpearFinalDamage() * ForgeGear.power(stack)),
                     cfg.demonLordSpearDotIntervalTicks(),
                     (float) cfg.demonLordSpearHealRatio(),
                     cfg.demonLordSpearDebuffTicks(),
@@ -2477,7 +2491,7 @@ public final class CastleRewards {
                     range);
             if (!DebugItems.unlimited(caster)) {
                 caster.getCooldowns().addCooldown(this,
-                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.CHAOS, cfg.demonLordSpearCooldownTicks()));
+                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.CHAOS, ForgeGear.reduce(stack,"cooldown",cfg.demonLordSpearCooldownTicks())));
             }
             float vol = Math.max(1.25f, MagicConfig.EFFECT_VOLUME.get().floatValue() * 1.4f);
             server.playSound(null, start.x, start.y, start.z,
@@ -2512,7 +2526,7 @@ public final class CastleRewards {
                 if (!caster.isAlive() || caster.isSpectator() || Form.active(caster)) return InteractionResultHolder.fail(stack);
                 var cfg = CastleMobs.CFG.rewards();
                 var data = Solarion.get(caster);
-                var price = AffinityScaling.price(caster, PlayerData.Affinity.SPACE, cfg.nightwingMantleMana());
+                var price = AffinityScaling.price(caster, PlayerData.Affinity.SPACE, ForgeGear.reduce(stack,"mana_cost",cfg.nightwingMantleMana()));
                 var magic = MagicState.get(caster);
                 if (magic.mana() < price.cost()) {
                     caster.displayClientMessage(Component.translatable("message.solarion.mana"), true);
@@ -2528,13 +2542,13 @@ public final class CastleRewards {
                 caster.hurtMarked = true;
                 GLIDE_UNTIL.put(caster.getUUID(), server.getGameTime() + cfg.nightwingMantleGlideTicks());
 
-                double radius = cfg.nightwingMantleRadius() * AffinityScaling.range(data, PlayerData.Affinity.SPACE);
+                double radius = cfg.nightwingMantleRadius() * AffinityScaling.range(data, PlayerData.Affinity.SPACE) * ForgeGear.reach(stack);
                 double rSq = radius * radius;
                 Vec3 center = caster.position();
                 DamageSource src = caster.damageSources().indirectMagic(caster, caster);
                 for (LivingEntity target : server.getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(radius),
                         e -> FormBehaviors.validTarget(caster, e) && e.distanceToSqr(center) <= rSq)) {
-                    float dmg = AffinityScaling.damage(caster, target, PlayerData.Affinity.SPACE, cfg.nightwingMantleDamage());
+                    float dmg = AffinityScaling.damage(caster, target, PlayerData.Affinity.SPACE, cfg.nightwingMantleDamage() * ForgeGear.power(stack));
                     if (dmg > 0f) BranchEffects.hurt(caster,PlayerData.Affinity.SPACE,target,src,dmg);
                     Vec3 push = target.position().subtract(center).multiply(1, 0, 1);
                     if (push.lengthSqr() > 1e-4) {
@@ -2551,7 +2565,7 @@ public final class CastleRewards {
                         CastleMobs.sound("satarat_slash"), net.minecraft.sounds.SoundSource.PLAYERS, vol * 0.85f, 0.86f);
                 if (!DebugItems.unlimited(caster)) {
                     caster.getCooldowns().addCooldown(this,
-                            AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.SPACE, cfg.nightwingMantleCooldownTicks()));
+                            AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.SPACE, ForgeGear.reduce(stack,"cooldown",cfg.nightwingMantleCooldownTicks())));
                 }
                 caster.swing(hand, true);
             }
@@ -2605,7 +2619,7 @@ public final class CastleRewards {
                 if (!FormClient.active() && player.isAlive() && !player.isSpectator()) {
                     var magic = ClientPlayerData.magic;
                     int base = CastleMobs.CFG.rewards().crimsonFanMana();
-                    int cost = magic == null ? base : magic.cost(AffinityScaling.mana(ClientPlayerData.current().orElse(null), PlayerData.Affinity.CHAOS, base), ClientPlayerData.current().orElse(null));
+                    int cost = magic == null ? base : magic.cost(AffinityScaling.mana(ClientPlayerData.current().orElse(null), PlayerData.Affinity.CHAOS, ForgeGear.reduce(stack,"mana_cost",base)), ClientPlayerData.current().orElse(null));
                     if (magic == null || magic.mana() >= cost) {
                         CastleMobsClient.triggerMotion(CastleMobsClient.MOTION_FAN_GUST, 12);
                     }
@@ -2619,7 +2633,7 @@ public final class CastleRewards {
 
             var cfg = CastleMobs.CFG.rewards();
             var data = Solarion.get(caster);
-            var price = AffinityScaling.price(caster, PlayerData.Affinity.CHAOS, cfg.crimsonFanMana());
+            var price = AffinityScaling.price(caster, PlayerData.Affinity.CHAOS, ForgeGear.reduce(stack,"mana_cost",cfg.crimsonFanMana()));
             var magic = MagicState.get(caster);
             if (magic.mana() < price.cost()) {
                 caster.displayClientMessage(Component.translatable("message.solarion.mana"), true);
@@ -2630,7 +2644,7 @@ public final class CastleRewards {
 
             Vec3 eye = caster.getEyePosition();
             Vec3 look = caster.getLookAngle().normalize();
-            double rangeScale = AffinityScaling.range(data, PlayerData.Affinity.CHAOS);
+            double rangeScale = AffinityScaling.range(data, PlayerData.Affinity.CHAOS) * ForgeGear.reach(stack);
 
             // 1) Fire 5 piercing crimson feather-blade darts in a fan spread
             float[] angles = computeFeatherSpreadAngles(cfg.crimsonFanFeatherCount(), 44f);
@@ -2640,7 +2654,7 @@ public final class CastleRewards {
                 Vec3 dir = look.yRot((float) Math.toRadians(yawOff)).normalize();
                 CastleProjectile.fire(server, caster, CastleProjectile.KIND_FEATHER_BLADE, 0,
                         eye.add(dir.scale(0.9)).add(0, -0.15, 0), dir,
-                        (float) cfg.crimsonFanFeatherDamage(), cfg.crimsonFanFeatherSpeed(),
+                        (float) (cfg.crimsonFanFeatherDamage() * ForgeGear.power(stack)), cfg.crimsonFanFeatherSpeed(),
                         fMaxTicks, 0, true, fRange, 0.0);
             }
 
@@ -2655,9 +2669,9 @@ public final class CastleRewards {
                     e -> FormBehaviors.validTarget(caster, e) && e.distanceToSqr(caster) <= gustRange * gustRange)) {
                 Vec3 delta = target.position().subtract(caster.position()).multiply(1, 0, 1);
                 if (delta.lengthSqr() > 1e-4 && delta.normalize().dot(horizLook) < minDot) continue;
-                float dmg = AffinityScaling.damage(caster, target, PlayerData.Affinity.CHAOS, cfg.crimsonFanGustDamage());
+                float dmg = AffinityScaling.damage(caster, target, PlayerData.Affinity.CHAOS, cfg.crimsonFanGustDamage() * ForgeGear.power(stack));
                 if (dmg > 0f && BranchEffects.chaos(caster,target,src,dmg)) {
-                    applyCrimsonBleed(target, caster, (float) cfg.crimsonFanBleedDamage(),
+                    applyCrimsonBleed(target, caster, (float) (cfg.crimsonFanBleedDamage() * ForgeGear.power(stack)),
                             cfg.crimsonFanBleedTicks(), cfg.crimsonFanBleedIntervalTicks());
                 }
                 Vec3 push = delta.lengthSqr() > 1e-4 ? delta.normalize() : horizLook;
@@ -2679,7 +2693,7 @@ public final class CastleRewards {
 
             if (!DebugItems.unlimited(caster)) {
                 caster.getCooldowns().addCooldown(this,
-                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.CHAOS, cfg.crimsonFanCooldownTicks()));
+                        AffinityScaling.cooldownWithPassives(data, PlayerData.Affinity.CHAOS, ForgeGear.reduce(stack,"cooldown",cfg.crimsonFanCooldownTicks())));
             }
             caster.swing(hand, true);
             return InteractionResultHolder.consume(stack);
