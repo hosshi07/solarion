@@ -35,7 +35,9 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
@@ -747,6 +749,7 @@ final class AstralEntities {
             if (!manifested()) {
                 float p = Mth.clamp((float) age / dur, 0f, 1f);
                 int count = 4 + (int) (p * 4);
+                Vec3 center = new Vec3(getX(), cy, getZ());
                 for (int i = 0; i < count; i++) {
                     double angle = random.nextDouble() * Math.PI * 2.0;
                     double rad = 6.0 + random.nextDouble() * 5.0;
@@ -754,6 +757,9 @@ final class AstralEntities {
                     double px = getX() + Math.cos(angle) * rad;
                     double py = cy + dy;
                     double pz = getZ() + Math.sin(angle) * rad;
+                    // The dust starts up to eleven blocks away. Keep it on the ritual side of walls.
+                    if (level().clip(new ClipContext(center, new Vec3(px, py, pz),
+                            ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() != HitResult.Type.MISS) continue;
                     double pull = 0.08 + p * 0.07;
                     double swirl = 0.085 + p * 0.04;
                     var pt = (i % 3 == 0) ? GOLD_DUST : (i % 2 == 0) ? CYAN_DUST : INDIGO_DUST;

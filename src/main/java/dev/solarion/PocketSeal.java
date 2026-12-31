@@ -42,7 +42,7 @@ public final class PocketSeal {
         crystal(mesh,gem,turn);
         tess.end();
 
-        RenderSystem.depthMask(false);
+        WorldEffectDepth.beginTranslucent();
         RenderSystem.enableBlend();
         RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA,GlStateManager.DestFactor.ONE);
         b.begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_COLOR);

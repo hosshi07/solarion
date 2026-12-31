@@ -141,7 +141,7 @@ final class SigilRenderer {
                 GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
                 GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
         RenderSystem.disableCull();
-        RenderSystem.depthMask(false);
+        WorldEffectDepth.beginTranslucent();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         // Camera-relative doubles preserve line spacing even far from the world origin.

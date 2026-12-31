@@ -97,7 +97,7 @@ final class SpellVisuals {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableCull();
-        RenderSystem.depthMask(false);
+        WorldEffectDepth.beginTranslucent();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         var tess=Tesselator.getInstance();
         var buf=tess.getBuilder();

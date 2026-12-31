@@ -132,6 +132,8 @@
     {"item":"solarion:galaxia", "materials":{"solarion:pseudo_black_hole":2, "solarion:nebula_sword":1}},
     {"item": "solarion:shrine_stone_lantern", "materials": {"solarion:shrine_material": 1, "minecraft:stone_bricks": 1, "minecraft:lantern": 1}},
     {"item": "solarion:shrine_foxfire_brazier", "materials": {"solarion:shrine_material": 1, "minecraft:iron_bars": 1, "minecraft:soul_campfire": 1}},
+    {"item": "solarion:library_ivory_brick", "materials": {"solarion:library_ivory_stone": 1, "minecraft:stone_bricks": 1}},
+    {"item": "solarion:library_gilded_pillar", "materials": {"solarion:library_ivory_stone": 1, "minecraft:gold_ingot": 1}},
     {"item": "solarion:volcano_spiral_brick", "materials": {"solarion:volcano_slag_shard": 1, "minecraft:stone_bricks": 1, "minecraft:blackstone": 1}},
     {"item": "solarion:volcano_spiral_curb", "materials": {"solarion:volcano_slag_shard": 1, "minecraft:stone_bricks": 1, "minecraft:glowstone_dust": 1}},
     {"item": "solarion:volcano_glass", "materials": {"solarion:volcano_scoria": 1, "minecraft:glass": 1, "minecraft:orange_dye": 1}},

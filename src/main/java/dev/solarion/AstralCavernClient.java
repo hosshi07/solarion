@@ -150,7 +150,7 @@ public final class AstralCavernClient {
             xd = dx;
             yd = dy;
             zd = dz;
-            hasPhysics = false;
+            hasPhysics = true; // Drifting stars must collide with cavern walls.
 
             int palette = random.nextInt(4);
             switch (palette) {

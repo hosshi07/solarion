@@ -95,7 +95,10 @@ public class TradeTownContentTest {
     @Test
     public void recipeBooksReferenceValidJournalAndRecipes() throws IOException {
         var data = TradeCatalog.DATA;
-        assertEquals(10, data.books().size());
+        assertEquals(Set.of(
+                "meadow_recipes", "heretic_recipes", "cave_recipes", "temple_recipes",
+                "castle_recipes", "astral_recipes", "shrine_recipes", "kiln_recipes",
+                "smelter_recipes", "furnace_recipes", "library_recipes"), data.books().keySet());
         for (var entry : data.books().entrySet()) {
             String key = entry.getKey();
             var group = entry.getValue();

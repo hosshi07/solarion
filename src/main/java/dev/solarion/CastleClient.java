@@ -174,6 +174,7 @@ public final class CastleClient {
         pose.translate(delta.x,delta.y+height/2,delta.z);
         pose.mulPose(Axis.YP.rotationDegrees(-state.yaw()));
         pose.scale((float)Castle.CFG.width(),height,1);
+        WorldEffectDepth.enable();
         RiftMesh.draw(pose,state.back()?HOME:GATE,t,state.back(),false,state.phase()==Castle.Phase.EXPIRE);
         pose.popPose();
     }

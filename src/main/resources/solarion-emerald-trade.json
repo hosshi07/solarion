@@ -99,9 +99,16 @@
     {"id": "mat_crimson_gem", "merchant": "materials", "item": "solarion:crimson_gem", "book": "", "count": 1, "price": 18, "buyback": 7, "stock": -1, "wins": ["solarion:elisabeth"]},
     {"id": "mat_nebula_pearl", "merchant": "materials", "item": "solarion:nebula_pearl", "book": "", "count": 1, "price": 22, "buyback": 8, "stock": -1, "wins": ["solarion:tzitzimitl"]},
     {"id": "mat_volcano_scoria", "merchant": "materials", "item": "solarion:volcano_scoria", "book": "", "count": 1, "price": 9, "buyback": 3, "stock": -1, "wins": ["solarion:forge_guardian_two"]},
-    {"id": "mat_volcano_basalt", "merchant": "materials", "item": "solarion:volcano_basalt", "book": "", "count": 1, "price": 8, "buyback": 3, "stock": -1, "wins": ["solarion:furnace_heart"]}
+    {"id": "mat_volcano_basalt", "merchant": "materials", "item": "solarion:volcano_basalt", "book": "", "count": 1, "price": 8, "buyback": 3, "stock": -1, "wins": ["solarion:furnace_heart"]},
+    {"id": "mat_library_ivory_stone", "merchant": "materials", "item": "solarion:library_ivory_stone", "book": "", "count": 4, "price": 8, "buyback": 3, "stock": -1, "wins": ["solarion:library_chained_tome"]},
+    {"id": "book_library", "merchant": "books", "item": "", "book": "library_recipes", "count": 1, "price": 48, "buyback": 0, "stock": 1, "wins": ["solarion:library_chained_tome"]}
   ],
   "books": {
+    "library_recipes": {
+      "wins": ["solarion:library_chained_tome"],
+      "journal": ["solarion:library_ivory_brick", "solarion:library_gilded_pillar"],
+      "recipes": ["solarion:library_ivory_brick", "solarion:library_gilded_pillar"]
+    },
     "meadow_recipes": {
       "wins": [
         "solarion:flower_guardian"

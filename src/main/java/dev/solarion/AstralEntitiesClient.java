@@ -164,7 +164,7 @@ final class AstralEntitiesClient {
                 GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
                 GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
         RenderSystem.disableCull();
-        RenderSystem.depthMask(false);
+        WorldEffectDepth.beginTranslucent();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
 
         Tesselator tess = Tesselator.getInstance();
@@ -597,7 +597,7 @@ final class AstralEntitiesClient {
                     GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
                     GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
             RenderSystem.disableCull();
-            RenderSystem.depthMask(false);
+            WorldEffectDepth.beginTranslucent();
             RenderSystem.setShader(GameRenderer::getPositionColorShader);
 
             Tesselator tess = Tesselator.getInstance();
@@ -815,7 +815,7 @@ final class AstralEntitiesClient {
                     GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
                     GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
             RenderSystem.disableCull();
-            RenderSystem.depthMask(false);
+            WorldEffectDepth.beginTranslucent();
             RenderSystem.setShader(GameRenderer::getPositionColorShader);
 
             Tesselator tess = Tesselator.getInstance();
@@ -1060,7 +1060,7 @@ final class AstralEntitiesClient {
                     GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
                     GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
             RenderSystem.disableCull();
-            RenderSystem.depthMask(false);
+            WorldEffectDepth.beginTranslucent();
             RenderSystem.setShader(GameRenderer::getPositionColorShader);
 
             Tesselator tess = Tesselator.getInstance();
@@ -1261,7 +1261,7 @@ final class AstralEntitiesClient {
                     GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
                     GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
             RenderSystem.disableCull();
-            RenderSystem.depthMask(false);
+            WorldEffectDepth.beginTranslucent();
             RenderSystem.setShader(GameRenderer::getPositionColorShader);
 
             Tesselator tess = Tesselator.getInstance();
@@ -1358,7 +1358,7 @@ final class AstralEntitiesClient {
                     GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
                     GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
             RenderSystem.disableCull();
-            RenderSystem.depthMask(false);
+            WorldEffectDepth.beginTranslucent();
             RenderSystem.setShader(GameRenderer::getPositionColorShader);
 
             Tesselator tess = Tesselator.getInstance();
@@ -1442,7 +1442,7 @@ final class AstralEntitiesClient {
                     GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
                     GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
             RenderSystem.disableCull();
-            RenderSystem.depthMask(false);
+            WorldEffectDepth.beginTranslucent();
             RenderSystem.setShader(GameRenderer::getPositionColorShader);
 
             Tesselator tess = Tesselator.getInstance();
@@ -1513,7 +1513,7 @@ final class AstralEntitiesClient {
                     GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
                     GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
             RenderSystem.disableCull();
-            RenderSystem.depthMask(false);
+            WorldEffectDepth.beginTranslucent();
             RenderSystem.setShader(GameRenderer::getPositionColorShader);
 
             Tesselator tess = Tesselator.getInstance();
@@ -1590,7 +1590,7 @@ final class AstralEntitiesClient {
                     GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
                     GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
             RenderSystem.disableCull();
-            RenderSystem.depthMask(false);
+            WorldEffectDepth.beginTranslucent();
             RenderSystem.setShader(GameRenderer::getPositionColorShader);
 
             Tesselator tess = Tesselator.getInstance();
@@ -1736,7 +1736,7 @@ final class AstralEntitiesClient {
 
             RenderSystem.enableBlend();
             RenderSystem.disableCull();
-            RenderSystem.depthMask(false);
+            WorldEffectDepth.beginTranslucent();
             RenderSystem.setShader(GameRenderer::getPositionColorShader);
 
             Tesselator tess = Tesselator.getInstance();
