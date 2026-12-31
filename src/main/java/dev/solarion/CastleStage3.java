@@ -1307,6 +1307,15 @@ final class CastleStage3 {
         @Override public float actionProgress() { return Mth.clamp(queenTicks() / (float) queenDuration(), 0f, 1f); }
         @Override public boolean isInMistForm() { return action() == Elisabeth.ACTION_MIST_TRAVEL; }
 
+        boolean entering() { return action() == Elisabeth.ACTION_RIFT_DESCENT || isInMistForm(); }
+
+        @Override void cancelOrderAttack() {
+            super.cancelOrderAttack();
+            pendingSwords.clear();
+            mistFollowUp = FOLLOW_NONE;
+            startQueenAction(Elisabeth.ACTION_IDLE, 1);
+        }
+
         private void startQueenAction(int act, int duration) {
             entityData.set(QUEEN_ACTION, act);
             entityData.set(QUEEN_TICKS, 0);

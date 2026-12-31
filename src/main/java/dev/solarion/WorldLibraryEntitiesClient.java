@@ -85,6 +85,89 @@ final class WorldLibraryEntitiesClient {
         });
 
         event.registerEntityRenderer(WorldLibraryEntities.ARCANE_ORB.get(), ArcaneOrbRenderer::new);
+
+        ResourceLocation tomeTex = ResourceLocation.fromNamespaceAndPath(Solarion.ID, "textures/entity/library_chained_tome.png");
+        RenderType tomeGlow = RenderType.eyes(ResourceLocation.fromNamespaceAndPath(Solarion.ID, "textures/entity/library_chained_tome_glow.png"));
+        event.registerEntityRenderer(WorldLibraryEntities.CHAINED_TOME.get(), ctx -> {
+            var r = new MobRenderer<WorldLibraryEntities.LibraryChainedTomeEntity, LibraryGeoModel<WorldLibraryEntities.LibraryChainedTomeEntity>>(
+                    ctx, new LibraryGeoModel<>("library_chained_tome", AnimKind.CHAINED_TOME), 1.15f) {
+                @Override public ResourceLocation getTextureLocation(WorldLibraryEntities.LibraryChainedTomeEntity e) {
+                    return tomeTex;
+                }
+                @Override protected void scale(WorldLibraryEntities.LibraryChainedTomeEntity e, PoseStack stack, float partial) {
+                    stack.scale(1.22f, 1.22f, 1.22f);
+                    stack.translate(0.0, -0.95, 0.0);
+                }
+                @Override public void render(WorldLibraryEntities.LibraryChainedTomeEntity e, float yaw, float partial,
+                                             PoseStack stack, MultiBufferSource buffers, int packedLight) {
+                    super.render(e, yaw, partial, stack, buffers, packedLight);
+                    renderChainedTomeVfx(e, partial, stack);
+                }
+            };
+            r.addLayer(new EyesLayer<>(r) {
+                @Override public RenderType renderType() { return tomeGlow; }
+            });
+            return r;
+        });
+    }
+
+    private static void renderChainedTomeVfx(WorldLibraryEntities.LibraryChainedTomeEntity e, float partial, PoseStack stack) {
+        int act = e.actionId();
+        if (act != WorldLibraryEntities.ACT_PAGE_PRESS && act != WorldLibraryEntities.ACT_CHAIN_SWEEP) return;
+        float t = e.actionTick() + partial;
+
+        RenderSystem.enableBlend();
+        RenderSystem.blendFuncSeparate(
+                GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
+                GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+        RenderSystem.disableCull();
+        RenderSystem.depthMask(false);
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+
+        Tesselator tess = Tesselator.getInstance();
+        BufferBuilder buf = tess.getBuilder();
+        buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        Matrix4f mat = stack.last().pose();
+
+        if (act == WorldLibraryEntities.ACT_PAGE_PRESS && t >= 18f) {
+            // Twin expanding crimson-amethyst-gold shockwave rings on violent book clap!
+            float u = Mth.clamp((t - 18f) / 12f, 0f, 1f);
+            float maxR = (float) WorldLibraryRules.DATA.mobs().chainedTome().pressRadius();
+            float r1 = Mth.lerp(1f - (1f - u) * (1f - u), 1.0f, maxR);
+            float r2 = Mth.lerp(u, 0.8f, maxR * 0.78f);
+            int al = (int) (235 * (1f - u));
+            for (int i = 0; i < 28; i++) {
+                float a0 = (float) (i * Math.PI * 2.0 / 28.0);
+                float a1 = (float) ((i + 1) * Math.PI * 2.0 / 28.0);
+                buf.vertex(mat, Mth.cos(a0) * r1 * 0.84f, 0.28f, Mth.sin(a0) * r1 * 0.84f).color(230, 88, 132, al).endVertex();
+                buf.vertex(mat, Mth.cos(a1) * r1 * 0.84f, 0.28f, Mth.sin(a1) * r1 * 0.84f).color(230, 88, 132, al).endVertex();
+                buf.vertex(mat, Mth.cos(a1) * r1, 0.28f, Mth.sin(a1) * r1).color(245, 214, 123, al).endVertex();
+                buf.vertex(mat, Mth.cos(a0) * r1, 0.28f, Mth.sin(a0) * r1).color(245, 214, 123, al).endVertex();
+
+                buf.vertex(mat, Mth.cos(a0) * r2 * 0.82f, 1.35f, Mth.sin(a0) * r2 * 0.82f).color(197, 139, 255, al).endVertex();
+                buf.vertex(mat, Mth.cos(a1) * r2 * 0.82f, 1.35f, Mth.sin(a1) * r2 * 0.82f).color(197, 139, 255, al).endVertex();
+                buf.vertex(mat, Mth.cos(a1) * r2, 1.35f, Mth.sin(a1) * r2).color(114, 229, 255, al).endVertex();
+                buf.vertex(mat, Mth.cos(a0) * r2, 1.35f, Mth.sin(a0) * r2).color(114, 229, 255, al).endVertex();
+            }
+        } else if (act == WorldLibraryEntities.ACT_CHAIN_SWEEP && t >= 9f && t <= 16f) {
+            float u = (t - 9f) / 7f;
+            float r = (float) WorldLibraryRules.DATA.mobs().chainedTome().sweepRadius() * (0.65f + 0.35f * u);
+            int al = (int) (220 * (1f - u * 0.85f));
+            for (int i = 0; i < 20; i++) {
+                float a0 = (float) (i * Math.PI * 2.0 / 20.0);
+                float a1 = (float) ((i + 1) * Math.PI * 2.0 / 20.0);
+                buf.vertex(mat, Mth.cos(a0) * r * 0.78f, 1.45f, Mth.sin(a0) * r * 0.78f).color(226, 188, 94, al).endVertex();
+                buf.vertex(mat, Mth.cos(a1) * r * 0.78f, 1.45f, Mth.sin(a1) * r * 0.78f).color(226, 188, 94, al).endVertex();
+                buf.vertex(mat, Mth.cos(a1) * r, 1.45f, Mth.sin(a1) * r).color(255, 246, 200, al).endVertex();
+                buf.vertex(mat, Mth.cos(a0) * r, 1.45f, Mth.sin(a0) * r).color(255, 246, 200, al).endVertex();
+            }
+        }
+
+        tess.end();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.depthMask(true);
+        RenderSystem.enableCull();
+        RenderSystem.disableBlend();
     }
 
     private static <T extends WorldLibraryEntities.LibraryMobBase> void registerMob(
@@ -300,6 +383,11 @@ final class WorldLibraryEntitiesClient {
                     level.addParticle(GOLD_SPARK, rx, ry, rz, 0, 0.025, 0);
                 } else if (mob instanceof WorldLibraryEntities.LibraryWeaverEntity) {
                     level.addParticle(level.random.nextBoolean() ? VIOLET_SPARK : ParticleTypes.ENCHANT, rx, ry, rz, 0, 0.04, 0);
+                } else if (mob instanceof WorldLibraryEntities.LibraryChainedTomeEntity tome) {
+                    level.addParticle(tome.isEnraged() ? VIOLET_SPARK : GOLD_SPARK, rx, ry, rz, 0, 0.035, 0);
+                    if (level.random.nextBoolean()) {
+                        level.addParticle(ParticleTypes.ENCHANT, rx, ry, rz, 0, 0.05, 0);
+                    }
                 } else {
                     level.addParticle(level.random.nextBoolean() ? CYAN_SPARK : GOLD_SPARK, rx, ry, rz, 0, 0.03, 0);
                 }
@@ -310,7 +398,7 @@ final class WorldLibraryEntitiesClient {
     // -----------------------------------------------------------------------
     // Hierarchical .geo.json Model + Procedural/Action Animations
     // -----------------------------------------------------------------------
-    enum AnimKind { AUTOMATON, WEAVER, ASTROLABE }
+    enum AnimKind { AUTOMATON, WEAVER, ASTROLABE, CHAINED_TOME }
 
     static final class LibraryGeoModel<T extends WorldLibraryEntities.LibraryMobBase> extends HierarchicalModel<T> {
         private final ModelPart root;
@@ -412,6 +500,7 @@ final class WorldLibraryEntitiesClient {
                 case AUTOMATON -> animAutomaton(swing, amt, age, headYaw, headPitch, act, actP);
                 case WEAVER -> animWeaver(age, act, actP);
                 case ASTROLABE -> animAstrolabe(age, act, actP, e.actionTick());
+                case CHAINED_TOME -> animChainedTome(age, act, actP, e.actionTick(), e.isEnraged());
             }
         }
 
@@ -515,6 +604,59 @@ final class WorldLibraryEntitiesClient {
             float breath = Mth.sin(age * 0.07f) * 1.4f;
             if (wL != null) { wL.x += breath; wL.zRot += Mth.sin(age * 0.06f) * 0.08f; }
             if (wR != null) { wR.x -= breath; wR.zRot -= Mth.sin(age * 0.06f) * 0.08f; }
+        }
+
+        private void animChainedTome(float age, int act, float actP, int actTick, boolean enraged) {
+            var core = bones.get("spine_core");
+            if (core != null) core.y += Mth.sin(age * 0.075f) * 1.8f;
+            var halo = bones.get("seal_halo");
+            if (halo != null) halo.zRot += age * (enraged ? 0.085f : 0.038f);
+            var ribbons = bones.get("ribbons");
+            if (ribbons != null) ribbons.xRot += 0.14f + Mth.sin(age * 0.12f) * 0.14f;
+
+            var cL = bones.get("cover_left");
+            var cR = bones.get("cover_right");
+            var pL = bones.get("pages_left");
+            var pR = bones.get("pages_right");
+
+            float openAngle = 0.22f + Mth.sin(age * 0.08f) * 0.12f;
+            float pageFlutter = Mth.sin(age * 0.16f) * 0.08f;
+            if (act == WorldLibraryEntities.ACT_FORBIDDEN_BARRAGE) {
+                openAngle = 0.78f;
+                pageFlutter = Mth.sin(age * 0.65f) * 0.28f;
+            } else if (act == WorldLibraryEntities.ACT_PAGE_PRESS) {
+                if (actTick < 18) {
+                    openAngle = Mth.lerp(actTick / 18f, 0.25f, 0.92f);
+                    pageFlutter = Mth.sin(age * 0.5f) * 0.18f;
+                } else {
+                    // VIOLENT BOOK CLAP SHUT!
+                    float snap = Mth.clamp((actTick - 18f) / 3f, 0f, 1f);
+                    openAngle = Mth.lerp(snap, 0.92f, -1.05f);
+                }
+            }
+            if (cL != null) cL.yRot -= openAngle;
+            if (cR != null) cR.yRot += openAngle;
+            if (pL != null) pL.yRot -= pageFlutter;
+            if (pR != null) pR.yRot += pageFlutter;
+
+            // Four articulated golden sealing chain arms
+            String[] chains = {"chain_ul", "chain_ur", "chain_ll", "chain_lr"};
+            for (int i = 0; i < chains.length; i++) {
+                var ch = bones.get(chains[i]);
+                if (ch == null) continue;
+                float sgn = (i % 2 == 0) ? -1f : 1f;
+                float sway = Mth.sin(age * (enraged ? 0.14f : 0.085f) + i * 1.4f) * (enraged ? 0.22f : 0.14f);
+                ch.xRot += sway;
+                ch.yRot += sgn * Mth.cos(age * 0.07f + i) * 0.15f;
+                if (act == WorldLibraryEntities.ACT_CHAIN_SWEEP) {
+                    if (actTick < 10) {
+                        ch.yRot += sgn * (actTick / 10f) * 0.55f;
+                    } else {
+                        float slash = Mth.clamp((actTick - 10f) / 6f, 0f, 1f);
+                        ch.yRot += sgn * Mth.lerp(slash, 0.55f, -0.78f);
+                    }
+                }
+            }
         }
     }
 }

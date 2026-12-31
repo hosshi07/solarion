@@ -84,6 +84,7 @@ final class Meadow {
         WeaponStand.TYPES.register(bus);
         ITEMS.register(WeaponStand.ID,()->new BlockItem(STAND.get(),new Item.Properties()));
         TravelCrystal.register(bus);
+        ITEMS.register(SummonOrders.ID,SummonOrders::new);
         ITEMS.register("travel_crystal",()->new BlockItem(TRAVEL.get(),new Item.Properties()));
         ITEMS.register("light_bloom", () -> new BlockItem(BLOOM.get(), new Item.Properties()));
         SETTINGS.foes().forEach((name, spec) -> MOBS.put(name, TYPES.register(name, () ->

@@ -76,6 +76,22 @@
       "gravityRadius": 6.0,
       "gravityCooldownTicks": 145,
       "knockbackResistance": 0.85
+    },
+    "chainedTome": {
+      "hp": 460.0,
+      "armor": 12.0,
+      "speed": 0.25,
+      "sweepDamage": 18.0,
+      "sweepRadius": 5.0,
+      "shackleDamage": 20.0,
+      "shackleRadius": 2.6,
+      "orbDamage": 13.0,
+      "orbSpeed": 1.12,
+      "pressDamage": 24.0,
+      "pressRadius": 7.5,
+      "knockbackResistance": 0.90,
+      "respawnTicks": 6000,
+      "leashRadius": 22.0
     }
   }
 }

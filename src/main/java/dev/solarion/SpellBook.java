@@ -11,7 +11,7 @@ record SpellBook(Spell normal,List<Spell> skills) {
     record Spell(String id,String visual,String circle,Kind kind,int glyph,PlayerData.Affinity affinity,int mana,int cooldown,
                  float damage,double range,double width,double speed,boolean homing,double cone,double turn,
                  int circles,int shots,int interval,double orbit,double radius,boolean repeat,List<String> colors,
-                 int duration,boolean pierce,float hp,List<String> types,List<String> exclude,boolean overflow,boolean replace) {
+                 int duration,boolean pierce,float hp,List<String> types,List<String> exclude,boolean overflow,boolean replace,int windup) {
         Spell {
             // Keep the original Galaxia balance file authoritative for Dark Nebula.
             if(kind==Kind.NEBULA) {
@@ -22,7 +22,7 @@ record SpellBook(Spell normal,List<Spell> skills) {
                 radius=g.baseHypernovaRadius();
                 duration=g.absorbTicks();
             }
-            if(id==null || !id.matches("[a-z0-9_]+") || kind==null || affinity==null || mana<0 || cooldown<=0
+            if(id==null || !id.matches("[a-z0-9_]+") || kind==null || affinity==null || mana<0 || cooldown<=0 || windup<0
                     || glyph<0 || glyph>=5 || colors==null || colors.isEmpty()
                     || colors.stream().anyMatch(c->!c.matches("[0-9a-fA-F]{6}")))
                 throw new IllegalArgumentException("Invalid spell "+id);

@@ -1,7 +1,7 @@
 {
   "neutral": [1.0, 1.0, 1.0, 1.0],
   "resistances": {},
-  "bosses": ["solarion:archangel", "solarion:crystal_golem", "solarion:flower_guardian", "solarion:tzitzimitl", "solarion:shrine_nine_tails", "minecraft:wither", "minecraft:ender_dragon"],
+  "bosses": ["solarion:archangel", "solarion:crystal_golem", "solarion:flower_guardian", "solarion:tzitzimitl", "solarion:shrine_nine_tails", "solarion:library_chained_tome", "minecraft:wither", "minecraft:ender_dragon"],
   "tactics": {
     "solarion:crystal_golem": "crystal_golem",
     "solarion:flower_guardian": "guardian",
@@ -36,6 +36,7 @@
     "solarion:library_automaton": "library_automaton",
     "solarion:library_weaver": "library_weaver",
     "solarion:library_astrolabe": "library_astrolabe",
+    "solarion:library_chained_tome": "library_chained_tome",
     "minecraft:zombie": "zombie",
     "minecraft:husk": "zombie",
     "minecraft:skeleton": "skeleton",
@@ -62,6 +63,7 @@
     "solarion:library_automaton": ["solarion:order_essence", "solarion:space_essence", "solarion:torn_grimoire", "minecraft:emerald"],
     "solarion:library_weaver": ["solarion:space_essence", "solarion:torn_grimoire", "solarion:stardust", "minecraft:emerald"],
     "solarion:library_astrolabe": ["solarion:space_essence", "solarion:order_essence", "solarion:stardust", "solarion:mana_core", "minecraft:emerald"],
+    "solarion:library_chained_tome": ["solarion:space_prism", "solarion:order_prism", "solarion:mana_core", "solarion:torn_grimoire", "solarion:stardust", "minecraft:emerald"],
     "minecraft:wither": ["minecraft:nether_star"]
   },
   "recipes": [
@@ -103,6 +105,7 @@
     {"item":"solarion:nightwing_mantle", "materials":{"solarion:luxurious_wings":2, "solarion:crimson_gem":2, "minecraft:leather":2, "solarion:nosferatu_orb":1, "minecraft:string":2}},
     {"item":"solarion:crimson_wing_fan", "materials":{"solarion:vampire_fang":2, "solarion:luxurious_wings":1, "solarion:crimson_vial":2, "solarion:nosferatu_orb":1, "minecraft:gold_ingot":2}},
     {"item":"solarion:weapon_stand","materials":{"solarion:space_essence":1,"minecraft:cobblestone":5}},
+    {"item":"solarion:summon_baton","materials":{"minecraft:amethyst_shard":1,"minecraft:gold_ingot":1,"minecraft:stick":1}},
     {"item":"solarion:travel_crystal", "materials":{"solarion:luminous_matrix":3, "solarion:space_prism":1, "minecraft:gold_ingot":3}},
     {"item":"solarion:mana_potion", "materials":{"solarion:luminous_matrix":3, "solarion:mana_concentrate":1}},
     {"item":"solarion:pocket_key","materials":{"minecraft:gold_ingot":4,"solarion:chaos_prism":1,"minecraft:diamond":1,"solarion:space_prism":1}},

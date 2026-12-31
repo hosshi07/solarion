@@ -330,6 +330,7 @@ public class AstralWeaponsTest {
         assertEquals(1, wave.circles());
         assertEquals(0, wave.orbit(), 0.001);
         assertEquals("wave_star_sigil", wave.circle());
+        assertTrue("Wave Star must wait for sigil construction before firing", wave.windup() >= 12);
         assertTrue(wave.repeat());
         assertTrue(wave.colors().size()>1);
         assertEquals(6, java.util.stream.IntStream.range(0,100).filter(wave::firing).count());
@@ -340,6 +341,15 @@ public class AstralWeaponsTest {
             var pat = art.compile("wave_star_sigil");
             assertTrue("wave_star_sigil should have >= 3 planes", pat.style().planes().size() >= 3);
             assertTrue("wave_star_sigil should have >= 6 prismatic palette colors", pat.style().palette().size() >= 6);
+            assertTrue("wave_star_sigil assemble must be slow enough to watch (>=14)", pat.style().assemble() >= 14.0);
+            assertEquals("wave_star_sigil must not pulse/recoil", 0.0, pat.style().recoil(), 0.0001);
+            double minAt = 1.0, maxAt = 0.0;
+            for (var plane : pat.style().planes()) for (var part : plane.parts()) {
+                minAt = Math.min(minAt, part.at());
+                maxAt = Math.max(maxAt, part.at());
+            }
+            assertEquals("First stage must start at 0.0", 0.0, minAt, 0.0001);
+            assertTrue("Final construction stage must start at >= 0.70, got " + maxAt, maxAt >= 0.70);
             assertFalse(pat.near().isEmpty());
             assertFalse(pat.far().isEmpty());
         } catch (IOException e) {

@@ -18,6 +18,7 @@ class FormSummon extends Wolf {
         bus.addListener((EntityAttributeCreationEvent e)->e.put(TYPE.get(),Wolf.createAttributes().build()));
     }
     @Override public boolean canAttack(LivingEntity target) {
+        if(!SummonOrders.fights(this))return false;
         if(DebugItems.hostile(this,target)) return true;
         var owner=getOwner();
         return owner!=null && owner!=target && !owner.isAlliedTo(target) && !target.isAlliedTo(owner)

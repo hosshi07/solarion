@@ -92,9 +92,24 @@ record WorldLibraryRules(int originX, int originZ, int spacing, int baseY, int h
         }
     }
 
-    record Mobs(Spawner spawner, AutomatonStats automaton, WeaverStats weaver, AstrolabeStats astrolabe) {
+    record ChainedTomeStats(double hp, double armor, double speed, double sweepDamage, double sweepRadius,
+                            double shackleDamage, double shackleRadius, double orbDamage, double orbSpeed,
+                            double pressDamage, double pressRadius, double knockbackResistance,
+                            int respawnTicks, double leashRadius) {
+        ChainedTomeStats {
+            if (hp <= 0 || sweepDamage <= 0 || sweepRadius <= 1 || shackleDamage <= 0 || shackleRadius <= 0.5
+                    || orbDamage <= 0 || orbSpeed <= 0 || pressDamage <= 0 || pressRadius <= 2
+                    || speed <= 0 || speed >= 1 || knockbackResistance < 0 || knockbackResistance > 1
+                    || respawnTicks < 100 || leashRadius < 8) {
+                throw new IllegalArgumentException("Invalid library chained tome stats");
+            }
+        }
+    }
+
+    record Mobs(Spawner spawner, AutomatonStats automaton, WeaverStats weaver, AstrolabeStats astrolabe,
+                ChainedTomeStats chainedTome) {
         Mobs {
-            if (spawner == null || automaton == null || weaver == null || astrolabe == null) {
+            if (spawner == null || automaton == null || weaver == null || astrolabe == null || chainedTome == null) {
                 throw new IllegalArgumentException("Invalid World Library mobs section");
             }
         }

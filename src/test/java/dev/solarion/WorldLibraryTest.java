@@ -410,11 +410,68 @@ public final class WorldLibraryTest {
                 StandardCharsets.UTF_8)) {
             var art = SigilArt.read(reader);
             for (String sigil : List.of("library_atrium_sigil", "library_floating_sigil", "library_dome_astrolabe",
-                    "library_silence_sigil", "library_weaver_sigil", "library_astrolabe_beam_sigil", "library_gravity_sigil")) {
+                    "library_silence_sigil", "library_weaver_sigil", "library_astrolabe_beam_sigil", "library_gravity_sigil",
+                    "library_shackle_sigil", "library_tome_unseal_sigil", "library_page_press_sigil")) {
                 var pat = art.compile(sigil);
                 assertFalse("Empty sigil near parts: " + sigil, pat.near().isEmpty());
                 assertFalse("Empty sigil far parts: " + sigil, pat.far().isEmpty());
             }
+        }
+    }
+
+    @Test
+    public void chainedTomeMidBossAssetsBossBarAndGuideComplete() throws Exception {
+        var cfg = WorldLibraryRules.DATA.mobs().chainedTome();
+        assertTrue(cfg.hp() > WorldLibraryRules.DATA.mobs().astrolabe().hp());
+        assertTrue(cfg.respawnTicks() >= 100);
+
+        Path res = Path.of("src/main/resources");
+        Path assets = res.resolve("assets/solarion");
+        String id = "library_chained_tome";
+
+        // Geo model + 256x256 textures
+        JsonObject geo = JsonParser.parseString(Files.readString(assets.resolve("models/entity/" + id + ".geo.json"), StandardCharsets.UTF_8)).getAsJsonObject();
+        assertEquals(256, geo.getAsJsonArray("texture_size").get(0).getAsInt());
+        assertTrue(geo.getAsJsonArray("parts").size() >= 10);
+        for (String suffix : List.of(".png", "_glow.png")) {
+            BufferedImage img = ImageIO.read(assets.resolve("textures/entity/" + id + suffix).toFile());
+            assertEquals(256, img.getWidth());
+            assertEquals(256, img.getHeight());
+        }
+
+        // Boss bar registration & exact sprite sizes
+        JsonObject bars = JsonParser.parseString(Files.readString(res.resolve("solarion-boss-bars.json"), StandardCharsets.UTF_8)).getAsJsonObject();
+        assertTrue(bars.getAsJsonObject("themes").has("solarion:" + id));
+        var chainsImg = ImageIO.read(assets.resolve("textures/gui/boss/library/chains.png").toFile());
+        assertEquals(80, chainsImg.getWidth());
+        assertEquals(40, chainsImg.getHeight());
+        var eyeImg = ImageIO.read(assets.resolve("textures/gui/boss/library/eye.png").toFile());
+        assertEquals(28, eyeImg.getWidth());
+        assertEquals(13, eyeImg.getHeight());
+        var pagesImg = ImageIO.read(assets.resolve("textures/gui/boss/library/pages.png").toFile());
+        assertEquals(192, pagesImg.getWidth());
+        assertEquals(10, pagesImg.getHeight());
+
+        // Encounter Lv.41, loot, guide boss/tactics/drops, spawn egg, lang
+        JsonObject enc = JsonParser.parseString(Files.readString(res.resolve("data/solarion/solarion_encounters/" + id + ".json"), StandardCharsets.UTF_8)).getAsJsonObject();
+        assertEquals(41, enc.get("level").getAsInt());
+        assertEquals(4, enc.getAsJsonArray("factors").size());
+        assertTrue(Files.exists(res.resolve("data/solarion/loot_tables/entities/" + id + ".json")));
+        assertTrue(Files.exists(assets.resolve("models/item/" + id + "_spawn_egg.json")));
+
+        JsonObject guide = JsonParser.parseString(Files.readString(res.resolve("solarion-guide.json"), StandardCharsets.UTF_8)).getAsJsonObject();
+        Set<String> bosses = new HashSet<>();
+        for (JsonElement b : guide.getAsJsonArray("bosses")) bosses.add(b.getAsString());
+        assertTrue(bosses.contains("solarion:" + id));
+        assertTrue(guide.getAsJsonObject("tactics").has("solarion:" + id));
+        assertTrue(guide.getAsJsonObject("additionalDrops").has("solarion:" + id));
+
+        for (String lang : List.of("ja_jp.json", "en_us.json")) {
+            String raw = Files.readString(assets.resolve("lang/" + lang), StandardCharsets.UTF_8).replaceAll(",\\s*}", "}");
+            JsonObject map = JsonParser.parseString(raw).getAsJsonObject();
+            assertTrue(map.has("entity.solarion." + id));
+            assertTrue(map.has("item.solarion." + id + "_spawn_egg"));
+            assertTrue(map.has("guide.solarion.tactic." + id));
         }
     }
 

@@ -1124,7 +1124,8 @@ public final class CastleRewards {
         for (RetainerKind kind : RetainerKind.values()) {
             if (kind == RetainerKind.SATARAT) continue;
             var ent = findActiveRetainer(player.server, player, kind);
-            if (!(ent instanceof CastleMobEntities.RetainerAlly oldAlly) || oldAlly.level() == dest) continue;
+            if (!(ent instanceof CastleMobEntities.RetainerAlly oldAlly) || oldAlly.level() == dest
+                    || SummonOrders.waiting(oldAlly)) continue;
             float hp = oldAlly.getHealth();
             oldAlly.discard();
             CastleMobEntities.RetainerAlly moved = switch (kind) {
@@ -1138,12 +1139,12 @@ public final class CastleRewards {
             moved.moveTo(player.getX() + 1.5 * (kind.ordinal() - 2), player.getY() + 0.5, player.getZ() + 1.5, player.getYRot(), 0f);
             moved.setTame(true);
             moved.setOwnerUUID(player.getUUID());
-            moved.setOrderedToSit(false);
+            SummonOrders.apply(moved, SummonOrders.order(oldAlly));
             moved.setHealth(Math.min(moved.getMaxHealth(), Math.max(1f, hp)));
             if (dest.addFreshEntity(moved)) trackRetainerAlly(kind, moved);
         }
         var existing = findActiveSatarat(player.server, player);
-        if (existing == null || existing.level() == dest) return;
+        if (existing == null || existing.level() == dest || SummonOrders.waiting(existing)) return;
         float hp = existing.getHealth();
         if (existing.level() instanceof ServerLevel oldLevel) existing.clearClones(oldLevel);
         existing.discard();
@@ -1152,7 +1153,7 @@ public final class CastleRewards {
         moved.moveTo(player.getX() + 1.5, player.getY(), player.getZ() + 1.5, player.getYRot(), 0f);
         moved.setTame(true);
         moved.setOwnerUUID(player.getUUID());
-        moved.setOrderedToSit(false);
+        SummonOrders.apply(moved, SummonOrders.order(existing));
         moved.setHealth(Math.min(moved.getMaxHealth(), Math.max(1f, hp)));
         if (dest.addFreshEntity(moved)) {
             ACTIVE_SATARAT_ALLIES.put(player.getUUID(), moved.getUUID());

@@ -35,6 +35,11 @@
       "ends": "shrine_fox/tails", "center": "shrine_fox/torii", "fill": "shrine_fox/foxfire",
       "name": "FFEED2", "rim": "E0AA4A", "track": "1B0D1D", "trail": "52C8FF",
       "shimmer": "FF5E6C", "waveTicks": 44, "waves": 5
+    },
+    "solarion:library_chained_tome": {
+      "ends": "library/chains", "center": "library/eye", "fill": "library/pages",
+      "name": "F5E6B8", "rim": "E2BC5E", "track": "141932", "trail": "C58BFF",
+      "shimmer": "74E6FF", "waveTicks": 44, "waves": 5
     }
   }
 }

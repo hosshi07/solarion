@@ -147,6 +147,8 @@ public final class MagicClient {
         if (!event.isUseItem() || FormClient.active() || MarkingClient.target() != null || mc.player == null || mc.level == null || mc.screen != null) return;
         var player = mc.player;
         if(player.isHolding(Castle.INVITATION.get())) return;
+        if(mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit
+                && SummonOrders.handles(player,hit.getEntity()))return;
         var nearby = player.getBoundingBox().inflate(MagicConfig.REACH.get());
         if (mc.level.getEntitiesOfClass(Anna.class, nearby, anna -> anna.lookingAt(player)).isEmpty()) return;
         event.setCanceled(true);

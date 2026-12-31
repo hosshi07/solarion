@@ -131,6 +131,8 @@ public final class FormClient {
     @SubscribeEvent(priority=EventPriority.HIGHEST) public static void input(InputEvent.InteractionKeyMappingTriggered e) {
         var mc=Minecraft.getInstance();
         if(!active() || mc.screen!=null) return;
+        if(e.isUseItem() && mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult target
+                && SummonOrders.handles(mc.player,target.getEntity()))return;
         if(e.isUseItem() && e.getHand()==InteractionHand.MAIN_HAND && !mc.player.isShiftKeyDown()) {
             if(mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit
                     && hit.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK

@@ -293,9 +293,10 @@ final class SigilRenderer {
                 if (anchor == null) continue;
                 if (anchor.distanceToSqr(eye) > art.distance() * art.distance()) continue;
 
-                // World-fixed center; ONLY face direction smoothly tracks caster's current aim
+                // World-fixed center; lock orientation completely for wave_star_sigil
+                boolean fixedWaveStar = "wave_star_sigil".equals(p.definition());
                 var axis = show.smoothedDirs[i];
-                if (aimPoint != null) {
+                if (!fixedWaveStar && aimPoint != null) {
                     var desired = aimPoint.subtract(anchor);
                     if (desired.lengthSqr() > 1e-6) {
                         desired = desired.normalize();
@@ -311,13 +312,13 @@ final class SigilRenderer {
                 double distance = center.length();
                 var parts = distance > art.simplifyAt() ? show.pattern.far() : show.pattern.near();
                 var palette = show.pattern.palette();
-                boolean multiTone = "wave_star_sigil".equals(p.definition());
+                boolean multiTone = fixedWaveStar;
                 var color = palette[i % palette.length];
                 double lock = style.assemble() + i * s.interval();
                 double t = limit(age / lock);
                 double fade = limit((lifetime(show) - age) / style.fade());
                 double elapsed = age - i * s.interval();
-                double pulse = elapsed < 0 ? 0 : limit(1 - (elapsed % (s.circles() * s.interval())) / style.pulse());
+                double pulse = fixedWaveStar ? 0.0 : (elapsed < 0 ? 0 : limit(1 - (elapsed % (s.circles() * s.interval())) / style.pulse()));
                 double scale = s.radius() * style.scale() * (1 - style.recoil() * pulse);
                 double seed = ((p.seed() >>> i) & 15) * TAU / 16;
 
@@ -406,7 +407,7 @@ final class SigilRenderer {
             return show.pattern.style().assemble() + show.pattern.style().fade();
         }
         if (s.kind() == SpellBook.Kind.LASER) return s.duration() + show.pattern.style().fade();
-        return ((long) s.circles() * s.shots() - 1) * s.interval() + show.pattern.style().fade();
+        return s.windup() + ((long) s.circles() * s.shots() - 1) * s.interval() + show.pattern.style().fade();
     }
 
     private record Brush(SpellVisuals.Mesh mesh, Vec3 center, Vec3 u, Vec3 v, Vec3 axis,

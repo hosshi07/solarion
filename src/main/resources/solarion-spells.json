@@ -62,7 +62,7 @@
       {"id":"dark_nebula", "kind":"NEBULA", "glyph":0, "affinity":"SPACE", "colors":["537BFF","4CFFD3"]},
       {"id":"wave_star", "visual":"wave_star", "circle":"wave_star_sigil", "kind":"CIRCLES", "glyph":1, "affinity":"SPACE",
        "damage":7, "mana":42, "cooldown":80, "range":24, "speed":1.45, "width":0.46,
-       "circles":1, "shots":6, "interval":3, "orbit":0, "radius":0.50, "repeat":true,
+       "circles":1, "shots":6, "interval":3, "orbit":0, "radius":0.50, "windup":14, "repeat":true,
        "colors":["65F8FF","A48AFF","FF83CD","FFDA72","6DFFBA","7EADFF"]},
       {"id":"cosmic_rupture", "visual":"cosmic_rupture", "kind":"RIFT", "glyph":2, "affinity":"SPACE",
        "damage":52, "mana":85, "cooldown":140, "range":18, "width":2.4, "radius":3.1, "duration":14,

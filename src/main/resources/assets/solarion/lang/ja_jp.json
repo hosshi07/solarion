@@ -2006,5 +2006,19 @@
   "item.solarion.library_astrolabe_spawn_egg": "アストラル・アストロラーベのスポーンエッグ",
   "guide.solarion.tactic.library_automaton": "背後の歯車輪が高速回転したら直線突貫の合図。足元の魔法陣から離れ、混沌属性で攻めると有効。",
   "guide.solarion.tactic.library_weaver": "3冊の衛星魔導書からルーン弾を連射する浮遊術師。距離を詰めると転移するため、自然や混沌で素早く倒す。",
-  "guide.solarion.tactic.library_astrolabe": "3重リングが正面へ揃うと星光ビームの合図。大柱の陰で防ぎ、重力魔法陣の引き寄せから離れて戦う。"
+  "guide.solarion.tactic.library_astrolabe": "3重リングが正面へ揃うと星光ビームの合図。大柱の陰で防ぎ、重力魔法陣の引き寄せから離れて戦う。",
+  "item.solarion.summon_baton": "召喚の指揮棒",
+  "guide.solarion.about.summon_baton": "自分の召喚物を右クリックして指示を切り替える。待機中はその場に残り、非戦闘追従では攻撃せずについてくる。",
+  "tooltip.solarion.summon_baton": "右クリックで指示を変更（自分の召喚物のみ）",
+  "tooltip.solarion.summon_baton.check": "Shift＋右クリックで現在の指示を確認",
+  "order.solarion.follow": "追従（戦闘あり）",
+  "order.solarion.wait": "待機（移動・攻撃なし）",
+  "order.solarion.passive": "非戦闘追従（攻撃なし）",
+  "message.solarion.summon_baton": "%1$s の指示　%2$s",
+  "message.solarion.summon_baton.denied": "自分が召喚した本体にのみ指示できます",
+  "message.solarion.summon_baton.busy": "登場演出が終わってから指示してください",
+  "guide.solarion.source.summon_baton": "上からアメジストの欠片、金インゴット、棒の順に縦に並べる。",
+  "entity.solarion.library_chained_tome": "禁書鎖のガーディアン",
+  "item.solarion.library_chained_tome_spawn_egg": "禁書鎖のガーディアンのスポーンエッグ",
+  "guide.solarion.tactic.library_chained_tome": "B1禁書庫に封じられた原典の番獣。表紙を大きく開いたら「禁書閉鎖」の引き寄せと衝撃波に備えて距離を取る。混沌属性が有効。"
 }

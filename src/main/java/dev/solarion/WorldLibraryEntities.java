@@ -79,6 +79,10 @@ final class WorldLibraryEntities {
     static final int ACT_BEAM = 7;
     static final int ACT_ORBIT_BARRAGE = 8;
     static final int ACT_GRAVITY = 9;
+    static final int ACT_CHAIN_SWEEP = 10;
+    static final int ACT_SHACKLE_RING = 11;
+    static final int ACT_FORBIDDEN_BARRAGE = 12;
+    static final int ACT_PAGE_PRESS = 13;
 
     static final RegistryObject<EntityType<LibraryAutomatonEntity>> AUTOMATON = ENTITIES.register("library_automaton",
             () -> EntityType.Builder.of(LibraryAutomatonEntity::new, MobCategory.MONSTER)
@@ -95,6 +99,11 @@ final class WorldLibraryEntities {
                     .sized(1.65f, 2.75f).clientTrackingRange(12).fireImmune()
                     .build("solarion:library_astrolabe"));
 
+    static final RegistryObject<EntityType<LibraryChainedTomeEntity>> CHAINED_TOME = ENTITIES.register("library_chained_tome",
+            () -> EntityType.Builder.of(LibraryChainedTomeEntity::new, MobCategory.MONSTER)
+                    .sized(2.0f, 3.1f).clientTrackingRange(14).fireImmune()
+                    .build("solarion:library_chained_tome"));
+
     static final RegistryObject<EntityType<LibraryArcaneOrbEntity>> ARCANE_ORB = ENTITIES.register("library_arcane_orb",
             () -> EntityType.Builder.<LibraryArcaneOrbEntity>of(LibraryArcaneOrbEntity::new, MobCategory.MISC)
                     .sized(0.45f, 0.45f).clientTrackingRange(10).updateInterval(1).noSave()
@@ -107,6 +116,8 @@ final class WorldLibraryEntities {
                 () -> new ForgeSpawnEggItem(WEAVER, 0x2D3A66, 0xC58BFF, new Item.Properties()));
         ITEMS.register("library_astrolabe_spawn_egg",
                 () -> new ForgeSpawnEggItem(ASTROLABE, 0xE2BC5E, 0x182147, new Item.Properties()));
+        ITEMS.register("library_chained_tome_spawn_egg",
+                () -> new ForgeSpawnEggItem(CHAINED_TOME, 0x1D2545, 0xE2BC5E, new Item.Properties()));
         ENTITIES.register(bus);
         ITEMS.register(bus);
         bus.addListener(WorldLibraryEntities::attributes);
@@ -139,6 +150,15 @@ final class WorldLibraryEntities {
                 .add(Attributes.ATTACK_DAMAGE, ast.beamDamage())
                 .add(Attributes.KNOCKBACK_RESISTANCE, ast.knockbackResistance())
                 .add(Attributes.FOLLOW_RANGE, DATA.mobs().spawner().activationRange() + 6.0).build());
+
+        var tome = DATA.mobs().chainedTome();
+        e.put(CHAINED_TOME.get(), Monster.createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, tome.hp())
+                .add(Attributes.ARMOR, tome.armor())
+                .add(Attributes.MOVEMENT_SPEED, tome.speed())
+                .add(Attributes.ATTACK_DAMAGE, tome.sweepDamage())
+                .add(Attributes.KNOCKBACK_RESISTANCE, tome.knockbackResistance())
+                .add(Attributes.FOLLOW_RANGE, 32.0).build());
     }
 
     static void broadcastSigil(ServerLevel level, String def, int anchorId, Vec3 pos, float yaw, float pitch) {
@@ -167,6 +187,8 @@ final class WorldLibraryEntities {
                 SynchedEntityData.defineId(LibraryMobBase.class, EntityDataSerializers.FLOAT);
         private static final EntityDataAccessor<Float> BEAM_Z =
                 SynchedEntityData.defineId(LibraryMobBase.class, EntityDataSerializers.FLOAT);
+        private static final EntityDataAccessor<Boolean> ENRAGED =
+                SynchedEntityData.defineId(LibraryMobBase.class, EntityDataSerializers.BOOLEAN);
 
         protected LibraryMobBase(EntityType<? extends Monster> type, Level level) {
             super(type, level);
@@ -180,11 +202,14 @@ final class WorldLibraryEntities {
             entityData.define(BEAM_X, 0f);
             entityData.define(BEAM_Y, 0f);
             entityData.define(BEAM_Z, 0f);
+            entityData.define(ENRAGED, false);
         }
 
         int actionId() { return entityData.get(ACTION_ID); }
         int actionTick() { return entityData.get(ACTION_TICK); }
         int actionDuration() { return Math.max(1, entityData.get(ACTION_DURATION)); }
+        boolean isEnraged() { return entityData.get(ENRAGED); }
+        protected void setEnraged(boolean value) { entityData.set(ENRAGED, value); }
         Vec3 beamTarget() { return new Vec3(entityData.get(BEAM_X), entityData.get(BEAM_Y), entityData.get(BEAM_Z)); }
 
         protected void startAction(int id, int duration) {
@@ -640,6 +665,242 @@ final class WorldLibraryEntities {
     }
 
     // -----------------------------------------------------------------------
+    // 4. B1 MID-BOSS: CHAINED TOME GUARDIAN (禁書鎖のガーディアン, Lv.41)
+    // -----------------------------------------------------------------------
+    static final class VaultBossState extends net.minecraft.world.level.saveddata.SavedData {
+        private final net.minecraft.nbt.CompoundTag nextSpawn;
+
+        VaultBossState(net.minecraft.nbt.CompoundTag tag) {
+            this.nextSpawn = tag.getCompound("nextSpawn");
+        }
+
+        @Override public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag tag) {
+            tag.put("nextSpawn", nextSpawn.copy());
+            return tag;
+        }
+
+        static VaultBossState get(ServerLevel level) {
+            return level.getDataStorage().computeIfAbsent(VaultBossState::new,
+                    () -> new VaultBossState(new net.minecraft.nbt.CompoundTag()), "solarion_world_library_vault");
+        }
+
+        boolean ready(BlockPos center, long now) {
+            return nextSpawn.getLong(Long.toString(center.asLong())) <= now;
+        }
+
+        void recordDefeat(BlockPos center, long now) {
+            nextSpawn.putLong(Long.toString(center.asLong()), now + DATA.mobs().chainedTome().respawnTicks());
+            setDirty();
+        }
+    }
+
+    static final class LibraryChainedTomeEntity extends LibraryMobBase {
+        private BlockPos homeAnchor = null;
+        private int sweepCd = 42;
+        private int shackleCd = 78;
+        private int barrageCd = 60;
+        private int pressCd = 130;
+        private Vec3 shacklePos = null;
+
+        LibraryChainedTomeEntity(EntityType<? extends Monster> type, Level level) {
+            super(type, level);
+            this.xpReward = 680;
+            setNoGravity(true);
+        }
+
+        void setHomeAnchor(BlockPos center) {
+            this.homeAnchor = center.immutable();
+            setPersistenceRequired();
+        }
+
+        @Override protected void registerGoals() {
+            registerCommonGoals();
+        }
+
+        @Override public boolean causeFallDamage(float fallDistance, float multiplier, DamageSource source) {
+            return false;
+        }
+
+        @Override public boolean removeWhenFarAway(double distanceToClosestPlayer) {
+            return homeAnchor == null && distanceToClosestPlayer > 80.0 * 80.0;
+        }
+
+        @Override public void die(DamageSource source) {
+            super.die(source);
+            if (!level().isClientSide && level() instanceof ServerLevel server && homeAnchor != null) {
+                VaultBossState.get(server).recordDefeat(homeAnchor, server.getGameTime());
+            }
+        }
+
+        @Override public void aiStep() {
+            super.aiStep();
+            if (level().isClientSide || !(level() instanceof ServerLevel server)) return;
+            if (server.getDifficulty() == Difficulty.PEACEFUL && homeAnchor != null) {
+                discard();
+                return;
+            }
+            var cfg = DATA.mobs().chainedTome();
+            if (!isEnraged() && getHealth() <= getMaxHealth() * 0.5f) {
+                setEnraged(true);
+                server.playSound(null, blockPosition(), SoundEvents.BELL_RESONATE, SoundSource.HOSTILE, 1.8f, 0.72f);
+                server.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 1.6, getZ(), 42, 1.6, 1.6, 1.6, 0.14);
+                broadcastSigil(server, "library_tome_unseal_sigil", getId(), position().add(0, 1.6, 0), getYRot(), 0f);
+            }
+            double cdScale = isEnraged() ? 0.75 : 1.0;
+            if (sweepCd > 0) sweepCd--;
+            if (shackleCd > 0) shackleCd--;
+            if (barrageCd > 0) barrageCd--;
+            if (pressCd > 0) pressCd--;
+
+            // Gentle hover above B1 vault floor
+            double desiredY = (homeAnchor != null ? DATA.baseY() + WorldLibraryLayout.Y_B1 + 2.6 : getY())
+                    + Math.sin(tickCount * 0.065) * 0.32;
+            if (homeAnchor == null) {
+                for (int i = 0; i < 6; i++) {
+                    BlockPos probe = blockPosition().below(i);
+                    if (!server.getBlockState(probe).isAir()) {
+                        desiredY = probe.getY() + 2.6 + Math.sin(tickCount * 0.065) * 0.32;
+                        break;
+                    }
+                }
+            }
+            double vy = Mth.clamp((desiredY - getY()) * 0.12, -0.22, 0.22);
+
+            // Leash back toward B1 center if pulled outside arena
+            if (homeAnchor != null) {
+                double dx = homeAnchor.getX() + 0.5 - getX();
+                double dz = homeAnchor.getZ() + 0.5 - getZ();
+                if (dx * dx + dz * dz > cfg.leashRadius() * cfg.leashRadius()) {
+                    Vec3 back = new Vec3(dx, 0, dz).normalize().scale(0.18);
+                    setDeltaMovement(back.x, vy, back.z);
+                    return;
+                }
+            }
+
+            LivingEntity target = getTarget();
+            int act = actionId();
+            int t = actionTick();
+
+            if (act == ACT_CHAIN_SWEEP) {
+                setDeltaMovement(getDeltaMovement().x * 0.6, vy, getDeltaMovement().z * 0.6);
+                if (t == 11) {
+                    server.playSound(null, blockPosition(), SoundEvents.CHAIN_BREAK, SoundSource.HOSTILE, 1.4f, 0.75f);
+                    double r = cfg.sweepRadius();
+                    for (LivingEntity hit : server.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r, 2.0, r))) {
+                        if (isValidHostileTarget(hit)) {
+                            dealArcaneDamage(hit, cfg.sweepDamage());
+                            Vec3 kb = hit.position().subtract(position()).normalize().scale(0.95);
+                            hit.push(kb.x, 0.26, kb.z);
+                        }
+                    }
+                }
+                advanceAction();
+                return;
+            }
+            if (act == ACT_SHACKLE_RING) {
+                setDeltaMovement(0, vy * 0.5, 0);
+                if (t == 16 && shacklePos != null) {
+                    double r = cfg.shackleRadius();
+                    server.playSound(null, BlockPos.containing(shacklePos), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.9f, 0.75f);
+                    server.sendParticles(new DustParticleOptions(new Vector3f(0.90f, 0.74f, 0.36f), 1.4f),
+                            shacklePos.x, shacklePos.y + 0.6, shacklePos.z, 26, r * 0.45, 0.4, r * 0.45, 0.06);
+                    AABB area = new AABB(shacklePos.x - r, shacklePos.y - 1.0, shacklePos.z - r,
+                            shacklePos.x + r, shacklePos.y + 3.2, shacklePos.z + r);
+                    for (LivingEntity hit : server.getEntitiesOfClass(LivingEntity.class, area)) {
+                        if (isValidHostileTarget(hit)) {
+                            dealArcaneDamage(hit, cfg.shackleDamage());
+                            hit.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 75, 2));
+                            hit.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 0));
+                        }
+                    }
+                    shacklePos = null;
+                }
+                advanceAction();
+                return;
+            }
+            if (act == ACT_FORBIDDEN_BARRAGE) {
+                setDeltaMovement(0, vy * 0.5, 0);
+                int count = isEnraged() ? 8 : 6;
+                if (t >= 8 && t < 8 + count * 3 && (t - 8) % 3 == 0) {
+                    int idx = (t - 8) / 3;
+                    Vec3 from = position().add(0, 1.7, 0);
+                    double baseYaw = target != null ? Math.atan2(target.getZ() - from.z, target.getX() - from.x) : getYRot() * Mth.DEG_TO_RAD;
+                    double spread = ((idx % 3) - 1) * 0.22 + (idx >= 3 ? (idx % 2 == 0 ? 0.11 : -0.11) : 0.0);
+                    double pitch = target != null ? Mth.clamp((target.getY() + 1.0 - from.y) / Math.max(2.0, from.distanceTo(target.position())), -0.35, 0.35) : 0.0;
+                    Vec3 dir = new Vec3(Math.cos(baseYaw + spread), pitch, Math.sin(baseYaw + spread)).normalize();
+                    LibraryArcaneOrbEntity orb = new LibraryArcaneOrbEntity(server, this, cfg.orbDamage(), idx % 3);
+                    orb.setPos(from.add(dir.scale(1.1)));
+                    orb.setDeltaMovement(dir.scale(cfg.orbSpeed()));
+                    server.addFreshEntity(orb);
+                    server.playSound(null, blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 1.15f, 0.9f + idx * 0.08f);
+                }
+                advanceAction();
+                return;
+            }
+            if (act == ACT_PAGE_PRESS) {
+                setDeltaMovement(0, vy * 0.3, 0);
+                double r = cfg.pressRadius();
+                if (t < 18) {
+                    // Vacuum pull while covers spread wide open
+                    for (LivingEntity hit : server.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r, 3.0, r))) {
+                        if (isValidHostileTarget(hit)) {
+                            Vec3 pull = position().subtract(hit.position()).normalize().scale(0.095);
+                            hit.push(pull.x, 0.015, pull.z);
+                        }
+                    }
+                } else if (t == 18) {
+                    // VIOLENT BOOK CLAP SHOCKWAVE!
+                    server.playSound(null, blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1.35f, 0.72f);
+                    server.playSound(null, blockPosition(), SoundEvents.BELL_RESONATE, SoundSource.HOSTILE, 1.5f, 0.58f);
+                    server.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 1.2, getZ(), 46, r * 0.45, 0.8, r * 0.45, 0.16);
+                    for (LivingEntity hit : server.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r, 3.2, r))) {
+                        if (isValidHostileTarget(hit)) {
+                            dealArcaneDamage(hit, cfg.pressDamage());
+                            Vec3 kb = hit.position().subtract(position()).normalize().scale(1.35);
+                            hit.push(kb.x, 0.38, kb.z);
+                        }
+                    }
+                }
+                advanceAction();
+                return;
+            }
+
+            if (target != null && isValidHostileTarget(target)) {
+                getLookControl().setLookAt(target, 22f, 22f);
+                double d = distanceTo(target);
+                Vec3 to = new Vec3(target.getX() - getX(), 0, target.getZ() - getZ()).normalize();
+                if (d > 6.5) setDeltaMovement(to.x * 0.065, vy, to.z * 0.065);
+                else if (d < 3.4) setDeltaMovement(-to.x * 0.04, vy, -to.z * 0.04);
+                else setDeltaMovement(getDeltaMovement().x * 0.82, vy, getDeltaMovement().z * 0.82);
+
+                if (pressCd <= 0 && d <= cfg.pressRadius() + 0.5) {
+                    pressCd = (int) (185 * cdScale);
+                    startAction(ACT_PAGE_PRESS, 30);
+                    broadcastSigil(server, "library_page_press_sigil", getId(), position().add(0, 0.15, 0), 0f, -90f);
+                    server.playSound(null, blockPosition(), SoundEvents.BEACON_AMBIENT, SoundSource.HOSTILE, 1.3f, 0.65f);
+                } else if (sweepCd <= 0 && d <= cfg.sweepRadius() + 0.6) {
+                    sweepCd = (int) (90 * cdScale);
+                    startAction(ACT_CHAIN_SWEEP, 18);
+                    server.playSound(null, blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 1.2f, 0.72f);
+                } else if (shackleCd <= 0 && d >= 4.0 && d <= 18.0) {
+                    shacklePos = target.position();
+                    shackleCd = (int) (115 * cdScale);
+                    startAction(ACT_SHACKLE_RING, 22);
+                    broadcastSigil(server, "library_shackle_sigil", getId(), shacklePos.add(0, 0.12, 0), 0f, -90f);
+                    server.playSound(null, blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.HOSTILE, 1.2f, 0.75f);
+                } else if (barrageCd <= 0 && d <= 22.0 && hasLineOfSight(target)) {
+                    barrageCd = (int) (110 * cdScale);
+                    startAction(ACT_FORBIDDEN_BARRAGE, isEnraged() ? 34 : 28);
+                    Vec3 front = position().add(getLookAngle().scale(1.8)).add(0, 1.6, 0);
+                    broadcastSigil(server, "library_tome_unseal_sigil", getId(), front, getYRot(), getXRot());
+                }
+            } else {
+                setDeltaMovement(getDeltaMovement().x * 0.85, vy, getDeltaMovement().z * 0.85);
+            }
+        }
+    }
+
+    // -----------------------------------------------------------------------
     // Arcane Orb Projectile (used by Weaver & Astrolabe)
     // -----------------------------------------------------------------------
     static final class LibraryArcaneOrbEntity extends Entity {
@@ -728,6 +989,27 @@ final class WorldLibraryEntities {
             AABB bounds = new AABB(
                     c.getX() - DATA.halfExtent(), DATA.minVaultY() - 2, c.getZ() - DATA.halfExtent(),
                     c.getX() + DATA.halfExtent(), DATA.maxY() + 2, c.getZ() + DATA.halfExtent());
+            // Fixed B1 Forbidden Vault Mid-Boss Anchor Spawn (Lv.41 Chained Tome Guardian)
+            boolean playerInVault = server.players().stream().anyMatch(p ->
+                    p.isAlive() && !p.isSpectator()
+                            && Math.abs(p.getY() - (DATA.baseY() + WorldLibraryLayout.Y_B1)) <= 10.5
+                            && Math.hypot(p.getX() - c.getX(), p.getZ() - c.getZ()) <= 26.0);
+            if (playerInVault && VaultBossState.get(server).ready(c, server.getGameTime())) {
+                BlockPos dais = c.offset(0, WorldLibraryLayout.Y_B1, 0);
+                if (server.hasChunkAt(dais) && server.getBlockState(dais).is(WorldLibraryBlocks.SIGIL_FLOOR.get())) {
+                    boolean alive = !server.getEntitiesOfClass(LibraryChainedTomeEntity.class, bounds.inflate(0, 4, 0)).isEmpty();
+                    if (!alive) {
+                        LibraryChainedTomeEntity boss = CHAINED_TOME.get().create(server);
+                        if (boss != null) {
+                            boss.setHomeAnchor(c);
+                            boss.moveTo(dais.getX() + 0.5, dais.getY() + 2.6, dais.getZ() + 0.5, 0f, 0f);
+                            boss.finalizeSpawn(server, server.getCurrentDifficultyAt(dais), MobSpawnType.EVENT, null, null);
+                            server.addFreshEntity(boss);
+                        }
+                    }
+                }
+            }
+
             var existing = server.getEntitiesOfClass(LibraryMobBase.class, bounds);
             if (existing.size() >= sp.maxPerLibrary()) continue;
             long astrolabeCount = existing.stream().filter(e -> e instanceof LibraryAstrolabeEntity).count();
@@ -738,6 +1020,8 @@ final class WorldLibraryEntities {
                 int dx = server.random.nextInt(DATA.halfExtent() * 2 - 4) - (DATA.halfExtent() - 2);
                 int dz = server.random.nextInt(DATA.halfExtent() * 2 - 4) - (DATA.halfExtent() - 2);
                 int dy = floorBands[server.random.nextInt(floorBands.length)];
+                // Keep B1 central mid-boss arena clean for the Chained Tome Guardian
+                if (dy == WorldLibraryLayout.Y_B1 && dx * dx + dz * dz < 9 * 9) continue;
                 BlockPos feet = c.offset(dx, dy + 1, dz);
                 if (!server.hasChunkAt(feet)) continue;
 

@@ -212,7 +212,9 @@ final class SpellCasting {
                 pending=age+1<duration;
             } else if(s.kind()==Kind.BOLT && age==0) {
                 bolts.add(new Bolt(p,eye,look,s.color(0)));
-            } else if(s.kind()==Kind.CIRCLES && age<=((long)s.circles()*s.shots()-1)*s.interval()) {
+            } else if(s.kind()==Kind.CIRCLES && age<=s.windup()+((long)s.circles()*s.shots()-1)*s.interval()) {
+                int windup=s.windup();
+                int fireAge=age-windup;
                 if(age==0) {
                     fixedAnchors=new Vec3[s.circles()];
                     for(int i=0;i<s.circles();i++){
@@ -233,10 +235,10 @@ final class SpellCasting {
                     if(aimDir.lengthSqr()<1e-6) aimDir=look;
                     else aimDir=aimDir.normalize();
                     if(s.circle()==null) shapes.add(new Shape(Kind.CIRCLES,origin,origin.add(aimDir),(float)s.radius(),s.color(i),s.visual(),false));
-                    if(s.firing(age) && age/s.interval()%s.circles()==i)
-                        bolts.add(new Bolt(p,origin,aimDir,s.color(s.circles()==1?age/s.interval():i)));
+                    if(fireAge>=0 && s.firing(fireAge) && fireAge/s.interval()%s.circles()==i)
+                        bolts.add(new Bolt(p,origin,aimDir,s.color(s.circles()==1?fireAge/s.interval():i)));
                 }
-                pending=age<((long)s.circles()*s.shots()-1)*s.interval();
+                pending=age<windup+((long)s.circles()*s.shots()-1)*s.interval();
             }
             bolts.removeIf(b->!b.tick(p,shapes));
             age++;

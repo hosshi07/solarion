@@ -982,6 +982,7 @@ final class CastleMobEntities {
         }
 
         @Override public boolean canAttack(LivingEntity target) {
+            if (!SummonOrders.fights(this)) return false;
             if(DebugItems.hostile(this,target)) return true;
             if (target == this) return false;
             var owner = getOwner();
@@ -994,6 +995,13 @@ final class CastleMobEntities {
                 return false;
             }
             return super.canAttack(target);
+        }
+
+        void cancelOrderAttack() {
+            pounceWindup = pounceDashTicks = 0;
+            pounceHitIds.clear();
+            startAction(0, 1);
+            if (level() instanceof ServerLevel server) clearClones(server);
         }
 
         void clearClones(ServerLevel server) {
@@ -1021,6 +1029,7 @@ final class CastleMobEntities {
                 return;
             }
             CastleRewards.trackSataratAlly(this);
+            if (!SummonOrders.fights(this)) return;
             clones.removeIf(c -> !c.isAlive() || c.isRemoved());
             var target = getTarget();
             var cfg = CastleMobs.CFG.satarat();
@@ -1387,6 +1396,7 @@ final class CastleMobEntities {
         }
 
         abstract CastleRewards.RetainerKind retainerKind();
+        void cancelOrderAttack() { startAction(0, 1); }
 
         @Override public int action() { return entityData.get(ACTION); }
         @Override public float actionProgress() {
@@ -1443,6 +1453,7 @@ final class CastleMobEntities {
         }
 
         @Override public boolean canAttack(LivingEntity target) {
+            if (!SummonOrders.fights(this)) return false;
             if (DebugItems.hostile(this, target)) return true;
             if (target == this) return false;
             var owner = getOwner();
@@ -1552,6 +1563,12 @@ final class CastleMobEntities {
             return CastleMobs.CFG.agra().eyeHeight();
         }
 
+        @Override void cancelOrderAttack() {
+            super.cancelOrderAttack();
+            barrageTimer = barrageShotsLeft = pendingSigilTimer = 0;
+            pendingSigilPos = null;
+        }
+
         @Override public void aiStep() {
             super.aiStep();
             if (level().isClientSide) {
@@ -1565,6 +1582,7 @@ final class CastleMobEntities {
                 return;
             }
             if (!(level() instanceof ServerLevel server)) return;
+            if (SummonOrders.waiting(this)) return;
             var cfg = CastleMobs.CFG.agra();
             if (faceTargetTicks > 0) faceTargetTicks--;
             if (boltCooldown > 0) boltCooldown--;
@@ -1688,6 +1706,7 @@ final class CastleMobEntities {
                 return;
             }
             if (!(level() instanceof ServerLevel server)) return;
+            if (SummonOrders.waiting(this)) return;
             var cfg = CastleMobs.CFG.guapal();
             if (meleeCooldown > 0) meleeCooldown--;
             if (scytheCooldown > 0) scytheCooldown--;
@@ -1769,9 +1788,15 @@ final class CastleMobEntities {
             super.registerGoals();
         }
 
+        @Override void cancelOrderAttack() {
+            super.cancelOrderAttack();
+            fissureWindup = leapAirTicks = 0;
+        }
+
         @Override public void aiStep() {
             super.aiStep();
             if (level().isClientSide || !(level() instanceof ServerLevel server)) return;
+            if (!SummonOrders.fights(this)) return;
             var cfg = CastleMobs.CFG.abyssalDemon();
             if (slamCooldown > 0) slamCooldown--;
             if (novaCooldown > 0) novaCooldown--;

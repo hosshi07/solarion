@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {
+      "rolls": 2,
+      "entries": [
+        { "type": "minecraft:item", "name": "solarion:space_prism", "weight": 3, "functions": [{ "function": "minecraft:set_count", "count": { "min": 1, "max": 2 } }] },
+        { "type": "minecraft:item", "name": "solarion:order_prism", "weight": 2 },
+        { "type": "minecraft:item", "name": "solarion:mana_core", "weight": 2 },
+        { "type": "minecraft:item", "name": "solarion:torn_grimoire", "weight": 3, "functions": [{ "function": "minecraft:set_count", "count": { "min": 2, "max": 5 } }] },
+        { "type": "minecraft:item", "name": "solarion:stardust", "weight": 2, "functions": [{ "function": "minecraft:set_count", "count": { "min": 2, "max": 4 } }] }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        { "type": "minecraft:item", "name": "minecraft:emerald", "functions": [{ "function": "minecraft:set_count", "count": { "min": 8, "max": 14 } }] }
+      ]
+    }
+  ]
+}

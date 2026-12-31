@@ -40,5 +40,23 @@
     "seconds": 1.6,
     "seed": 91207,
     "out": "solarion/src/main/resources/assets/solarion/sounds/library_astrolabe_gravity.ogg"
+  },
+  {
+    "prompt": "Massive heavy golden chains whipping through stone vault air with metallic ring and dark arcane whoosh, isolated boss sound effect",
+    "seconds": 1.5,
+    "seed": 91208,
+    "out": "solarion/src/main/resources/assets/solarion/sounds/library_tome_chain.ogg"
+  },
+  {
+    "prompt": "Colossal ancient leather-bound tome slamming violently shut with seismic shockwave boom and fluttering torn parchment echo, dramatic boss skill sound effect",
+    "seconds": 2.2,
+    "seed": 91209,
+    "out": "solarion/src/main/resources/assets/solarion/sounds/library_tome_clap.ogg"
+  },
+  {
+    "prompt": "Golden lock seal shattering and forbidden glowing crystal eye awakening with deep library cathedral chime resonance, boss phase transition sound effect",
+    "seconds": 2.4,
+    "seed": 91210,
+    "out": "solarion/src/main/resources/assets/solarion/sounds/library_tome_unseal.ogg"
   }
 ]

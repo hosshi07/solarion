@@ -1722,5 +1722,19 @@
   "item.solarion.library_astrolabe_spawn_egg": "Astral Astrolabe Spawn Egg",
   "guide.solarion.tactic.library_automaton": "When its brass gear halo spins fast, dodge the corridor thrust and silence seal. Weak to Chaos.",
   "guide.solarion.tactic.library_weaver": "A floating caster flanked by three grimoires that blinks away when cornered. Weak to Chaos and Nature.",
-  "guide.solarion.tactic.library_astrolabe": "Take cover behind library pillars when its three rings align for the starlight beam. Weak to Chaos."
+  "guide.solarion.tactic.library_astrolabe": "Take cover behind library pillars when its three rings align for the starlight beam. Weak to Chaos.",
+  "item.solarion.summon_baton": "Summoner’s Baton",
+  "guide.solarion.about.summon_baton": "Right-click your summon to change orders. Waiting summons stay put. Passive summons follow without attacking.",
+  "tooltip.solarion.summon_baton": "Right-click your summon to change orders",
+  "tooltip.solarion.summon_baton.check": "Shift + right-click to check orders",
+  "order.solarion.follow": "Follow and fight",
+  "order.solarion.wait": "Wait without attacking",
+  "order.solarion.passive": "Follow without attacking",
+  "message.solarion.summon_baton": "%1$s · %2$s",
+  "message.solarion.summon_baton.denied": "Only your own summons can receive orders. Illusions cannot.",
+  "message.solarion.summon_baton.busy": "Wait for the arrival animation to finish.",
+  "guide.solarion.source.summon_baton": "Place an amethyst shard, a gold ingot and a stick in a vertical line, top to bottom.",
+  "entity.solarion.library_chained_tome": "Chained Tome Guardian",
+  "item.solarion.library_chained_tome_spawn_egg": "Chained Tome Guardian Spawn Egg",
+  "guide.solarion.tactic.library_chained_tome": "A sealed forbidden grimoire guardian in B1. Retreat when its covers spread wide for the closing clap shockwave. Weak to Chaos."
 }

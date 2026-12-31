@@ -32,7 +32,7 @@
       "guiding_petal", "ascension_beacon", "pocket_key", "elisabeth_invitation", "queens_return",
       "renewal_dew", "bloom_return", "geode_return", "heaven_return", "astral_return", "shrine_return", "forge_return_one", "forge_return_two", "furnace_return",
       "guardian_seed", "flower_box", "white_box", "purple_box", "magic_workbench",
-      "travel_crystal", "weapon_stand",
+      "travel_crystal", "weapon_stand", "summon_baton",
       "chart_petal", "chart_forest", "chart_ruin", "chart_cemetery", "chart_shrine", "chart_astral", "chart_library",
       "merchant_satchel", "wayfarer_lantern", "town_compass", "miner_charm", "collector_magnet",
       "small_skill_crystal", "large_skill_crystal", "guardian_core",
@@ -78,7 +78,7 @@
       "starman_spawn_egg", "outer_fish_spawn_egg", "gitogremitok_spawn_egg", "tzitzimitl_spawn_egg",
       "shrine_oni_spawn_egg", "shrine_tengu_spawn_egg", "shrine_kappa_spawn_egg", "shrine_lantern_spawn_egg", "shrine_umbrella_spawn_egg", "shrine_one_eye_spawn_egg", "shrine_nine_tails_spawn_egg",
       "forge_upper_spawn_egg", "forge_middle_spawn_egg", "forge_deep_spawn_egg", "forge_guardian_one_spawn_egg", "forge_guardian_two_spawn_egg", "furnace_heart_spawn_egg",
-      "library_automaton_spawn_egg", "library_weaver_spawn_egg", "library_astrolabe_spawn_egg"
+      "library_automaton_spawn_egg", "library_weaver_spawn_egg", "library_astrolabe_spawn_egg", "library_chained_tome_spawn_egg"
     ]
   }
 ]
