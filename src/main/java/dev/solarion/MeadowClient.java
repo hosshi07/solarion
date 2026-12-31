@@ -6,26 +6,30 @@ import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = Solarion.ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class MeadowClient {
+    @SubscribeEvent public static void modifyModels(ModelEvent.ModifyBakingResult event) {
+        var key = new ModelResourceLocation(Meadow.id("red_flower_blade"), "inventory");
+        var original = event.getModels().get(key);
+        if (original != null) event.getModels().put(key, new FlowerBladeGeoRenderer.BakedWrapper(original));
+    }
+
     @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         VolcanoClient.register(event);
         event.registerBlockEntityRenderer(WeaponStand.TYPE.get(),WeaponStandRenderer::new);
         event.registerBlockEntityRenderer(MagicBench.TYPE.get(),BenchRenderer::new);
         event.registerEntityRenderer(FormSummon.TYPE.get(),net.minecraft.client.renderer.entity.WolfRenderer::new);
         event.registerEntityRenderer(Meadow.STORAGE.get(),BloomRenderer::new);
-        event.registerEntityRenderer(Meadow.GUARDIAN.get(), context ->
-                new MobRenderer<FlowerGuardian, GuardianModel>(context, new GuardianModel(), 1.5f) {
-                    private final ResourceLocation texture = Meadow.id("textures/entity/flower_guardian.png");
-                    @Override public ResourceLocation getTextureLocation(FlowerGuardian entity) { return texture; }
-                });
+        event.registerEntityRenderer(Meadow.GUARDIAN.get(), FlowerGuardianGeoRenderer::new);
         Meadow.MOBS.forEach((name, type) -> event.registerEntityRenderer(type.get(), context ->
                 new MobRenderer<MeadowMob, MeadowModel>(context, new MeadowModel(name), Meadow.SETTINGS.foes().get(name).width()/2) {
                     private final ResourceLocation texture = Meadow.id("textures/entity/" + name + ".png");

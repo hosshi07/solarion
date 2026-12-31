@@ -1,0 +1,14 @@
+{
+  "normal": 5, "draw": 9, "speed": 1.6, "sheatheTicks": 60,
+  "affinity": "ORDER", "cooldown": 60, "radius": 2.2,
+  "dashFovBoost": 0.075, "chargeReveal": 0.224,
+  "finish": {"drawTicks": 2, "cutTicks": 4, "turnTicks": 6, "alignTicks": 5, "slideTicks": 8},
+  "stages": [
+    {"ticks": 0, "distance": 4, "dashTicks": 8, "power": 8, "mana": 8},
+    {"ticks": 12, "distance": 7, "dashTicks": 10, "power": 12, "mana": 14},
+    {"ticks": 28, "distance": 10, "dashTicks": 12, "power": 17, "mana": 22}
+  ],
+  "drawKey": "ability.solarion.iron_draw",
+  "normalKey": "ability.solarion.iron_cut",
+  "flashKey": "ability.solarion.iron_flash"
+}

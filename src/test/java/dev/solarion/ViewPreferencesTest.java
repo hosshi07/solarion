@@ -21,4 +21,16 @@ public class ViewPreferencesTest {
         assertTrue(ViewPreferences.RECIPES.contains(ViewPreferences.Order.MISSING));
         assertFalse(ViewPreferences.ENEMIES.contains(ViewPreferences.Order.MISSING));
     }
+    @Test public void geckoFallbacksAreIndependentAndDefaultOn(){
+        assertTrue(ViewPreferences.GECKO_ELISABETH.getDefault());
+        assertTrue(ViewPreferences.GECKO_FLOWER_GUARDIAN.getDefault());
+        assertTrue(ViewPreferences.GECKO_RED_FLOWER_BLADE.getDefault());
+        assertTrue(ViewPreferences.GECKO_NINE_TAILS.getDefault());
+        assertNotSame(ViewPreferences.GECKO_ELISABETH, ViewPreferences.GECKO_FLOWER_GUARDIAN);
+        assertNotSame(ViewPreferences.GECKO_ELISABETH, ViewPreferences.GECKO_RED_FLOWER_BLADE);
+        assertNotSame(ViewPreferences.GECKO_FLOWER_GUARDIAN, ViewPreferences.GECKO_RED_FLOWER_BLADE);
+        assertNotSame(ViewPreferences.GECKO_NINE_TAILS, ViewPreferences.GECKO_ELISABETH);
+        assertNotSame(ViewPreferences.GECKO_NINE_TAILS, ViewPreferences.GECKO_FLOWER_GUARDIAN);
+        assertNotSame(ViewPreferences.GECKO_NINE_TAILS, ViewPreferences.GECKO_RED_FLOWER_BLADE);
+    }
 }

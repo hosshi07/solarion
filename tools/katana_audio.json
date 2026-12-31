@@ -1,0 +1,38 @@
+[
+  {
+    "prompt": "Fast katana drawn from a lacquered wooden saya, tiny brass guard click, bright thin scraping steel rising into a short clear ring. Isolated fantasy game sound effect, dry mono, quiet background, no music, voices or ambience.",
+    "seconds": 0.78,
+    "seed": 93401,
+    "out": "build/katana_audio/katana_draw.wav"
+  },
+  {
+    "prompt": "One very short dry Japanese sword slash, narrow blade cutting the air, soft silk wrist flick, restrained high swish without impact. Isolated fantasy game sound effect, dry mono, quiet background, no music, voices or ambience.",
+    "seconds": 0.46,
+    "seed": 93402,
+    "out": "build/katana_audio/katana_cut.wav"
+  },
+  {
+    "prompt": "Gentle steel sliding into a wooden scabbard, fading metallic whisper then one firm muted wooden guard click at the end. Isolated fantasy game sound effect, dry mono, quiet background, no music, voices or ambience.",
+    "seconds": 0.85,
+    "seed": 93403,
+    "out": "build/katana_audio/katana_sheathe.wav"
+  },
+  {
+    "prompt": "One clean high forged steel harmonic with a delicate brass tick onset and soft vanishing shimmer, single isolated pulse suitable for three increasing playback pitches. Isolated fantasy game sound effect, dry mono, quiet background, no music, voices or ambience.",
+    "seconds": 0.54,
+    "seed": 93404,
+    "out": "build/katana_audio/katana_charge.wav"
+  },
+  {
+    "prompt": "Single explosive samurai dash, close rushing air compressed into a wide horizontal blade whoosh, crisp steel snap at midpoint, airy tail. Isolated fantasy game sound effect, dry mono, quiet background, no music, voices or ambience.",
+    "seconds": 0.92,
+    "seed": 93405,
+    "out": "build/katana_audio/katana_flash.wav"
+  },
+  {
+    "prompt": "Tight sword impact on armor, one dense low thud with bright iron sparks and a short brittle metal tick, distinct sharp transient. Isolated fantasy game sound effect, dry mono, quiet background, no music, voices or ambience.",
+    "seconds": 0.52,
+    "seed": 93406,
+    "out": "build/katana_audio/katana_hit.wav"
+  }
+]

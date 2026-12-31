@@ -14,7 +14,7 @@ import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 /** Stack-specific values, before target defenses. Do not modify cached vanilla translations. */
 final class WeaponTooltip {
     private WeaponTooltip(){}
-    private static final double PLAYER_ATTACK=net.minecraft.world.entity.player.Player.createAttributes()
+    static final double PLAYER_ATTACK=net.minecraft.world.entity.player.Player.createAttributes()
             .build().getBaseValue(Attributes.ATTACK_DAMAGE);
     static void melee(ItemTooltipEvent event){
         var s=event.getItemStack();

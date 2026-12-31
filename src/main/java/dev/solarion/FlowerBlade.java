@@ -13,18 +13,27 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import software.bernie.geckolib.animatable.GeoItem;
+import software.bernie.geckolib.animatable.SingletonGeoAnimatable;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.List;
 import java.util.WeakHashMap;
+import java.util.function.Consumer;
 import static dev.solarion.PetalRules.DATA;
 
 @Mod.EventBusSubscriber(modid=Solarion.ID)
-public final class FlowerBlade extends Item implements DebugItems.AbilityItem {
+public final class FlowerBlade extends Item implements DebugItems.AbilityItem, GeoItem {
     private final Multimap<Attribute,AttributeModifier> bonuses;
+    private final AnimatableInstanceCache animCache = GeckoLibUtil.createInstanceCache(this);
     private static final WeakHashMap<ServerPlayer,Long> swings=new WeakHashMap<>();
     private static final String ROOT="solarion_briar";
 
@@ -34,6 +43,28 @@ public final class FlowerBlade extends Item implements DebugItems.AbilityItem {
                 "Flower blade",DATA.attack()-Player.createAttributes().build().getBaseValue(Attributes.ATTACK_DAMAGE),AttributeModifier.Operation.ADDITION),
                 Attributes.ATTACK_SPEED,new AttributeModifier(BASE_ATTACK_SPEED_UUID,
                 "Flower blade speed",DATA.speed()-Attributes.ATTACK_SPEED.getDefaultValue(),AttributeModifier.Operation.ADDITION));
+        SingletonGeoAnimatable.registerSyncedAnimatable(this);
+    }
+
+    @Override public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(new IClientItemExtensions() {
+            private FlowerBladeGeoRenderer renderer;
+            @Override public net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                if (renderer == null) renderer = new FlowerBladeGeoRenderer();
+                return renderer;
+            }
+        });
+    }
+
+    @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, FlowerBladeMotion.CONTROLLER, 2,
+                state -> state.setAndContinue(FlowerBladeMotion.IDLE))
+                .triggerableAnim(FlowerBladeMotion.TRIG_SLASH, FlowerBladeMotion.SLASH)
+                .triggerableAnim(FlowerBladeMotion.TRIG_BIND, FlowerBladeMotion.BIND));
+    }
+
+    @Override public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return animCache;
     }
 
     @Override public Multimap<Attribute,AttributeModifier> getDefaultAttributeModifiers(EquipmentSlot slot) {
@@ -73,6 +104,10 @@ public final class FlowerBlade extends Item implements DebugItems.AbilityItem {
         var forward=Vec3.directionFromRotation(0,p.getYRot());
         var eye=p.getEyePosition();
         Content.play(p,"blade_sweep");
+        if (p.getMainHandItem().getItem() instanceof FlowerBlade blade) {
+            blade.triggerAnim(p, GeoItem.getOrAssignId(p.getMainHandItem(), p.serverLevel()),
+                    FlowerBladeMotion.CONTROLLER, FlowerBladeMotion.TRIG_SLASH);
+        }
         double reach=DATA.reach()*ForgeGear.reach(p.getMainHandItem());
         for (var mob:targets(p,reach)) {
             var delta=mob.position().subtract(p.position()).multiply(1,0,1);
@@ -122,6 +157,8 @@ public final class FlowerBlade extends Item implements DebugItems.AbilityItem {
         boolean boss=Survey.boss(mob);
         int ticks=BranchEffects.natureDuration(p,data,DATA.duration(AffinityScaling.points(data, PlayerData.Affinity.NATURE),boss));
         Content.play(p,"blade_briar");
+        triggerAnim(p, GeoItem.getOrAssignId(stack, p.serverLevel()),
+                FlowerBladeMotion.CONTROLLER, FlowerBladeMotion.TRIG_BIND);
         HereticVfxEntity.briarCast(p.serverLevel(),p.getEyePosition().add(0,-.35,0),mob.getBoundingBox().getCenter());
         HereticVfxEntity.briar(p.serverLevel(),mob,mob.getBbWidth()*.7f+.15f,
                 mob.getBbHeight(),ticks);

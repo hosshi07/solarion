@@ -49,6 +49,7 @@ final class AbilitySheet {
         }
         var summon=CastleRewards.Summoner.of(item);
         if(summon!=null)sheet.summon(summon);
+        else if(item instanceof Katana blade)sheet.katana(blade);
         else if(item instanceof FormItem token)sheet.form(token.definition());
         else if(item instanceof SpellUser wand)sheet.spells(wand.book());
         else if(item instanceof ButterflyWand)sheet.starter();
@@ -309,6 +310,37 @@ final class AbilitySheet {
     }
 
     // Data-only entries also work on regular items, e.g. a single-action weapon or passive armor.
+    private void katana(Katana blade) {
+        var rules=blade.rules;
+        if (!detailed) {
+            rows.add(tr("katana.cuts",number(rules.draw()*ForgeGear.attack(stack)),number(rules.normal()*ForgeGear.attack(stack))));
+        } else {
+            for (boolean draw:new boolean[]{true,false}) {
+                var meta=start(draw?rules.drawKey():rules.normalKey(),null,tr("katana.left"),true,0);
+                if (meta==null) continue;
+                double base=draw?rules.draw():rules.normal();
+                pairPower("attack",base,base*ForgeGear.attack(stack));
+                field("duration",time(rules.sheatheTicks()));
+                finish(meta);
+            }
+        }
+        var meta=start(rules.flashKey(),rules.affinity(),tr("katana.release"),false,
+                blade.price(data,credit,stack,rules.stages().get(0)).cost());
+        if (meta==null) return;
+        int i=0;
+        for (var stage:rules.stages()) {
+            rows.add(tr("katana.stage",++i,time(stage.ticks())).withStyle(ChatFormatting.GOLD));
+            field("duration",time(stage.dashTicks()));
+            pairPower("attack",stage.power(),AffinityScaling.damage(data,player,rules.affinity(),
+                    blade.power(stack,stage),1,passive));
+            pair("mana",stage.mana(),blade.price(data,credit,stack,stage).cost());
+            area("range",stage.distance(),blade.distance(stack,stage));
+        }
+        period("cooldown",rules.cooldown(),debug?0:blade.cooldown(data,stack));
+        field("radius",blocks(rules.radius()));
+        finish(meta);
+    }
+
     private void basic(Basic b){
         if(!missingBasic(b,k->true).isEmpty() || b.name()==null){
             rows.add(tr("no_data"));

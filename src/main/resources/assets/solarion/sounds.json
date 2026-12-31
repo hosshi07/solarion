@@ -1,4 +1,52 @@
 {
+  "katana_draw": {
+    "sounds": [
+      {
+        "name": "minecraft:item.armor.equip_iron",
+        "type": "event"
+      }
+    ]
+  },
+  "katana_cut": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.sweep",
+        "type": "event"
+      }
+    ]
+  },
+  "katana_sheathe": {
+    "sounds": [
+      {
+        "name": "minecraft:item.armor.equip_chain",
+        "type": "event"
+      }
+    ]
+  },
+  "katana_charge": {
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event"
+      }
+    ]
+  },
+  "katana_flash": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.strong",
+        "type": "event"
+      }
+    ]
+  },
+  "katana_hit": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.crit",
+        "type": "event"
+      }
+    ]
+  },
   "portal_bloom": {"subtitle":"subtitle.solarion.portal_bloom","sounds":[{"name":"solarion:portal_bloom","volume":0.88}]},
   "portal_warp": {"sounds":[{"name":"solarion:portal_warp","volume":0.21,"attenuation_distance":13}]},
   "tzitzimitl_summon": {"subtitle":"subtitle.solarion.tzitzimitl_summon","sounds":[{"name":"solarion:tzitzimitl_summon","volume":0.92,"attenuation_distance":36}]},

@@ -18,6 +18,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.Comparator;
 import java.util.UUID;
@@ -199,9 +202,25 @@ final class ShrineFoxForm {
     }
 
     /** Spectral fox ally extending FormSummon — automatically removed in smoke when transformation ends. */
-    static final class ShrineFoxAllyEntity extends FormSummon {
+    static final class ShrineFoxAllyEntity extends FormSummon implements ShrineNineTailsMotion.FoxVisual {
+        private final AnimatableInstanceCache animCache = GeckoLibUtil.createInstanceCache(this);
+
         ShrineFoxAllyEntity(EntityType<? extends Wolf> type, Level level) {
             super(type, level);
+        }
+
+        @Override public int foxAction() { return 0; }
+        @Override public int foxActionElapsed() { return 0; }
+        @Override public int foxActionDuration() { return 1; }
+        @Override public boolean isSpectralFox() { return true; }
+        @Override public float foxRenderScale() { return 1.12f; }
+
+        @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+            ShrineNineTailsMotion.register(this, controllers);
+        }
+
+        @Override public AnimatableInstanceCache getAnimatableInstanceCache() {
+            return animCache;
         }
 
         static AttributeSupplier attributes() {

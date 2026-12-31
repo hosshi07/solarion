@@ -42,6 +42,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.NetworkHooks;
 import org.joml.Vector3f;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -72,6 +75,8 @@ final class ShrineEntities {
                 SynchedEntityData.defineId(ShrineYokaiBase.class, EntityDataSerializers.INT);
         private static final EntityDataAccessor<Integer> ACTION_TICKS =
                 SynchedEntityData.defineId(ShrineYokaiBase.class, EntityDataSerializers.INT);
+        private static final EntityDataAccessor<Integer> ACTION_DURATION =
+                SynchedEntityData.defineId(ShrineYokaiBase.class, EntityDataSerializers.INT);
 
         protected ShrineYokaiBase(EntityType<? extends Monster> type, Level level, int xp) {
             super(type, level);
@@ -84,14 +89,17 @@ final class ShrineEntities {
             super.defineSynchedData();
             entityData.define(ACTION, 0);
             entityData.define(ACTION_TICKS, 0);
+            entityData.define(ACTION_DURATION, 0);
         }
 
         int actionId() { return entityData.get(ACTION); }
         int actionTicks() { return entityData.get(ACTION_TICKS); }
+        int actionDuration() { return entityData.get(ACTION_DURATION); }
 
         void setAction(int id, int ticks) {
             entityData.set(ACTION, id);
             entityData.set(ACTION_TICKS, ticks);
+            entityData.set(ACTION_DURATION, ticks);
         }
 
         @Override public float getStandingEyeHeight(Pose pose, EntityDimensions dim) {
@@ -103,7 +111,10 @@ final class ShrineEntities {
             if (!level().isClientSide && actionTicks() > 0) {
                 int left = actionTicks() - 1;
                 entityData.set(ACTION_TICKS, left);
-                if (left == 0) entityData.set(ACTION, 0);
+                if (left == 0) {
+                    entityData.set(ACTION, 0);
+                    entityData.set(ACTION_DURATION, 0);
+                }
             }
         }
 
@@ -458,7 +469,8 @@ final class ShrineEntities {
     // -----------------------------------------------------------------------
     // 7. Nine-Tailed Fox Boss (九尾の狐) — Foxfire / Clones / Illusion / Tail AoE
     // -----------------------------------------------------------------------
-    static final class ShrineNineTailsEntity extends ShrineYokaiBase {
+    static class ShrineNineTailsEntity extends ShrineYokaiBase implements ShrineNineTailsMotion.FoxVisual {
+        private final AnimatableInstanceCache animCache = GeckoLibUtil.createInstanceCache(this);
         private int foxfireCd = 45;
         private int cloneCd = 130;
         private int illusionCd = 95;
@@ -467,6 +479,20 @@ final class ShrineEntities {
 
         ShrineNineTailsEntity(EntityType<? extends Monster> type, Level level) {
             super(type, level, ShrineMobsRules.DATA.nineTails().xp());
+        }
+
+        @Override public int foxAction() { return actionId(); }
+        @Override public int foxActionElapsed() { return Math.max(0, actionDuration() - actionTicks()); }
+        @Override public int foxActionDuration() { return Math.max(1, actionDuration()); }
+        @Override public boolean isSpectralFox() { return false; }
+        @Override public float foxRenderScale() { return ShrineMobsRules.DATA.nineTails().scale(); }
+
+        @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+            ShrineNineTailsMotion.register(this, controllers);
+        }
+
+        @Override public AnimatableInstanceCache getAnimatableInstanceCache() {
+            return animCache;
         }
 
         @Override protected float shrineEyeHeight() {
@@ -614,12 +640,27 @@ final class ShrineEntities {
     // -----------------------------------------------------------------------
     // Helper: Boss Spectral Clone (分身)
     // -----------------------------------------------------------------------
-    static final class ShrineFoxCloneEntity extends ShrineYokaiBase {
+    static final class ShrineFoxCloneEntity extends ShrineYokaiBase implements ShrineNineTailsMotion.FoxVisual {
+        private final AnimatableInstanceCache animCache = GeckoLibUtil.createInstanceCache(this);
         private UUID bossId;
         private int lifeTicks = 240;
 
         ShrineFoxCloneEntity(EntityType<? extends Monster> type, Level level) {
             super(type, level, 0);
+        }
+
+        @Override public int foxAction() { return actionId(); }
+        @Override public int foxActionElapsed() { return Math.max(0, actionDuration() - actionTicks()); }
+        @Override public int foxActionDuration() { return Math.max(1, actionDuration()); }
+        @Override public boolean isSpectralFox() { return true; }
+        @Override public float foxRenderScale() { return 1.22f; }
+
+        @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+            ShrineNineTailsMotion.register(this, controllers);
+        }
+
+        @Override public AnimatableInstanceCache getAnimatableInstanceCache() {
+            return animCache;
         }
 
         @Override protected float shrineEyeHeight() {

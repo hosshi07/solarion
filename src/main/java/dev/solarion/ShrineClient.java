@@ -44,6 +44,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.WeakHashMap;
 
 /** Client-side models, emissive layers, Nine-Tailed Fox form renderer, foxfire orbs & eerie mist ambiance. */
 @Mod.EventBusSubscriber(modid = Solarion.ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -54,8 +55,17 @@ final class ShrineClient {
             new DustParticleOptions(new Vector3f(0.76f, 0.82f, 0.90f), 1.8f);
 
     private static ShrineGeoModel formFoxModel;
+    private static final Map<net.minecraft.world.entity.player.Player, FormImage> FORM_IMAGES = new WeakHashMap<>();
     private static final ResourceLocation NINE_TAILS_TEX = ShrineDungeon.id("textures/entity/shrine_nine_tails.png");
     private static final ResourceLocation NINE_TAILS_GLOW = ShrineDungeon.id("textures/entity/shrine_nine_tails_glow.png");
+
+    // Render-only proxy entity per transformed player. Never added to the level or ticked by AI.
+    private static final class FormImage extends ShrineEntities.ShrineNineTailsEntity {
+        FormImage(net.minecraft.world.level.Level level) {
+            super(ShrineDungeon.NINE_TAILS.get(), level);
+        }
+        @Override public float foxRenderScale() { return 1.38f; }
+    }
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
@@ -70,11 +80,32 @@ final class ShrineClient {
 
             // Register Nine-Tailed Fox transformation renderer & aura onto existing FormClient!
             FormClient.registerRenderer("solarion:shrine_nine_tails", (pre, texture) -> {
+                var player = pre.getEntity();
+                float pt = pre.getPartialTick();
+                if (ViewPreferences.GECKO_NINE_TAILS.get() && player.level() != null) {
+                    var image = FORM_IMAGES.get(player);
+                    if (image == null || image.level() != player.level()) {
+                        image = new FormImage(player.level());
+                        FORM_IMAGES.put(player, image);
+                    }
+                    image.tickCount = player.tickCount;
+                    image.setPos(player.position());
+                    image.xo = player.xo; image.yo = player.yo; image.zo = player.zo;
+                    image.setYRot(player.getYRot()); image.yRotO = player.yRotO;
+                    image.setXRot(player.getXRot()); image.xRotO = player.xRotO;
+                    image.yBodyRot = player.yBodyRot; image.yBodyRotO = player.yBodyRotO;
+                    image.yHeadRot = player.yHeadRot; image.yHeadRotO = player.yHeadRotO;
+                    image.hurtTime = player.hurtTime; image.deathTime = player.deathTime;
+                    image.walkAnimation.setSpeed(player.walkAnimation.speed(pt));
+                    image.setDeltaMovement(player.getDeltaMovement());
+                    image.setOnGround(player.onGround());
+                    Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(image).render(image,
+                            player.getYRot(), pt, pre.getPoseStack(), pre.getMultiBufferSource(), pre.getPackedLight());
+                    return;
+                }
                 if (formFoxModel == null) {
                     formFoxModel = new ShrineGeoModel("shrine_nine_tails", ShrineGeoModel.AnimKind.NINE_TAILS);
                 }
-                var player = pre.getEntity();
-                float pt = pre.getPartialTick();
                 float age = player.tickCount + pt;
                 float yaw = Mth.lerp(pt, player.yBodyRotO, player.yBodyRot);
                 float walk = player.walkAnimation.position(pt);
@@ -118,15 +149,28 @@ final class ShrineClient {
         registerYokai(event, ShrineDungeon.LANTERN.get(), "shrine_lantern", ShrineGeoModel.AnimKind.LANTERN, 0.38f, 1.0f);
         registerYokai(event, ShrineDungeon.UMBRELLA.get(), "shrine_umbrella", ShrineGeoModel.AnimKind.UMBRELLA, 0.42f, 1.0f);
         registerYokai(event, ShrineDungeon.ONE_EYE.get(), "shrine_one_eye", ShrineGeoModel.AnimKind.ONE_EYE, 0.35f, 1.0f);
-        registerYokai(event, ShrineDungeon.NINE_TAILS.get(), "shrine_nine_tails", ShrineGeoModel.AnimKind.NINE_TAILS,
-                0.95f, ShrineMobsRules.DATA.nineTails().scale());
+        float foxScale = ShrineMobsRules.DATA.nineTails().scale();
+        event.registerEntityRenderer(ShrineDungeon.NINE_TAILS.get(), ctx -> {
+            var legacy = new MobRenderer<ShrineEntities.ShrineNineTailsEntity, ShrineGeoModel<ShrineEntities.ShrineNineTailsEntity>>(
+                    ctx, new ShrineGeoModel<>("shrine_nine_tails", ShrineGeoModel.AnimKind.NINE_TAILS), 0.95f) {
+                @Override public ResourceLocation getTextureLocation(ShrineEntities.ShrineNineTailsEntity entity) { return NINE_TAILS_TEX; }
+                @Override protected void scale(ShrineEntities.ShrineNineTailsEntity entity, PoseStack stack, float partial) {
+                    if (foxScale != 1.0f) stack.scale(foxScale, foxScale, foxScale);
+                }
+            };
+            legacy.addLayer(new EyesLayer<>(legacy) {
+                private final RenderType rt = RenderType.eyes(NINE_TAILS_GLOW);
+                @Override public RenderType renderType() { return rt; }
+            });
+            return new ShrineNineTailsGeoRenderer<>(ctx, legacy, 0.95f);
+        });
 
         // Boss Spectral Clone (translucent eerie cyan-white)
         event.registerEntityRenderer(ShrineDungeon.FOX_CLONE.get(), ctx ->
-                new TranslucentFoxRenderer<>(ctx, 0.85f, 1.22f));
+                new ShrineNineTailsGeoRenderer<>(ctx, new TranslucentFoxRenderer<>(ctx, 0.85f, 1.22f), 0.85f));
         // Player Transformation Fox Ally (translucent cyan-white)
         event.registerEntityRenderer(ShrineDungeon.FOX_ALLY.get(), ctx ->
-                new TranslucentFoxRenderer<>(ctx, 0.80f, 1.12f));
+                new ShrineNineTailsGeoRenderer<>(ctx, new TranslucentFoxRenderer<>(ctx, 0.80f, 1.12f), 0.80f));
         // Foxfire Orb projectile
         event.registerEntityRenderer(ShrineDungeon.FOXFIRE_ORB.get(), FoxfireOrbRenderer::new);
     }

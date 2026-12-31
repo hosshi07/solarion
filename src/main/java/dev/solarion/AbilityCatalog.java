@@ -29,7 +29,10 @@ final class AbilityCatalog {
         var keys=new ArrayList<String>();
         var summon=CastleRewards.Summoner.of(item);
         if(summon!=null)keys.add(summon.label());
-        else if(item instanceof FormItem token){
+        else if(item instanceof Katana blade){
+            var rules=blade.rules;
+            keys.addAll(List.of(rules.drawKey(),rules.normalKey(),rules.flashKey()));
+        }else if(item instanceof FormItem token){
             var form=token.definition();
             if(form.normal()!=null)keys.add(form.normal().label());
             for(var skill:form.skills())keys.add(skill.label());

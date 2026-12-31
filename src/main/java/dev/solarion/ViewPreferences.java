@@ -14,6 +14,9 @@ final class ViewPreferences {
     static final List<Integer> RANGES=List.of(50,75,100,150,200);
     private static final ForgeConfigSpec.Builder B=new ForgeConfigSpec.Builder();
     static final ForgeConfigSpec.BooleanValue GECKO_ELISABETH=B.define("geckoElisabeth",true);
+    static final ForgeConfigSpec.BooleanValue GECKO_FLOWER_GUARDIAN=B.define("geckoFlowerGuardian",true);
+    static final ForgeConfigSpec.BooleanValue GECKO_RED_FLOWER_BLADE=B.define("geckoRedFlowerBlade",true);
+    static final ForgeConfigSpec.BooleanValue GECKO_NINE_TAILS=B.define("geckoNineTails",true);
     static final ForgeConfigSpec.EnumValue<Order> BESTIARY=B.defineEnum("bestiaryOrder",Order.DEFAULT,ENEMIES);
     static final ForgeConfigSpec.EnumValue<Order> CRAFT=B.defineEnum("recipeOrder",Order.DEFAULT,RECIPES);
     static final ForgeConfigSpec.ConfigValue<Integer> SIZE=B.defineInList("minimap.sizePercent",100,SIZES);

@@ -6,6 +6,7 @@
     "wand": "magic"
   },
   "items": {
+    "solarion:iron_katana": "melee",
     "solarion:butterfly_wand": "magic"
   },
   "traits": {

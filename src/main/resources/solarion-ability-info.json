@@ -1,5 +1,9 @@
 {
   "items": {
+    "solarion:iron_katana": {
+      "role": "ability_info.solarion.role.iron_katana",
+      "hint": "ability_info.solarion.hint.iron_katana"
+    },
     "solarion:galaxia": {
       "role": "ability_info.solarion.role.galaxia",
       "hint": "ability_info.solarion.hint.galaxia"
@@ -78,6 +82,24 @@
     }
   },
   "abilities": {
+    "ability.solarion.iron_draw": {
+      "description": "ability.solarion.iron_draw.description",
+      "target": "ability.solarion.iron_draw.target",
+      "effect": "ability.solarion.iron_draw.effect",
+      "metric": "slash"
+    },
+    "ability.solarion.iron_cut": {
+      "description": "ability.solarion.iron_cut.description",
+      "target": "ability.solarion.iron_cut.target",
+      "effect": "ability.solarion.iron_cut.effect",
+      "metric": "slash"
+    },
+    "ability.solarion.iron_flash": {
+      "description": "ability.solarion.iron_flash.description",
+      "target": "ability.solarion.iron_flash.target",
+      "effect": "ability.solarion.iron_flash.effect",
+      "metric": "slash"
+    },
     "ability.solarion.dark_nebula": {
       "description": "ability_info.solarion.desc.dark_nebula",
       "target": "ability_info.solarion.target.dark_nebula",

@@ -53,7 +53,12 @@ final class WeaponStandRenderer implements BlockEntityRenderer<WeaponStand.Displ
         // model, its scale, animated textures, item tints, overrides and enchantment glint.
         pose.mulPose(fit.inverse);
         pose.translate(-fit.shift.x,-fit.shift.y,-fit.shift.z);
-        items.render(stack,HAND,false,pose,buffers,light,OverlayTexture.NO_OVERLAY,model);
+        FlowerBladeGeoRenderer.STAND_RENDERING.set(Boolean.TRUE);
+        try {
+            items.render(stack,HAND,false,pose,buffers,light,OverlayTexture.NO_OVERLAY,model);
+        } finally {
+            FlowerBladeGeoRenderer.STAND_RENDERING.set(Boolean.FALSE);
+        }
         pose.popPose();
         if(stand.glass) showcase(pose,buffers,fit,light);
         pose.popPose();

@@ -27,6 +27,8 @@ final class Magic {
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, Solarion.ID);
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, Solarion.ID);
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, Solarion.ID);
+    static final RegistryObject<Item> IRON_KATANA = ITEMS.register("iron_katana",
+            () -> new Katana(KatanaRules.IRON, new HorizontalFlash()));
     static final RegistryObject<Item> TRADE_BOOK = ITEMS.register("trade_recipe_book",TradeCatalog.Book::new);
     static final RegistryObject<Item> MANTLE = ITEMS.register("star_mantle", StarMantle::new);
     static final RegistryObject<Item> DEBUG_WAND = ITEMS.register("debug_wand",DebugItems.Wand::new);
@@ -36,6 +38,12 @@ final class Magic {
     static final RegistryObject<EntityType<Anna>> ANNA = ENTITIES.register("anna", () ->
             EntityType.Builder.<Anna>of(Anna::new, MobCategory.MISC).sized(.75f, .65f)
                     .updateInterval(1).noSave().noSummon().fireImmune().build("solarion:anna"));
+    static RegistryObject<SoundEvent> bladeSound(String id) {
+        return SOUNDS.register(id, () -> SoundEvent.createVariableRangeEvent(Meadow.id(id)));
+    }
+    static final RegistryObject<SoundEvent> DRAW = bladeSound("katana_draw"), CUT = bladeSound("katana_cut"),
+            SHEATHE = bladeSound("katana_sheathe"), CHARGE = bladeSound("katana_charge"),
+            FLASH = bladeSound("katana_flash"), HIT = bladeSound("katana_hit");
     static final RegistryObject<SoundEvent> LEVEL_UP = SOUNDS.register("level_up", () ->
             SoundEvent.createVariableRangeEvent(Meadow.id("level_up")));
     private static final RegistryObject<SoundEvent> SWITCH = SOUNDS.register("switch", () ->

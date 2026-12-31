@@ -3,6 +3,7 @@ package dev.solarion;
 import com.google.gson.Gson;
 import net.minecraft.core.particles.*;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.*;
 import net.minecraft.server.level.*;
 import net.minecraft.world.*;
 import net.minecraft.world.effect.*;
@@ -14,12 +15,26 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.io.InputStreamReader;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
-final class FlowerGuardian extends Monster {
+final class FlowerGuardian extends Monster implements GeoEntity {
+    private static final EntityDataAccessor<Integer> MOTION_ATTACK =
+            SynchedEntityData.defineId(FlowerGuardian.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> MOTION_TICK =
+            SynchedEntityData.defineId(FlowerGuardian.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> MOTION_WINDUP =
+            SynchedEntityData.defineId(FlowerGuardian.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> MOTION_DURATION =
+            SynchedEntityData.defineId(FlowerGuardian.class, EntityDataSerializers.INT);
+    private final AnimatableInstanceCache animCache = GeckoLibUtil.createInstanceCache(this);
+    private int followThrough;
     record Settings(double health, float width, float height, double reach, int warning, int recovery, double vertical,
                     double rootRadius, float rootDamage, int rootTicks, double vineLength, double vineWidth, double knockback,
                     float vineDamage, double pollenRadius, float pollenDamage, int pollenTicks) {}
@@ -81,6 +96,28 @@ final class FlowerGuardian extends Monster {
     boolean tracking(ServerPlayer p) { return bar.getPlayers().contains(p); }
     java.util.UUID barId() { return bar.getId(); }
     boolean preparingAttack() { return winding > 0; }
+    int motionAttack() { return entityData.get(MOTION_ATTACK); }
+    int motionTick() { return entityData.get(MOTION_TICK); }
+    int motionWindup() { return entityData.get(MOTION_WINDUP); }
+    int motionDuration() { return entityData.get(MOTION_DURATION); }
+
+    @Override protected void defineSynchedData() {
+        super.defineSynchedData();
+        int windup = Math.max(1, RULES.warning());
+        int follow = Math.max(4, Math.min(RULES.recovery(), 18));
+        entityData.define(MOTION_ATTACK, 0);
+        entityData.define(MOTION_TICK, 0);
+        entityData.define(MOTION_WINDUP, windup);
+        entityData.define(MOTION_DURATION, windup + follow);
+    }
+
+    @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        FlowerGuardianMotion.register(this, controllers);
+    }
+
+    @Override public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return animCache;
+    }
 
     FlowerGuardian(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -115,6 +152,19 @@ final class FlowerGuardian extends Monster {
     @Override protected void customServerAiStep() {
         super.customServerAiStep();
         bar.setProgress(getHealth() / getMaxHealth());
+        // Display-only follow-through playback ticks down during recovery without altering AI timing.
+        if (isDeadOrDying()) {
+            followThrough = 0;
+            entityData.set(MOTION_ATTACK, 0);
+            entityData.set(MOTION_TICK, 0);
+        } else if (followThrough > 0) {
+            if (--followThrough <= 0) {
+                entityData.set(MOTION_ATTACK, 0);
+                entityData.set(MOTION_TICK, 0);
+            } else {
+                entityData.set(MOTION_TICK, Math.min(entityData.get(MOTION_DURATION), entityData.get(MOTION_TICK) + 1));
+            }
+        }
         var world = (ServerLevel) level();
         if (rest > 0) { rest--; return; }
         var candidates=java.util.stream.Stream.concat(DebugItems.opponents(this).stream(),world.players().stream())
@@ -127,6 +177,13 @@ final class FlowerGuardian extends Monster {
             direction = aim.subtract(position()).multiply(1, 0, 1).normalize();
             if (direction.lengthSqr() == 0) direction = new Vec3(0, 0, 1);
             winding = RULES.warning();
+            int windup = Math.max(1, RULES.warning());
+            int follow = Math.max(4, Math.min(RULES.recovery(), 18));
+            followThrough = 0;
+            entityData.set(MOTION_WINDUP, windup);
+            entityData.set(MOTION_DURATION, windup + follow);
+            entityData.set(MOTION_ATTACK, attack.ordinal() + 1);
+            entityData.set(MOTION_TICK, 0);
             Content.play(this,"pulse");
             for (var p : world.players()) if (eligible(p))
                 p.displayClientMessage(Component.translatable("message.solarion." +
@@ -134,7 +191,10 @@ final class FlowerGuardian extends Monster {
         }
         getLookControl().setLookAt(aim.x, aim.y, aim.z);
         if (winding % 5 == 0) outline(world);
-        if (--winding > 0) return;
+        int nextWind = --winding;
+        entityData.set(MOTION_TICK, Math.max(0, entityData.get(MOTION_WINDUP) - nextWind));
+        if (nextWind > 0) return;
+        followThrough = Math.max(4, entityData.get(MOTION_DURATION) - entityData.get(MOTION_WINDUP));
         for (var p : candidates) {
             var delta = p.position().subtract(attack == Attack.ROOTS ? aim : position());
             if (Math.abs(delta.y) > RULES.vertical()) continue;

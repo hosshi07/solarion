@@ -8,7 +8,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 final class PlayerSync {
-    private static final String PROTOCOL = "33";
+    private static final String PROTOCOL = "34";
     private record Allocate(Growth.Stat stat, int rank) {}
     private record Learn(Growth.Node node, int rank) {}
     private record CastTitle(java.util.UUID session,int slot) {}
@@ -37,7 +37,18 @@ final class PlayerSync {
         CHANNEL.sendToServer(new Mark(id, action, enemy));
     }
 
+    static void blade(ServerPlayer player, Katana.Visual state) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), state);
+    }
+    static void bladeTo(ServerPlayer viewer, Katana.Visual state) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> viewer), state);
+    }
+
     static void register() {
+        CHANNEL.messageBuilder(Katana.Visual.class,35,NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((s,b) -> { b.writeVarInt(s.player()); b.writeBoolean(s.drawn()); b.writeVarInt(s.stage()); })
+                .decoder(b -> new Katana.Visual(b.readVarInt(),b.readBoolean(),b.readVarInt()))
+                .consumerMainThread((s,ctx) -> KatanaClient.receive(s)).add();
         CHANNEL.messageBuilder(PlayerData.class, 0, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder((data, buf) -> buf.writeNbt(data.save()))
                 .decoder(buf -> PlayerData.load(buf.readNbt()))

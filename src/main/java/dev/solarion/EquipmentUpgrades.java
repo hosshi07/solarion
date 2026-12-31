@@ -46,7 +46,7 @@ public final class EquipmentUpgrades {
         var item=s.getItem();
         if(s.isEmpty() || s.getMaxStackSize()!=1 || item instanceof FormItem)return List.of();
         if(item instanceof ArmorItem)return Allocation.DATA.armor();
-        if(item instanceof SpellWand || item instanceof ButterflyWand || item instanceof VolcanoCoreWeapons.GreathammerItem)
+        if(item instanceof Katana || item instanceof SpellWand || item instanceof ButterflyWand || item instanceof VolcanoCoreWeapons.GreathammerItem)
             return Allocation.DATA.weapon();
         if(item instanceof LawTempleAngelGear.AngelicStaffItem)return List.of("attack","mana_cost","cooldown","range");
         if(item instanceof CastleRewards.DemonLordSpearItem)return List.of("attack","ability","cooldown","range");
