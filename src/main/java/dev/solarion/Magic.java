@@ -27,6 +27,17 @@ final class Magic {
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, Solarion.ID);
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, Solarion.ID);
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, Solarion.ID);
+    static final RegistryObject<Item> PEARL = ITEMS.register("tide_pearl",()->new Item(new Item.Properties()));
+    static final RegistryObject<Item> ELIXIR = ITEMS.register("tide_elixir",Underwater.Elixir::new);
+    static final RegistryObject<Item> HELM = ITEMS.register("tide_helm",()->new Underwater.TideArmor(net.minecraft.world.item.ArmorItem.Type.HELMET));
+    static final RegistryObject<Item> MAIL = ITEMS.register("tide_mail",()->new Underwater.TideArmor(net.minecraft.world.item.ArmorItem.Type.CHESTPLATE));
+    static final RegistryObject<Item> LEGS = ITEMS.register("tide_leggings",()->new Underwater.TideArmor(net.minecraft.world.item.ArmorItem.Type.LEGGINGS));
+    static final RegistryObject<Item> FINS = ITEMS.register("tide_fins",()->new Underwater.TideArmor(net.minecraft.world.item.ArmorItem.Type.BOOTS));
+    static final RegistryObject<Item> TIDE_BLADE = ITEMS.register("tide_blade",Underwater::blade);
+    static final RegistryObject<Item> SUBMARINE = ITEMS.register("submarine",Submarine.Kit::new);
+    static final RegistryObject<EntityType<Submarine>> SHIP = ENTITIES.register("submarine", () ->
+            EntityType.Builder.<Submarine>of(Submarine::new,MobCategory.MISC).sized(3.2f,2.35f)
+                    .updateInterval(1).clientTrackingRange(10).noSummon().build("solarion:submarine"));
     static final RegistryObject<Item> IRON_KATANA = ITEMS.register("iron_katana",
             () -> new Katana(KatanaRules.IRON, new HorizontalFlash()));
     static final RegistryObject<Item> TRADE_BOOK = ITEMS.register("trade_recipe_book",TradeCatalog.Book::new);
@@ -51,6 +62,7 @@ final class Magic {
     private static final Map<UUID, Anna> GUIDES = new HashMap<>();
 
     static void register(IEventBus bus) {
+        SubModules.register(ITEMS);
         ITEMS.register(bus);
         ENTITIES.register(bus);
         SOUNDS.register(bus);
@@ -99,7 +111,7 @@ final class Magic {
         if (!check && !regen) return;
         var state = MagicState.get(player);
         if (check && state.guided()) anna.warn(player);
-        if (regen) {
+        if (regen && !DeepPressure.exposed(player)) {
             int capacity = MagicState.capacity(player);
             int gain = Passives.increased(Solarion.persisted(player),"solarion_regen",REGEN_AMOUNT.get(),Growth.Node.REGEN.value(Solarion.get(player)));
             gain = Passives.increased(Solarion.persisted(player),"solarion_forge_regen",gain,(int)Math.round(100*ForgeGear.worn(player,"regen")));

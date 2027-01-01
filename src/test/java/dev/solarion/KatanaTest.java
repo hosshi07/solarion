@@ -58,6 +58,23 @@ public class KatanaTest {
             assertEquals(1,stage.fraction(stage.dashTicks()+1),0);
         }
     }
+    @Test public void approachLeavesRoomWithoutBackingUpOrCatchingSideTargets(){
+        var target=new AABB(-.3,0,4.7,.3,2,5.3);
+        double distance=KatanaRules.approach(body,forward,10,rules.standOff(),target);
+        assertEquals(rules.standOff(),target.minZ-body.maxZ-distance,.0001);
+        assertEquals(0,KatanaRules.approach(body,forward,1,rules.standOff(),target.move(0,0,-4)),0);
+        assertEquals(1,KatanaRules.approach(body,forward,1,rules.standOff(),target),0);
+        assertEquals(10,KatanaRules.approach(body,forward,10,rules.standOff(),target.move(1,0,0)),0);
+    }
+
+    @Test public void diagonalDashRemainsInReachOfWideEnemies(){
+        var dir=new Vec3(1,0,1).normalize();
+        var target=new AABB(5,0,5,9,6,9);
+        double stop=KatanaRules.approach(body,dir,10,rules.standOff(),target);
+        var origin=dir.scale(stop).add(0,1,0);
+        assertTrue(origin.distanceTo(target.getCenter())>rules.radius());
+        assertTrue(origin.distanceTo(KatanaRules.closestPoint(origin,target))<=rules.radius());
+    }
     @Test public void thinObstaclesAndHeadHeightStopTheEntireBody(){
         var wall=new AABB(-1,1.7,4,1,2,4.01);
         assertEquals(3.7,KatanaRules.limit(body,forward,10,wall),.0001);

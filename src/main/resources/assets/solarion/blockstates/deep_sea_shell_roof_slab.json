@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "solarion:block/deep_sea_shell_roof_slab"
+    },
+    "type=double": {
+      "model": "solarion:block/deep_sea_shell_roof"
+    },
+    "type=top": {
+      "model": "solarion:block/deep_sea_shell_roof_slab_top"
+    }
+  }
+}

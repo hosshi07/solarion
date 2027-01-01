@@ -1,0 +1,37 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "t": "minecraft:block/oxidized_copper",
+    "b": "minecraft:block/dark_prismarine",
+    "g": "minecraft:block/gold_block",
+    "w": "minecraft:block/light_blue_concrete",
+    "l": "minecraft:block/sea_lantern",
+    "d": "minecraft:block/polished_blackstone",
+    "particle": "#t"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        26,
+        145,
+        0
+      ],
+      "scale": [
+        0.81,
+        0.81,
+        0.81
+      ]
+    }
+  },
+  "elements": [
+    {"from":[4,4,0],"to":[12,12,6],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"up":{"texture":"#d"},"down":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},
+    {"from":[2,2,4],"to":[14,14,11],"faces":{"north":{"texture":"#t"},"south":{"texture":"#t"},"up":{"texture":"#t"},"down":{"texture":"#t"},"east":{"texture":"#t"},"west":{"texture":"#t"}}},
+    {"from":[1,1,10],"to":[15,15,13],"faces":{"north":{"texture":"#g"},"south":{"texture":"#g"},"up":{"texture":"#g"},"down":{"texture":"#g"},"east":{"texture":"#g"},"west":{"texture":"#g"}}},
+    {"from":[2,2,13],"to":[14,14,14],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"up":{"texture":"#d"},"down":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},
+    {"from":[3,3,14],"to":[13,13,15],"faces":{"north":{"texture":"#l"},"south":{"texture":"#l"},"up":{"texture":"#l"},"down":{"texture":"#l"},"east":{"texture":"#l"},"west":{"texture":"#l"}}},
+    {"from":[7.5,2,15],"to":[8.5,14,15.3],"faces":{"north":{"texture":"#g"},"south":{"texture":"#g"},"up":{"texture":"#g"},"down":{"texture":"#g"},"east":{"texture":"#g"},"west":{"texture":"#g"}}},
+    {"from":[2,7.5,15],"to":[14,8.5,15.3],"faces":{"north":{"texture":"#g"},"south":{"texture":"#g"},"up":{"texture":"#g"},"down":{"texture":"#g"},"east":{"texture":"#g"},"west":{"texture":"#g"}}},
+    {"from":[0,4,6],"to":[2,12,10],"faces":{"north":{"texture":"#b"},"south":{"texture":"#b"},"up":{"texture":"#b"},"down":{"texture":"#b"},"east":{"texture":"#b"},"west":{"texture":"#b"}}},
+    {"from":[14,4,6],"to":[16,12,10],"faces":{"north":{"texture":"#b"},"south":{"texture":"#b"},"up":{"texture":"#b"},"down":{"texture":"#b"},"east":{"texture":"#b"},"west":{"texture":"#b"}}}
+  ]
+}

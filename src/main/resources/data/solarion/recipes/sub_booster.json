@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " F ",
+    "CMC",
+    " F "
+  ],
+  "key": {
+    "F": {
+      "item": "solarion:forged_ember_ingot"
+    },
+    "C": {
+      "item": "solarion:crystal_shell"
+    },
+    "M": {
+      "item": "solarion:mana_core"
+    }
+  },
+  "result": {
+    "item": "solarion:sub_booster"
+  }
+}

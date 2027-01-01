@@ -346,6 +346,15 @@ final class AbilitySheet {
             rows.add(tr("no_data"));
             return;
         }
+        if (b.attackSpeed()!=null) {
+            var meta=start(b.name(),null,attack(),true,0);
+            if (meta!=null) {
+                field("attack",number(b.power()));
+                field("attack_speed",number(b.attackSpeed()));
+                finish(meta);
+            }
+            return;
+        }
         int cost=price(b.affinity(),b.mana());
         var meta=start(b.name(),b.affinity(),Component.translatable(b.control()),false,cost);
         if(meta==null)return;

@@ -1,0 +1,8 @@
+{
+  "searchMin": 640, "searchMax": 8192, "stride": 128, "samplesPerTick": 32,
+  "attempts": 32, "waitTicks": 280, "minDepth": 20,
+  "centerY": -16, "cityRadius": 80, "halfHeight": 24,
+  "entranceOffset": 68, "shaftWidth": 6, "shaftLength": 10, "flare": 4,
+  "bossOffset": 160, "bossRadius": 52, "passageRadius": 12,
+  "floorDepth": 15, "relief": 8, "terraceBlend": 7, "beaconSpacing": 12
+}

@@ -7,7 +7,7 @@
       "butterfly_wand", "agra_staff", "judgment_bell", "angelic_staff",
       "demon_grimoire", "violet_lightning_grimoire",
       "silver_bullet", "voltaic_censer", "red_crystal", "satarat_bell", "bell_of_memories", "walpurgis_night", "queens_coffin",
-      "iron_katana", "red_flower_blade", "silver_knife", "fang_claws", "sword_of_light", "angelic_lance", "chalk_aegis", "nature_magic_sword", "space_magic_sword", "order_magic_sword", "chaos_magic_sword", "dark_knight_sword", "guapal_scythe", "demon_heart_greatsword", "kurenai", "demon_lord_spear", "crimson_wing_fan", "crystal_golem_gauntlet", "nebula_sword", "galaxia",
+      "tide_blade", "iron_katana", "red_flower_blade", "silver_knife", "fang_claws", "sword_of_light", "angelic_lance", "chalk_aegis", "nature_magic_sword", "space_magic_sword", "order_magic_sword", "chaos_magic_sword", "dark_knight_sword", "guapal_scythe", "demon_heart_greatsword", "kurenai", "demon_lord_spear", "crimson_wing_fan", "crystal_golem_gauntlet", "nebula_sword", "galaxia",
       "sirius_lance", "vega_breaker", "altair_cleaver", "antares_core", "nova_sirius_lance", "nova_altair_cleaver", "nova_vega_breaker", "nova_antares_core"
     ]
   },
@@ -21,7 +21,7 @@
       "nocturne_veil", "nocturne_coat", "nocturne_slacks", "nocturne_boots", "nightwing_mantle",
       "chalk_helmet", "chalk_chestplate", "chalk_leggings", "chalk_boots",
       "holy_cross", "fang_chalice", "angel_feather_charm",
-      "star_mantle", "noble_blood", "queens_rose", "shrine_fox_form", "crimson_elixir", "mana_potion", "sanctuary_elixir", "abundant_blessing", "nectar_vial", "rainbow_berry", "rainbow_berry_jam"
+      "tide_helm", "tide_mail", "tide_leggings", "tide_fins", "tide_elixir", "star_mantle", "noble_blood", "queens_rose", "shrine_fox_form", "crimson_elixir", "mana_potion", "sanctuary_elixir", "abundant_blessing", "nectar_vial", "rainbow_berry", "rainbow_berry_jam"
     ]
   },
   {
@@ -34,7 +34,7 @@
       "guardian_seed", "flower_box", "white_box", "purple_box", "magic_workbench",
       "travel_crystal", "weapon_stand", "summon_baton",
       "chart_petal", "chart_forest", "chart_ruin", "chart_cemetery", "chart_shrine", "chart_astral", "chart_library",
-      "merchant_satchel", "wayfarer_lantern", "town_compass", "miner_charm", "collector_magnet",
+      "tide_pearl", "submarine", "sub_searchlight", "sub_booster", "merchant_satchel", "wayfarer_lantern", "town_compass", "miner_charm", "collector_magnet",
       "small_skill_crystal", "large_skill_crystal", "guardian_core",
       "voltaic_bolt", "silvered_fang", "crimson_vial", "grave_ash", "silver_ingot", "crimson_gem",
       "vampire_fang", "torn_grimoire", "nosferatu_orb", "nosferatu_pure_blood", "luxurious_wings", "elisabeth_heart",
@@ -62,7 +62,8 @@
       "trade_plaster_wall", "trade_timber_beam", "trade_stone_plinth", "trade_cobble", "trade_cobble_mosaic", "trade_roof_tile", "trade_roof_stairs", "trade_roof_slab",
       "trade_awning_emerald", "trade_awning_cobalt", "trade_awning_plum", "trade_awning_ochre",
       "trade_counter", "trade_sign_consumables", "trade_sign_materials", "trade_sign_books", "trade_sign_utilities", "trade_streetlamp",
-      "library_ivory_stone", "library_ivory_brick", "library_ivory_stairs", "library_ivory_slab", "library_slate_tile", "library_gilded_pillar", "library_carved_cornice", "library_carpet_indigo", "library_stained_glass", "library_dome_glass", "library_brass_railing", "library_walnut_planks", "library_bookshelf", "library_arcane_bookshelf", "library_star_lantern", "library_candelabra", "library_rune_floor_lamp", "library_sigil_floor", "library_grimoire_lectern", "library_book_stack", "library_celestial_orrery"
+      "library_ivory_stone", "library_ivory_brick", "library_ivory_stairs", "library_ivory_slab", "library_slate_tile", "library_gilded_pillar", "library_carved_cornice", "library_carpet_indigo", "library_stained_glass", "library_dome_glass", "library_brass_railing", "library_walnut_planks", "library_bookshelf", "library_arcane_bookshelf", "library_star_lantern", "library_candelabra", "library_rune_floor_lamp", "library_sigil_floor", "library_grimoire_lectern", "library_book_stack", "library_celestial_orrery",
+      "deep_sea_abyssal_stone", "deep_sea_violet_brick", "deep_sea_cracked_brick", "deep_sea_violet_brick_stairs", "deep_sea_violet_brick_slab", "deep_sea_carved_relief", "deep_sea_pillar", "deep_sea_gilded_cornice", "deep_sea_mosaic_tile", "deep_sea_canal_marker", "deep_sea_shell_roof", "deep_sea_shell_roof_stairs", "deep_sea_shell_roof_slab", "deep_sea_stained_glass", "deep_sea_balustrade", "deep_sea_violet_lantern", "deep_sea_amethyst_brazier", "deep_sea_luminous_coral", "deep_sea_abyss_anemone", "deep_sea_pearl_orb"
     ]
   },
   {
@@ -78,7 +79,8 @@
       "starman_spawn_egg", "outer_fish_spawn_egg", "gitogremitok_spawn_egg", "tzitzimitl_spawn_egg",
       "shrine_oni_spawn_egg", "shrine_tengu_spawn_egg", "shrine_kappa_spawn_egg", "shrine_lantern_spawn_egg", "shrine_umbrella_spawn_egg", "shrine_one_eye_spawn_egg", "shrine_nine_tails_spawn_egg",
       "forge_upper_spawn_egg", "forge_middle_spawn_egg", "forge_deep_spawn_egg", "forge_guardian_one_spawn_egg", "forge_guardian_two_spawn_egg", "furnace_heart_spawn_egg",
-      "library_automaton_spawn_egg", "library_weaver_spawn_egg", "library_astrolabe_spawn_egg", "library_chained_tome_spawn_egg"
+      "library_automaton_spawn_egg", "library_weaver_spawn_egg", "library_astrolabe_spawn_egg", "library_chained_tome_spawn_egg",
+      "deep_sea_squid_spawn_egg", "deep_sea_shark_spawn_egg", "deep_sea_angler_spawn_egg", "deep_sea_jellyfish_spawn_egg", "deep_sea_isopod_spawn_egg", "deep_sea_whale_spawn_egg"
     ]
   }
 ]

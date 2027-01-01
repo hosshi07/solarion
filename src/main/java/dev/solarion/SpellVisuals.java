@@ -65,6 +65,7 @@ final class SpellVisuals {
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut e){
         frames.clear();
         PixelFx.clear();
+        KatanaTrail.clear();
         state=new CompoundTag();
     }
     static SpellCasting.Frame ward(){
@@ -79,12 +80,12 @@ final class SpellVisuals {
     }
 
     @SubscribeEvent public static void render(RenderLevelStageEvent event){
-        if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES || frames.isEmpty() && PixelFx.empty()) return;
+        if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES || frames.isEmpty() && PixelFx.empty() && KatanaTrail.empty()) return;
         var mc=Minecraft.getInstance();
         if(mc.level==null) return;
         long now=mc.level.getGameTime();
         frames.values().removeIf(v->Math.abs(now-v.tick)>4);
-        if(frames.isEmpty() && PixelFx.empty()) return;
+        if(frames.isEmpty() && PixelFx.empty() && KatanaTrail.empty()) return;
         var camera=event.getCamera();
         var pose=event.getPoseStack();
         pose.pushPose();
@@ -133,6 +134,7 @@ final class SpellVisuals {
             }
         }
         PixelFx.render(mesh,partial);
+        KatanaTrail.render(mesh,partial);
         tess.end();
 
         if(!rifts.isEmpty()) {

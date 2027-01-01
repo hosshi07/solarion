@@ -42,6 +42,7 @@
     {"id": "con_golden_apple", "merchant": "consumables", "item": "minecraft:golden_apple", "book": "", "count": 1, "price": 6, "buyback": 0, "stock": -1, "wins": ["solarion:flower_guardian"]},
     {"id": "con_xp_bottle", "merchant": "consumables", "item": "minecraft:experience_bottle", "book": "", "count": 4, "price": 8, "buyback": 0, "stock": -1, "wins": ["solarion:flower_guardian"]},
     {"id": "con_crimson_elixir", "merchant": "consumables", "item": "solarion:crimson_elixir", "book": "", "count": 1, "price": 7, "buyback": 0, "stock": -1, "wins": ["solarion:flower_guardian"]},
+    {"id": "con_tide_elixir", "merchant": "consumables", "item": "solarion:tide_elixir", "book": "", "count": 1, "price": 8, "buyback": 0, "stock": -1, "wins": []},
     {"id": "con_mana_potion", "merchant": "consumables", "item": "solarion:mana_potion", "book": "", "count": 1, "price": 5, "buyback": 0, "stock": -1, "wins": ["solarion:crystal_golem"]},
     {"id": "con_mana_potion_3", "merchant": "consumables", "item": "solarion:mana_potion", "book": "", "count": 3, "price": 13, "buyback": 0, "stock": -1, "wins": ["solarion:crystal_golem"]},
     {"id": "con_abundant", "merchant": "consumables", "item": "solarion:abundant_blessing", "book": "", "count": 1, "price": 10, "buyback": 0, "stock": -1, "wins": ["solarion:crystal_golem"]},

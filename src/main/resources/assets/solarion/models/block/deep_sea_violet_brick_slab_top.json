@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "solarion:block/deep_sea_violet_brick",
+    "top": "solarion:block/deep_sea_violet_brick",
+    "side": "solarion:block/deep_sea_violet_brick"
+  }
+}

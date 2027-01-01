@@ -21,7 +21,7 @@ final class NavigationPanel {
         w=width-side-20;
         mapX=x+width-side-6;
         mapY=y+6;
-        for (var route:new Route[]{Route.TOWN,Route.MEADOW,Route.CAVE,Route.VAULT,Route.TEMPLE,Route.VOLCANO,Route.CHART_PETAL,Route.CHART_FOREST,Route.CHART_RUIN,Route.CHART_CEMETERY,Route.CHART_SHRINE,Route.CHART_ASTRAL,Route.CHART_LIBRARY}) {
+        for (var route:new Route[]{Route.TOWN,Route.MEADOW,Route.CAVE,Route.VAULT,Route.TEMPLE,Route.VOLCANO,Route.DEEP_SEA,Route.CHART_PETAL,Route.CHART_FOREST,Route.CHART_RUIN,Route.CHART_CEMETERY,Route.CHART_SHRINE,Route.CHART_ASTRAL,Route.CHART_LIBRARY}) {
             int icon=switch(route) { case TOWN->GuideButton.FLAG; case MEADOW->8; case CAVE->GuideButton.CAVE; case TEMPLE->GuideButton.CRYSTAL; case VOLCANO->GuideButton.CAVE; default->GuideButton.VAULT; };
             var button=new GuideButton(text("start"),icon,x,y,w,26,b->PlayerSync.route(route));
             button.navigation=true;
@@ -114,7 +114,7 @@ final class NavigationPanel {
         button.active=true;
         button.selected=route.name().equals(data.getString("route"));
         button.setMessage(text(key));
-        boolean failed=route==Route.MEADOW?data.getBoolean("meadowFailed"):route==Route.TEMPLE?data.getBoolean("templeFailed"):route==Route.CAVE && data.getBoolean("failed");
+        boolean failed=route==Route.DEEP_SEA?data.getBoolean("seaFailed"):route==Route.MEADOW?data.getBoolean("meadowFailed"):route==Route.TEMPLE?data.getBoolean("templeFailed"):route==Route.CAVE && data.getBoolean("failed");
         button.hint(text(failed?"retry":button.selected?"stop":"start"));
     }
 
@@ -144,7 +144,7 @@ final class NavigationPanel {
         }
         else {
             int next=y+25;
-            int gap=Math.min(40,(h-25)/(4+(data.getBoolean("templeGoal")?1:0)+(data.contains("volcano")?1:0)));
+            int gap=Math.min(40,(h-25)/(4+(home()?1:0)+(data.getBoolean("templeGoal")?1:0)+(data.contains("volcano")?1:0)));
             for(var button:buttons.values())button.setHeight(Math.min(26,gap-1));
             if(data.contains("town")){row(Route.TOWN,"town",next);next+=gap;}
             row(Route.MEADOW,"meadow",next);
@@ -159,6 +159,10 @@ final class NavigationPanel {
             }
             if(data.contains("volcano")){
                 row(Route.VOLCANO,"volcano",next);
+                next+=gap;
+            }
+            if(home()){
+                row(Route.DEEP_SEA,"deep_sea",next);
                 next+=gap;
             }
             if(data.contains("vault")) {

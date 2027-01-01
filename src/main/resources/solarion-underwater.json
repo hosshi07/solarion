@@ -1,0 +1,18 @@
+{
+  "sources": ["minecraft:drowned", "minecraft:guardian",
+    "solarion:deep_sea_squid", "solarion:deep_sea_shark", "solarion:deep_sea_angler", "solarion:deep_sea_jellyfish", "solarion:deep_sea_isopod"],
+  "margin": 24,
+  "drop": "solarion:tide_pearl",
+  "chance": 0.5,
+  "amount": 1,
+  "drinkTicks": 32,
+  "effects": [
+    { "id": "minecraft:water_breathing", "ticks": 3600, "amplifier": 0 },
+    { "id": "minecraft:night_vision", "ticks": 3600, "amplifier": 0 }
+  ],
+  "attack": 2, "health": 4, "speed": 0.10, "knockback": 0.20,
+  "swimBonus": 0.6,
+  "first": ["solarion:tide_helm", "solarion:tide_mail", "solarion:tide_leggings", "solarion:tide_fins", "solarion:tide_blade"],
+  "legacyArmor": ["solarion:tide_helm", "solarion:tide_mail", "solarion:tide_leggings"],
+  "rematch": []
+}

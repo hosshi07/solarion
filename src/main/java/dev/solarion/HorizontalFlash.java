@@ -69,14 +69,20 @@ final class HorizontalFlash implements Katana.Style {
                 && FormBehaviors.validTarget(p,e)
                 && (e instanceof Enemy || e instanceof Mob mob && mob.getTarget()==p || DebugItems.hostile(p,e));
     }
-    static double travel(Player p, Vec3 dir, double distance) {
+    static double travel(Player p, Vec3 dir, double distance, double gap) {
         var world=p.level();
         var body=p.getBoundingBox();
-        var sweep=body.expandTowards(dir.scale(distance));
+        var sweep=body.expandTowards(dir.scale(distance+gap));
+        double wall=distance+gap;
         for (var shape:world.getBlockCollisions(p,sweep))
-            for (var box:shape.toAabbs()) distance=KatanaRules.limit(body,dir,distance,box);
-        for (var e:world.getEntities(p,sweep,e->e.isAlive() && !e.isSpectator() && e.isPickable()))
-            distance=KatanaRules.limit(body,dir,distance,e.getBoundingBox());
+            for (var box:shape.toAabbs()) wall=KatanaRules.limit(body,dir,wall,box);
+        distance=Math.min(distance,wall);
+        for (var e:world.getEntities(p,sweep,e->e.isAlive() && !e.isSpectator() && e.isPickable())) {
+            var box=e.getBoundingBox();
+            if (e instanceof LivingEntity && KatanaRules.limit(body,dir,wall,box)<wall)
+                distance=KatanaRules.approach(body,dir,distance,gap,box);
+            else distance=KatanaRules.limit(body,dir,distance,box);
+        }
         var border=world.getWorldBorder();
         if (sweep.minX<border.getMinX() || sweep.maxX>border.getMaxX()
                 || sweep.minZ<border.getMinZ() || sweep.maxZ>border.getMaxZ()) {
@@ -90,7 +96,7 @@ final class HorizontalFlash implements Katana.Style {
     static final class Dash {
         final Vec3 dir;
         final KatanaRules.Stage stage;
-        final double range;
+        final double range, gap;
         private int tick;
         private Vec3 previous;
         private final net.minecraft.world.level.Level level;
@@ -101,6 +107,7 @@ final class HorizontalFlash implements Katana.Style {
             level=p.level();
             this.stage=stage;
             range=blade.distance(stack,stage);
+            gap=blade.rules.standOff();
         }
 
         boolean interrupted(Player p) {
@@ -115,7 +122,7 @@ final class HorizontalFlash implements Katana.Style {
             p.setSprinting(false);
             p.setDeltaMovement(0,p.getDeltaMovement().y,0);
             p.setPos(previous.x,p.getY(),previous.z);
-            double allowed=travel(p,dir,step);
+            double allowed=travel(p,dir,step,gap);
             p.move(MoverType.SELF,dir.scale(allowed));
             previous=p.position();
             return allowed<step || p.horizontalCollision || tick>=stage.dashTicks();
@@ -124,15 +131,9 @@ final class HorizontalFlash implements Katana.Style {
 
     public Katana.Flash flash(ServerPlayer p, Katana blade, ItemStack stack, KatanaRules.Stage stage) {
         var dash=new Dash(p,blade,stack,stage);
-        Vec3 side=new Vec3(-dash.dir.z,0,dash.dir.x);
         return player -> {
             if (dash.interrupted(player)) return Katana.Outcome.CANCELLED;
-            var from=dash.previous;
             boolean finished=dash.advance(player);
-            for (int sign=-1;sign<=1;sign+=2) {
-                dot(player,from.add(side.scale(sign*.32)).add(0,.37,0),STEEL);
-                dot(player,from.lerp(dash.previous,.5).add(side.scale(sign*.30)).add(0,.41,0),EDGE);
-            }
             if (finished) {
                 // Reconcile once at the stop, without resetting the camera on every step.
                 var end=dash.previous;
@@ -148,17 +149,16 @@ final class HorizontalFlash implements Katana.Style {
         var end=p.position();
         play(p,Magic.FLASH.get(),1);
         double r=blade.rules.radius();
-        arc(p,dir,r,Math.PI/2,20,0);
         var origin=end.add(0,p.getBbHeight()*.56,0);
         boolean hit=false;
         for (var e:p.serverLevel().getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(r,0,r),e->enemy(p,e))) {
-            var point=e.getBoundingBox().getCenter();
+            var point=KatanaRules.closestPoint(origin,e.getBoundingBox());
             var delta=point.subtract(origin).multiply(1,0,1);
             if (delta.dot(dir)<0 || delta.lengthSqr()>r*r || !clear(p,origin,point)) continue;
             float damage=AffinityScaling.damage(p,e,blade.rules.affinity(),blade.power(stack,stage));
             if (damage>0 && e.hurt(new ForgeGear.SkillHit(p),damage)) {
                 hit=true;
-                p.serverLevel().sendParticles(GOLD,point.x,point.y,point.z,8,.16,.2,.16,0);
+                p.serverLevel().sendParticles(ParticleTypes.ELECTRIC_SPARK,point.x,point.y,point.z,12,.15,.09,.15,.13);
             }
         }
         if (hit) play(p,Magic.HIT.get(),1);

@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " G ",
+    "CPC",
+    " M "
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "P": {
+      "item": "solarion:comet_shard"
+    },
+    "M": {
+      "item": "solarion:mana_core"
+    }
+  },
+  "result": {
+    "item": "solarion:sub_searchlight"
+  }
+}

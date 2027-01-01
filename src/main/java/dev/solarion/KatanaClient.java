@@ -48,6 +48,7 @@ final class KatanaClient {
         if (level==null || !(level.getEntity(state.player()) instanceof AbstractClientPlayer player)) return;
         if (state.stage()==-1 && player==Minecraft.getInstance().player && player.isUsingItem()
                 && player.getUseItem().getItem() instanceof Katana) player.stopUsingItem();
+        KatanaTrail.sync(player,state);
         var data=player.getPersistentData();
         int next=state.stage()>0 ? state.stage()+1 : state.drawn()?1:0;
         boolean rushing=state.drawn() && state.stage()>0;

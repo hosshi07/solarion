@@ -412,6 +412,8 @@ public final class StoneCave {
 
         @Override public net.minecraft.world.InteractionResultHolder<ItemStack> use(Level level, Player player, net.minecraft.world.InteractionHand hand) {
             var stack = player.getItemInHand(hand);
+            if (player instanceof net.minecraft.server.level.ServerPlayer p && DeepPressure.exposed(p))
+                return net.minecraft.world.InteractionResultHolder.fail(stack);
             if (player.getCooldowns().isOnCooldown(this)) return net.minecraft.world.InteractionResultHolder.fail(stack);
             player.startUsingItem(hand);
             return net.minecraft.world.InteractionResultHolder.consume(stack);
@@ -419,6 +421,7 @@ public final class StoneCave {
 
         @Override public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
             if (!level.isClientSide && entity instanceof net.minecraft.server.level.ServerPlayer player) {
+                if (DeepPressure.exposed(player)) return stack;
                 int cap = MagicState.capacity(player);
                 int restore = Math.max(1, (int) Math.round(cap * CONSUMABLES.manaPotionPercent()));
                 MagicState.get(player).recharge(restore, cap).commit(player);

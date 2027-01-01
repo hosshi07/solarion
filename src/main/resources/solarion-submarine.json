@@ -1,0 +1,6 @@
+{
+  "speed": 0.26, "verticalSpeed": 0.20, "turnDegrees": 4.0,
+  "storageRows": 3, "airPerTick": 12, "inputTimeout": 8,
+  "diveKey": 74, "cargoKey": 79, "craftKey": 72,
+  "seatOffset": 0.57, "exitRadius": 3, "exitHeight": 2
+}

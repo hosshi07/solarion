@@ -9,7 +9,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 final class AbilityCatalog {
     record Entry(String role,String hint,List<Basic> skills) {}
     record Basic(String name,String control,PlayerData.Affinity affinity,Double power,Integer mana,Integer cooldown,
-                 Double range,Double area,Integer duration) {}
+                 Double range,Double area,Integer duration,Float attackSpeed) {}
     record Detail(String description,String target,String effect,String metric) {}
     record Data(Map<String,Entry> items,Map<String,Detail> abilities) {}
 
@@ -66,7 +66,7 @@ final class AbilityCatalog {
     static List<String> missingBasic(Basic b,java.util.function.Predicate<String> translated) {
         var fields=new ArrayList<String>();
         if(b.control()==null || !translated.test(b.control()))fields.add("control");
-        if(b.affinity()==null)fields.add("affinity");
+        if(b.affinity()==null && b.attackSpeed()==null)fields.add("affinity");
         if(b.power()==null)fields.add("power");
         if(b.mana()==null)fields.add("mana");
         if(b.cooldown()==null)fields.add("cooldown");

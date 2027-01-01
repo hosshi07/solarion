@@ -25,6 +25,11 @@ import java.util.Properties;
 
 @Mod.EventBusSubscriber(modid = Solarion.ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class MagicClient {
+    static final KeyMapping LIGHT=key("sub_light",SubModules.DATA.lightKey());
+    static final KeyMapping BOOST=key("sub_boost",SubModules.DATA.boostKey());
+    static final KeyMapping DIVE=key("sub_dive",SubmarineRules.DATA.diveKey());
+    static final KeyMapping HOLD=key("sub_cargo",SubmarineRules.DATA.cargoKey());
+    static final KeyMapping BENCH=key("sub_craft",SubmarineRules.DATA.craftKey());
     static final KeyMapping NEXT = key("next", GLFW.GLFW_KEY_R);
     private static final KeyMapping PREVIOUS = key("previous", GLFW.GLFW_KEY_UNKNOWN);
     static final KeyMapping REFILL = key("form_refill", GLFW.GLFW_KEY_B);
@@ -51,11 +56,17 @@ public final class MagicClient {
 
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(Magic.SHIP.get(),SubmarineRenderer::new);
         event.registerEntityRenderer(Magic.ANNA.get(), AnnaRenderer::new);
     }
 
     @SubscribeEvent
     public static void keys(RegisterKeyMappingsEvent event) {
+        event.register(LIGHT);
+        event.register(BOOST);
+        event.register(DIVE);
+        event.register(HOLD);
+        event.register(BENCH);
         event.register(MAP);
         event.register(GUIDE);
         event.register(RESEARCH);
@@ -166,6 +177,24 @@ public final class MagicClient {
         if (event.phase != TickEvent.Phase.END) return;
         var mc = Minecraft.getInstance();
         boolean inGame = mc.screen == null && mc.player != null;
+        boolean lamp=LIGHT.consumeClick(), dash=BOOST.consumeClick();
+        boolean hold=HOLD.consumeClick(), bench=BENCH.consumeClick();
+        if (mc.player!=null && mc.player.getVehicle() instanceof Submarine sub) {
+            int keys=0;
+            if (inGame) {
+                if (mc.options.keyUp.isDown()) keys|=SubmarineRules.FORWARD;
+                if (mc.options.keyDown.isDown()) keys|=SubmarineRules.BACK;
+                if (mc.options.keyLeft.isDown()) keys|=SubmarineRules.LEFT;
+                if (mc.options.keyRight.isDown()) keys|=SubmarineRules.RIGHT;
+                if (mc.options.keyJump.isDown()) keys|=SubmarineRules.RISE;
+                if (DIVE.isDown()) keys|=SubmarineRules.DIVE;
+                if (lamp) keys|=SubModules.TOGGLE;
+                if (dash) keys|=SubModules.DASH;
+                if (hold) keys|=SubmarineRules.CARGO;
+                if (bench) keys|=SubmarineRules.CRAFT;
+            }
+            if (sub.getFirstPassenger()==mc.player || hold || bench) PlayerSync.helm(sub.getId(),keys);
+        }
         EffectHud.update(mc.player);
         Atlas.tick(mc);
         while (MAP.consumeClick()) if (mc.screen==null && mc.player!=null) mc.setScreen(new AtlasScreen());
@@ -190,6 +219,8 @@ public final class MagicClient {
 
     @SubscribeEvent
     public static void overlays(RegisterGuiOverlaysEvent event) {
+        event.registerAbove(VanillaGuiOverlay.BOSS_EVENT_PROGRESS.id(), "deep_pressure", PressureHud::draw);
+        event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "submarine_console", SubmarineHud::draw);
         event.registerAbove(VanillaGuiOverlay.BOSS_EVENT_PROGRESS.id(), "atlas", Atlas::mini);
         event.registerAbove(VanillaGuiOverlay.POTION_ICONS.id(), "status_effects", EffectHud::draw);
         event.registerAbove(VanillaGuiOverlay.PLAYER_HEALTH.id(), "vitality", CombatHud::health);

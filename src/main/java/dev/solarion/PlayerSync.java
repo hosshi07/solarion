@@ -8,7 +8,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 final class PlayerSync {
-    private static final String PROTOCOL = "34";
+    private static final String PROTOCOL = "37";
     private record Allocate(Growth.Stat stat, int rank) {}
     private record Learn(Growth.Node node, int rank) {}
     private record CastTitle(java.util.UUID session,int slot) {}
@@ -44,7 +44,18 @@ final class PlayerSync {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> viewer), state);
     }
 
+    record Helm(int ship,int keys) {}
+    static void helm(int ship,int keys) { CHANNEL.sendToServer(new Helm(ship,keys)); }
+
     static void register() {
+        CHANNEL.messageBuilder(Helm.class,36,NetworkDirection.PLAY_TO_SERVER)
+                .encoder((s,b)->{ b.writeVarInt(s.ship()); b.writeVarInt(s.keys()); })
+                .decoder(b->new Helm(b.readVarInt(),b.readVarInt()))
+                .consumerMainThread((s,ctx)->{
+                    var p=ctx.get().getSender();
+                    if (p!=null && p.getVehicle() instanceof Submarine sub && sub.getId()==s.ship())
+                        sub.input(p,s.keys());
+                }).add();
         CHANNEL.messageBuilder(Katana.Visual.class,35,NetworkDirection.PLAY_TO_CLIENT)
                 .encoder((s,b) -> { b.writeVarInt(s.player()); b.writeBoolean(s.drawn()); b.writeVarInt(s.stage()); })
                 .decoder(b -> new Katana.Visual(b.readVarInt(),b.readBoolean(),b.readVarInt()))
@@ -252,7 +263,7 @@ final class PlayerSync {
     }
     static void editMap(MapEdit change) { CHANNEL.sendToServer(change); }
 
-    enum Route { CAVE, VAULT, WARP, MEADOW, TEMPLE, TEMPLE_WARP, VOLCANO, VOLCANO_WARP, TOWN, CHART_PETAL, CHART_FOREST, CHART_RUIN, CHART_CEMETERY, CHART_SHRINE, CHART_ASTRAL, CHART_LIBRARY }
+    enum Route { CAVE, VAULT, WARP, MEADOW, TEMPLE, TEMPLE_WARP, VOLCANO, VOLCANO_WARP, TOWN, CHART_PETAL, CHART_FOREST, CHART_RUIN, CHART_CEMETERY, CHART_SHRINE, CHART_ASTRAL, CHART_LIBRARY, DEEP_SEA }
     static void route(Route route) { CHANNEL.sendToServer(route); }
     static void chart(ServerPlayer player,net.minecraft.nbt.CompoundTag data) {
         CHANNEL.send(PacketDistributor.PLAYER.with(()->player),new Chart(data));

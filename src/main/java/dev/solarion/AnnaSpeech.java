@@ -19,8 +19,24 @@ public final class AnnaSpeech {
     private static final ArrayDeque<Component> queue = new ArrayDeque<>();
     private static int ticks;
 
+    static boolean speaking() {
+        var p=Minecraft.getInstance().player;
+        return !queue.isEmpty() && p!=null && !p.isSpectator() && !SubmarineHud.aboard();
+    }
+
+    private static int available(int width) {
+        var mc=Minecraft.getInstance();
+        int mapLeft=width-Atlas.miniSide(width,mc.getWindow().getGuiScaledHeight())-12;
+        int space=Math.min(setting("speechWidth"),mapLeft-setting("inset")-65);
+        if(MarkingClient.speechOffset()>0) space=Math.min(space,width/2-82);
+        return Math.max(60,space);
+    }
+
+    private static int pages=1;
+
     static void clear() {
         queue.clear();
+        pages=1;
         ticks = 0;
     }
 
@@ -34,6 +50,7 @@ public final class AnnaSpeech {
         }
         if (warning) {
             queue.addFirst(message);
+            pages=1;
             ticks = 0;
         } else queue.addLast(message);
     }
@@ -42,7 +59,8 @@ public final class AnnaSpeech {
         var mc = Minecraft.getInstance();
         if (event.phase != TickEvent.Phase.END || queue.isEmpty() || mc.screen != null ||
                 mc.player == null || mc.options.hideGui || mc.player.isSpectator()) return;
-        if (++ticks >= setting("speechTicks")) {
+        if (++ticks >= setting("speechTicks")*pages) {
+            pages=1;
             queue.removeFirst();
             ticks = 0;
         }
@@ -51,10 +69,10 @@ public final class AnnaSpeech {
     static int draw(GuiGraphics g, int width) {
         var mc = Minecraft.getInstance();
         if (queue.isEmpty() || mc.screen != null) return 0;
-        int mapLeft=width-Atlas.miniSide(width,mc.getWindow().getGuiScaledHeight())-12;
-        int available = Math.min(setting("speechWidth"), mapLeft-setting("inset")-44-16-5);
-        if (MarkingClient.speechOffset()>0) available = Math.min(available,width/2-82);
-        var lines = mc.font.split(PadHints.message(queue.peekFirst()), Math.max(80, available));
+        var all=mc.font.split(PadHints.message(queue.peekFirst()),available(width));
+        pages=Math.max(1,(all.size()+1)/2);
+        int first=Math.min(pages-1,ticks/setting("speechTicks"))*2;
+        var lines=all.subList(first,Math.min(first+2,all.size()));
         int x = setting("inset"), y = x+5+MarkingClient.speechOffset(), left = x+44;
         int w = Math.max(68, lines.stream().mapToInt(mc.font::width).max().orElse(0)+16);
         int h = 14+lines.size()*11;

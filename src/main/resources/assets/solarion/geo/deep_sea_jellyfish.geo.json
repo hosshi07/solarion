@@ -1,0 +1,428 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.solarion.deep_sea_jellyfish",
+        "texture_width": 256,
+        "texture_height": 256,
+        "visible_bounds_width": 4,
+        "visible_bounds_height": 4,
+        "visible_bounds_offset": [
+          0,
+          1.1,
+          0
+        ]
+      },
+      "bones": [
+        {
+          "name": "root",
+          "pivot": [
+            0,
+            14,
+            0
+          ]
+        },
+        {
+          "name": "bell",
+          "parent": "root",
+          "pivot": [
+            0,
+            22,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -7,
+                20,
+                -7
+              ],
+              "size": [
+                14,
+                7,
+                14
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -5,
+                26,
+                -5
+              ],
+              "size": [
+                10,
+                4,
+                10
+              ],
+              "uv": [
+                60,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -8,
+                18,
+                -8
+              ],
+              "size": [
+                16,
+                3,
+                16
+              ],
+              "uv": [
+                104,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -3,
+                16.5,
+                -3
+              ],
+              "size": [
+                6,
+                6,
+                6
+              ],
+              "uv": [
+                0,
+                28
+              ]
+            }
+          ]
+        },
+        {
+          "name": "frill_0",
+          "parent": "bell",
+          "pivot": [
+            1.768,
+            18.5,
+            -1.768
+          ],
+          "cubes": [
+            {
+              "origin": [
+                0.768,
+                6.5,
+                -2.768
+              ],
+              "size": [
+                2,
+                12,
+                2
+              ],
+              "uv": [
+                28,
+                28
+              ]
+            }
+          ]
+        },
+        {
+          "name": "frill_1",
+          "parent": "bell",
+          "pivot": [
+            1.768,
+            18.5,
+            1.768
+          ],
+          "cubes": [
+            {
+              "origin": [
+                0.768,
+                6.5,
+                0.768
+              ],
+              "size": [
+                2,
+                12,
+                2
+              ],
+              "uv": [
+                28,
+                28
+              ]
+            }
+          ]
+        },
+        {
+          "name": "frill_2",
+          "parent": "bell",
+          "pivot": [
+            -1.768,
+            18.5,
+            1.768
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -2.768,
+                6.5,
+                0.768
+              ],
+              "size": [
+                2,
+                12,
+                2
+              ],
+              "uv": [
+                28,
+                28
+              ]
+            }
+          ]
+        },
+        {
+          "name": "frill_3",
+          "parent": "bell",
+          "pivot": [
+            -1.768,
+            18.5,
+            -1.768
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -2.768,
+                6.5,
+                -2.768
+              ],
+              "size": [
+                2,
+                12,
+                2
+              ],
+              "uv": [
+                28,
+                28
+              ]
+            }
+          ]
+        },
+        {
+          "name": "tentacle_0",
+          "parent": "bell",
+          "pivot": [
+            0.0,
+            18.5,
+            -6.5
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -0.5,
+                2.5,
+                -7.0
+              ],
+              "size": [
+                1,
+                16,
+                1
+              ],
+              "uv": [
+                40,
+                28
+              ]
+            }
+          ]
+        },
+        {
+          "name": "tentacle_1",
+          "parent": "bell",
+          "pivot": [
+            4.596,
+            18.5,
+            -4.596
+          ],
+          "cubes": [
+            {
+              "origin": [
+                4.096,
+                2.5,
+                -5.096
+              ],
+              "size": [
+                1,
+                16,
+                1
+              ],
+              "uv": [
+                40,
+                28
+              ]
+            }
+          ]
+        },
+        {
+          "name": "tentacle_2",
+          "parent": "bell",
+          "pivot": [
+            6.5,
+            18.5,
+            -0.0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                6.0,
+                2.5,
+                -0.5
+              ],
+              "size": [
+                1,
+                16,
+                1
+              ],
+              "uv": [
+                40,
+                28
+              ]
+            }
+          ]
+        },
+        {
+          "name": "tentacle_3",
+          "parent": "bell",
+          "pivot": [
+            4.596,
+            18.5,
+            4.596
+          ],
+          "cubes": [
+            {
+              "origin": [
+                4.096,
+                2.5,
+                4.096
+              ],
+              "size": [
+                1,
+                16,
+                1
+              ],
+              "uv": [
+                40,
+                28
+              ]
+            }
+          ]
+        },
+        {
+          "name": "tentacle_4",
+          "parent": "bell",
+          "pivot": [
+            0.0,
+            18.5,
+            6.5
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -0.5,
+                2.5,
+                6.0
+              ],
+              "size": [
+                1,
+                16,
+                1
+              ],
+              "uv": [
+                40,
+                28
+              ]
+            }
+          ]
+        },
+        {
+          "name": "tentacle_5",
+          "parent": "bell",
+          "pivot": [
+            -4.596,
+            18.5,
+            4.596
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -5.096,
+                2.5,
+                4.096
+              ],
+              "size": [
+                1,
+                16,
+                1
+              ],
+              "uv": [
+                40,
+                28
+              ]
+            }
+          ]
+        },
+        {
+          "name": "tentacle_6",
+          "parent": "bell",
+          "pivot": [
+            -6.5,
+            18.5,
+            0.0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -7.0,
+                2.5,
+                -0.5
+              ],
+              "size": [
+                1,
+                16,
+                1
+              ],
+              "uv": [
+                40,
+                28
+              ]
+            }
+          ]
+        },
+        {
+          "name": "tentacle_7",
+          "parent": "bell",
+          "pivot": [
+            -4.596,
+            18.5,
+            -4.596
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -5.096,
+                2.5,
+                -5.096
+              ],
+              "size": [
+                1,
+                16,
+                1
+              ],
+              "uv": [
+                40,
+                28
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

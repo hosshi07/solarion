@@ -5,7 +5,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 record KatanaRules(double normal, double draw, double speed, int sheatheTicks,
-                   PlayerData.Affinity affinity, int cooldown, double radius, float dashFovBoost, float chargeReveal, Finish finish, List<Stage> stages,
+                   PlayerData.Affinity affinity, int cooldown, double radius, double standOff, float dashFovBoost, float chargeReveal, Finish finish, List<Stage> stages,
                    String drawKey, String normalKey, String flashKey) {
     record Finish(int drawTicks, int cutTicks, int turnTicks, int alignTicks, int slideTicks) {
         Finish {
@@ -54,6 +54,19 @@ record KatanaRules(double normal, double draw, double speed, int sheatheTicks,
             n++;
         }
         return n;
+    }
+
+    // Reserve space along the approach vector, not around the sides of the target.
+    static double approach(AABB body, Vec3 dir, double step, double gap, AABB target) {
+        double probe=step+gap;
+        double contact=limit(body,dir,probe,target);
+        return contact<probe ? Math.max(0,contact-gap) : step;
+    }
+
+    static Vec3 closestPoint(Vec3 origin,AABB box) {
+        return new Vec3(Math.max(box.minX,Math.min(box.maxX,origin.x)),
+                Math.max(box.minY,Math.min(box.maxY,origin.y)),
+                Math.max(box.minZ,Math.min(box.maxZ,origin.z)));
     }
 
     // Sweep the player's entire footprint continuously, including narrow collision shapes.

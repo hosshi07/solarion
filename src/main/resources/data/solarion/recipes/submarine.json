@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CGC",
+    "IBI",
+    "FWF"
+  ],
+  "key": {
+    "C": {
+      "item": "solarion:comet_shard"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "I": {
+      "item": "solarion:forged_ember_ingot"
+    },
+    "B": {
+      "item": "minecraft:chest"
+    },
+    "F": {
+      "item": "solarion:crystal_shell"
+    },
+    "W": {
+      "item": "minecraft:crafting_table"
+    }
+  },
+  "result": {
+    "item": "solarion:submarine"
+  }
+}

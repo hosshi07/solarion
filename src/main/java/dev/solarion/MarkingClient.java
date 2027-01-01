@@ -53,10 +53,20 @@ public final class MarkingClient {
     }
 
     @SubscribeEvent public static void overhead(RenderLivingEvent.Post<?,?> e) {
-        var mob = e.getEntity();
+        recordOverhead(e.getEntity(), e.getPoseStack(), false);
+    }
+
+    @SubscribeEvent public static void overheadGeo(software.bernie.geckolib.event.GeoRenderEvent.Entity.Post e) {
+        if (e.getEntity() instanceof LivingEntity mob) {
+            recordOverhead(mob, e.getPoseStack(), true);
+        }
+    }
+
+    private static void recordOverhead(LivingEntity mob, PoseStack sourcePose, boolean stripScale) {
         var mc = Minecraft.getInstance();
         if (mc.player==null || mc.level==null || mc.options.hideGui || !mob.isAlive()
                 || mc.level.getEntity(mob.getId())!=mob || mob.isInvisibleTo(mc.player)) return;
+        for (var existing : markers) if (existing.mob()==mob) return;
         boolean companion = mob instanceof FormSummon || CastleMobEntities.isRetainerAlly(mob);
         boolean boss = !companion && isBoss(mob);
         // A persistent area scan never substitutes for this viewer's live Anna mark.
@@ -64,8 +74,13 @@ public final class MarkingClient {
         if (boss && target()!=mob && !erosion) return;
         if (!erosion && !boss && !companion && !Exploration.scanned(mob)) return;
         var pose=new PoseStack();
-        pose.last().pose().set(e.getPoseStack().last().pose());
-        pose.last().normal().set(e.getPoseStack().last().normal());
+        if (stripScale) {
+            var t = sourcePose.last().pose().getTranslation(new org.joml.Vector3f());
+            pose.translate(t.x, t.y, t.z);
+        } else {
+            pose.last().pose().set(sourcePose.last().pose());
+            pose.last().normal().set(sourcePose.last().normal());
+        }
         markers.add(new Marker(mob,pose,boss,companion,mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(mob.position())));
     }
 
@@ -76,7 +91,7 @@ public final class MarkingClient {
         boolean boss=marker.boss(), companion=marker.companion();
         var pose=marker.pose();
         pose.pushPose();
-        pose.translate(0,mob.getBbHeight()+MagicConfig.MARK_HEIGHT.get()+(mob.hasCustomName() ? .42 : 0),0);
+        pose.translate(0,BestiaryFace.overheadHeight(mob)+MagicConfig.MARK_HEIGHT.get()+(mob.hasCustomName() ? .42 : 0),0);
         pose.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
         float scale = MagicConfig.MARK_WIDTH.get().floatValue()/64;
         pose.scale(-scale,scale,scale); // camera-local X points left in the entity renderer.

@@ -49,8 +49,14 @@ record MagicState(boolean guided, int mana, Ability selected, long arrowReady, l
             PlayerSync.sendMagic(player,new Display(selected,MagicConfig.DEBUG_MP.get(),MagicConfig.DEBUG_MP.get(),0,0,credit(player)));
             return;
         }
-        save(Solarion.persisted(player));
-        PlayerSync.sendMagic(player, new Display(selected, mana, capacity(player), arrowReady, healReady, credit(player)));
+        // All sources of mana gain (including potions, equipment and kill effects) pass here.
+        var next=this;
+        if (DeepPressure.exposed(player)) {
+            int previous=get(player).mana();
+            if (mana>previous) next=new MagicState(guided,previous,selected,arrowReady,healReady);
+        }
+        next.save(Solarion.persisted(player));
+        PlayerSync.sendMagic(player, new Display(selected, next.mana, capacity(player), arrowReady, healReady, credit(player)));
     }
 
     MagicState start() {

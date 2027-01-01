@@ -142,6 +142,10 @@
     ],
     "shrine": [
       "shrine*"
+    ],
+    "deep_sea": [
+      "deep_sea*",
+      "tide_*"
     ]
   }
 }

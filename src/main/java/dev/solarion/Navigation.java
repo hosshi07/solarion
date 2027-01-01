@@ -181,12 +181,20 @@ public final class Navigation {
         var world=server.overworld();
         var site=CaveSite.get(world);
         site.tick(world);
+        var sea=DeepSeaCity.get(world);
+        sea.tick(world,sea.area()==null && world.players().stream().anyMatch(p->
+                p.isAlive() && !p.isSpectator() && "DEEP_SEA".equals(state(p).getString("route"))));
         var temple=LawTemple.get(world);
         temple.tick(world);
         for (var p:server.getPlayerList().getPlayers()) {
+            boolean pressureChanged=DeepPressure.tick(p);
             AscensionBeacon.tick(p,temple);
-            if (p.tickCount%DATA.syncTicks()!=0 || !p.isAlive()) continue;
+            if (p.tickCount%DATA.syncTicks()!=0 || !p.isAlive()) {
+                if (pressureChanged) send(p);
+                continue;
+            }
             var state=state(p);
+            if (!p.isSpectator()) Underwater.rewards(p,sea);
             if(!p.isSpectator() && p.level().dimension()!=PocketSpace.KEY)
                 TravelCrystal.Directory.of(p.serverLevel()).discover(p);
             if(activePin(state,p.level().dimension().location().toString(),state.getLong("pin"))) {
@@ -210,6 +218,7 @@ public final class Navigation {
                 }
                 welcome(p);
                 discoverLibrary(p,state);
+                discoverSea(p,state,sea);
                 volcano(p,state,temple);
                 MeadowSearch.update(p,state);
                 TownChart.tick(p,state);
@@ -251,6 +260,20 @@ public final class Navigation {
         return pos.equals(rules.entrancePos(rules.center(pos.getX(),pos.getZ())))
                 && world.getBlockState(pos.east(4).below()).is(WorldLibraryBlocks.SLATE_TILE.get())
                 && world.getBlockState(pos.east(7).north()).is(WorldLibraryBlocks.GILDED_PILLAR.get());
+    }
+
+    private static void discoverSea(ServerPlayer p,CompoundTag state,DeepSeaCity sea) {
+        var area=sea.area();
+        if (area==null || p.isSpectator()) return;
+        boolean guided="DEEP_SEA".equals(state.getString("route"));
+        if (guided) state.putBoolean("seaKnown",true);
+        if (!area.inside(p.blockPosition())) return;
+        state.putBoolean("seaKnown",true);
+        if (!state.getBoolean("seaVisited")) {
+            state.putBoolean("seaVisited",true);
+            tell(p,"deep_sea_arrived");
+        }
+        if (guided) clearMarkerRoute(state);
     }
 
     private static void discoverLibrary(ServerPlayer p,CompoundTag state){
@@ -312,6 +335,7 @@ public final class Navigation {
         TownChart.copy(a,out);
         CastleRewards.Summoner.sync(p,out);
         Wards.sync(p,out);
+        DeepPressure.sync(p,out);
         var bosses=new CompoundTag();
         for (var boss:nearbyBosses(p)) {
             var marker=new CompoundTag();
@@ -365,6 +389,22 @@ public final class Navigation {
         if(a.contains("volcanoWarp") && p.level().dimension()==Level.OVERWORLD)
             out.putLong("volcanoWarp",a.getLong("volcanoWarp"));
         if(p.level().dimension()==Level.OVERWORLD){
+            var sea=DeepSeaCity.get(p.serverLevel());
+            boolean guided="DEEP_SEA".equals(a.getString("route"));
+            if (sea.area()!=null && (guided || a.getBoolean("seaKnown"))) {
+                out.putLong("deep_sea",sea.area().entrance().asLong());
+                out.putBoolean("inDeepSea",sea.area().inside(p.blockPosition()));
+                out.putBoolean("seaVisited",a.getBoolean("seaVisited"));
+                out.putBoolean("seaVictory",sea.won(p.getUUID()));
+                out.putBoolean("seaReward",sea.claimed(p.getUUID()));
+            }
+            if (guided && sea.area()==null) {
+                if (sea.failed()) out.putBoolean("seaFailed",true);
+                else {
+                    out.putInt("seaStep",sea.searchStep());
+                    out.putInt("seaLimit",sea.searchLimit());
+                }
+            }
             if(a.contains("libraryWarp")){
                 var gate=BlockPos.of(a.getLong("libraryWarp"));
                 out.putLong("librarySite",WorldLibraryRules.DATA.center(gate.getX(),gate.getZ()).asLong());
@@ -420,7 +460,14 @@ public final class Navigation {
             return;
         }
         if(TownChart.select(p,a,route))return;
-        if(route==PlayerSync.Route.TOWN){
+        if(route==PlayerSync.Route.DEEP_SEA){
+            if(p.level().dimension()!=Level.OVERWORLD)return;
+            var sea=DeepSeaCity.get(p.serverLevel());
+            if(sea.failed()){
+                sea.retry();
+                clearMarkerRoute(a);
+            }
+        }else if(route==PlayerSync.Route.TOWN){
             if(TradeTown.get(p.serverLevel()).center()==null)return;
         }else if(route==PlayerSync.Route.VOLCANO){
             if(!a.contains("volcano"))return;

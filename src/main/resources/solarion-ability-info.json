@@ -1,5 +1,22 @@
 {
   "items": {
+    "solarion:tide_blade": {
+      "role": "ability_info.solarion.role.tide_blade",
+      "hint": "ability_info.solarion.hint.tide_blade",
+      "skills": [
+        {
+          "name": "ability.solarion.tide_slash",
+          "control": "ability_info.solarion.attack",
+          "attackSpeed": 1.6,
+          "power": 10,
+          "mana": 0,
+          "cooldown": 0,
+          "range": 0,
+          "area": 0,
+          "duration": 0
+        }
+      ]
+    },
     "solarion:iron_katana": {
       "role": "ability_info.solarion.role.iron_katana",
       "hint": "ability_info.solarion.hint.iron_katana"
@@ -82,6 +99,12 @@
     }
   },
   "abilities": {
+    "ability.solarion.tide_slash": {
+      "description": "ability_info.solarion.desc.tide_slash",
+      "target": "ability_info.solarion.target.tide_slash",
+      "effect": "ability_info.solarion.effect.tide_slash",
+      "metric": "attack"
+    },
     "ability.solarion.iron_draw": {
       "description": "ability.solarion.iron_draw.description",
       "target": "ability.solarion.iron_draw.target",

@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "solarion:block/deep_sea_violet_brick_slab"
+    },
+    "type=double": {
+      "model": "solarion:block/deep_sea_violet_brick"
+    },
+    "type=top": {
+      "model": "solarion:block/deep_sea_violet_brick_slab_top"
+    }
+  }
+}

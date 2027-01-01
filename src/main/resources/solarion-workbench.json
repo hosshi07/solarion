@@ -6,6 +6,14 @@
   },
   "recipes": [
     {
+      "type": "tide",
+      "input": "solarion:tide_pearl",
+      "option": "minecraft:glass_bottle",
+      "output": "solarion:tide_elixir",
+      "energy": 40,
+      "ticks": 80
+    },
+    {
       "type": "refine",
       "input": "minecraft:raw_iron",
       "output": "minecraft:iron_ingot",

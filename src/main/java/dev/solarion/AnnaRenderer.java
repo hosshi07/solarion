@@ -94,6 +94,7 @@ final class AnnaRenderer extends EntityRenderer<Anna> {
 
     @Override public boolean shouldRender(Anna anna, net.minecraft.client.renderer.culling.Frustum frustum,
                                           double x, double y, double z) {
+        if (SubmarineHud.aboard()) return false;
         // The owner's butterfly can be on screen even if her ordinary anchor is behind the camera.
         return marked(anna) != null || (anchor==anna.getId() &&
                 (destination!=-1 || anna.tickCount-departure<=MagicClient.setting("flightTicks"))) || super.shouldRender(anna,frustum,x,y,z);

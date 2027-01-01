@@ -171,11 +171,13 @@ final class BestiaryPanel extends JournalGrid<String> {
             g.drawCenteredString(mc.font, text("unavailable"), cx, top+height/2, color("dim"));
             return;
         }
-        int scale = (int)Math.max(1, Math.min((height-38)/preview.getBbHeight(), (width-14)/(preview.getBbWidth()*1.45f)));
+        float[] fit = BestiaryFace.portraitFit(selected, preview);
+        int scale = (int)Math.max(1, Math.min((height-42)/fit[1], (width-18)/fit[0]));
+        int anchorY = base - Math.round(scale * fit[2]);
         preview.tickCount = mc.player.tickCount;
         g.enableScissor(left+2, top+2, left+width-2, base+7);
         try {
-            InventoryScreen.renderEntityInInventory(g, cx, base, scale,
+            InventoryScreen.renderEntityInInventory(g, cx, anchorY, scale,
                     new Quaternionf().rotateZ((float)Math.PI).rotateY(rotation), null, preview);
         } finally {
             g.disableScissor();

@@ -85,6 +85,12 @@ final class BestiaryFace {
             case "solarion:shrine_umbrella" -> { width = 1.18f; center = 1.38f; }
             case "solarion:shrine_one_eye" -> { width = 1.12f; center = 1.12f; }
             case "solarion:shrine_nine_tails" -> { width = 3.85f; center = 2.65f; }
+            case "solarion:deep_sea_squid" -> { width = 2.35f; center = 1.72f; }
+            case "solarion:deep_sea_shark" -> { width = 4.30f; center = 1.08f; }
+            case "solarion:deep_sea_angler" -> { width = 2.30f; center = 0.88f; }
+            case "solarion:deep_sea_jellyfish" -> { width = 1.85f; center = 1.18f; }
+            case "solarion:deep_sea_isopod" -> { width = 2.45f; center = 0.36f; }
+            case "solarion:deep_sea_whale" -> { width = 22.0f; center = 4.80f; }
             case "minecraft:spider" -> { width = .88f; center = .72f; }
             case "minecraft:cave_spider" -> { width = .62f; center = .49f; }
             case "minecraft:phantom" -> { width = .63f; center = .18f; }
@@ -111,5 +117,38 @@ final class BestiaryFace {
         } finally {
             g.disableScissor();
         }
+    }
+
+    static float[] portraitFit(String id, LivingEntity mob) {
+        return portraitFit(id, mob.getBbWidth(), mob.getBbHeight());
+    }
+
+    static float[] portraitFit(String id, float bbWidth, float bbHeight) {
+        return switch (id) {
+            case "solarion:deep_sea_squid" -> new float[]{2.10f, 3.40f, 0.65f};
+            case "solarion:deep_sea_shark" -> new float[]{5.60f, 2.45f, 0.05f};
+            case "solarion:deep_sea_angler" -> new float[]{2.75f, 1.85f, 0.0f};
+            case "solarion:deep_sea_jellyfish" -> new float[]{1.65f, 2.15f, 0.0f};
+            case "solarion:deep_sea_isopod" -> new float[]{3.50f, 1.25f, 0.0f};
+            case "solarion:deep_sea_whale" -> new float[]{30.0f, 11.5f, 0.35f};
+            default -> new float[]{bbWidth * 1.45f, bbHeight, 0.0f};
+        };
+    }
+
+    static float overheadHeight(LivingEntity mob) {
+        var key = EntityType.getKey(mob.getType());
+        return key == null ? mob.getBbHeight() : overheadHeight(key.toString(), mob.getBbHeight());
+    }
+
+    static float overheadHeight(String id, float bbHeight) {
+        return switch (id) {
+            case "solarion:deep_sea_squid" -> 2.65f;
+            case "solarion:deep_sea_shark" -> 2.25f;
+            case "solarion:deep_sea_angler" -> 1.70f;
+            case "solarion:deep_sea_jellyfish" -> 2.00f;
+            case "solarion:deep_sea_isopod" -> 0.95f;
+            case "solarion:deep_sea_whale" -> 9.50f;
+            default -> bbHeight;
+        };
     }
 }

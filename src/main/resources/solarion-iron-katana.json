@@ -1,6 +1,6 @@
 {
   "normal": 5, "draw": 9, "speed": 1.6, "sheatheTicks": 60,
-  "affinity": "ORDER", "cooldown": 60, "radius": 2.2,
+  "affinity": "ORDER", "cooldown": 60, "radius": 2.2, "standOff": 1.45,
   "dashFovBoost": 0.075, "chargeReveal": 0.224,
   "finish": {"drawTicks": 2, "cutTicks": 4, "turnTicks": 6, "alignTicks": 5, "slideTicks": 8},
   "stages": [

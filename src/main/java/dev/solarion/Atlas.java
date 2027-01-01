@@ -70,6 +70,7 @@ final class Atlas {
         if(MC.level.dimension()==PocketSpace.KEY) return Component.translatable("dimension.solarion.pocket_space");
         if(MC.level.dimension()==Castle.KEY) return Component.translatable("dimension.solarion.elisabeth_castle");
         var p=MC.player;
+        if(home() && data.getBoolean("inDeepSea"))return text("deep_sea");
         if(home() && data.contains("librarySite") && WorldLibraryRules.DATA.inside(point("librarySite"),p.blockPosition()))
             return text("chart_library");
         if(home() && data.getBoolean("inTemple"))return text("law_site");
@@ -179,6 +180,8 @@ final class Atlas {
             var used=new ArrayList<int[]>();
             var goal=hud && !ROUTE.on()?null:destination();
             String route=hud && !ROUTE.on()?"":data.getString("route");
+            if(home() && data.contains("deep_sea") && !"DEEP_SEA".equals(route) && (!hud || TRAVEL.on()))
+                mark(g,point("deep_sea"),full?text("deep_sea"):null,0xff54dbeb,used,1);
             if(full && home() && data.contains("librarySite") && !"CHART_LIBRARY".equals(route))
                 mark(g,point("librarySite"),text("chart_library"),0xffffdf92,used,3);
             if (home() && (!hud || TRAVEL.on())) {
@@ -285,7 +288,6 @@ final class Atlas {
         if (goal!=null) {
             var range=text("distance",Math.round(Math.hypot(
                     goal.getX()+.5-MC.player.getX(),goal.getZ()+.5-MC.player.getZ())));
-            if("CHART_ASTRAL".equals(data.getString("route")))return text("chart_depth",range,goal.getY());
             if(!personalRoute()) return range;
             String name=style(goal).getString("name");
             Component label="DEATH".equals(data.getString("route"))?text("death_short"):
@@ -300,9 +302,11 @@ final class Atlas {
             }
             return text("personal_distance",label,range);
         }
+        if(home() && "DEEP_SEA".equals(data.getString("route")) && data.contains("seaStep"))
+            return text("sea_search",data.getInt("seaStep"),data.getInt("seaLimit"));
         if(personalRoute()) return text("other_dimension");
         if(data.getString("route").startsWith("CHART_")) return text(home() ? "search" : "overworld");
-        boolean failed=data.getBoolean("TEMPLE".equals(data.getString("route"))?"templeFailed":"MEADOW".equals(data.getString("route"))?"meadowFailed":"failed");
+        boolean failed=data.getBoolean("DEEP_SEA".equals(data.getString("route"))?"seaFailed":"TEMPLE".equals(data.getString("route"))?"templeFailed":"MEADOW".equals(data.getString("route"))?"meadowFailed":"failed");
         return text(!home()?"overworld":failed?"failed":"search");
     }
 
@@ -341,7 +345,7 @@ final class Atlas {
         }
         int top=y+side+4;
         if(BIOME.on()){
-            var name=place();
+            var name=home() && data.getBoolean("inDeepSea") ? text("deep_sea_short") : place();
             fit(g,name,x+Math.max(1,(side-MC.font.width(name))/2),top,side,color("paper"));
             top+=12;
         }

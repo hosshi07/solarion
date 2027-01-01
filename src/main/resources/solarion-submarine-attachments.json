@@ -1,0 +1,16 @@
+{
+  "lightKey": 85,
+  "boostKey": 89,
+  "modules": [
+    {
+      "item": "sub_searchlight", "kind": "LIGHT", "mana": 0,
+      "range": 18, "halfAngle": 25, "pitch": 12,
+      "mountX": 0.81, "mountY": 0.07, "mountZ": 1.15, "scale": 0.76
+    },
+    {
+      "item": "sub_booster", "kind": "BOOST", "mana": 4,
+      "multiplier": 2.6, "duration": 14, "cooldown": 80,
+      "mountX": 0.97, "mountY": -0.08, "mountZ": -0.82, "scale": 1.12
+    }
+  ]
+}
