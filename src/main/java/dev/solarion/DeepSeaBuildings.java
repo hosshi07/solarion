@@ -18,32 +18,35 @@ final class DeepSeaBuildings {
     // Read the bundled single-palette structures before touching terrain. Ignore water filler.
     static Map<BlockPos,BlockState> plan(ServerLevel w,BlockPos center) {
         var result=new LinkedHashMap<BlockPos,BlockState>();
-        var lookup=w.registryAccess().lookupOrThrow(Registries.BLOCK);
-        for (var p:CITY) {
-            try (var in=DeepSeaBuildings.class.getResourceAsStream("/data/solarion/structures/deep_sea/"+p.template()+".nbt")) {
-                if (in==null) throw new IOException("Missing template");
-                var tag=NbtIo.readCompressed(in);
-                var palette=tag.getList("palette",Tag.TAG_COMPOUND);
-                var states=new BlockState[palette.size()];
-                for(int i=0;i<states.length;i++) states[i]=NbtUtils.readBlockState(lookup,palette.getCompound(i));
-                for(var entry:tag.getList("blocks",Tag.TAG_COMPOUND)) {
-                    var block=(CompoundTag)entry;
-                    var state=states[block.getInt("state")];
-                    if(state.is(Blocks.WATER)) continue;
-                    var local=block.getList("pos",Tag.TAG_INT);
-                    int x=p.x()+local.getInt(0),y=p.y()+local.getInt(1),z=p.z()+local.getInt(2);
-                    if(state.isAir() || state.hasBlockEntity() || !fitsInCity(x,y,z,DATA)
-                            || !avoidsTrench(x,z,DATA) || !avoidsBossArena(x,z,DATA)
-                            || !preservesSubmarineChannel(x,y,z,DATA)
-                            || result.put(center.offset(x,y,z),state)!=null)
-                        throw new IOException("Invalid placement at "+x+","+y+","+z);
-                }
-            } catch(IOException | RuntimeException ex) {
-                Solarion.LOGGER.error("Cannot place "+p.id(),ex);
-                return Map.of();
-            }
-        }
+        for(var p:CITY) if(!append(w,center,p,result)) return Map.of();
         return result;
+    }
+
+    static boolean append(ServerLevel w,BlockPos center,Placement p,Map<BlockPos,BlockState> result) {
+        var lookup=w.registryAccess().lookupOrThrow(Registries.BLOCK);
+        try (var in=DeepSeaBuildings.class.getResourceAsStream("/data/solarion/structures/deep_sea/"+p.template()+".nbt")) {
+            if (in==null) throw new IOException("Missing template");
+            var tag=NbtIo.readCompressed(in);
+            var palette=tag.getList("palette",Tag.TAG_COMPOUND);
+            var states=new BlockState[palette.size()];
+            for(int i=0;i<states.length;i++) states[i]=NbtUtils.readBlockState(lookup,palette.getCompound(i));
+            for(var entry:tag.getList("blocks",Tag.TAG_COMPOUND)) {
+                var block=(CompoundTag)entry;
+                var state=states[block.getInt("state")];
+                if(state.is(Blocks.WATER)) continue;
+                var local=block.getList("pos",Tag.TAG_INT);
+                int x=p.x()+local.getInt(0),y=p.y()+local.getInt(1),z=p.z()+local.getInt(2);
+                if(state.isAir() || state.hasBlockEntity() || !fitsInCity(x,y,z,DATA)
+                        || !avoidsTrench(x,z,DATA) || !avoidsBossArena(x,z,DATA)
+                        || !preservesSubmarineChannel(x,y,z,DATA)
+                        || result.put(center.offset(x,y,z),state)!=null)
+                    throw new IOException("Invalid placement at "+x+","+y+","+z);
+            }
+        } catch(IOException | RuntimeException ex) {
+            Solarion.LOGGER.error("Cannot place "+p.id(),ex);
+            return false;
+        }
+        return true;
     }
 
     static void place(ServerLevel w,Map<BlockPos,BlockState> plan) {

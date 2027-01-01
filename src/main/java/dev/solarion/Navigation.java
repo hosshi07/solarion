@@ -182,8 +182,8 @@ public final class Navigation {
         var site=CaveSite.get(world);
         site.tick(world);
         var sea=DeepSeaCity.get(world);
-        sea.tick(world,sea.area()==null && world.players().stream().anyMatch(p->
-                p.isAlive() && !p.isSpectator() && "DEEP_SEA".equals(state(p).getString("route"))));
+        // The overworld has one shared site, independent of individual route selections.
+        sea.tick(world,!server.getPlayerList().getPlayers().isEmpty());
         var temple=LawTemple.get(world);
         temple.tick(world);
         for (var p:server.getPlayerList().getPlayers()) {
@@ -397,8 +397,9 @@ public final class Navigation {
                 out.putBoolean("seaVisited",a.getBoolean("seaVisited"));
                 out.putBoolean("seaVictory",sea.won(p.getUUID()));
                 out.putBoolean("seaReward",sea.claimed(p.getUUID()));
-            }
-            if (guided && sea.area()==null) {
+            } else if (guided && sea.destination()!=null) {
+                out.putLong("deep_sea",sea.destination().asLong());
+            } else if (guided) {
                 if (sea.failed()) out.putBoolean("seaFailed",true);
                 else {
                     out.putInt("seaStep",sea.searchStep());

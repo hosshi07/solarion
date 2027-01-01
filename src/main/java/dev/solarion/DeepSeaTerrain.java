@@ -33,7 +33,7 @@ final class DeepSeaTerrain {
         return true;
     }
 
-    private static int east() { return DATA.bossOffset()+DATA.bossRadius()+2; }
+    static int east() { return DATA.bossOffset()+DATA.bossRadius()+2; }
 
     static boolean touches(BlockPos center,int cx,int cz) {
         int x=cx*16-center.getX(), z=cz*16-center.getZ();
@@ -57,10 +57,9 @@ final class DeepSeaTerrain {
         return false;
     }
 
-    enum Check { WAIT, UNSAFE, GENERATED }
-    static Check tryGenerate(ServerLevel w,BlockPos center) {
-        if (!ocean(w,center)) return Check.UNSAFE;
-        int r=DATA.extent(), sea=w.getSeaLevel();
+    enum Check { WAIT, UNSAFE, READY }
+    static Check chunks(ServerLevel w,BlockPos center,boolean reserved) {
+        int r=DATA.extent();
         boolean waiting=false;
         var min=new ChunkPos(center.offset(-r,0,-r));
         var max=new ChunkPos(center.offset(east(),0,r));
@@ -68,6 +67,7 @@ final class DeepSeaTerrain {
             if(!touches(center,x,z)) continue;
             var c=w.getChunkSource().getChunkNow(x,z);
             if (c==null) { waiting=true; continue; }
+            if(reserved) continue;
             if (c.getInhabitedTime()!=0) return Check.UNSAFE;
             // A shipwreck above the sealed roof does not intersect the excavation.
             for(var start:c.getAllStarts().values()) if(start.isValid()) {
@@ -76,24 +76,21 @@ final class DeepSeaTerrain {
                     return Check.UNSAFE;
             }
         }
-        if (waiting) return Check.WAIT;
+        return waiting?Check.WAIT:Check.READY;
+    }
+
+    static boolean safeColumn(ServerLevel w,BlockPos center,int x,int z) {
+        int sea=w.getSeaLevel();
+        boolean trench=shaft(x,z,1)<=1.5;
+        int wx=center.getX()+x,wz=center.getZ()+z;
         var pos=new BlockPos.MutableBlockPos();
-        int bottom=center.getY()-DATA.halfHeight()-1;
-        for(int x=center.getX()-r;x<=center.getX()+east();x++) for(int z=center.getZ()-r;z<=center.getZ()+r;z++) {
-            // Only the trench reaches the surface. The rest stays below a sealed ceiling.
-            boolean trench=shaft(x-center.getX(),z-center.getZ(),1)<=1.5;
-            if (!trench && !shell(x-center.getX(),z-center.getZ())) continue;
-            if (trench && (w.getHeight(Heightmap.Types.WORLD_SURFACE,x,z)!=sea
-                    || w.getHeight(Heightmap.Types.OCEAN_FLOOR,x,z)>sea-DATA.minDepth()
-                    || !w.getFluidState(pos.set(x,sea-1,z)).is(net.minecraft.tags.FluidTags.WATER))) return Check.UNSAFE;
-            int top=trench?sea:center.getY()+DATA.halfHeight()+2;
-            for(int y=bottom;y<top;y++) if (!natural(w.getBlockState(pos.set(x,y,z)))) return Check.UNSAFE;
-        }
-        var plan=DeepSeaBuildings.plan(w,center);
-        if (plan.isEmpty()) return Check.UNSAFE;
-        build(w,center);
-        DeepSeaBuildings.place(w,plan);
-        return Check.GENERATED;
+        if (trench && (w.getHeight(Heightmap.Types.WORLD_SURFACE,wx,wz)!=sea
+                || w.getHeight(Heightmap.Types.OCEAN_FLOOR,wx,wz)>sea-DATA.minDepth()
+                || !w.getFluidState(pos.set(wx,sea-1,wz)).is(net.minecraft.tags.FluidTags.WATER))) return false;
+        int top=trench?sea:center.getY()+DATA.halfHeight()+2;
+        for(int y=center.getY()-DATA.halfHeight()-1;y<top;y++)
+            if (!natural(w.getBlockState(pos.set(wx,y,wz)))) return false;
+        return true;
     }
 
     static boolean natural(BlockState s) {
@@ -153,64 +150,71 @@ final class DeepSeaTerrain {
         return Blocks.DEEPSLATE.defaultBlockState();
     }
 
-    private static void build(ServerLevel w,BlockPos center) {
-        int r=DATA.extent(), h=DATA.halfHeight(), top=w.getSeaLevel()-center.getY()-1;
+    static void buildColumn(ServerLevel w,BlockPos center,int x,int z,java.util.Map<BlockPos,BlockState> buildings) {
+        int h=DATA.halfHeight(), top=w.getSeaLevel()-center.getY()-1;
         var pos=new BlockPos.MutableBlockPos();
         var water=Blocks.WATER.defaultBlockState();
         var light=DeepSeaBlocks.CANAL_MARKER.get().defaultBlockState();
         var trim=DeepSeaBlocks.GILDED_CORNICE.get().defaultBlockState();
-        for(int x=-r;x<=east();x++) for(int z=-r;z<=r;z++) {
-            boolean trench=shaft(x,z,1)<=1.5;
-            if(!shell(x,z) && !trench) continue;
-            double d=Math.hypot(x,z), b=Math.hypot(x-DATA.bossOffset(),z);
-            boolean city=d<=DATA.cityRadius(), arena=b<=DATA.bossRadius();
-            boolean passage=x>=0 && x<=DATA.bossOffset() && Math.abs(z)<=DATA.passageRadius();
-            int arch=passage?(int)Math.sqrt(DATA.passageRadius()*DATA.passageRadius()-z*z):-1;
-            int floor=city?floor(x,z):-arch-1;
-            int roof=city?h-(int)Math.round(3+2*Math.sin(x*.13)+Math.cos(z*.17)):arch;
-            if(city && passage && d>DATA.cityRadius()-DATA.terraceBlend()) {
-                double f=(DATA.cityRadius()-d)/DATA.terraceBlend();
-                floor=(int)Math.round(f*floor-(1-f)*(arch+1));
-                roof=(int)Math.round(f*roof+(1-f)*arch);
+        boolean trench=shaft(x,z,1)<=1.5;
+        double d=Math.hypot(x,z), b=Math.hypot(x-DATA.bossOffset(),z);
+        boolean city=d<=DATA.cityRadius(), arena=b<=DATA.bossRadius();
+        boolean passage=x>=0 && x<=DATA.bossOffset() && Math.abs(z)<=DATA.passageRadius();
+        int arch=passage?(int)Math.sqrt(DATA.passageRadius()*DATA.passageRadius()-z*z):-1;
+        int floor=city?floor(x,z):-arch-1;
+        int roof=city?h-(int)Math.round(3+2*Math.sin(x*.13)+Math.cos(z*.17)):arch;
+        if(city && passage && d>DATA.cityRadius()-DATA.terraceBlend()) {
+            double f=(DATA.cityRadius()-d)/DATA.terraceBlend();
+            floor=(int)Math.round(f*floor-(1-f)*(arch+1));
+            roof=(int)Math.round(f*roof+(1-f)*arch);
+        }
+        if(arena) {
+            floor=-h-1+(int)Math.round(1.5+Math.sin(x*.16)+.5*Math.cos(z*.32));
+            roof=h;
+        }
+        double angle=Math.atan2(z,x-DATA.bossOffset());
+        // Inlaid tidal rose and scalloped bands are flush with the seabed.
+        double scale=b/DATA.bossRadius();
+        double petal=.41+.18*Math.cos(8*angle);
+        boolean ring=arena && (Math.abs(b-DATA.bossRadius()+3)<.65
+                || Math.abs(scale-petal)<.014 || Math.abs(scale-.68)<.012 || b<2);
+        boolean mosaic=arena && (scale<petal || scale>.68 && scale<.75);
+        boolean fluted=!arena && b<=DATA.bossRadius()+2;
+        double pier=Math.abs(Math.sin(angle*12));
+        int crown=(int)Math.round(h*(.42+.32*Math.cos(angle*24)));
+        boolean path=z==0 && x>=-DATA.entranceOffset() && !arena;
+        boolean beacon=x%DATA.beaconSpacing()==0;
+        boolean rib=passage && !city && !arena && beacon;
+        int high=d>DATA.cityRadius()+1 && b>DATA.bossRadius()+2?DATA.passageRadius()+1:h+1;
+        for(int y=-high;y<=(trench?top:high);y++) {
+            pos.setWithOffset(center,x,y,z);
+            var old=w.getBlockState(pos);
+            // The full preflight rejected artificial blocks before reservation. Between batches
+            // water can turn lava into cobble or obsidian. Only accept these products in untouched
+            // chunks, and never skip an entire column when one protected block has appeared.
+            if(!natural(old)) {
+                if(!old.is(Blocks.COBBLESTONE) && !old.is(Blocks.OBSIDIAN)) continue;
+                var chunk=w.getChunkSource().getChunkNow(pos.getX()>>4,pos.getZ()>>4);
+                if(chunk==null || chunk.getInhabitedTime()!=0) continue;
             }
-            if(arena) {
-                floor=-h-1+(int)Math.round(1.5+Math.sin(x*.16)+.5*Math.cos(z*.32));
-                roof=h;
-            }
-            double angle=Math.atan2(z,x-DATA.bossOffset());
-            // Inlaid tidal rose and scalloped bands are flush with the seabed.
-            double scale=b/DATA.bossRadius();
-            double petal=.41+.18*Math.cos(8*angle);
-            boolean ring=arena && (Math.abs(b-DATA.bossRadius()+3)<.65
-                    || Math.abs(scale-petal)<.014 || Math.abs(scale-.68)<.012 || b<2);
-            boolean mosaic=arena && (scale<petal || scale>.68 && scale<.75);
-            boolean fluted=!arena && b<=DATA.bossRadius()+2;
-            double pier=Math.abs(Math.sin(angle*12));
-            int crown=(int)Math.round(h*(.42+.32*Math.cos(angle*24)));
-            boolean path=z==0 && x>=-DATA.entranceOffset() && !arena;
-            boolean beacon=x%DATA.beaconSpacing()==0;
-            boolean rib=passage && !city && !arena && beacon;
-            int high=d>DATA.cityRadius()+1 && b>DATA.bossRadius()+2?DATA.passageRadius()+1:h+1;
-            for(int y=-high;y<=(trench?top:high);y++) {
-                pos.setWithOffset(center,x,y,z);
-                var old=w.getBlockState(pos);
-                BlockState next;
-                if(trench && y>=0 && shaft(x,z,Math.max(0,(y-h)/(double)(top-h)))<=1) next=water;
-                else if(y>high) {
-                    if(!old.isAir() && !old.is(Blocks.GRAVEL) && !old.is(Blocks.SAND)) continue;
-                    if(old.isAir() && center.getY()+y>=w.getSeaLevel()-DATA.minDepth()) continue;
-                    next=Blocks.STONE.defaultBlockState();
-                } else if(y>floor && y<=roof && (city || arena || passage)) next=water;
-                else if(y==floor && (path || ring)) next=beacon || ring?light:trim;
-                else if(rib && Math.abs(Math.hypot(y,z)-DATA.passageRadius()-1)<.8) next=light;
-                else if(arena && y==floor && mosaic)
-                    next=pier<.18?trim:DeepSeaBlocks.MOSAIC_TILE.get().defaultBlockState();
-                else if(fluted && (Math.abs(y)==crown || pier<.15 && y%6==0)) next=light;
-                else if(fluted && (Math.abs(Math.abs(y)-crown)==1 || pier<.28)) next=trim;
-                else if(fluted && Math.abs(y)<crown) next=DeepSeaBlocks.CARVED_RELIEF.get().defaultBlockState();
-                else next=rock(x,y,z,y==floor);
-                if (old!=next) w.setBlock(pos,next,Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE);
-            }
+            BlockState next;
+            if(trench && y>=0 && shaft(x,z,Math.max(0,(y-h)/(double)(top-h)))<=1) next=water;
+            else if(y>high) {
+                if(!old.isAir() && !old.is(Blocks.GRAVEL) && !old.is(Blocks.SAND)) continue;
+                if(old.isAir() && center.getY()+y>=w.getSeaLevel()-DATA.minDepth()) continue;
+                next=Blocks.STONE.defaultBlockState();
+            } else if(y>floor && y<=roof && (city || arena || passage)) next=water;
+            else if(y==floor && (path || ring)) next=beacon || ring?light:trim;
+            else if(rib && Math.abs(Math.hypot(y,z)-DATA.passageRadius()-1)<.8) next=light;
+            else if(arena && y==floor && mosaic)
+                next=pier<.18?trim:DeepSeaBlocks.MOSAIC_TILE.get().defaultBlockState();
+            else if(fluted && (Math.abs(y)==crown || pier<.15 && y%6==0)) next=light;
+            else if(fluted && (Math.abs(Math.abs(y)-crown)==1 || pier<.28)) next=trim;
+            else if(fluted && Math.abs(y)<crown) next=DeepSeaBlocks.CARVED_RELIEF.get().defaultBlockState();
+            else next=rock(x,y,z,y==floor);
+            // Write the final state once, including any template block at this height.
+            if(next==water) next=buildings.getOrDefault(pos,water);
+            if (old!=next) w.setBlock(pos,next,Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE);
         }
     }
 }

@@ -33,6 +33,38 @@ public class DeepSeaTest {
         assertEquals(43,site.save(new CompoundTag()).getInt("cursor"));
     }
 
+    @Test public void reservationIsNavigableButDoesNotEnableAnUnfinishedCity() {
+        var work=new DeepSeaGeneration(area.center()).save();
+        var tag=new CompoundTag();
+        tag.put("work",work);
+        var searching=new DeepSeaCity(tag);
+        assertNull(searching.destination());
+        assertNull(searching.area());
+        work.putBoolean("reserved",true);
+        work.putInt("built",DeepSeaGeneration.COLUMNS/2);
+        var building=new DeepSeaCity(tag);
+        assertEquals(area.entrance(),building.destination());
+        assertNull(building.area());
+        assertNull(building.home());
+        assertFalse(building.spawn(boss,area.boss()));
+        var saved=building.save(new CompoundTag());
+        assertFalse(saved.getBoolean("generated"));
+        assertEquals(work,saved.getCompound("work"));
+        var resumed=new DeepSeaCity(saved);
+        assertEquals(building.destination(),resumed.destination());
+        assertNull(resumed.area());
+    }
+
+    @Test public void completedSiteTakesPrecedenceOverStaleWork() {
+        var tag=generated().save(new CompoundTag());
+        var work=new DeepSeaGeneration(area.center().east(400)).save();
+        work.putBoolean("reserved",true);
+        tag.put("work",work);
+        var loaded=new DeepSeaCity(tag);
+        assertEquals(area.entrance(),loaded.destination());
+        assertFalse(loaded.save(new CompoundTag()).contains("work"));
+    }
+
     @Test public void submergedEntranceAndArena() {
         assertEquals(area,generated().area());
         assertFalse(area.inside(area.entrance().atY(63)));

@@ -4,12 +4,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 
 record DeepSeaRules(int searchMin,int searchMax,int stride,int samplesPerTick,int attempts,
-                    int waitTicks,int minDepth,int centerY,int cityRadius,int halfHeight,
+                    int checkColumns,int buildColumns,int budgetMicros,int waitTicks,int minDepth,int centerY,int cityRadius,int halfHeight,
                     int entranceOffset,int shaftWidth,int shaftLength,int flare,int bossOffset,int bossRadius,int passageRadius,
                     int floorDepth,int relief,int terraceBlend,int beaconSpacing) {
     static final DeepSeaRules DATA=FormDefinitions.read("/solarion-deep-sea.json",DeepSeaRules.class);
     DeepSeaRules {
-        if (stride<=0 || searchMin<0 || searchMax<=searchMin || searchMax<stride || samplesPerTick<=0
+        if (checkColumns<=0 || buildColumns<=0 || budgetMicros<=0 || stride<=0 || searchMin<0 || searchMax<=searchMin || searchMax<stride || samplesPerTick<=0
                 || attempts<=0 || waitTicks<=0 || minDepth<=0 || halfHeight<1 || cityRadius<1
                 || bossRadius<1 || bossOffset-bossRadius<=cityRadius || passageRadius<1
                 || passageRadius>=Math.min(halfHeight,bossRadius) || floorDepth+relief>halfHeight

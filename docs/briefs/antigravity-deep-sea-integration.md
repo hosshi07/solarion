@@ -14,7 +14,7 @@
 
 ## 1. 建築を置ける範囲
 
-サーバーのオーバーワールドに1か所。Navigation.select の DEEP_SEA から Navigation.tick → DeepSeaCity.tick → DeepSeaTerrain.tryGenerate と進む。生成成功後に保存される Area を参照する。
+サーバーのオーバーワールドに1か所。参加後に Navigation.tick → DeepSeaCity.tick → [DeepSeaGeneration.step](../../src/main/java/dev/solarion/DeepSeaGeneration.java) で事前探索と分割生成を進める。ナビ用の destination() は安全確認後から使えるが、ボスや敵の処理は必ず完成後の area() を参照する。
 
 ```java
 if (world.dimension() != Level.OVERWORLD) return;
@@ -39,7 +39,7 @@ var inArena = area.arena(pos);
 
 **配置処理**　[DeepSeaBuildings](../../src/main/java/dev/solarion/DeepSeaBuildings.java) が DeepSeaArchitecture.CITY の指定に従い、data/solarion/structures/deep_sea/ 配下の単一パレットNBTを読み込む。水を除いた全ブロックを配置前に検査する。外周の大聖堂と水道橋も使用する。
 
-[DeepSeaTerrain](../../src/main/java/dev/solarion/DeepSeaTerrain.java) で地形の安全確認、テンプレート検査、地形生成、建物配置の順に処理する。旧保存分は現行と同じ区域寸法・位置関係で建物範囲がすべて水源、プレイヤー・潜水艦が範囲外の場合のみ一度追加する。小さい都は変更しない。ナビの「海域」は検査候補番号と試行上限を表示し、生成成功後に入口を案内する。
+[DeepSeaTerrain](../../src/main/java/dev/solarion/DeepSeaTerrain.java) で地形の安全確認、テンプレート検査、地形生成、建物配置の順に処理する。旧保存分は現行と同じ区域寸法・位置関係で建物範囲がすべて水源、プレイヤー・潜水艦が範囲外の場合のみ一度追加する。小さい都は変更しない。ナビの「海域」は検査候補番号と試行上限を表示し、安全確認後は建設中でも入口を案内する。
 
 ## 2. 敵と攻略素材
 

@@ -5,7 +5,6 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.TicketType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -21,8 +20,8 @@ final class DeepSeaCity extends SavedData {
     private boolean furnished;
     int searchStep() { return attempts+1; }
     int searchLimit() { return DATA.attempts(); }
-    private BlockPos candidate;
-    private long started;
+    private DeepSeaGeneration generation;
+    private boolean online;
     private Phase phase;
     private UUID boss;
     private final CompoundTag rewards, rematches, missingArmor;
@@ -36,6 +35,7 @@ final class DeepSeaCity extends SavedData {
     DeepSeaCity(CompoundTag t) {
         if (t.getBoolean("generated") && t.contains("area")) area=DeepSeaRules.Area.load(t.getCompound("area"));
         furnished=t.getBoolean("furnished");
+        if(area==null && t.contains("work")) generation=DeepSeaGeneration.load(t.getCompound("work"));
         cursor=t.getInt("cursor");
         attempts=t.getInt("attempts");
         phase=t.contains("phase") ? Phase.valueOf(t.getString("phase")) : Phase.DORMANT;
@@ -51,6 +51,7 @@ final class DeepSeaCity extends SavedData {
         t.putBoolean("generated",area!=null);
         if (area!=null) t.put("area",area.save());
         t.putBoolean("furnished",furnished);
+        if(generation!=null) t.put("work",generation.save());
         t.putInt("cursor",cursor);
         t.putInt("attempts",attempts);
         t.putString("phase",phase.name());
@@ -62,30 +63,15 @@ final class DeepSeaCity extends SavedData {
     }
 
     DeepSeaRules.Area area() { return area; }
+    BlockPos destination() {
+        if(area!=null) return area.entrance();
+        return generation==null?null:generation.entrance();
+    }
     boolean failed() { return area==null && attempts>=DATA.attempts(); }
     void retry() {
         if (failed()) { attempts=0; setDirty(); }
     }
-    private static int ticketRadius() {
-        return 1+Math.floorDiv(DATA.extent()+8,16);
-    }
-    private void tickets(ServerLevel w,boolean add) {
-        // Cover both basins and the joining channel without loading the full enclosing square.
-        int step=DATA.cityRadius();
-        for(int x=0;x<DATA.bossOffset();x+=step) ticket(w,candidate.east(x),ticketRadius(),add);
-        ticket(w,candidate.east(DATA.bossOffset()),2+(DATA.bossRadius()+1)/16,add);
-    }
-    private static void ticket(ServerLevel w,BlockPos p,int radius,boolean add) {
-        if(add) w.getChunkSource().addRegionTicket(TicketType.PORTAL,new ChunkPos(p),radius,p);
-        else w.getChunkSource().removeRegionTicket(TicketType.PORTAL,new ChunkPos(p),radius,p);
-    }
-    private void release(ServerLevel w) {
-        if (candidate!=null) {
-            tickets(w,false);
-            candidate=null;
-        }
-    }
-    void tick(ServerLevel w,boolean requested) {
+    void tick(ServerLevel w,boolean playersOnline) {
         if (area!=null) {
             if (!furnished && DeepSeaBuildings.canInspect(w,area) && area.equals(DATA.at(area.center()))) {
                 furnished=DeepSeaBuildings.upgrade(w,area.center());
@@ -100,18 +86,26 @@ final class DeepSeaCity extends SavedData {
             }
             return;
         }
-        if (!requested || failed()) { release(w); return; }
-        if (candidate!=null) {
-            var check=DeepSeaTerrain.tryGenerate(w,candidate);
-            if (check==DeepSeaTerrain.Check.WAIT && w.getGameTime()-started<DATA.waitTicks()) return;
-            try {
-                if (check==DeepSeaTerrain.Check.GENERATED) {
-                    area=DATA.at(candidate);
+        if(!playersOnline) {
+            if(generation!=null) generation.pause(w);
+            online=false;
+            return;
+        }
+        // One bounded search per session. Explicit retry still works after exhaustion.
+        if(!online) { online=true; retry(); }
+        if(failed()) return;
+        if(generation!=null) {
+            var result=generation.step(w);
+            if(result==DeepSeaGeneration.Result.COMPLETE || result==DeepSeaGeneration.Result.UNSAFE) {
+                generation.pause(w);
+                if(result==DeepSeaGeneration.Result.COMPLETE) {
+                    area=DATA.at(generation.center);
                     furnished=true;
                     Solarion.LOGGER.info("Deep sea city at {}, trench {}",area.center(),area.entrance());
                 } else attempts++;
-                setDirty();
-            } finally { release(w); }
+                generation=null;
+            }
+            if(result!=DeepSeaGeneration.Result.WAIT) setDirty();
             return;
         }
         var spawn=w.getSharedSpawnPos();
@@ -126,9 +120,7 @@ final class DeepSeaCity extends SavedData {
             if (distance<DATA.searchMin()) continue;
             var pos=new ChunkPos(spawn.offset(offset)).getMiddleBlockPosition(DATA.centerY());
             if (!DeepSeaTerrain.ocean(w,pos) || DeepSeaTerrain.occupied(w,pos)) continue;
-            candidate=pos;
-            started=w.getGameTime();
-            tickets(w,true);
+            generation=new DeepSeaGeneration(pos);
             break;
         }
         setDirty();
