@@ -86,11 +86,12 @@ final class TravelCrystal extends Block implements EntityBlock {
             }
         }
         void remove(long pos){entries.remove(Long.toString(pos));setDirty();}
-        CompoundTag list(UUID player) {
+        CompoundTag list(UUID player) {return list(player,false);}
+        CompoundTag list(UUID player,boolean all) {
             var result=new CompoundTag();
             for(String key:entries.getAllKeys()) {
                 var entry=entries.getCompound(key);
-                if(!entry.getCompound("players").getBoolean(player.toString())) continue;
+                if(!all && !entry.getCompound("players").getBoolean(player.toString())) continue;
                 var row=new CompoundTag();
                 row.putString("name",entry.getString("name"));
                 row.putLong("pos",entry.getLong("pos"));
@@ -136,7 +137,7 @@ final class TravelCrystal extends Block implements EntityBlock {
         if(Navigation.visitForge(p,request))return;
         var entry=Directory.of(p.serverLevel()).get(request.pos().asLong());
         if(!entry.hasUUID("id") || !entry.getUUID("id").equals(request.id())
-                || !entry.getCompound("players").getBoolean(p.getStringUUID())) return;
+                || !DebugAccess.mapping(p) && !entry.getCompound("players").getBoolean(p.getStringUUID())) return;
         Navigation.warpTo(p,request.pos(),true);
     }
     @Override public void onRemove(BlockState old,Level level,BlockPos pos,BlockState next,boolean moving) {

@@ -75,8 +75,9 @@ public final class MarkingClient {
         if (!erosion && !boss && !companion && !Exploration.scanned(mob)) return;
         var pose=new PoseStack();
         if (stripScale) {
-            var t = sourcePose.last().pose().getTranslation(new org.joml.Vector3f());
-            pose.translate(t.x, t.y, t.z);
+            var m = new org.joml.Matrix4f(sourcePose.last().pose()).normalize3x3();
+            pose.last().pose().set(m);
+            pose.last().normal().set(m);
         } else {
             pose.last().pose().set(sourcePose.last().pose());
             pose.last().normal().set(sourcePose.last().normal());

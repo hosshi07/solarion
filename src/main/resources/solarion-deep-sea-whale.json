@@ -68,6 +68,48 @@
     "mouthForwardOffset": 10.5,
     "mouthHeightOffset": 3.0
   },
+  "pillars": {
+    "damage": 22.0,
+    "knockback": 0.95,
+    "windupTicks": 24,
+    "activeTicks": 22,
+    "recoveryTicks": 14,
+    "cooldownTicks": 170,
+    "minRange": 8.0,
+    "maxRange": 46.0,
+    "count": 4,
+    "radius": 3.8,
+    "height": 26.0
+  },
+  "barrage": {
+    "damage": 16.0,
+    "knockback": 0.65,
+    "windupTicks": 14,
+    "activeTicks": 26,
+    "recoveryTicks": 16,
+    "cooldownTicks": 145,
+    "minRange": 10.0,
+    "maxRange": 48.0,
+    "orbCount": 6,
+    "hoverTicks": 16,
+    "orbSpeed": 1.18,
+    "orbLifetimeTicks": 72,
+    "burstRadius": 3.2
+  },
+  "maelstrom": {
+    "damage": 30.0,
+    "knockback": 1.75,
+    "windupTicks": 42,
+    "activeTicks": 14,
+    "recoveryTicks": 16,
+    "cooldownTicks": 220,
+    "minRange": 6.0,
+    "maxRange": 28.0,
+    "pullRadius": 18.0,
+    "burstRadius": 13.5,
+    "pullStrength": 0.085,
+    "forwardOffset": 8.0
+  },
   "deathSinkSpeed": 0.06,
   "deathFadeTicks": 50
 }

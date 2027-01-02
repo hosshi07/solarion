@@ -1,11 +1,14 @@
 package dev.solarion;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -40,16 +43,22 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 /**
  * Colossal Deep Sea Whale Boss 「ザ・アビス」 (solarion:deep_sea_whale).
  *
- * Intentionally does NOT extend DeepSeaAquaticMob so DeepSeaPopulation never counts it.
- * Intentionally does NOT touch boss defeat records, progression caps, rewards, DeepPressure,
- * or DeepSeaCity — standalone /summon works cleanly and Codex can attach arena lifecycle hooks
- * via setArenaHome / setReturning / isReturning.
+ * Moveset (6 distinct attacks, all numbers externalized in solarion-deep-sea-whale.json):
+ *   1. Linear Rush         (ACT_RUSH)        - 3D swaying violet corridor + bow-wake ring
+ *   2. Tail Sweep          (ACT_TAIL_SWEEP)  - crescent violet slash + subtle smoke/bubble wake
+ *   3. Pressure Roar       (ACT_ROAR)        - 3D double-ring violet aurora wave (vertical dodge gap)
+ *   4. Abyssal Pillars     (ACT_PILLARS)     - 4 towering 26b swaying violet light columns
+ *   5. Spine Orb Barrage   (ACT_BARRAGE)     - 6 swaying violet light orbs from dorsal spine ridge
+ *   6. Abyssal Maelstrom   (ACT_MAELSTROM)   - inward vortex pull + massive violet light implosion
  */
 final class DeepSeaWhaleEntity extends Monster implements GeoEntity {
     static final int ACT_NONE = 0;
     static final int ACT_RUSH = 1;
     static final int ACT_TAIL_SWEEP = 2;
     static final int ACT_ROAR = 3;
+    static final int ACT_PILLARS = 4;
+    static final int ACT_BARRAGE = 5;
+    static final int ACT_MAELSTROM = 6;
 
     private static final EntityDataAccessor<Integer> ACTION_ID =
             SynchedEntityData.defineId(DeepSeaWhaleEntity.class, EntityDataSerializers.INT);
@@ -64,14 +73,9 @@ final class DeepSeaWhaleEntity extends Monster implements GeoEntity {
     private static final EntityDataAccessor<Integer> DEATH_TICKS =
             SynchedEntityData.defineId(DeepSeaWhaleEntity.class, EntityDataSerializers.INT);
 
-    private static final DustParticleOptions VIOLET_DOT =
-            new DustParticleOptions(new Vector3f(0.68f, 0.28f, 0.96f), 1.6f);
-    private static final DustParticleOptions MAGENTA_DOT =
-            new DustParticleOptions(new Vector3f(1.0f, 0.42f, 0.91f), 1.8f);
-    private static final DustParticleOptions CYAN_DOT =
-            new DustParticleOptions(new Vector3f(0.45f, 0.95f, 1.0f), 1.7f);
-    private static final DustParticleOptions NAVY_DOT =
-            new DustParticleOptions(new Vector3f(0.14f, 0.36f, 0.78f), 1.9f);
+    // Subtle mist/smoke dust reserved specifically for the Tail Sweep wake!
+    private static final DustParticleOptions TAIL_MIST =
+            new DustParticleOptions(new Vector3f(0.32f, 0.20f, 0.56f), 1.45f);
 
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.deep_sea_whale.idle");
     private static final RawAnimation SWIM = RawAnimation.begin().thenLoop("animation.deep_sea_whale.swim");
@@ -80,6 +84,9 @@ final class DeepSeaWhaleEntity extends Monster implements GeoEntity {
     private static final RawAnimation RUSH = RawAnimation.begin().thenPlayAndHold("animation.deep_sea_whale.attack_rush");
     private static final RawAnimation SWEEP = RawAnimation.begin().thenPlayAndHold("animation.deep_sea_whale.attack_tail_sweep");
     private static final RawAnimation ROAR = RawAnimation.begin().thenPlayAndHold("animation.deep_sea_whale.attack_roar");
+    private static final RawAnimation PILLARS = RawAnimation.begin().thenPlayAndHold("animation.deep_sea_whale.attack_pillars");
+    private static final RawAnimation BARRAGE = RawAnimation.begin().thenPlayAndHold("animation.deep_sea_whale.attack_barrage");
+    private static final RawAnimation MAELSTROM = RawAnimation.begin().thenPlayAndHold("animation.deep_sea_whale.attack_maelstrom");
     private static final RawAnimation RETURN_CLIP = RawAnimation.begin().thenLoop("animation.deep_sea_whale.returning");
     private static final RawAnimation HURT = RawAnimation.begin().thenPlay("animation.deep_sea_whale.hurt");
     private static final RawAnimation DEATH = RawAnimation.begin().thenPlayAndHold("animation.deep_sea_whale.death");
@@ -91,14 +98,19 @@ final class DeepSeaWhaleEntity extends Monster implements GeoEntity {
     private int arenaRadius = DeepSeaWhaleRules.DATA.defaultArenaRadius();
     private int arenaHalfHeight = DeepSeaWhaleRules.DATA.defaultHalfHeight();
 
-    private int rushCd = 90;
-    private int sweepCd = 70;
-    private int roarCd = 130;
+    private int rushCd = 85;
+    private int sweepCd = 65;
+    private int roarCd = 115;
+    private int pillarsCd = 95;
+    private int barrageCd = 80;
+    private int maelstromCd = 145;
+    private int lastAttackId = ACT_NONE;
+    private int barrageOrbsSpawned;
+
     private double orbitAngle;
     private double orbitDir = 1.0;
 
     private Vec3 rushDir = new Vec3(0, 0, -1);
-    private Vec3 rushStart = Vec3.ZERO;
     private float sweepCenterYawDeg;
     private Vec3 roarCenter = Vec3.ZERO;
 
@@ -169,6 +181,9 @@ final class DeepSeaWhaleEntity extends Monster implements GeoEntity {
         tag.putInt("WhaleArenaRadius", arenaRadius);
         tag.putInt("WhaleArenaHalfHeight", arenaHalfHeight);
         tag.putBoolean("WhaleReturning", isReturning());
+        var ids=new net.minecraft.nbt.ListTag();
+        contributors.forEach(id->ids.add(net.minecraft.nbt.NbtUtils.createUUID(id)));
+        tag.put("WhaleContributors",ids);
     }
 
     @Override public void readAdditionalSaveData(CompoundTag tag) {
@@ -177,6 +192,48 @@ final class DeepSeaWhaleEntity extends Monster implements GeoEntity {
         if (tag.contains("WhaleArenaRadius")) arenaRadius = Math.max(16, tag.getInt("WhaleArenaRadius"));
         if (tag.contains("WhaleArenaHalfHeight")) arenaHalfHeight = Math.max(8, tag.getInt("WhaleArenaHalfHeight"));
         entityData.set(RETURNING, tag.getBoolean("WhaleReturning"));
+        contributors.clear();
+        for(var id:tag.getList("WhaleContributors",net.minecraft.nbt.Tag.TAG_INT_ARRAY))
+            contributors.add(net.minecraft.nbt.NbtUtils.loadUUID(id));
+    }
+
+    private final java.util.Set<java.util.UUID> contributors = new java.util.HashSet<>();
+
+    @Override public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        float before = getHealth();
+        boolean hit = super.hurt(source, amount);
+        if (hit && getHealth() < before && isAlive()
+                && source.getEntity() instanceof net.minecraft.server.level.ServerPlayer player && !player.isSpectator())
+            contributors.add(player.getUUID());
+        return hit;
+    }
+
+    @Override public void die(net.minecraft.world.damagesource.DamageSource source) {
+        super.die(source);
+        if (!dead || !(level() instanceof ServerLevel w) || w.dimension()!=Level.OVERWORLD) return;
+        var city=DeepSeaCity.get(w);
+        if (!city.allowed(getUUID(),blockPosition())) return;
+        // The final blow runs inside super.hurt, before the damage tracker above returns.
+        var attacker=source.getEntity() instanceof Player p ? p : getKillCredit();
+        if (attacker instanceof net.minecraft.server.level.ServerPlayer killer && !killer.isSpectator())
+            contributors.add(killer.getUUID());
+        var participants=w.players().stream().filter(p->!p.isSpectator() && p.isAlive()
+                && contributors.contains(p.getUUID()) && city.area().arena(p.blockPosition())).toList();
+        if (participants.isEmpty()) {
+            city.abandon(getUUID());
+            return;
+        }
+        if (!city.defeat(getUUID(),participants.stream().map(Player::getUUID).toList())) return;
+        for (var p:participants) {
+            Encounters.syncAbyssVictory(p);
+            Solarion.update(p, data -> GrowthConfig.advance(data, Encounters.cap(p)));
+        }
+    }
+
+    @Override public void remove(RemovalReason reason) {
+        if (reason.shouldDestroy() && level() instanceof ServerLevel w && w.dimension()==Level.OVERWORLD)
+            DeepSeaCity.get(w).abandon(getUUID());
+        super.remove(reason);
     }
 
     @Override public boolean removeWhenFarAway(double distanceToClosestPlayer) { return false; }
@@ -185,7 +242,6 @@ final class DeepSeaWhaleEntity extends Monster implements GeoEntity {
     @Override public boolean isPushedByFluid() { return false; }
     @Override public boolean causeFallDamage(float dist, float mult, net.minecraft.world.damagesource.DamageSource src) { return false; }
 
-    /** Prevent frustum culling when only the head/snout is near the camera edge. */
     @Override public AABB getBoundingBoxForCulling() {
         return getBoundingBox().inflate(14.0, 5.0, 14.0);
     }
@@ -214,6 +270,8 @@ final class DeepSeaWhaleEntity extends Monster implements GeoEntity {
 
     private void startAction(int id, int duration) {
         hitThisAction.clear();
+        barrageOrbsSpawned = 0;
+        lastAttackId = id;
         entityData.set(ACTION_ID, id);
         entityData.set(ACTION_TICK, 0);
         entityData.set(ACTION_DURATION, Math.max(1, duration));
@@ -238,6 +296,9 @@ final class DeepSeaWhaleEntity extends Monster implements GeoEntity {
         if (rushCd > 0) rushCd--;
         if (sweepCd > 0) sweepCd--;
         if (roarCd > 0) roarCd--;
+        if (pillarsCd > 0) pillarsCd--;
+        if (barrageCd > 0) barrageCd--;
+        if (maelstromCd > 0) maelstromCd--;
 
         if (isReturning()) {
             Vec3 home = Vec3.atCenterOf(arenaHome);
@@ -257,7 +318,6 @@ final class DeepSeaWhaleEntity extends Monster implements GeoEntity {
         LivingEntity target = findTarget();
         setTarget(target);
         if (target == null) {
-            // Calm majestically circling cruise inside the safe arena radius
             orbitAngle += orbitDir * 0.014;
             double orbitR = Math.min(safeCenterRadius() * 0.65, 22.0);
             Vec3 goal = clampToArena(new Vec3(
@@ -268,47 +328,136 @@ final class DeepSeaWhaleEntity extends Monster implements GeoEntity {
             return;
         }
 
-        double dist = position().distanceTo(target.position());
-        // Select next attack when cooldowns allow
-        if (level() instanceof ServerLevel sl) {
-            if (sweepCd <= 0 && dist >= cfg.tailSweep().minRange() && dist <= cfg.tailSweep().maxRange()) {
-                sweepCenterYawDeg = getYRot() + 180.0f;
-                sweepCd = cfg.tailSweep().cooldownTicks();
-                startAction(ACT_TAIL_SWEEP, cfg.tailSweep().totalTicks());
-                sl.playSound(null, blockPosition(), SoundEvents.ELDER_GUARDIAN_AMBIENT, SoundSource.HOSTILE, 2.0f, 0.55f);
-                return;
-            }
-            if (roarCd <= 0 && dist >= cfg.roar().minRange() && dist <= cfg.roar().maxRange()) {
-                Vec3 fwd = forwardHorizontal();
-                roarCenter = position().add(fwd.scale(cfg.roar().mouthForwardOffset())).add(0.0, cfg.roar().mouthHeightOffset(), 0.0);
-                roarCd = cfg.roar().cooldownTicks();
-                startAction(ACT_ROAR, cfg.roar().totalTicks());
-                sl.playSound(null, blockPosition(), SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 2.4f, 0.62f);
-                return;
-            }
-            if (rushCd <= 0 && dist >= cfg.rush().minRange() && dist <= cfg.rush().maxRange()) {
-                Vec3 candidate = target.getEyePosition().subtract(position().add(0, cfg.rush().hitHeight() * 0.45, 0)).normalize();
-                if (hasClearRushPath(sl, position(), candidate, cfg.rush().checkDistance(),
-                        cfg.rush().checkHalfWidth(), cfg.rush().checkHeight())) {
-                    rushDir = candidate;
-                    rushStart = position();
-                    rushCd = cfg.rush().cooldownTicks();
-                    startAction(ACT_RUSH, cfg.rush().totalTicks());
-                    sl.playSound(null, blockPosition(), SoundEvents.ELDER_GUARDIAN_CURSE, SoundSource.HOSTILE, 1.8f, 0.5f);
-                    return;
-                }
-            }
+        if (level() instanceof ServerLevel sl && tryStartNextAttack(sl, target)) {
+            return;
         }
 
-        // Smooth 3D orbital swim around the player while staying strictly inside safeCenterRadius
         orbitAngle += orbitDir * 0.022;
         if (tickCount % 220 == 0 && random.nextBoolean()) orbitDir = -orbitDir;
+        double dist = position().distanceTo(target.position());
         double orbitR = Mth.clamp(dist * 0.85, cfg.orbitRadiusMin(), cfg.orbitRadiusMax());
         Vec3 goal = clampToArena(new Vec3(
                 target.getX() + Math.cos(orbitAngle) * orbitR,
                 target.getY() + 1.5 + Math.sin(orbitAngle * 1.5) * 3.0,
                 target.getZ() + Math.sin(orbitAngle) * orbitR));
         steerTowards(goal, cfg.cruiseSpeed(), cfg.maxYawRateDeg());
+    }
+
+    /** Picks among all 6 ready attacks with anti-repeat variety so the fight feels dynamic. */
+    private boolean tryStartNextAttack(ServerLevel sl, LivingEntity target) {
+        var cfg = DeepSeaWhaleRules.DATA;
+        double dist = position().distanceTo(target.position());
+        List<Integer> ready = new ArrayList<>(6);
+
+        if (sweepCd <= 0 && dist >= cfg.tailSweep().minRange() && dist <= cfg.tailSweep().maxRange())
+            ready.add(ACT_TAIL_SWEEP);
+        if (roarCd <= 0 && dist >= cfg.roar().minRange() && dist <= cfg.roar().maxRange())
+            ready.add(ACT_ROAR);
+        if (pillarsCd <= 0 && dist >= cfg.pillars().minRange() && dist <= cfg.pillars().maxRange())
+            ready.add(ACT_PILLARS);
+        if (barrageCd <= 0 && dist >= cfg.barrage().minRange() && dist <= cfg.barrage().maxRange())
+            ready.add(ACT_BARRAGE);
+        if (maelstromCd <= 0 && dist >= cfg.maelstrom().minRange() && dist <= cfg.maelstrom().maxRange())
+            ready.add(ACT_MAELSTROM);
+        if (rushCd <= 0 && dist >= cfg.rush().minRange() && dist <= cfg.rush().maxRange()) {
+            Vec3 cand = target.getEyePosition().subtract(position().add(0, cfg.rush().hitHeight() * 0.45, 0)).normalize();
+            if (hasClearRushPath(sl, position(), cand, cfg.rush().checkDistance(),
+                    cfg.rush().checkHalfWidth(), cfg.rush().checkHeight())) {
+                ready.add(ACT_RUSH);
+            }
+        }
+        if (ready.isEmpty()) return false;
+        if (ready.size() > 1) ready.remove(Integer.valueOf(lastAttackId));
+        int pick = ready.get(random.nextInt(ready.size()));
+
+        switch (pick) {
+            case ACT_TAIL_SWEEP -> {
+                var sw = cfg.tailSweep();
+                sweepCenterYawDeg = getYRot() + 180.0f;
+                sweepCd = sw.cooldownTicks();
+                startAction(ACT_TAIL_SWEEP, sw.totalTicks());
+                DeepSeaWhaleVfxEntity.spawn(sl, DeepSeaWhaleVfxEntity.TYPE_TAIL_ARC, position(), this,
+                        sw.windupTicks(), sw.activeTicks(), sw.recoveryTicks(),
+                        (float) sw.arcRadiusMax(), (float) sw.arcRadiusMin(), 0f,
+                        new Vec3(0, 1, 0), sweepCenterYawDeg, 0f, 0f, 0f, 0f);
+                sl.playSound(null, blockPosition(), SoundEvents.ELDER_GUARDIAN_AMBIENT, SoundSource.HOSTILE, 2.0f, 0.55f);
+            }
+            case ACT_ROAR -> {
+                var ro = cfg.roar();
+                Vec3 fwd = forwardHorizontal();
+                roarCenter = position().add(fwd.scale(ro.mouthForwardOffset())).add(0.0, ro.mouthHeightOffset(), 0.0);
+                roarCd = ro.cooldownTicks();
+                startAction(ACT_ROAR, ro.totalTicks());
+                DeepSeaWhaleVfxEntity.spawn(sl, DeepSeaWhaleVfxEntity.TYPE_ROAR_WAVE, roarCenter, this,
+                        ro.windupTicks(), ro.activeTicks(), ro.recoveryTicks(),
+                        (float) ro.ringEndRadius(), 0f, (float) ro.ringVerticalHalfBand(),
+                        fwd, getYRot(), 0f, 0f, 0f, 0f);
+                sl.playSound(null, blockPosition(), SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 2.4f, 0.62f);
+            }
+            case ACT_PILLARS -> {
+                var pl = cfg.pillars();
+                pillarsCd = pl.cooldownTicks();
+                startAction(ACT_PILLARS, pl.totalTicks());
+                double baseY = clampToArena(target.position()).y - 4.0;
+                // 1 pillar on target + (count - 1) flanking in a deep-sea constellation
+                for (int i = 0; i < pl.count(); i++) {
+                    Vec3 pos;
+                    if (i == 0) {
+                        pos = target.position();
+                    } else {
+                        double ang = (i - 1) * (Math.PI * 2.0 / Math.max(1, pl.count() - 1)) + random.nextDouble() * 0.6;
+                        double distOff = 8.5 + random.nextDouble() * 5.5;
+                        pos = target.position().add(Math.cos(ang) * distOff, 0, Math.sin(ang) * distOff);
+                    }
+                    Vec3 clamped = clampToArena(new Vec3(pos.x, baseY + 4.0, pos.z));
+                    DeepSeaWhaleVfxEntity.spawn(sl, DeepSeaWhaleVfxEntity.TYPE_LIGHT_PILLAR,
+                            new Vec3(clamped.x, clamped.y - 6.0, clamped.z), this,
+                            pl.windupTicks(), pl.activeTicks(), pl.recoveryTicks(),
+                            (float) pl.radius(), 0f, (float) pl.height(),
+                            new Vec3(0, 1, 0), 0f,
+                            (float) pl.damage(), (float) pl.knockback(), 0f, 0f);
+                }
+                sl.playSound(null, blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 2.4f, 0.52f);
+                sl.playSound(null, blockPosition(), SoundEvents.ELDER_GUARDIAN_CURSE, SoundSource.HOSTILE, 1.8f, 0.65f);
+            }
+            case ACT_BARRAGE -> {
+                var br = cfg.barrage();
+                barrageCd = br.cooldownTicks();
+                startAction(ACT_BARRAGE, br.totalTicks());
+                sl.playSound(null, blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.HOSTILE, 2.2f, 0.85f);
+            }
+            case ACT_MAELSTROM -> {
+                var ml = cfg.maelstrom();
+                maelstromCd = ml.cooldownTicks();
+                startAction(ACT_MAELSTROM, ml.totalTicks());
+                Vec3 fwd = forwardHorizontal();
+                Vec3 raw = position().lerp(target.position(), 0.58).add(fwd.scale(ml.forwardOffset() * 0.3));
+                Vec3 center = clampToArena(raw);
+                DeepSeaWhaleVfxEntity.spawn(sl, DeepSeaWhaleVfxEntity.TYPE_MAELSTROM,
+                        center.add(0, 2.5, 0), this,
+                        ml.windupTicks(), ml.activeTicks(), ml.recoveryTicks(),
+                        (float) ml.burstRadius(), 0f, 0f,
+                        new Vec3(0, 1, 0), getYRot(),
+                        (float) ml.damage(), (float) ml.knockback(),
+                        (float) ml.pullRadius(), (float) ml.pullStrength());
+                sl.playSound(null, blockPosition(), SoundEvents.BEACON_AMBIENT, SoundSource.HOSTILE, 2.5f, 0.52f);
+                sl.playSound(null, blockPosition(), SoundEvents.ELDER_GUARDIAN_AMBIENT, SoundSource.HOSTILE, 2.2f, 0.45f);
+            }
+            case ACT_RUSH -> {
+                var r = cfg.rush();
+                rushDir = target.getEyePosition().subtract(position().add(0, r.hitHeight() * 0.45, 0)).normalize();
+                rushCd = r.cooldownTicks();
+                startAction(ACT_RUSH, r.totalTicks());
+                DeepSeaWhaleVfxEntity.spawn(sl, DeepSeaWhaleVfxEntity.TYPE_RUSH_CORRIDOR,
+                        position().add(0, 1.0, 0), this,
+                        r.windupTicks(), r.activeTicks(), r.recoveryTicks(),
+                        (float) r.hitHalfWidth(), (float) r.checkDistance(), (float) r.hitHeight(),
+                        rushDir, getYRot(), 0f, 0f, 0f, 0f);
+                sl.playSound(null, blockPosition(), SoundEvents.ELDER_GUARDIAN_CURSE, SoundSource.HOSTILE, 1.9f, 0.52f);
+            }
+            default -> { return false; }
+        }
+        return true;
     }
 
     private void tickActiveAction() {
@@ -321,6 +470,17 @@ final class DeepSeaWhaleEntity extends Monster implements GeoEntity {
             case ACT_RUSH -> tickRush(sl, t);
             case ACT_TAIL_SWEEP -> tickTailSweep(sl, t);
             case ACT_ROAR -> tickRoar(sl, t);
+            case ACT_BARRAGE -> tickBarrage(sl, t);
+            case ACT_PILLARS, ACT_MAELSTROM -> {
+                setDeltaMovement(getDeltaMovement().scale(0.84));
+                LivingEntity tgt = getTarget();
+                if (tgt != null && tgt.isAlive()) {
+                    float desiredYaw = (float) (Mth.atan2(tgt.getZ() - getZ(), tgt.getX() - getX()) * (180.0 / Math.PI)) - 90.0f;
+                    setYRot(rotLerp(getYRot(), desiredYaw, (float) (DeepSeaWhaleRules.DATA.maxYawRateDeg() * 1.1)));
+                    yBodyRot = getYRot();
+                    yHeadRot = getYRot();
+                }
+            }
         }
 
         if (t + 1 >= dur) {
@@ -338,30 +498,11 @@ final class DeepSeaWhaleEntity extends Monster implements GeoEntity {
         yHeadRot = getYRot();
 
         if (t < r.windupTicks()) {
-            // Brake smoothly + show tail-to-head dorsal spine flare + twin pixel guide corridor
             setDeltaMovement(getDeltaMovement().scale(0.80));
-            if (t % 3 == 0) {
-                double frac = t / (double) Math.max(1, r.windupTicks());
-                Vec3 fwd = rushDir;
-                Vec3 side = new Vec3(-fwd.z, 0, fwd.x).normalize();
-                // Traveling cyan/magenta spine glow pulse from tail to head
-                Vec3 pulse = position().add(fwd.scale(-12.0 + 24.0 * frac)).add(0, 7.2, 0);
-                sl.sendParticles(MAGENTA_DOT, pulse.x, pulse.y, pulse.z, 6, 0.4, 0.6, 0.4, 0.02);
-                // Crisp pixel rail markers defining exact linear rush corridor
-                for (double d = 4.0; d <= r.checkDistance(); d += 3.5) {
-                    Vec3 c = position().add(fwd.scale(d)).add(0, 2.5, 0);
-                    sl.sendParticles(CYAN_DOT, c.x + side.x * r.hitHalfWidth(), c.y, c.z + side.z * r.hitHalfWidth(), 1, 0, 0, 0, 0);
-                    sl.sendParticles(CYAN_DOT, c.x - side.x * r.hitHalfWidth(), c.y, c.z - side.z * r.hitHalfWidth(), 1, 0, 0, 0, 0);
-                    if (((int) d) % 7 == 0) {
-                        sl.sendParticles(VIOLET_DOT, c.x, c.y, c.z, 1, 0.1, 0.1, 0.1, 0);
-                    }
-                }
-            }
             return;
         }
 
         if (t < r.windupTicks() + r.activeTicks()) {
-            // Stop immediately if ahead path hits a solid wall or exits the safe arena perimeter
             Vec3 ahead = position().add(rushDir.scale(2.8));
             if (!isBoxClear(sl, ahead, r.checkHalfWidth() * 0.72, r.checkHeight() * 0.72)
                     || horizontalDistFromHome(ahead) > safeCenterRadius() + 2.0) {
@@ -375,15 +516,11 @@ final class DeepSeaWhaleEntity extends Monster implements GeoEntity {
                 sl.playSound(null, blockPosition(), SoundEvents.DOLPHIN_SPLASH, SoundSource.HOSTILE, 2.2f, 0.48f);
             }
             if (t % 2 == 0) {
-                Vec3 side = new Vec3(-rushDir.z, 0, rushDir.x).normalize();
-                Vec3 wake = position().add(rushDir.scale(4.0)).add(0, 2.8, 0);
-                sl.sendParticles(CYAN_DOT, wake.x + side.x * 4.0, wake.y, wake.z + side.z * 4.0, 2, 0.25, 0.25, 0.25, 0.02);
-                sl.sendParticles(CYAN_DOT, wake.x - side.x * 4.0, wake.y, wake.z - side.z * 4.0, 2, 0.25, 0.25, 0.25, 0.02);
+                sl.sendParticles(ParticleTypes.BUBBLE_POP, getX(), getY() + 2.5, getZ(), 5, 3.0, 1.5, 3.0, 0.05);
             }
-            // Oriented snout/torso hurt check (each player hit at most once per rush)
             AABB box = getBoundingBox().inflate(r.hitHalfWidth() * 0.65, 1.5, r.hitHalfWidth() * 0.65)
                     .expandTowards(rushDir.scale(r.hitLength() * 0.75));
-            for (Player p : sl.getEntitiesOfClass(Player.class, box, this::canDamagePlayer)) {
+            for (LivingEntity p : sl.getEntitiesOfClass(LivingEntity.class, box, e -> DebugItems.combatTarget(this,e))) {
                 if (!hitThisAction.add(p.getUUID())) continue;
                 p.hurt(damageSources().mobAttack(this), (float) r.damage());
                 Vec3 kb = rushDir.scale(r.knockback());
@@ -393,7 +530,6 @@ final class DeepSeaWhaleEntity extends Monster implements GeoEntity {
             return;
         }
 
-        // Recovery brake
         setDeltaMovement(getDeltaMovement().scale(0.82));
     }
 
@@ -403,30 +539,23 @@ final class DeepSeaWhaleEntity extends Monster implements GeoEntity {
         double halfRad = Math.toRadians(sw.arcHalfAngleDeg());
         double centerRad = Math.toRadians(sweepCenterYawDeg + 90.0);
 
-        if (t < sw.windupTicks()) {
-            if (t % 3 == 0) {
-                for (int i = -6; i <= 6; i++) {
-                    double a = centerRad + (i / 6.0) * halfRad;
-                    double ex = getX() + Math.cos(a) * sw.arcRadiusMax();
-                    double ez = getZ() + Math.sin(a) * sw.arcRadiusMax();
-                    sl.sendParticles(i % 2 == 0 ? VIOLET_DOT : MAGENTA_DOT, ex, getY() + 2.8, ez, 1, 0, 0, 0, 0);
-                }
-            }
-            return;
-        }
-
-        if (t < sw.windupTicks() + sw.activeTicks()) {
+        if (t >= sw.windupTicks() && t < sw.windupTicks() + sw.activeTicks()) {
             double pFrac = (t - sw.windupTicks()) / (double) Math.max(1, sw.activeTicks() - 1);
             double sweepAng = centerRad - halfRad + pFrac * (2.0 * halfRad);
-            // Draw luminous arc trail matching the sweeping tail fluke
-            for (double rr = sw.arcRadiusMin(); rr <= sw.arcRadiusMax(); rr += 2.6) {
-                sl.sendParticles(CYAN_DOT, getX() + Math.cos(sweepAng) * rr, getY() + 2.8, getZ() + Math.sin(sweepAng) * rr, 2, 0.25, 0.35, 0.25, 0.02);
+            // Subtle smoke/mist & bubble wake reserved specifically for Tail Sweep!
+            for (double rr = sw.arcRadiusMin(); rr <= sw.arcRadiusMax(); rr += 3.2) {
+                double sx = getX() + Math.cos(sweepAng) * rr;
+                double sz = getZ() + Math.sin(sweepAng) * rr;
+                sl.sendParticles(TAIL_MIST, sx, getY() + 2.6, sz, 1, 0.35, 0.25, 0.35, 0.02);
+                if (((int) rr) % 6 == 0) {
+                    sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, sx, getY() + 2.4, sz, 1, 0.25, 0.2, 0.25, 0.01);
+                }
             }
             if (t == sw.windupTicks()) {
                 sl.playSound(null, blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 2.2f, 0.50f);
             }
             AABB search = getBoundingBox().inflate(sw.arcRadiusMax(), 4.5, sw.arcRadiusMax());
-            for (Player p : sl.getEntitiesOfClass(Player.class, search, this::canDamagePlayer)) {
+            for (LivingEntity p : sl.getEntitiesOfClass(LivingEntity.class, search, e -> DebugItems.combatTarget(this,e))) {
                 if (hitThisAction.contains(p.getUUID())) continue;
                 double dx = p.getX() - getX();
                 double dz = p.getZ() - getZ();
@@ -449,34 +578,9 @@ final class DeepSeaWhaleEntity extends Monster implements GeoEntity {
     private void tickRoar(ServerLevel sl, int t) {
         var ro = DeepSeaWhaleRules.DATA.roar();
         setDeltaMovement(getDeltaMovement().scale(0.84));
-        if (t < ro.windupTicks()) {
-            if (t % 2 == 0) {
-                // Converging pixel dots pulling into the swollen grooved throat
-                double rad = 6.5 * (1.0 - t / (double) Math.max(1, ro.windupTicks()));
-                for (int i = 0; i < 8; i++) {
-                    double a = i * (Math.PI / 4.0) + t * 0.25;
-                    sl.sendParticles(i % 2 == 0 ? CYAN_DOT : NAVY_DOT,
-                            roarCenter.x + Math.cos(a) * rad, roarCenter.y, roarCenter.z + Math.sin(a) * rad,
-                            1, 0, 0, 0, 0);
-                }
-            }
-            return;
-        }
-
-        if (t < ro.windupTicks() + ro.activeTicks()) {
+        if (t >= ro.windupTicks() && t < ro.windupTicks() + ro.activeTicks()) {
             double frac = (t - ro.windupTicks()) / (double) Math.max(1, ro.activeTicks() - 1);
             double ringR = Mth.lerp(frac, ro.ringStartRadius(), ro.ringEndRadius());
-            int count = 28;
-            for (int i = 0; i < count; i++) {
-                double a = i * (Math.PI * 2.0 / count);
-                double px = roarCenter.x + Math.cos(a) * ringR;
-                double pz = roarCenter.z + Math.sin(a) * ringR;
-                sl.sendParticles(i % 2 == 0 ? CYAN_DOT : VIOLET_DOT, px, roarCenter.y, pz, 1, 0.1, 0.15, 0.1, 0);
-                if (i % 4 == 0) {
-                    sl.sendParticles(NAVY_DOT, px, roarCenter.y - 1.2, pz, 1, 0.1, 0.1, 0.1, 0);
-                    sl.sendParticles(MAGENTA_DOT, px, roarCenter.y + 1.2, pz, 1, 0.1, 0.1, 0.1, 0);
-                }
-            }
             if (t == ro.windupTicks()) {
                 sl.playSound(null, blockPosition(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.HOSTILE, 2.0f, 0.55f);
             }
@@ -484,7 +588,7 @@ final class DeepSeaWhaleEntity extends Monster implements GeoEntity {
             AABB box = new AABB(
                     roarCenter.x - ringR - halfThick, roarCenter.y - ro.ringVerticalHalfBand(), roarCenter.z - ringR - halfThick,
                     roarCenter.x + ringR + halfThick, roarCenter.y + ro.ringVerticalHalfBand(), roarCenter.z + ringR + halfThick);
-            for (Player p : sl.getEntitiesOfClass(Player.class, box, this::canDamagePlayer)) {
+            for (LivingEntity p : sl.getEntitiesOfClass(LivingEntity.class, box, e -> DebugItems.combatTarget(this,e))) {
                 if (hitThisAction.contains(p.getUUID())) continue;
                 double dy = Math.abs(p.getEyeY() - roarCenter.y);
                 if (dy > ro.ringVerticalHalfBand()) continue;
@@ -499,6 +603,31 @@ final class DeepSeaWhaleEntity extends Monster implements GeoEntity {
                         p.hurtMarked = true;
                     }
                 }
+            }
+        }
+    }
+
+    private void tickBarrage(ServerLevel sl, int t) {
+        var br = DeepSeaWhaleRules.DATA.barrage();
+        setDeltaMovement(getDeltaMovement().scale(0.86));
+        LivingEntity tgt = getTarget();
+        if (tgt != null && tgt.isAlive()) {
+            float desiredYaw = (float) (Mth.atan2(tgt.getZ() - getZ(), tgt.getX() - getX()) * (180.0 / Math.PI)) - 90.0f;
+            setYRot(rotLerp(getYRot(), desiredYaw, (float) (DeepSeaWhaleRules.DATA.maxYawRateDeg() * 1.4)));
+            yBodyRot = getYRot();
+            yHeadRot = getYRot();
+        }
+        if (t >= br.windupTicks() && barrageOrbsSpawned < br.orbCount()) {
+            int interval = Math.max(2, br.activeTicks() / Math.max(1, br.orbCount()));
+            if ((t - br.windupTicks()) % interval == 0) {
+                int idx = barrageOrbsSpawned++;
+                Vec3 fwd = forwardHorizontal();
+                Vec3 side = new Vec3(-fwd.z, 0, fwd.x);
+                double along = -8.0 + (idx / (double) Math.max(1, br.orbCount() - 1)) * 16.0;
+                double lateral = (idx % 2 == 0 ? 1.0 : -1.0) * 3.8;
+                Vec3 spawnPos = position().add(fwd.scale(along)).add(side.scale(lateral)).add(0, 8.6, 0);
+                Vec3 drift = side.scale((idx % 2 == 0 ? 1.0 : -1.0) * 0.48).add(0, 0.36, 0);
+                DeepSeaAbyssOrbEntity.launch(sl, this, tgt, spawnPos, drift, idx * 1.15f, br);
             }
         }
     }
@@ -592,9 +721,11 @@ final class DeepSeaWhaleEntity extends Monster implements GeoEntity {
 
     private LivingEntity findTarget() {
         double range = DeepSeaWhaleRules.DATA.followRange();
-        Player best = null;
+        var forced=getTarget();
+        if(DebugItems.hostile(this,forced) && distanceToSqr(forced)<=range*range)return forced;
+        LivingEntity best = null;
         double bestDist = range * range;
-        for (Player p : level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(range, arenaHalfHeight + 8, range), this::canDamagePlayer)) {
+        for (LivingEntity p : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(range, arenaHalfHeight + 8, range), e -> DebugItems.combatTarget(this,e))) {
             double d = p.distanceToSqr(this);
             if (d < bestDist) {
                 bestDist = d;
@@ -602,10 +733,6 @@ final class DeepSeaWhaleEntity extends Monster implements GeoEntity {
             }
         }
         return best;
-    }
-
-    private boolean canDamagePlayer(Player p) {
-        return p.isAlive() && !p.isCreative() && !p.isSpectator();
     }
 
     private static float rotLerp(float current, float target, float maxStep) {
@@ -620,7 +747,7 @@ final class DeepSeaWhaleEntity extends Monster implements GeoEntity {
     }
 
     // -----------------------------------------------------------------------
-    // GeckoLib Animation Controller (seek-synced to server ACTION_TICK)
+    // GeckoLib Animation Controller (seek-synced across all 6 attacks)
     // -----------------------------------------------------------------------
     @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return animCache; }
 
@@ -636,15 +763,21 @@ final class DeepSeaWhaleEntity extends Monster implements GeoEntity {
         WhaleController(DeepSeaWhaleEntity mob) {
             super(mob, "whale", 4, state -> {
                 if (mob.isDeadOrDying()) return state.setAndContinue(DEATH);
-                int act = mob.actionId();
-                if (act == ACT_RUSH) return state.setAndContinue(RUSH);
-                if (act == ACT_TAIL_SWEEP) return state.setAndContinue(SWEEP);
-                if (act == ACT_ROAR) return state.setAndContinue(ROAR);
-                if (mob.hurtTime > 0) return state.setAndContinue(HURT);
-                if (mob.isReturning()) return state.setAndContinue(RETURN_CLIP);
-                if (mob.turnDir() < 0) return state.setAndContinue(TURN_L);
-                if (mob.turnDir() > 0) return state.setAndContinue(TURN_R);
-                return state.setAndContinue(state.isMoving() || mob.getDeltaMovement().horizontalDistanceSqr() > 0.002 ? SWIM : IDLE);
+                return switch (mob.actionId()) {
+                    case ACT_RUSH -> state.setAndContinue(RUSH);
+                    case ACT_TAIL_SWEEP -> state.setAndContinue(SWEEP);
+                    case ACT_ROAR -> state.setAndContinue(ROAR);
+                    case ACT_PILLARS -> state.setAndContinue(PILLARS);
+                    case ACT_BARRAGE -> state.setAndContinue(BARRAGE);
+                    case ACT_MAELSTROM -> state.setAndContinue(MAELSTROM);
+                    default -> {
+                        if (mob.hurtTime > 0) yield state.setAndContinue(HURT);
+                        if (mob.isReturning()) yield state.setAndContinue(RETURN_CLIP);
+                        if (mob.turnDir() < 0) yield state.setAndContinue(TURN_L);
+                        if (mob.turnDir() > 0) yield state.setAndContinue(TURN_R);
+                        yield state.setAndContinue(state.isMoving() || mob.getDeltaMovement().horizontalDistanceSqr() > 0.002 ? SWIM : IDLE);
+                    }
+                };
             });
         }
 
@@ -658,6 +791,9 @@ final class DeepSeaWhaleEntity extends Monster implements GeoEntity {
                     case ACT_RUSH -> 64.0;
                     case ACT_TAIL_SWEEP -> 52.0;
                     case ACT_ROAR -> 56.0;
+                    case ACT_PILLARS -> 60.0;
+                    case ACT_BARRAGE -> 56.0;
+                    case ACT_MAELSTROM -> 72.0;
                     default -> 0.0;
                 };
                 double frac = Mth.clamp((mob.actionTick() + state.getPartialTick()) / mob.actionDuration(), 0.0, 1.0);

@@ -19,6 +19,51 @@ public class DeepSeaTest {
         return new DeepSeaCity(t);
     }
 
+    @Test public void waystoneUsesSavedTrenchAndPersonalDiscovery() {
+        assertNull(new DeepSeaCity(new CompoundTag()).waystone());
+        var city=generated();
+        var gate=city.waystone();
+        var landing=gate.north();
+        assertFalse(area.inside(landing));
+        assertFalse(area.arena(landing));
+        assertEquals(area.entrance().getX(),landing.getX());
+        assertTrue(landing.getZ()-area.entrance().getZ()>2);
+        for(int dx : new int[]{-2,2})for(int dz : new int[]{-2,2})
+            assertTrue(DeepSeaTerrain.shaft(landing.getX()+dx-area.center().getX(),
+                    landing.getZ()+dz-area.center().getZ(),0)<=1);
+        var saved=city.save(new CompoundTag());
+        saved.putLong("waystone",gate.east().asLong());
+        var reloaded=new DeepSeaCity(saved);
+        assertEquals(gate.east(),reloaded.waystone());
+        assertEquals(gate.east().asLong(),reloaded.save(new CompoundTag()).getLong("waystone"));
+        var visitor=new CompoundTag();
+        visitor.putBoolean("seaVisited",true);
+        assertTrue(DeepSeaWaystone.unlocked(visitor));
+        var newcomer=new CompoundTag();
+        newcomer.putBoolean("seaKnown",true);
+        assertFalse(DeepSeaWaystone.unlocked(newcomer));
+        newcomer.putBoolean("seaWarp",true);
+        assertTrue(DeepSeaWaystone.unlocked(newcomer));
+        assertFalse(newcomer.getBoolean("seaVisited"));
+    }
+
+    @Test public void onlyRegisteredVictoriesPersistAndPreventRespawn() {
+        var site=generated();
+        assertTrue(site.spawn(boss,area.boss()));
+        assertFalse(site.defeat(b,List.of(a)));
+        site.abandon(b);
+        assertEquals(boss,site.boss());
+        site.abandon(boss);
+        assertFalse(site.won(a));
+        assertTrue(site.spawn(boss,area.boss()));
+        assertTrue(site.defeat(boss,List.of(a)));
+        site.abandon(boss);
+        var loaded=new DeepSeaCity(site.save(new CompoundTag()));
+        assertTrue(loaded.won(a));
+        assertFalse(loaded.won(b));
+        assertFalse(loaded.spawn(b,area.boss()));
+    }
+
     @Test public void emptySaveAndRetry() {
         var t=new CompoundTag();
         var empty=new DeepSeaCity(t);

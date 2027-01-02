@@ -17,6 +17,7 @@ final class DeepSeaCity extends SavedData {
     enum Phase { DORMANT, ACTIVE, RETURNING, RESETTING, DEFEATED, REVIVING }
     private DeepSeaRules.Area area;
     private int cursor, attempts;
+    private BlockPos waystone;
     private boolean furnished;
     int searchStep() { return attempts+1; }
     int searchLimit() { return DATA.attempts(); }
@@ -34,6 +35,7 @@ final class DeepSeaCity extends SavedData {
 
     DeepSeaCity(CompoundTag t) {
         if (t.getBoolean("generated") && t.contains("area")) area=DeepSeaRules.Area.load(t.getCompound("area"));
+        if(area!=null && t.contains("waystone"))waystone=BlockPos.of(t.getLong("waystone"));
         furnished=t.getBoolean("furnished");
         if(area==null && t.contains("work")) generation=DeepSeaGeneration.load(t.getCompound("work"));
         cursor=t.getInt("cursor");
@@ -50,6 +52,7 @@ final class DeepSeaCity extends SavedData {
     @Override public CompoundTag save(CompoundTag t) {
         t.putBoolean("generated",area!=null);
         if (area!=null) t.put("area",area.save());
+        if(waystone!=null)t.putLong("waystone",waystone.asLong());
         t.putBoolean("furnished",furnished);
         if(generation!=null) t.put("work",generation.save());
         t.putInt("cursor",cursor);
@@ -60,6 +63,19 @@ final class DeepSeaCity extends SavedData {
         t.put("rewards",rewards.copy());
         t.put("rematches",rematches.copy());
         return t;
+    }
+
+    BlockPos waystone() {
+        return area==null?null:waystone!=null?waystone:DeepSeaWaystone.position(area);
+    }
+
+    boolean ensureWaystone(ServerLevel w,boolean load) {
+        if(waystone!=null)return true;
+        var pos=waystone();
+        if(pos==null || !DeepSeaWaystone.place(w,pos,load))return false;
+        waystone=pos;
+        setDirty();
+        return true;
     }
 
     DeepSeaRules.Area area() { return area; }
@@ -77,12 +93,20 @@ final class DeepSeaCity extends SavedData {
                 furnished=DeepSeaBuildings.upgrade(w,area.center());
                 if (furnished) setDirty();
             }
+            if(waystone==null && w.getGameTime()%DeepSeaMobRules.DATA.population().interval()==0)
+                ensureWaystone(w,false);
             DeepSeaPopulation.tick(w,area);
+            if(phase==Phase.DORMANT || phase==Phase.REVIVING)trySpawnWhale(w);
+            if(boss!=null && phase==Phase.RETURNING && w.getEntity(boss) instanceof DeepSeaWhaleEntity whale
+                    && whale.isAlive() && !whale.isReturning() && area.arena(whale.blockPosition())){
+                reset(boss);
+                ready(boss,whale.blockPosition());
+            }
             if (boss!=null && phase==Phase.ACTIVE && w.getEntity(boss) instanceof Mob mob
                     && mob.isAlive() && !area.arena(mob.blockPosition())) {
                 mob.setTarget(null);
                 mob.getNavigation().stop();
-                requestReturn(boss);
+                if(requestReturn(boss) && mob instanceof DeepSeaWhaleEntity whale)whale.setReturning(true);
             }
             return;
         }
@@ -100,6 +124,7 @@ final class DeepSeaCity extends SavedData {
                 generation.pause(w);
                 if(result==DeepSeaGeneration.Result.COMPLETE) {
                     area=DATA.at(generation.center);
+                    ensureWaystone(w,false);
                     furnished=true;
                     Solarion.LOGGER.info("Deep sea city at {}, trench {}",area.center(),area.entrance());
                 } else attempts++;
@@ -126,8 +151,22 @@ final class DeepSeaCity extends SavedData {
         setDirty();
     }
 
-    // Server-only encounter contract. The adapter checks allowed() before movement
-    // and follows home() during RETURNING. No boss model or respawn timer is implied.
+    // Preserve undersized legacy arenas. Only a dormant or explicitly revived site can spawn a boss.
+    private void trySpawnWhale(ServerLevel w) {
+        var cfg=DeepSeaWhaleRules.DATA;
+        if(w.getDifficulty()==net.minecraft.world.Difficulty.PEACEFUL
+                || area.bossRadius()<cfg.defaultArenaRadius() || area.halfHeight()<cfg.defaultHalfHeight()
+                || w.players().stream().noneMatch(p->p.isAlive() && !p.isSpectator() && area.arena(p.blockPosition())))return;
+        var home=area.boss();
+        if(!w.hasChunkAt(home) || !w.getFluidState(home).is(net.minecraft.tags.FluidTags.WATER))return;
+        var whale=DeepSeaEntities.DEEP_SEA_WHALE.get().create(w);
+        if(whale==null)return;
+        whale.setArenaHome(home,area.bossRadius(),cfg.defaultHalfHeight());
+        whale.moveTo(home.getX()+0.5,home.getY(),home.getZ()+0.5,90,0);
+        if(!w.noCollision(whale) || !w.addFreshEntity(whale))return;
+        if(!spawn(whale.getUUID(),home))whale.discard();
+    }
+
     Phase phase() { return phase; }
     UUID boss() { return boss; }
     BlockPos home() { return area==null?null:area.boss(); }
@@ -158,6 +197,12 @@ final class DeepSeaCity extends SavedData {
         phase=Phase.ACTIVE;
         setDirty();
         return true;
+    }
+    void abandon(UUID id) {
+        if(!id.equals(boss))return;
+        boss=null;
+        phase=Phase.DORMANT;
+        setDirty();
     }
     boolean defeat(UUID id,Collection<UUID> participants) {
         if (phase!=Phase.ACTIVE || !id.equals(boss)) return false;

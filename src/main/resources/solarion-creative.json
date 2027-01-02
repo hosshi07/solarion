@@ -71,6 +71,7 @@
     "icon": "debug_wand",
     "items": [
       "debug_wand", "debug_core", "debug_journal",
+      "debug_max", "debug_affinity", "debug_warp",
       "frankenstein_spawn_egg", "werewolf_spawn_egg", "ghoul_spawn_egg", "vampire_spawn_egg", "elder_vampire_spawn_egg",
       "dark_knight_spawn_egg", "eima_spawn_egg", "arcane_tome_spawn_egg",
       "agra_spawn_egg", "satarat_spawn_egg", "guapal_spawn_egg", "abyssal_demon_spawn_egg", "elisabeth_spawn_egg",
@@ -79,7 +80,7 @@
       "starman_spawn_egg", "outer_fish_spawn_egg", "gitogremitok_spawn_egg", "tzitzimitl_spawn_egg",
       "shrine_oni_spawn_egg", "shrine_tengu_spawn_egg", "shrine_kappa_spawn_egg", "shrine_lantern_spawn_egg", "shrine_umbrella_spawn_egg", "shrine_one_eye_spawn_egg", "shrine_nine_tails_spawn_egg",
       "forge_upper_spawn_egg", "forge_middle_spawn_egg", "forge_deep_spawn_egg", "forge_guardian_one_spawn_egg", "forge_guardian_two_spawn_egg", "furnace_heart_spawn_egg",
-      "library_automaton_spawn_egg", "library_weaver_spawn_egg", "library_astrolabe_spawn_egg", "library_chained_tome_spawn_egg",
+      "library_automaton_spawn_egg", "library_weaver_spawn_egg", "library_astrolabe_spawn_egg", "library_chained_tome_spawn_egg", "library_deus_ex_machina_spawn_egg",
       "deep_sea_squid_spawn_egg", "deep_sea_shark_spawn_egg", "deep_sea_angler_spawn_egg", "deep_sea_jellyfish_spawn_egg", "deep_sea_isopod_spawn_egg", "deep_sea_whale_spawn_egg"
     ]
   }

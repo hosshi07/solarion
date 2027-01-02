@@ -1,7 +1,7 @@
 {
   "neutral": [1.0, 1.0, 1.0, 1.0],
   "resistances": {},
-  "bosses": ["solarion:archangel", "solarion:crystal_golem", "solarion:flower_guardian", "solarion:tzitzimitl", "solarion:shrine_nine_tails", "solarion:library_chained_tome", "minecraft:wither", "minecraft:ender_dragon"],
+  "bosses": ["solarion:archangel", "solarion:crystal_golem", "solarion:flower_guardian", "solarion:tzitzimitl", "solarion:shrine_nine_tails", "solarion:library_chained_tome", "solarion:library_deus_ex_machina", "minecraft:wither", "minecraft:ender_dragon"],
   "tactics": {
     "solarion:crystal_golem": "crystal_golem",
     "solarion:flower_guardian": "guardian",
@@ -37,6 +37,7 @@
     "solarion:library_weaver": "library_weaver",
     "solarion:library_astrolabe": "library_astrolabe",
     "solarion:library_chained_tome": "library_chained_tome",
+    "solarion:library_deus_ex_machina": "library_deus_ex_machina",
     "solarion:deep_sea_squid": "deep_sea_squid",
     "solarion:deep_sea_shark": "deep_sea_shark",
     "solarion:deep_sea_angler": "deep_sea_angler",
@@ -70,6 +71,7 @@
     "solarion:library_weaver": ["solarion:space_essence", "solarion:torn_grimoire", "solarion:stardust", "minecraft:emerald"],
     "solarion:library_astrolabe": ["solarion:space_essence", "solarion:order_essence", "solarion:stardust", "solarion:mana_core", "minecraft:emerald"],
     "solarion:library_chained_tome": ["solarion:space_prism", "solarion:order_prism", "solarion:mana_core", "solarion:torn_grimoire", "solarion:stardust", "minecraft:emerald"],
+    "solarion:library_deus_ex_machina": ["solarion:order_prism", "solarion:space_prism", "solarion:mana_core", "solarion:stardust", "solarion:torn_grimoire", "minecraft:emerald"],
     "minecraft:wither": ["minecraft:nether_star"]
   },
   "recipes": [

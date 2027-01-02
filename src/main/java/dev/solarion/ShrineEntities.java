@@ -63,6 +63,7 @@ final class ShrineEntities {
 
     static boolean isHostileTarget(LivingEntity self, LivingEntity target) {
         if (target == null || !target.isAlive() || target == self) return false;
+        if (DebugItems.hostile(self,target)) return true;
         if (target instanceof Player p) return !p.isCreative() && !p.isSpectator();
         return target instanceof ShrineFoxForm.ShrineFoxAllyEntity || target instanceof FormSummon;
     }
@@ -754,8 +755,7 @@ final class ShrineEntities {
                     float dmg = AffinityScaling.damage(sp, victim, affinity, damage);
                     victim.hurt(damageSources().indirectMagic(this, sp), dmg);
                 } else {
-                    if (!(victim instanceof Player) && !(victim instanceof FormSummon)) continue;
-                    if (victim instanceof Player p && (p.isCreative() || p.isSpectator())) continue;
+                    if (!(victim instanceof FormSummon) && !DebugItems.combatTarget(owner,victim)) continue;
                     victim.hurt(owner instanceof LivingEntity le ? damageSources().mobAttack(le) : damageSources().magic(), damage);
                 }
                 sl.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, getX(), getY(), getZ(), 10, 0.35, 0.35, 0.35, 0.06);

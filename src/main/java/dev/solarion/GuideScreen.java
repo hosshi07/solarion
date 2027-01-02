@@ -202,10 +202,10 @@ final class GuideScreen extends Screen {
         boolean compact = w < 402;
         anna(g, x+11, y+11, 30);
         if (!compact) g.drawString(font, title, x+46, y+17, color("current"));
-        if (mx>=x+8 && mx<left-5 && my>=y+7 && my<y+38) tooltip = text("summary", text("untitled"), data.level(), data.points());
+        if (mx>=x+8 && mx<left-5 && my>=y+7 && my<y+38) tooltip = text("summary", text("untitled"), data.level(), data.points(), book.getInt("cap"));
         int area = x+w-41-left;
         int bar = (area-68)/2;
-        g.drawString(font, text("level", data.level()), left, y+10, color("current"));
+        fit(g, text("level_limit", data.level(), book.getInt("cap")), left, y+10, 60, color("current"));
         icon(g, 13, left, y+21, 12);
         fit(g, text("cost", data.points()), left+15, y+23, 46, color("mana"));
         if (mx>=left && mx<left+62 && my>y+7 && my<y+38) tooltip = Component.translatable("data.solarion.points");
@@ -261,8 +261,8 @@ final class GuideScreen extends Screen {
             g.fill(tx, line, tx+tw, line+4, color("track"));
             g.fill(tx, line, tx+(int)(tw*progress), line+4, color("lavender"));
             diamond(g, tx+(int)(tw*progress), line+1, color("gold"));
-            g.drawString(font, text("level", data.level()), tx, line-12, color("neighbor"));
             var next = data.level()>=limit ? text("max") : text("level", data.level()+1);
+            fit(g, text("level_limit", data.level(), limit), tx, line-12, tw-font.width(next)-4, color("neighbor"));
             g.drawString(font, next, tx+tw-font.width(next), line-12, color("neighbor"));
         }
         int sy = top+height+6;

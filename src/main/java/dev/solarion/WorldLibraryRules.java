@@ -106,10 +106,29 @@ record WorldLibraryRules(int originX, int originZ, int spacing, int baseY, int h
         }
     }
 
+    record DeusExMachinaStats(double hp, double armor, double speed, double knockbackResistance,
+                              float width, float height, double orbDamage, double orbSpeed,
+                              double beamDamage, double beamRange, int beamWindupTicks, int beamDurationTicks,
+                              double sweepSpeed, double mineDamage, double mineRadius,
+                              double judgmentDamage, double judgmentRadius, int judgmentCount,
+                              int maxMinions, double minionHpScale, int respawnTicks, double leashRadius) {
+        DeusExMachinaStats {
+            if (hp <= 0 || speed <= 0 || speed >= 1 || width <= 0 || height <= 0
+                    || orbDamage <= 0 || orbSpeed <= 0 || beamDamage <= 0 || beamRange < 8
+                    || beamWindupTicks < 8 || beamDurationTicks < 6 || mineDamage <= 0 || mineRadius <= 1
+                    || judgmentDamage <= 0 || judgmentRadius <= 1 || judgmentCount < 1
+                    || maxMinions < 0 || minionHpScale <= 0 || minionHpScale > 1
+                    || respawnTicks < 100 || leashRadius < 8) {
+                throw new IllegalArgumentException("Invalid library deus ex machina stats");
+            }
+        }
+    }
+
     record Mobs(Spawner spawner, AutomatonStats automaton, WeaverStats weaver, AstrolabeStats astrolabe,
-                ChainedTomeStats chainedTome) {
+                ChainedTomeStats chainedTome, DeusExMachinaStats deusExMachina) {
         Mobs {
-            if (spawner == null || automaton == null || weaver == null || astrolabe == null || chainedTome == null) {
+            if (spawner == null || automaton == null || weaver == null || astrolabe == null
+                    || chainedTome == null || deusExMachina == null) {
                 throw new IllegalArgumentException("Invalid World Library mobs section");
             }
         }

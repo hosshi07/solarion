@@ -104,6 +104,17 @@ final class WorldLibraryEntities {
                     .sized(2.0f, 3.1f).clientTrackingRange(14).fireImmune()
                     .build("solarion:library_chained_tome"));
 
+    static final RegistryObject<EntityType<LibraryDeusExMachinaEntity>> DEUS_EX_MACHINA = ENTITIES.register("library_deus_ex_machina",
+            () -> EntityType.Builder.of(LibraryDeusExMachinaEntity::new, MobCategory.MONSTER)
+                    .sized(DATA.mobs().deusExMachina().width(), DATA.mobs().deusExMachina().height())
+                    .clientTrackingRange(14).fireImmune()
+                    .build("solarion:library_deus_ex_machina"));
+
+    static final RegistryObject<EntityType<LibraryDeusVfxEntity>> DEUS_VFX = ENTITIES.register("library_deus_vfx",
+            () -> EntityType.Builder.<LibraryDeusVfxEntity>of(LibraryDeusVfxEntity::new, MobCategory.MISC)
+                    .sized(1.0f, 1.0f).clientTrackingRange(16).updateInterval(1).noSave()
+                    .build("solarion:library_deus_vfx"));
+
     static final RegistryObject<EntityType<LibraryArcaneOrbEntity>> ARCANE_ORB = ENTITIES.register("library_arcane_orb",
             () -> EntityType.Builder.<LibraryArcaneOrbEntity>of(LibraryArcaneOrbEntity::new, MobCategory.MISC)
                     .sized(0.45f, 0.45f).clientTrackingRange(10).updateInterval(1).noSave()
@@ -118,6 +129,8 @@ final class WorldLibraryEntities {
                 () -> new ForgeSpawnEggItem(ASTROLABE, 0xE2BC5E, 0x182147, new Item.Properties()));
         ITEMS.register("library_chained_tome_spawn_egg",
                 () -> new ForgeSpawnEggItem(CHAINED_TOME, 0x1D2545, 0xE2BC5E, new Item.Properties()));
+        ITEMS.register("library_deus_ex_machina_spawn_egg",
+                () -> new ForgeSpawnEggItem(DEUS_EX_MACHINA, 0x181B29, 0x8FEAFF, new Item.Properties()));
         ENTITIES.register(bus);
         ITEMS.register(bus);
         bus.addListener(WorldLibraryEntities::attributes);
@@ -159,6 +172,8 @@ final class WorldLibraryEntities {
                 .add(Attributes.ATTACK_DAMAGE, tome.sweepDamage())
                 .add(Attributes.KNOCKBACK_RESISTANCE, tome.knockbackResistance())
                 .add(Attributes.FOLLOW_RANGE, 32.0).build());
+
+        e.put(DEUS_EX_MACHINA.get(), LibraryDeusExMachinaEntity.createAttributes().build());
     }
 
     static void broadcastSigil(ServerLevel level, String def, int anchorId, Vec3 pos, float yaw, float pitch) {
@@ -208,6 +223,7 @@ final class WorldLibraryEntities {
         int actionId() { return entityData.get(ACTION_ID); }
         int actionTick() { return entityData.get(ACTION_TICK); }
         int actionDuration() { return Math.max(1, entityData.get(ACTION_DURATION)); }
+        void clearXpReward() { this.xpReward = 0; }
         boolean isEnraged() { return entityData.get(ENRAGED); }
         protected void setEnraged(boolean value) { entityData.set(ENRAGED, value); }
         Vec3 beamTarget() { return new Vec3(entityData.get(BEAM_X), entityData.get(BEAM_Y), entityData.get(BEAM_Z)); }
@@ -1010,6 +1026,27 @@ final class WorldLibraryEntities {
                 }
             }
 
+            // Fixed 4F Celestial Star Dome Grand Boss Anchor Spawn (デウス・エクス・マキナ)
+            boolean playerNearDome = server.players().stream().anyMatch(p ->
+                    p.isAlive() && !p.isSpectator()
+                            && Math.abs(p.getY() - (DATA.baseY() + WorldLibraryLayout.Y_4F)) <= 14.0
+                            && Math.hypot(p.getX() - c.getX(), p.getZ() - c.getZ()) <= 24.0);
+            if (playerNearDome && LibraryDeusExMachinaEntity.DomeBossState.get(server).ready(c, server.getGameTime())) {
+                BlockPos domeFloor = c.offset(0, WorldLibraryLayout.Y_4F, 0);
+                if (server.hasChunkAt(domeFloor) && server.getBlockState(domeFloor).is(WorldLibraryBlocks.SIGIL_FLOOR.get())) {
+                    boolean alive = !server.getEntitiesOfClass(LibraryDeusExMachinaEntity.class, bounds.inflate(0, 6, 0)).isEmpty();
+                    if (!alive) {
+                        LibraryDeusExMachinaEntity boss = DEUS_EX_MACHINA.get().create(server);
+                        if (boss != null) {
+                            boss.setHomeAnchor(c);
+                            boss.moveTo(domeFloor.getX() + 0.5, domeFloor.getY() + 3.4, domeFloor.getZ() + 0.5, 0f, 0f);
+                            boss.finalizeSpawn(server, server.getCurrentDifficultyAt(domeFloor), MobSpawnType.EVENT, null, null);
+                            server.addFreshEntity(boss);
+                        }
+                    }
+                }
+            }
+
             var existing = server.getEntitiesOfClass(LibraryMobBase.class, bounds);
             if (existing.size() >= sp.maxPerLibrary()) continue;
             long astrolabeCount = existing.stream().filter(e -> e instanceof LibraryAstrolabeEntity).count();
@@ -1022,6 +1059,8 @@ final class WorldLibraryEntities {
                 int dy = floorBands[server.random.nextInt(floorBands.length)];
                 // Keep B1 central mid-boss arena clean for the Chained Tome Guardian
                 if (dy == WorldLibraryLayout.Y_B1 && dx * dx + dz * dz < 9 * 9) continue;
+                // Keep 4F Celestial Star Dome arena clean for Deus ex Machina
+                if (dy == WorldLibraryLayout.Y_4F && dx * dx + dz * dz < 19 * 19) continue;
                 BlockPos feet = c.offset(dx, dy + 1, dz);
                 if (!server.hasChunkAt(feet)) continue;
 

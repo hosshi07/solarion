@@ -320,7 +320,7 @@ public final class Navigation {
         if("TEMPLE".equals(a.getString("route")))clearMarkerRoute(a);
     }
     static void send(ServerPlayer p) {
-        var a=state(p);
+        var a=DebugAccess.destinations(p);
         var out=new CompoundTag();
         String dim=p.level().dimension().location().toString();
         out.putString("dim",dim);
@@ -363,9 +363,9 @@ public final class Navigation {
                     && p.distanceTo(other)<=DATA.peerRange()) peers.putLong(other.getScoreboardName(),other.blockPosition().asLong());
         }
         out.put("peers",peers);
-        if(p.level().dimension()!=PocketSpace.KEY) out.put("crystals",TravelCrystal.Directory.of(p.serverLevel()).list(p.getUUID()));
+        if(p.level().dimension()!=PocketSpace.KEY) out.put("crystals",TravelCrystal.Directory.of(p.serverLevel()).list(p.getUUID(),DebugAccess.mapping(p)));
         var temple=LawTemple.get(p.serverLevel());
-        if(templeGoal(book(p),a)){
+        if(DebugAccess.mapping(p) || templeGoal(book(p),a)){
             out.putBoolean("templeGoal",true);
             out.putBoolean("templeFailed",temple.failed());
             if(temple.ground!=null){
@@ -406,6 +406,13 @@ public final class Navigation {
                     out.putInt("seaLimit",sea.searchLimit());
                 }
             }
+            if(sea.area()!=null && DeepSeaWaystone.unlocked(a)){
+                var row=new CompoundTag();
+                row.putLong("pos",sea.waystone().asLong());
+                row.putUUID("id",DeepSeaWaystone.STOP);
+                row.putString("translation","map.solarion.sea_gate");
+                out.getCompound("crystals").put("deep_sea",row);
+            }
             if(a.contains("libraryWarp")){
                 var gate=BlockPos.of(a.getLong("libraryWarp"));
                 out.putLong("librarySite",WorldLibraryRules.DATA.center(gate.getX(),gate.getZ()).asLong());
@@ -424,9 +431,10 @@ public final class Navigation {
             }
             var player=Solarion.persisted(p);
             int cleared=ForgeProgress.stage(player);
-            out.putInt("forgeStage",cleared);
-            for(int i=0;i<cleared;i++){
+            out.putInt("forgeStage",DebugAccess.mapping(p)?3:cleared);
+            for(int i=0;i<(DebugAccess.mapping(p)?3:cleared);i++){
                 var base=ForgeProgress.arena(player,i);
+                if(base==null && DebugAccess.mapping(p))base=DebugAccess.arena(a,i);
                 // Older saves recorded progress without the coordinates of the encounter.
                 if(base==null && a.contains("volcanoWarp")){
                     var gate=BlockPos.of(a.getLong("volcanoWarp"));
@@ -450,13 +458,14 @@ public final class Navigation {
         if (route==PlayerSync.Route.WARP) { warp(p); return; }
         var a=state(p);
         if(route==PlayerSync.Route.VOLCANO_WARP){
+            a=DebugAccess.destinations(p);
             if(a.contains("volcanoWarp") && p.level().dimension()==Level.OVERWORLD && !p.isPassenger() && !p.isSleeping())
                 warpTo(p,BlockPos.of(a.getLong("volcanoWarp")),false);
             return;
         }
         if(route==PlayerSync.Route.TEMPLE_WARP){
             var temple=LawTemple.get(p.serverLevel());
-            if(a.getBoolean("templeWarp") && temple.crystal!=null && p.level().dimension()==Level.OVERWORLD
+            if(DebugAccess.destinations(p).getBoolean("templeWarp") && temple.crystal!=null && p.level().dimension()==Level.OVERWORLD
                     && !p.isPassenger() && !p.isSleeping())warpTo(p,temple.crystal,false);
             return;
         }
@@ -500,6 +509,16 @@ public final class Navigation {
 
     static void unlock(ServerPlayer p,BlockPos pos) {
         if (p.isSpectator() || !p.isAlive() || p.level().dimension()!=Level.OVERWORLD) return;
+        if(pos.equals(DeepSeaCity.get(p.serverLevel()).waystone()) && p.level().getBlockState(pos).is(Meadow.WARP.get())){
+            var a=state(p);
+            if(!DeepSeaWaystone.unlocked(a)){
+                a.putBoolean("seaWarp",true);
+                a.putBoolean("seaKnown",true);
+                tell(p,"sea_unlocked");
+                send(p);
+            }
+            return;
+        }
         if(pos.equals(TownQuarter.waystone(p.serverLevel())) && p.level().getBlockState(pos).is(Meadow.WARP.get())){
             if(!state(p).getBoolean("townWarp")){
                 state(p).putBoolean("townWarp",true);
@@ -550,7 +569,7 @@ public final class Navigation {
     private static void warp(ServerPlayer p) {
         var a=state(p);
         var w=p.server.overworld();
-        if (!a.getBoolean("warp") || p.level()!=w || p.isPassenger() || p.isSleeping()) return;
+        if (!DebugAccess.destinations(p).getBoolean("warp") || p.level()!=w || p.isPassenger() || p.isSleeping()) return;
         var site=CaveSite.get(w).entrance();
         if (site==null) return;
         warpTo(p,CaveSite.crystal(site),false);
@@ -561,20 +580,28 @@ public final class Navigation {
     }
     static boolean visitForge(ServerPlayer p,TravelCrystal.Visit request){
         if(p.level().dimension()!=Level.OVERWORLD)return false;
+        var access=DebugAccess.destinations(p);
+        if(request.id().equals(DeepSeaWaystone.STOP)){
+            if(DeepSeaWaystone.unlocked(access) && request.pos().equals(DeepSeaCity.get(p.serverLevel()).waystone()))
+                warpTo(p,request.pos(),false);
+            return true;
+        }
         if(request.id().equals(LIBRARY_STOP)){
-            var a=state(p);
+            var a=access;
             if(a.contains("libraryWarp") && a.getLong("libraryWarp")==request.pos().asLong())
                 warpTo(p,request.pos(),false);
             return true;
         }
         if(request.id().equals(TownQuarter.STOP)){
-            if(state(p).getBoolean("townWarp") && request.pos().equals(TownQuarter.waystone(p.serverLevel())))
+            if(access.getBoolean("townWarp") && request.pos().equals(TownQuarter.waystone(p.serverLevel())))
                 warpTo(p,request.pos(),false);
             return true;
         }
         for(int layer=0;layer<3;layer++){
             if(!ForgeProgress.stopId(layer).equals(request.id()))continue;
-            if(request.pos().equals(ForgeProgress.arena(Solarion.persisted(p),layer)))
+            var base=ForgeProgress.arena(Solarion.persisted(p),layer);
+            if(base==null && DebugAccess.mapping(p))base=DebugAccess.arena(access,layer);
+            if(request.pos().equals(base))
                 warpTo(p,request.pos(),false,true);
             return true;
         }
@@ -607,8 +634,12 @@ public final class Navigation {
             crystal=VolcanoForge.landing(w,crystal);
             if(crystal==null){tell(p,"unsafe");return;}
         }
-        boolean library=!arena && !custom && a.contains("libraryWarp") && a.getLong("libraryWarp")==crystal.asLong();
-        boolean volcano=arena || !custom && a.contains("volcanoWarp") && a.getLong("volcanoWarp")==crystal.asLong();
+        var access=DebugAccess.destinations(p);
+        boolean seaGate=!arena && !custom && w.dimension()==Level.OVERWORLD && DeepSeaWaystone.unlocked(access)
+                && crystal.equals(DeepSeaCity.get(w).waystone());
+        if(seaGate && !DeepSeaCity.get(w).ensureWaystone(w,true)){tell(p,"unsafe");return;}
+        boolean library=!arena && !custom && access.contains("libraryWarp") && access.getLong("libraryWarp")==crystal.asLong();
+        boolean volcano=arena || !custom && access.contains("volcanoWarp") && access.getLong("volcanoWarp")==crystal.asLong();
         if (!w.getWorldBorder().isWithinBounds(crystal) || !arena && !(w.getBlockState(crystal).is(custom?Meadow.TRAVEL.get():Meadow.WARP.get())
                 || library && libraryLanding(w,crystal)
                 || volcano && w.getBlockState(crystal.below()).is(Blocks.POLISHED_BLACKSTONE_BRICKS))
@@ -616,6 +647,7 @@ public final class Navigation {
             tell(p,"unsafe"); return;
         }
         boolean town=!custom && crystal.equals(TownQuarter.waystone(w));
+        if(seaGate)crystal=crystal.north();
         if(town)crystal=crystal.below(2).south(4);
         // Older porticos used carpet as the central ground layer. Land on the paved side.
         if(library && !w.getBlockState(crystal.below()).is(WorldLibraryBlocks.SLATE_TILE.get()))
@@ -627,6 +659,8 @@ public final class Navigation {
                 if(!floor.isFaceSturdy(w,pos.below(),net.minecraft.core.Direction.UP)
                         || !floor.getFluidState().isEmpty() || floor.is(Blocks.MAGMA_BLOCK) || floor.is(Blocks.CACTUS)
                         || floor.is(Blocks.CAMPFIRE) || floor.is(Blocks.SOUL_CAMPFIRE) || floor.is(Blocks.POWDER_SNOW)) continue;
+            } else if(seaGate){
+                if(!floor.is(DeepSeaBlocks.MOSAIC_TILE.get()) || pos.distManhattan(crystal)>1)continue;
             } else if(town){
                 if(!floor.is(TradeTownContent.COBBLE.get()) && !floor.is(TradeTownContent.COBBLE_MOSAIC.get()))continue;
             } else if(library){
@@ -641,13 +675,13 @@ public final class Navigation {
             var to=Vec3.atBottomCenterOf(pos);
             var box=p.getBoundingBox().move(to.subtract(p.position()));
             if (!w.getWorldBorder().isWithinBounds(box) || !w.noCollision(p,box) || Wards.locked(p,to)) continue;
-            p.teleportTo(w,to.x,to.y,to.z,volcano?0:180,0);
+            p.teleportTo(w,to.x,to.y,to.z,volcano?0:180,seaGate?35:0);
             p.fallDistance=0;
             p.setDeltaMovement(Vec3.ZERO);
             p.hurtMarked=true;
             if (DATA.warpMana()>0) magic.spendForm(DATA.warpMana()).commit(p);
             a.putLong("ready",now+DATA.cooldown());
-            tell(p,library?"library_arrived":town?"fountain":arena?"forge_arrived":volcano?"volcano_arrived":temple?"temple_arrived":custom?"travelled":"warped");
+            tell(p,seaGate?"sea_arrived":library?"library_arrived":town?"fountain":arena?"forge_arrived":volcano?"volcano_arrived":temple?"temple_arrived":custom?"travelled":"warped");
             return;
         }
         tell(p,"unsafe");

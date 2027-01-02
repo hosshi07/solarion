@@ -65,6 +65,10 @@ final class DebugItems {
         var owner=members.get(a);
         return owner!=null && owner==members.get(b) && owner.isCreative() && a.isAlive() && b.isAlive();
     }
+    static boolean combatTarget(Entity owner,LivingEntity target){
+        return target.isAlive() && !target.isSpectator() &&
+                (hostile(owner,target) || target instanceof Player player && !player.isCreative());
+    }
     static List<LivingEntity> opponents(LivingEntity e){
         if(e.level().isClientSide || !members.containsKey(e)) return List.of();
         return members.keySet().stream().filter(other->hostile(e,other)).toList();
@@ -101,6 +105,7 @@ final class DebugItems {
     @SubscribeEvent public static void tick(TickEvent.ServerTickEvent event){
         if(event.phase!=TickEvent.Phase.START) return;
         DebugJournal.tick();
+        DebugAccess.tick();
         for(var p:List.copyOf(cores)) if(!p.isCreative() || !p.isAlive()) disable(p);
         for(var e:List.copyOf(members.keySet())){
             var p=members.get(e);
@@ -116,6 +121,13 @@ final class DebugItems {
         }
     }
 
+    // Target goals can immediately overwrite the duel opponent set at tick start.
+    @SubscribeEvent public static void retainOpponent(net.minecraftforge.event.entity.living.LivingChangeTargetEvent event){
+        if(!(event.getEntity() instanceof Mob mob) || mob.level().isClientSide || mob.isNoAi())return;
+        var current=mob.getTarget();
+        if(hostile(mob,current) && !hostile(mob,event.getNewTarget()))event.setNewTarget(current);
+    }
+
     @SubscribeEvent public static void leave(EntityLeaveLevelEvent event){
         if(event.getLevel().isClientSide) return;
         if(event.getEntity() instanceof LivingEntity e) remove(e);
@@ -125,12 +137,12 @@ final class DebugItems {
         var e=event.getEntity();
         if(e.level().isClientSide) return;
         remove(e);
-        if(e instanceof ServerPlayer p){clear(p);disable(p);DebugJournal.clear(p,true);}
+        if(e instanceof ServerPlayer p){clear(p);disable(p);DebugAccess.clear(p,true);DebugJournal.clear(p,true);}
     }
     @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent event){
-        if(event.getEntity() instanceof ServerPlayer p){remove(p);clear(p);disable(p);DebugJournal.clear(p,false);}
+        if(event.getEntity() instanceof ServerPlayer p){remove(p);clear(p);disable(p);DebugAccess.clear(p,false);DebugJournal.clear(p,false);}
     }
-    @SubscribeEvent public static void stop(ServerStoppedEvent event){members.clear();cores.clear();DebugJournal.stop();}
+    @SubscribeEvent public static void stop(ServerStoppedEvent event){members.clear();cores.clear();DebugAccess.stop();DebugJournal.stop();}
 
     static final class Core extends Item {
         Core(){super(new Properties().stacksTo(1));}

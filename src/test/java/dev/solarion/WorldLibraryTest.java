@@ -546,4 +546,98 @@ public final class WorldLibraryTest {
         }
         assertTrue(Files.exists(Path.of("tools/world_library_mobs_audio.json")));
     }
+
+    @Test
+    public void deusExMachinaRooftopBossAssetsBossBarAndGuideComplete() throws Exception {
+        var cfg = WorldLibraryRules.DATA.mobs().deusExMachina();
+        assertTrue(cfg.hp() > WorldLibraryRules.DATA.mobs().chainedTome().hp());
+        assertTrue(cfg.respawnTicks() >= 100);
+        assertTrue(cfg.maxMinions() >= 1);
+
+        Path res = Path.of("src/main/resources");
+        Path assets = res.resolve("assets/solarion");
+        String id = "library_deus_ex_machina";
+
+        // GeckoLib geo + 512x512 textures + 10 animation clips
+        JsonObject geo = JsonParser.parseString(Files.readString(assets.resolve("geo/" + id + ".geo.json"), StandardCharsets.UTF_8)).getAsJsonObject();
+        JsonObject geometry = geo.getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();
+        JsonObject desc = geometry.getAsJsonObject("description");
+        assertEquals(512, desc.get("texture_width").getAsInt());
+        assertEquals(512, desc.get("texture_height").getAsInt());
+        assertTrue(geometry.getAsJsonArray("bones").size() >= 12);
+        for (String suffix : List.of(".png", "_glow.png")) {
+            BufferedImage img = ImageIO.read(assets.resolve("textures/entity/" + id + suffix).toFile());
+            assertEquals(512, img.getWidth());
+            assertEquals(512, img.getHeight());
+        }
+        JsonObject anim = JsonParser.parseString(Files.readString(assets.resolve("animations/" + id + ".animation.json"), StandardCharsets.UTF_8)).getAsJsonObject();
+        JsonObject clips = anim.getAsJsonObject("animations");
+        List<String> expectedClips = List.of(
+                "idle", "fly", "attack_arcane_array", "attack_orbital_beam", "attack_broom_sweep",
+                "attack_summon_minions", "attack_clockwork_judgment", "phase_shift", "hurt", "death");
+        for (String c : expectedClips) {
+            String key = "animation." + id + "." + c;
+            assertTrue("Missing animation clip: " + key, clips.has(key));
+        }
+
+        // Boss bar registration & exact sprite sizes
+        JsonObject bars = JsonParser.parseString(Files.readString(res.resolve("solarion-boss-bars.json"), StandardCharsets.UTF_8)).getAsJsonObject();
+        assertTrue(bars.getAsJsonObject("themes").has("solarion:" + id));
+        var wingsImg = ImageIO.read(assets.resolve("textures/gui/boss/deus/wings.png").toFile());
+        assertEquals(80, wingsImg.getWidth());
+        assertEquals(40, wingsImg.getHeight());
+        var gearImg = ImageIO.read(assets.resolve("textures/gui/boss/deus/gear.png").toFile());
+        assertEquals(28, gearImg.getWidth());
+        assertEquals(13, gearImg.getHeight());
+        var aetherImg = ImageIO.read(assets.resolve("textures/gui/boss/deus/aether.png").toFile());
+        assertEquals(192, aetherImg.getWidth());
+        assertEquals(10, aetherImg.getHeight());
+
+        // 4 Deus sigils
+        try (var reader = new InputStreamReader(
+                Objects.requireNonNull(WorldLibraryTest.class.getResourceAsStream("/assets/solarion/vfx/sigils.json")),
+                StandardCharsets.UTF_8)) {
+            var art = SigilArt.read(reader);
+            for (String sigil : List.of("deus_arcane_sigil", "deus_beam_sigil", "deus_summon_sigil", "deus_judgment_sigil")) {
+                var pat = art.compile(sigil);
+                assertFalse("Empty sigil near parts: " + sigil, pat.near().isEmpty());
+                assertFalse("Empty sigil far parts: " + sigil, pat.far().isEmpty());
+            }
+        }
+
+        // Encounter Lv.45, loot, spawn egg, testing creative tab, guide boss/tactics/drops, lang
+        JsonObject enc = JsonParser.parseString(Files.readString(res.resolve("data/solarion/solarion_encounters/" + id + ".json"), StandardCharsets.UTF_8)).getAsJsonObject();
+        assertEquals(45, enc.get("level").getAsInt());
+        assertEquals(4, enc.getAsJsonArray("factors").size());
+        assertTrue(Files.exists(res.resolve("data/solarion/loot_tables/entities/" + id + ".json")));
+        assertTrue(Files.exists(assets.resolve("models/item/" + id + "_spawn_egg.json")));
+
+        JsonArray tabs = JsonParser.parseString(Files.readString(res.resolve("solarion-creative.json"), StandardCharsets.UTF_8)).getAsJsonArray();
+        boolean inTesting = false;
+        for (JsonElement el : tabs) {
+            JsonObject obj = el.getAsJsonObject();
+            if ("testing".equals(obj.get("id").getAsString())) {
+                for (JsonElement item : obj.getAsJsonArray("items")) {
+                    if ((id + "_spawn_egg").equals(item.getAsString())) inTesting = true;
+                }
+            }
+        }
+        assertTrue("Missing spawn egg in testing tab", inTesting);
+
+        JsonObject guide = JsonParser.parseString(Files.readString(res.resolve("solarion-guide.json"), StandardCharsets.UTF_8)).getAsJsonObject();
+        Set<String> bosses = new HashSet<>();
+        for (JsonElement b : guide.getAsJsonArray("bosses")) bosses.add(b.getAsString());
+        assertTrue(bosses.contains("solarion:" + id));
+        assertTrue(guide.getAsJsonObject("tactics").has("solarion:" + id));
+        assertTrue(guide.getAsJsonObject("additionalDrops").has("solarion:" + id));
+
+        for (String lang : List.of("ja_jp.json", "en_us.json")) {
+            String raw = Files.readString(assets.resolve("lang/" + lang), StandardCharsets.UTF_8).replaceAll(",\\s*}", "}");
+            JsonObject map = JsonParser.parseString(raw).getAsJsonObject();
+            assertTrue(map.has("entity.solarion." + id));
+            assertTrue(map.has("item.solarion." + id + "_spawn_egg"));
+            assertTrue(map.has("guide.solarion.tactic." + id));
+            assertTrue(map.has("guide.solarion.tip." + id));
+        }
+    }
 }

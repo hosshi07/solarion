@@ -26,6 +26,9 @@ record DeepSeaWhaleRules(
         Rush rush,
         TailSweep tailSweep,
         Roar roar,
+        Pillars pillars,
+        Barrage barrage,
+        Maelstrom maelstrom,
         double deathSinkSpeed,
         int deathFadeTicks
 ) {
@@ -34,7 +37,8 @@ record DeepSeaWhaleRules(
     DeepSeaWhaleRules {
         if (hp <= 0 || armor < 0 || hitboxWidth <= 0 || hitboxHeight <= 0 || renderScale <= 0
                 || overhangRadius <= 0 || defaultArenaRadius <= 0 || defaultHalfHeight <= 0
-                || cruiseSpeed <= 0 || maxYawRateDeg <= 0 || deathFadeTicks <= 0) {
+                || cruiseSpeed <= 0 || maxYawRateDeg <= 0 || deathFadeTicks <= 0
+                || pillars == null || barrage == null || maelstrom == null) {
             throw new IllegalArgumentException("Invalid deep sea whale base rules");
         }
     }
@@ -69,6 +73,33 @@ record DeepSeaWhaleRules(
             double minRange, double maxRange,
             double ringStartRadius, double ringEndRadius, double ringThickness,
             double ringVerticalHalfBand, double mouthForwardOffset, double mouthHeightOffset
+    ) {
+        int totalTicks() { return windupTicks + activeTicks + recoveryTicks; }
+    }
+
+    record Pillars(
+            double damage, double knockback,
+            int windupTicks, int activeTicks, int recoveryTicks, int cooldownTicks,
+            double minRange, double maxRange,
+            int count, double radius, double height
+    ) {
+        int totalTicks() { return windupTicks + activeTicks + recoveryTicks; }
+    }
+
+    record Barrage(
+            double damage, double knockback,
+            int windupTicks, int activeTicks, int recoveryTicks, int cooldownTicks,
+            double minRange, double maxRange,
+            int orbCount, int hoverTicks, double orbSpeed, int orbLifetimeTicks, double burstRadius
+    ) {
+        int totalTicks() { return windupTicks + activeTicks + recoveryTicks; }
+    }
+
+    record Maelstrom(
+            double damage, double knockback,
+            int windupTicks, int activeTicks, int recoveryTicks, int cooldownTicks,
+            double minRange, double maxRange,
+            double pullRadius, double burstRadius, double pullStrength, double forwardOffset
     ) {
         int totalTicks() { return windupTicks + activeTicks + recoveryTicks; }
     }

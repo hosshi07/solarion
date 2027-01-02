@@ -301,11 +301,11 @@ public class LawTempleContentTest {
         }
     }
 
-    @Test public void archangelUnlocksCap50AndQueensRoseUpdatesValid() throws IOException {
+    @Test public void archangelUnlocksCap60AndQueensRoseUpdatesValid() throws IOException {
         var prog = readJson("/data/solarion/solarion_encounters/progression.json");
         var boss = prog.getAsJsonObject("bosses").getAsJsonObject("solarion:archangel");
         assertNotNull("progression missing solarion:archangel", boss);
-        assertEquals(50, boss.get("cap").getAsInt());
+        assertEquals(60, boss.get("cap").getAsInt());
 
         var form = readJson("/solarion-queens-rose-form.json");
         boolean foundRegen = false;

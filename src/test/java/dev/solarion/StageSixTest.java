@@ -24,6 +24,16 @@ public class StageSixTest {
         assertSame(unlocked, Growth.advance(unlocked, 25, 2, 10, 30));
     }
 
+    @Test public void formerMaxLevelCanEarnTenMoreLevels() {
+        var old = player(50).gainExperience(50 * 25 - 1);
+        var next = Growth.advance(old.gainExperience(1), 25, 2, 10, 60);
+        assertEquals(51, next.level());
+        var max = Growth.advance(next.gainExperience(1000).limitBank(60,25), 25, 2, 10, 60);
+        assertEquals(60, max.level());
+        assertEquals(60 * 25 - 1, max.experience());
+        assertEquals(70, max.points());
+    }
+
     @Test public void separateWinsAndPerBossDrops() {
         var first = new Encounters.Boss(30, 1);
         var other = new Encounters.Boss(40, .25);

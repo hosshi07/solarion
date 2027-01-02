@@ -80,7 +80,7 @@ final class Progression {
         @Override public InteractionResultHolder<ItemStack> use(Level world, Player player, InteractionHand hand) {
             var stack = player.getItemInHand(hand);
             if (player instanceof ServerPlayer p) {
-                if (!p.isAlive() || p.isSpectator() || stack.isEmpty() || !stack.is(this))
+                if (!p.isAlive() || p.isSpectator() || DebugAccess.building(p) || stack.isEmpty() || !stack.is(this))
                     return InteractionResultHolder.fail(stack);
                 var data = Solarion.get(p);
                 migrate(p,data);

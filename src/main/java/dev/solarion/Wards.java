@@ -74,7 +74,7 @@ public final class Wards {
         int r=v.shaft()+VolcanoRules.WORKS.depth()+1;
         if(!near(at,c,r+view,view,v.summit()-v.floor()+view))return null;
         int stage=ForgeProgress.stage(Solarion.persisted(p));
-        if(stage>=2)return null;
+        if(stage>=2 || DebugAccess.mapping(p))return null;
         var base=v.guardian(c,stage);
         if(!w.hasChunkAt(base) || !VolcanoForge.pedestal(w,base))return null;
         return new AABB(c.offset(-r,-1,-r),c.offset(r+1,base.getY()-c.getY(),r+1));

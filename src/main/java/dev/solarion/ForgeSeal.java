@@ -19,7 +19,7 @@ final class ForgeSeal extends Block {
         if(context instanceof EntityCollisionContext c && c.getEntity() instanceof Player p){
             int cleared=p instanceof ServerPlayer server ? ForgeProgress.stage(Solarion.persisted(server))
                     : p.getPersistentData().getInt(CLIENT_STAGE);
-            if(p.isSpectator() || pos.getY()>DATA.entrance()-cleared*DATA.drop())return Shapes.empty();
+            if(p.isSpectator() || p instanceof ServerPlayer sp && DebugAccess.mapping(sp) || pos.getY()>DATA.entrance()-cleared*DATA.drop())return Shapes.empty();
         }
         return Shapes.block();
     }

@@ -110,6 +110,16 @@ final class DeepSeaEntities {
                     .sized(0.45f, 0.45f).clientTrackingRange(10).updateInterval(1).noSave()
                     .build("solarion:deep_sea_ink_bolt"));
 
+    static final RegistryObject<EntityType<DeepSeaWhaleVfxEntity>> DEEP_SEA_WHALE_VFX = ENTITIES.register("deep_sea_whale_vfx",
+            () -> EntityType.Builder.<DeepSeaWhaleVfxEntity>of(DeepSeaWhaleVfxEntity::new, MobCategory.MISC)
+                    .sized(1.0f, 1.0f).clientTrackingRange(16).updateInterval(1).noSave()
+                    .build("solarion:deep_sea_whale_vfx"));
+
+    static final RegistryObject<EntityType<DeepSeaAbyssOrbEntity>> DEEP_SEA_ABYSS_ORB = ENTITIES.register("deep_sea_abyss_orb",
+            () -> EntityType.Builder.<DeepSeaAbyssOrbEntity>of(DeepSeaAbyssOrbEntity::new, MobCategory.MISC)
+                    .sized(1.0f, 1.0f).clientTrackingRange(16).updateInterval(1).noSave()
+                    .build("solarion:deep_sea_abyss_orb"));
+
     static void register(IEventBus bus) {
         ITEMS.register("deep_sea_squid_spawn_egg",
                 () -> new ForgeSpawnEggItem(DEEP_SEA_SQUID, 0x392864, 0x70F2FF, new Item.Properties()));
@@ -379,7 +389,7 @@ final class DeepSeaEntities {
                     sl.playSound(null, blockPosition(), SoundEvents.SQUID_SQUIRT, SoundSource.HOSTILE, 1.1f, 0.72f);
                     sl.sendParticles(VIOLET_INK, getX(), getY() + 0.6, getZ(), 20, cfg.lashRadius() * 0.5, 0.5, cfg.lashRadius() * 0.5, 0.08);
                     AABB area = getBoundingBox().inflate(cfg.lashRadius(), 1.6, cfg.lashRadius());
-                    for (LivingEntity hit : sl.getEntitiesOfClass(LivingEntity.class, area, e -> e instanceof Player p && !p.isCreative() && !p.isSpectator())) {
+                    for (LivingEntity hit : sl.getEntitiesOfClass(LivingEntity.class, area, e -> DebugItems.combatTarget(this,e))) {
                         hit.hurt(damageSources().mobAttack(this), (float) cfg.lashDamage());
                     }
                 }
@@ -453,7 +463,7 @@ final class DeepSeaEntities {
                 if (level() instanceof ServerLevel sl) {
                     sl.sendParticles(VIOLET_INK, getX(), getY() + 0.5, getZ(), 4, 0.35, 0.25, 0.35, 0.04);
                     for (LivingEntity hit : sl.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(0.65),
-                            e -> e instanceof Player p && !p.isCreative() && !p.isSpectator())) {
+                            e -> DebugItems.combatTarget(this,e))) {
                         hit.hurt(damageSources().mobAttack(this), (float) cfg.rushDamage());
                         Vec3 push = rushDir.scale(0.85);
                         hit.setDeltaMovement(push.x, 0.3, push.z);
@@ -532,8 +542,8 @@ final class DeepSeaEntities {
                         sl.sendParticles(CYAN_SPARK, bulb.x, bulb.y, bulb.z, 4, 0.35, 0.35, 0.35, 0.03);
                     }
                     AABB pullBox = getBoundingBox().inflate(cfg.lureRange(), 5.0, cfg.lureRange());
-                    for (Player p : sl.getEntitiesOfClass(Player.class, pullBox,
-                            pl -> pl.isAlive() && !pl.isCreative() && !pl.isSpectator() && pl.isInWater())) {
+                    for (LivingEntity p : sl.getEntitiesOfClass(LivingEntity.class, pullBox,
+                            pl -> DebugItems.combatTarget(this,pl) && pl.isInWater())) {
                         Vec3 pull = position().subtract(p.position());
                         double len = pull.length();
                         if (len > 2.2) {
@@ -616,7 +626,7 @@ final class DeepSeaEntities {
                         sl.playSound(null, blockPosition(), SoundEvents.GUARDIAN_ATTACK, SoundSource.HOSTILE, 0.9f, 1.35f);
                         AABB area = getBoundingBox().inflate(r, 2.5, r);
                         for (LivingEntity hit : sl.getEntitiesOfClass(LivingEntity.class, area,
-                                e -> e instanceof Player p && !p.isCreative() && !p.isSpectator())) {
+                                e -> DebugItems.combatTarget(this,e))) {
                             hit.hurt(damageSources().indirectMagic(this, this), (float) cfg.stingDamage());
                             hit.addEffect(new MobEffectInstance(MobEffects.POISON, cfg.poisonTicks(), 0));
                         }
@@ -709,7 +719,7 @@ final class DeepSeaEntities {
                     sl.sendParticles(VIOLET_INK, getX(), getY() + 0.35, getZ(), 24, r * 0.55, 0.3, r * 0.55, 0.12);
                     AABB area = getBoundingBox().inflate(r, 1.6, r);
                     for (LivingEntity hit : sl.getEntitiesOfClass(LivingEntity.class, area,
-                            e -> e instanceof Player p && !p.isCreative() && !p.isSpectator())) {
+                            e -> DebugItems.combatTarget(this,e))) {
                         hit.hurt(damageSources().mobAttack(this), (float) cfg.curlSlamDamage());
                         Vec3 push = hit.position().subtract(position()).normalize().scale(0.95);
                         hit.setDeltaMovement(push.x, 0.35, push.z);
@@ -795,7 +805,8 @@ final class DeepSeaEntities {
             Entity owner = ownerId != null ? sl.getEntity(ownerId) : null;
             for (LivingEntity hit : sl.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(0.55))) {
                 if (!hit.isAlive() || hit == owner) continue;
-                if (!(hit instanceof Player p) || p.isCreative() || p.isSpectator()) continue;
+                if (!DebugItems.combatTarget(owner,hit)) continue;
+                var p=hit;
                 p.hurt(owner instanceof LivingEntity le ? damageSources().mobAttack(le) : damageSources().magic(), damage);
                 p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, blindTicks, 0));
                 p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, slowTicks, 0));

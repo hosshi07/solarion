@@ -58,17 +58,19 @@ public final class Solarion {
         if (event.getEntity() instanceof ServerPlayer player) {
             PlayerData data;
             try {
-                data = get(player);
+                data = base(player);
             } catch (IllegalArgumentException e) {
                 LOGGER.error("Cannot read Solarion data for {}, leaving save untouched", player.getUUID(), e);
                 return;
             }
+            Encounters.syncAbyssVictory(player);
             int cap=Encounters.cap(player);
             var bounded=data.limitBank(cap,GrowthConfig.XP.get());
             if(bounded!=data)persisted(player).putLong("solarionXpBeforeLimit",data.experience());
             var advanced = GrowthConfig.advance(GrowthConfig.rules().migrate(bounded), cap);
             if (advanced != data) persisted(player).put(ID, advanced.save());
             Progression.migrate(player, advanced);
+            advanced=DebugAccess.display(player,advanced);
             if(event instanceof PlayerEvent.PlayerLoggedInEvent) Growth.loginHealth(player,advanced);
             else Growth.applyHealth(player, advanced);
             Passives.refresh(player,advanced);
@@ -108,12 +110,16 @@ public final class Solarion {
     static PlayerData startingRanks() { return INITIAL.create(); }
 
     public static PlayerData get(ServerPlayer player) {
+        return DebugAccess.display(player,base(player));
+    }
+
+    static PlayerData base(ServerPlayer player) {
         return readOrCreate(persisted(player), INITIAL::create);
     }
 
     /** Call after server-side validation of a change. */
     public static void update(ServerPlayer player, UnaryOperator<PlayerData> change) {
-        var old = get(player);
+        var old = base(player);
         var next = change.apply(old);
         if (next == old) return;
         if (next.experience() > old.experience()) {
@@ -125,8 +131,9 @@ public final class Solarion {
         if(AffinityScaling.points(next, PlayerData.Affinity.SPACE)>AffinityScaling.points(old, PlayerData.Affinity.SPACE)) PocketSpace.growInside(player);
         boolean evolved = !next.evolutions().equals(old.evolutions());
         if (evolved) Evolution.sync(player);
-        if (evolved || next.hp() != old.hp()) Growth.applyHealth(player, next);
+        if (evolved || next.hp() != old.hp()) Growth.applyHealth(player, DebugAccess.display(player,next));
         if (evolved || next.mp() != old.mp()) MagicState.get(player).commit(player);
+        next=DebugAccess.display(player,next);
         Passives.refresh(player,next);
         PlayerSync.send(player, next);
         if (next.level() > old.level())

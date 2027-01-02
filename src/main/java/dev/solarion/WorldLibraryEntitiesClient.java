@@ -85,6 +85,8 @@ final class WorldLibraryEntitiesClient {
         });
 
         event.registerEntityRenderer(WorldLibraryEntities.ARCANE_ORB.get(), ArcaneOrbRenderer::new);
+        event.registerEntityRenderer(WorldLibraryEntities.DEUS_EX_MACHINA.get(), LibraryDeusExMachinaClient.DeusExMachinaGeoRenderer::new);
+        event.registerEntityRenderer(WorldLibraryEntities.DEUS_VFX.get(), LibraryDeusExMachinaClient.DeusVfxRenderer::new);
 
         ResourceLocation tomeTex = ResourceLocation.fromNamespaceAndPath(Solarion.ID, "textures/entity/library_chained_tome.png");
         RenderType tomeGlow = RenderType.eyes(ResourceLocation.fromNamespaceAndPath(Solarion.ID, "textures/entity/library_chained_tome_glow.png"));

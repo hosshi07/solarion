@@ -178,8 +178,11 @@ final class Growth {
         health.removeModifier(HEALTH_ID);
         double bonus = (double) data.hp() * GrowthConfig.HP.get() + Evolution.bonus(data, true);
         // Vanilla loads saved attributes before clamping Health. Replace by UUID on every recalculation.
-        if (bonus > 0) health.addPermanentModifier(new AttributeModifier(HEALTH_ID,
-                "solarion.hp", bonus, AttributeModifier.Operation.ADDITION));
+        if (bonus > 0) {
+            var modifier=new AttributeModifier(HEALTH_ID,"solarion.hp",bonus,AttributeModifier.Operation.ADDITION);
+            if(DebugAccess.building(player))health.addTransientModifier(modifier);
+            else health.addPermanentModifier(modifier);
+        }
         if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
     }
 
@@ -209,6 +212,6 @@ final class Growth {
     }
 
     static boolean allowed(ServerPlayer player) {
-        return player != null && player.isAlive() && !player.isSpectator() && MagicState.get(player).guided();
+        return player != null && player.isAlive() && !player.isSpectator() && !DebugAccess.building(player) && MagicState.get(player).guided();
     }
 }

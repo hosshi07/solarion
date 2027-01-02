@@ -36,6 +36,8 @@ final class DeepSeaEntitiesClient {
         event.registerEntityRenderer(DeepSeaEntities.DEEP_SEA_ISOPOD.get(), ctx ->
                 new AquaticGeoRenderer<>(ctx, "deep_sea_isopod", 0.78f, 1.0f));
         event.registerEntityRenderer(DeepSeaEntities.DEEP_SEA_WHALE.get(), DeepSeaWhaleGeoRenderer::new);
+        event.registerEntityRenderer(DeepSeaEntities.DEEP_SEA_WHALE_VFX.get(), DeepSeaWhaleVfxClient.WhaleVfxRenderer::new);
+        event.registerEntityRenderer(DeepSeaEntities.DEEP_SEA_ABYSS_ORB.get(), DeepSeaWhaleVfxClient.AbyssOrbRenderer::new);
         event.registerEntityRenderer(DeepSeaEntities.DEEP_SEA_INK_BOLT.get(), InkBoltRenderer::new);
     }
 
@@ -63,8 +65,7 @@ final class DeepSeaEntitiesClient {
                         float fade = 1.0f - (entity.deathTicksSynced() + partial) / Math.max(1f, DeepSeaWhaleRules.DATA.deathFadeTicks());
                         alpha = Math.max(0.0f, Math.min(1.0f, fade));
                         if (alpha <= 0.01f) return;
-                    } else if (entity.actionId() == DeepSeaWhaleEntity.ACT_RUSH
-                            || entity.actionId() == DeepSeaWhaleEntity.ACT_ROAR) {
+                    } else if (entity.actionId() != DeepSeaWhaleEntity.ACT_NONE) {
                         alpha = 1.0f;
                     }
                     // Depth-tested emissive layer so bioluminescence never shines through walls.
@@ -77,6 +78,12 @@ final class DeepSeaEntitiesClient {
 
         @Override protected float getDeathMaxRotation(DeepSeaWhaleEntity animatable) {
             return 0.0f;
+        }
+
+        @Override public void render(DeepSeaWhaleEntity entity, float yaw, float partial,
+                                     PoseStack pose, MultiBufferSource buffers, int packedLight) {
+            super.render(entity, yaw, partial, pose, buffers, packedLight);
+            DeepSeaWhaleVfxClient.renderWhaleCombatAura(entity, partial, pose, entityRenderDispatcher.cameraOrientation());
         }
 
         @Override public RenderType getRenderType(DeepSeaWhaleEntity animatable, ResourceLocation texture,

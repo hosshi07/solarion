@@ -1,0 +1,69 @@
+"""Original Solarion debug item sprites. Run from the repository root."""
+from pathlib import Path
+from struct import pack
+import zlib
+
+palette=dict(zip(".#gbwhvpct", "00000000 231733ff fed061ff a35737ff fffadbff fff099ff 9254dcff f66ccaff 69f9ffff 2676b6ff".split()))
+sprites={
+"max": """
+................
+.......##.......
+......#hh#......
+.#....#gg#....#.
+#hg#.#gwwg#.#gh#
+#ggb#gghhgg#bgg#
+.#ghgb#pp#bghg#.
+.#ggb#pwwp#bgg#.
+..#ggb#vv#bgg#..
+..#bhgggggghb#..
+..#gbb####bbg#..
+..#hhg#cc#ghh#..
+..#bgg#tt#ggb#..
+...#bbbbbbbb#...
+....########....
+................""",
+"affinity": """
+.......#........
+......#c#.......
+.....#cwc#......
+......#t#...##..
+..#....#...#hp#.
+.#g#......#ppv#.
+..#.....##vvv#..
+.......#hc###...
+......#cct#..#..
+....##ttt#..#p#.
+...#hg###....#..
+..#ggb#.........
+.#bbb#...#......
+.####...#c#.....
+.........#......
+................""",
+"warp": """
+......####......
+.....#ghhg#.....
+....##bbbb##....
+...#gg####gg#...
+..#g#vvcvvv#g#..
+.#g#vvtctvvv#g#.
+.#g#vv#c#vvv#g#.
+.#b#ct#w#ttc#b#.
+.#b#vv#p#vvv#b#.
+.#g#vvvpvvvv#g#.
+..#g#vvvvpv#g#..
+...#gg####gg#...
+....##gbbg##....
+......####......
+................
+................"""}
+
+def chunk(name,data):
+    return pack(">I",len(data))+name+data+pack(">I",zlib.crc32(name+data))
+
+for key,art in sprites.items():
+    rows=art.strip().splitlines()
+    assert len(rows)==16 and all(len(row)==16 for row in rows)
+    raw=b"".join(bytes([0])+bytes.fromhex("".join(palette[c] for c in row)) for row in rows)
+    png=bytes.fromhex("89504e470d0a1a0a")+chunk(b"IHDR",pack(">IIBBBBB",16,16,8,6,0,0,0))
+    png+=chunk(b"IDAT",zlib.compress(raw))+chunk(b"IEND",b"")
+    Path(f"src/main/resources/assets/solarion/textures/item/debug_{key}.png").write_bytes(png)

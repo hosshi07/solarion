@@ -42,6 +42,9 @@ final class Magic {
             () -> new Katana(KatanaRules.IRON, new HorizontalFlash()));
     static final RegistryObject<Item> TRADE_BOOK = ITEMS.register("trade_recipe_book",TradeCatalog.Book::new);
     static final RegistryObject<Item> MANTLE = ITEMS.register("star_mantle", StarMantle::new);
+    static final RegistryObject<Item> DEBUG_MAX = ITEMS.register("debug_max",()->new DebugAccess(DebugAccess.Mode.MAX));
+    static final RegistryObject<Item> DEBUG_AFFINITY = ITEMS.register("debug_affinity",()->new DebugAccess(DebugAccess.Mode.AFFINITY));
+    static final RegistryObject<Item> DEBUG_WARP = ITEMS.register("debug_warp",()->new DebugAccess(DebugAccess.Mode.WARP));
     static final RegistryObject<Item> DEBUG_WAND = ITEMS.register("debug_wand",DebugItems.Wand::new);
     static final RegistryObject<Item> DEBUG_JOURNAL = ITEMS.register("debug_journal",DebugJournal::new);
     static final RegistryObject<Item> DEBUG_CORE = ITEMS.register("debug_core",DebugItems.Core::new);

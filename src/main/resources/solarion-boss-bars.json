@@ -40,6 +40,16 @@
       "ends": "library/chains", "center": "library/eye", "fill": "library/pages",
       "name": "F5E6B8", "rim": "E2BC5E", "track": "141932", "trail": "C58BFF",
       "shimmer": "74E6FF", "waveTicks": 44, "waves": 5
+    },
+    "solarion:deep_sea_whale": {
+      "ends": "deep_sea/flukes", "center": "deep_sea/crown", "fill": "deep_sea/abyss",
+      "name": "E4F4FF", "rim": "9E66E8", "track": "0B1330", "trail": "4FD8FF",
+      "shimmer": "FF6CE8", "waveTicks": 46, "waves": 5
+    },
+    "solarion:library_deus_ex_machina": {
+      "ends": "deus/wings", "center": "deus/gear", "fill": "deus/aether",
+      "name": "E4F8FF", "rim": "E5BC5A", "track": "101424", "trail": "74ECFF",
+      "shimmer": "FFE084", "waveTicks": 42, "waves": 5
     }
   }
 }

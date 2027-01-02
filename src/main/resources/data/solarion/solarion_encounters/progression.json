@@ -11,8 +11,12 @@
       "chance": 0.03
     },
     "solarion:archangel": {
-      "cap": 50,
+      "cap": 60,
       "chance": 0.05
+    },
+    "solarion:deep_sea_whale": {
+      "cap": 70,
+      "chance": 0.0
     }
   }
 }

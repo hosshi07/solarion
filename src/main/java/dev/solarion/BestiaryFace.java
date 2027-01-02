@@ -91,6 +91,7 @@ final class BestiaryFace {
             case "solarion:deep_sea_jellyfish" -> { width = 1.85f; center = 1.18f; }
             case "solarion:deep_sea_isopod" -> { width = 2.45f; center = 0.36f; }
             case "solarion:deep_sea_whale" -> { width = 22.0f; center = 4.80f; }
+            case "solarion:library_deus_ex_machina" -> { width = 2.15f; center = 2.25f; }
             case "minecraft:spider" -> { width = .88f; center = .72f; }
             case "minecraft:cave_spider" -> { width = .62f; center = .49f; }
             case "minecraft:phantom" -> { width = .63f; center = .18f; }
@@ -131,6 +132,7 @@ final class BestiaryFace {
             case "solarion:deep_sea_jellyfish" -> new float[]{1.65f, 2.15f, 0.0f};
             case "solarion:deep_sea_isopod" -> new float[]{3.50f, 1.25f, 0.0f};
             case "solarion:deep_sea_whale" -> new float[]{30.0f, 11.5f, 0.35f};
+            case "solarion:library_deus_ex_machina" -> new float[]{2.85f, 3.15f, 0.0f};
             default -> new float[]{bbWidth * 1.45f, bbHeight, 0.0f};
         };
     }
@@ -148,6 +150,7 @@ final class BestiaryFace {
             case "solarion:deep_sea_jellyfish" -> 2.00f;
             case "solarion:deep_sea_isopod" -> 0.95f;
             case "solarion:deep_sea_whale" -> 9.50f;
+            case "solarion:library_deus_ex_machina" -> 3.05f;
             default -> bbHeight;
         };
     }

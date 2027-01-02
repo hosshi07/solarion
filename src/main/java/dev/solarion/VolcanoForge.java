@@ -904,10 +904,11 @@ public final class VolcanoForge extends SavedData {
             targetSelector.addGoal(1,new NearestAttackableTargetGoal<>(this,Player.class,true));
         }
         @Override public boolean canAttack(LivingEntity target){
+            if(DebugItems.hostile(this,target))return true;
             return super.canAttack(target) && (anchor==null || (target instanceof ServerPlayer p && inCombatRange(p,this)));
         }
         @Override public boolean hurt(DamageSource source,float damage){
-            if(anchor!=null && anchor.boss()){
+            if(anchor!=null && anchor.boss() && !DebugItems.hostile(this,source.getEntity())){
                 var p=attacker(source);
                 if(p==null || !inCombatRange(p,this))return false;
             }

@@ -106,6 +106,22 @@ public final class Encounters extends SimpleJsonResourceReloadListener {
         rules = settings;
     }
 
+    static final String ABYSS = "solarion:deep_sea_whale";
+
+    // The city keeps the authoritative list, including victories saved before this unlock.
+    static void syncAbyssVictory(ServerPlayer player) {
+        var book = Guide.book(Solarion.persisted(player));
+        var wins = book.getCompound("wins");
+        if (wins.getBoolean(ABYSS) || !DeepSeaCity.get(player.server.overworld()).won(player.getUUID())) return;
+        int before = progression.cap(wins);
+        wins.putBoolean(ABYSS, true);
+        book.put("wins", wins);
+        int after = progression.cap(wins);
+        if (after > before) {
+            player.displayClientMessage(Component.translatable("message.solarion.unlock", before, after), false);
+        }
+    }
+
     static int cap(ServerPlayer player) {
         return progression.cap(Guide.book(Solarion.persisted(player)).getCompound("wins"));
     }
@@ -190,6 +206,8 @@ public final class Encounters extends SimpleJsonResourceReloadListener {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void killed(LivingDeathEvent event) {
         var target = event.getEntity();
+        // Only the registered arena whale may grant a victory, after death is confirmed.
+        if (target instanceof DeepSeaWhaleEntity) return;
         var player = credited(event.getSource(), target);
         if(target instanceof LawTempleEntities.LawAngelMob angel && target.level() instanceof net.minecraft.server.level.ServerLevel w
                 && w.dimension()==net.minecraft.world.level.Level.OVERWORLD)TempleTrials.defeated(w,angel,player);
@@ -220,6 +238,7 @@ public final class Encounters extends SimpleJsonResourceReloadListener {
 
     static void crystalRates(String id, CompoundTag rates) {
         var boss = progression.bosses().get(id);
+        if (boss!=null && boss.chance()==0) return;
         if (boss!=null) rates.putDouble(Meadow.LARGE.getId().toString(),boss.chance());
         else rates.putDouble(Meadow.CRYSTAL.getId().toString(),rules.crystalChance());
     }

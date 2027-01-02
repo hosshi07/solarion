@@ -42,7 +42,7 @@ final class CrystalMarkers {
             var p=BlockPos.of(pins.getLong(key));
             occupied.add(new int[]{view.px(p.getX()+.5),view.py(p.getZ()+.5)-4});
         }
-        for(var key:List.of("death","warp","templeWarp","volcanoWarp")) if(chart.contains(key)) {
+        for(var key:List.of("death","warp","templeWarp","volcanoWarp","deep_sea")) if(chart.contains(key)) {
             var p=BlockPos.of(chart.getLong(key));
             occupied.add(new int[]{view.px(p.getX()+.5),view.py(p.getZ()+.5)});
         }

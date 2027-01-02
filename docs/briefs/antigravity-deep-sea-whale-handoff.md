@@ -12,7 +12,8 @@
 - **独立性**:
   - `DeepSeaEntities.DeepSeaAquaticMob` を**継承せず**、独立した `Monster implements GeoEntity` として実装（`DeepSeaPopulation` の通常敵数に混入しない）。
   - `setPersistenceRequired()` / `removeWhenFarAway = false` により登録個体が自然消滅しない。
-  - `xpReward = 0`、かつ `solarion-boss-bars.json`・`Encounters.progression`・`GuideData.bosses` には未登録。`/summon` 単体では撃破記録や個人報酬は発生しない。
+  - `xpReward = 0`、かつ `Encounters.progression`・`GuideData.bosses` には未登録。`/summon` 単体では撃破記録や個人報酬は発生しない。
+  - 専用ボス HP バーは既存 `BossBars` / `BossHud` 枠組みで `solarion-boss-bars.json` に登録済み（`deep_sea/{flukes,crown,abyss}.png`）。
   - `DeepSeaCity`・`DeepSeaTerrain`・`DeepSeaRules`・`DeepPressure`・`Underwater`・`solarion-underwater.json`・`PlayerSync` は未変更。
 
 ## 2. モデル原点・スケール・最大寸法と闘技場クリアランス
@@ -80,6 +81,9 @@
 | `animation.deep_sea_whale.attack_rush` | hold | `3.2s` (64t) | `0..27t` | `28..49t` | `50..63t` |
 | `animation.deep_sea_whale.attack_tail_sweep` | hold | `2.6s` (52t) | `0..21t` | `22..35t` | `36..51t` |
 | `animation.deep_sea_whale.attack_roar` | hold | `2.8s` (56t) | `0..23t` | `24..47t` | `48..55t` |
+| `animation.deep_sea_whale.attack_pillars` | hold | `3.0s` (60t) | `0..23t` | `24..45t` | `46..59t` |
+| `animation.deep_sea_whale.attack_barrage` | hold | `2.8s` (56t) | `0..13t` | `14..39t` | `40..55t` |
+| `animation.deep_sea_whale.attack_maelstrom` | hold | `3.6s` (72t) | `0..41t` | `42..55t` | `56..71t` |
 | `animation.deep_sea_whale.hurt` | `false` | `0.5s` (10t) | - | - | - |
 | `animation.deep_sea_whale.death` | hold | `3.0s` (60t) | 沈降・発光フェード `50t` | - | `60t` で消滅 |
 
@@ -92,28 +96,17 @@
   - `setReturning(boolean returning)`: 攻撃を停止してホームへ滑らかに帰還させる
   - `isReturning()` / `arenaHome()` / `safeCenterRadius()`
 - **AI無効 / 帰還 / 死亡時の安全制御**: `isNoAi()`, `isReturning()`, `isDeadOrDying()`, 対象なし時は攻撃を実行しない。
+- **一時エンティティ（`noSave()`）**:
+  - `solarion:deep_sea_whale_vfx`: 深海に揺らめく紫光の 3D 加算 VFX（`TYPE_RUSH_CORRIDOR` / `TYPE_TAIL_ARC` / `TYPE_ROAR_WAVE` / `TYPE_LIGHT_PILLAR` / `TYPE_MAELSTROM` / `TYPE_ORB_BURST`）。`TYPE_LIGHT_PILLAR`・`TYPE_MAELSTROM` はサーバー権威でダメージ・引き寄せ判定を実施。
+  - `solarion:deep_sea_abyss_orb`: 背棘から放たれる揺らめく紫光球（滞空スウェイ後に追尾突進・着弾炸裂）。
 
-## 6. Survey / BossBars / Encounters 候補（未接続・Codex 側で接続）
+## 6. BossBars / Encounters 状況
 
-以下は `TradeTownContentTest` 等との整合を保つため、本タスクでは未登録のまま候補として残しています。
-
+- **`solarion-boss-bars.json`（登録済み）**:
+  - `deep_sea/flukes.png` (`80x40`)、`deep_sea/crown.png` (`28x13`)、`deep_sea/abyss.png` (`192x10`) を生成し、既存 `BossBars` / `BossHud` 枠組みで画面上部に表示されます。
+  - 深海クラフトレシピ未追加のため、`TradeTownContentTest` では `solarion:deep_sea_whale` を一時除外済み（レシピ追加時に解除して交易オファーと接続）。
 - **Encounter 候補ファイル（作成済み）**: `src/main/resources/data/solarion/solarion_encounters/deep_sea_whale.json`
   - 仮置き: `level: 44`, `xp: 600`, `factors: [0.85, 1.30, 0.90, 1.00]`（自然強・空間弱）
-- **`solarion-boss-bars.json` 候補案**（TradeTown の素材/レシピ本オファーと同時登録推奨）:
-  ```json
-  "solarion:deep_sea_whale": {
-    "ends": "deep_sea/flukes",
-    "center": "deep_sea/crown",
-    "fill": "deep_sea/abyss",
-    "name": "E8F2FF",
-    "rim": "A868FF",
-    "track": "0B1230",
-    "trail": "52D8FF",
-    "shimmer": "FF6CE8",
-    "waveTicks": 46,
-    "waves": 5
-  }
-  ```
 - **`GuideData.bosses` / `Encounters.progression` 候補**: `solarion:deep_sea_whale`（正式な撃破記録・報酬設計と同時追加）。
 
 ## 7. あわせて実施した深海モブ表示修正
@@ -123,7 +116,8 @@
   - `DeepSeaEntitiesClient`: `modelScale = 1.35f`, `shadowRadius = 0.95f`
   - `DeepSeaEntities`: 噛みつき射程 `2.65 -> 3.35`
 - **頭上 HP バー / レベル表示修正 (`MarkingClient`)**:
-  - GeckoLib エンティティは `RenderLivingEvent.Post` ではなく `GeoRenderEvent.Entity.Post` を発火するため、`overheadGeo` リスナーを追加（スケールを除いたワールド位置で描画、重複登録防止済み）。
+  - GeckoLib エンティティは `RenderLivingEvent.Post` ではなく `GeoRenderEvent.Entity.Post` を発火するため、`overheadGeo` リスナーを追加（重複登録防止済み）。
+  - `new Matrix4f(sourcePose.last().pose()).normalize3x3()` でモデルスケールだけを除き、カメラ回転 `R_cam^-1` と位置を保持することで、他モブと同様に敵の向きに関わらず常にプレイヤー正面を向くように修正。
   - `BestiaryFace.overheadHeight(...)` で各深海モブの実際の視覚高の上部に表示。
 - **図鑑の上はみ出し修正 (`BestiaryFace` / `BestiaryPanel`)**:
   - `portraitFit(...)` と一覧アイコン用の `switch` 分岐を追加し、6種すべてを枠内に収めた。

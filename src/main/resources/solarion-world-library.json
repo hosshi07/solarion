@@ -92,6 +92,30 @@
       "knockbackResistance": 0.90,
       "respawnTicks": 6000,
       "leashRadius": 22.0
+    },
+    "deusExMachina": {
+      "hp": 1150.0,
+      "armor": 14.0,
+      "speed": 0.34,
+      "knockbackResistance": 0.95,
+      "width": 0.95,
+      "height": 2.75,
+      "orbDamage": 16.0,
+      "orbSpeed": 1.25,
+      "beamDamage": 28.0,
+      "beamRange": 30.0,
+      "beamWindupTicks": 26,
+      "beamDurationTicks": 20,
+      "sweepSpeed": 1.35,
+      "mineDamage": 20.0,
+      "mineRadius": 3.6,
+      "judgmentDamage": 26.0,
+      "judgmentRadius": 3.5,
+      "judgmentCount": 5,
+      "maxMinions": 3,
+      "minionHpScale": 0.55,
+      "respawnTicks": 12000,
+      "leashRadius": 17.5
     }
   }
 }

@@ -177,16 +177,19 @@ final class SigilRenderer {
                 boolean arriving=p.definition().equals(PocketSpace.UNFOLD);
                 double lock = pocket ? lifetime(show)*style.assemble()/(style.assemble()+style.fade())
                                      : Math.max(1.0, style.assemble());
+                boolean fineDeus = p.definition().startsWith("deus_");
                 double t = limit(age / lock);
                 double fade = limit((lifetime(show) - age) / (pocket ? lifetime(show)-lock : style.fade()));
-                double pulse = age >= lock ? limit(1 - (age - lock) / style.pulse()) : 0.0;
+                double pulse = (!fineDeus && age >= lock) ? limit(1 - (age - lock) / style.pulse()) : 0.0;
                 double scale = style.scale() * (1 - style.recoil() * pulse);
                 if ("red_crystal_domain".equals(p.definition()) && owner == mc.player) {
                     scale *= AffinityScaling.range(ClientPlayerData.current().orElse(null), PlayerData.Affinity.CHAOS);
                 }
                 boolean isUprightGate = "red_devil_gate".equals(p.definition())
                         || "vampire_sword_gate".equals(p.definition())
-                        || "nova_sirius_sigil".equals(p.definition());
+                        || "nova_sirius_sigil".equals(p.definition())
+                        || "deus_arcane_sigil".equals(p.definition())
+                        || "deus_beam_sigil".equals(p.definition());
                 boolean isOverhead = "demon_grimoire_sigil".equals(p.definition())
                         || "apocalypse_sky_sigil".equals(p.definition())
                         || "vega_grand_sigil".equals(p.definition())
@@ -219,7 +222,7 @@ final class SigilRenderer {
                 double distance = center.length();
                 var parts = distance > art.simplifyAt() ? show.pattern.far() : show.pattern.near();
                 var palette = show.pattern.palette();
-                boolean multiTone = pocket || "satarat_summon_circle".equals(p.definition())
+                boolean multiTone = pocket || fineDeus || "satarat_summon_circle".equals(p.definition())
                         || "abyssal_demon_summon_circle".equals(p.definition())
                         || "guapal_summon_circle".equals(p.definition())
                         || "agra_summon_circle".equals(p.definition())
@@ -232,7 +235,7 @@ final class SigilRenderer {
                         || "red_devil_gate".equals(p.definition());
                 double seed = (p.seed() & 15) * TAU / 16;
                 double activeAge = Math.max(0.0, age - lock);
-                double minWidth = art.minPixels() * pixel * distance;
+                double minWidth = (fineDeus ? 0.62 : art.minPixels()) * pixel * distance;
                 int pieceIdx = 0;
                 for (var piece : parts) {
                     var part = piece.part();
@@ -435,7 +438,7 @@ final class SigilRenderer {
             double depth = layer.depth() * style.depth() * (0.72 + remaining);
             double opacity = fade * part.alpha() * limit(progress * 6);
             double half = Math.max(minWidth, radius * part.width()) * 0.5;
-            double haloScale = Math.max(1.8, style.outline());
+            double haloScale = style.outline() > 0 ? Math.max(1.32, style.outline()) : 1.8;
             int used = 0;
 
             for (var stroke : layer.strokes()) {
