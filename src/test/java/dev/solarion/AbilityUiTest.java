@@ -21,7 +21,11 @@ public class AbilityUiTest {
         for (var entry:Map.of("galaxia",List.of("dark_nebula","wave_star","cosmic_rupture"),
                               "agra_staff",List.of("barrage","beam","ward"),
                               "butterfly_wand",List.of("arrow","heal"),
-                              "volcano_magma_blade",List.of("arms_rain","forge_buff")).entrySet()) {
+                              "volcano_magma_blade",List.of("arms_rain","forge_buff"),
+                              "sword_grimoire",List.of("sword_grimoire_iron","sword_grimoire_gold","sword_grimoire_diamond"),
+                              "star_chart_grimoire",List.of("star_constellation","star_turret","star_blink"),
+                              "chain_grimoire",List.of("chain_bind","chain_page_press","chain_sweep"),
+                              "codex_grimoire",List.of("codex_mana_circle","codex_echo","codex_cleanse_ward")).entrySet()) {
             var theme=ui.items().get(ResourceLocation.tryParse("solarion:"+entry.getKey()));
             assertNotNull(theme);
             assertNotEquals(theme.motif(),theme.selected());

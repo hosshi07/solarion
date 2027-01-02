@@ -177,10 +177,19 @@ final class SigilRenderer {
                 boolean arriving=p.definition().equals(PocketSpace.UNFOLD);
                 double lock = pocket ? lifetime(show)*style.assemble()/(style.assemble()+style.fade())
                                      : Math.max(1.0, style.assemble());
-                boolean fineDeus = p.definition().startsWith("deus_");
+                boolean fineLine = p.definition().startsWith("deus_")
+                        || p.definition().startsWith("library_")
+                        || p.definition().startsWith("sword_grimoire_")
+                        || p.definition().startsWith("star_")
+                        || p.definition().startsWith("chain_")
+                        || p.definition().startsWith("codex_")
+                        || p.definition().startsWith("quill_")
+                        || p.definition().startsWith("astrolabe_")
+                        || p.definition().startsWith("bookmark_")
+                        || "zapinator_muzzle_sigil".equals(p.definition());
                 double t = limit(age / lock);
                 double fade = limit((lifetime(show) - age) / (pocket ? lifetime(show)-lock : style.fade()));
-                double pulse = (!fineDeus && age >= lock) ? limit(1 - (age - lock) / style.pulse()) : 0.0;
+                double pulse = (!fineLine && age >= lock) ? limit(1 - (age - lock) / style.pulse()) : 0.0;
                 double scale = style.scale() * (1 - style.recoil() * pulse);
                 if ("red_crystal_domain".equals(p.definition()) && owner == mc.player) {
                     scale *= AffinityScaling.range(ClientPlayerData.current().orElse(null), PlayerData.Affinity.CHAOS);
@@ -189,7 +198,16 @@ final class SigilRenderer {
                         || "vampire_sword_gate".equals(p.definition())
                         || "nova_sirius_sigil".equals(p.definition())
                         || "deus_arcane_sigil".equals(p.definition())
-                        || "deus_beam_sigil".equals(p.definition());
+                        || "deus_beam_sigil".equals(p.definition())
+                        || "zapinator_muzzle_sigil".equals(p.definition())
+                        || "sword_grimoire_cast_sigil".equals(p.definition())
+                        || "sword_grimoire_iron_sigil".equals(p.definition())
+                        || "sword_grimoire_gold_sigil".equals(p.definition())
+                        || "star_chart_cast_sigil".equals(p.definition())
+                        || "chain_cast_sigil".equals(p.definition())
+                        || "codex_cast_sigil".equals(p.definition())
+                        || "quill_ink_burst_sigil".equals(p.definition())
+                        || "astrolabe_charge_sigil".equals(p.definition());
                 boolean isOverhead = "demon_grimoire_sigil".equals(p.definition())
                         || "apocalypse_sky_sigil".equals(p.definition())
                         || "vega_grand_sigil".equals(p.definition())
@@ -222,7 +240,7 @@ final class SigilRenderer {
                 double distance = center.length();
                 var parts = distance > art.simplifyAt() ? show.pattern.far() : show.pattern.near();
                 var palette = show.pattern.palette();
-                boolean multiTone = pocket || fineDeus || "satarat_summon_circle".equals(p.definition())
+                boolean multiTone = pocket || fineLine || "satarat_summon_circle".equals(p.definition())
                         || "abyssal_demon_summon_circle".equals(p.definition())
                         || "guapal_summon_circle".equals(p.definition())
                         || "agra_summon_circle".equals(p.definition())
@@ -235,7 +253,7 @@ final class SigilRenderer {
                         || "red_devil_gate".equals(p.definition());
                 double seed = (p.seed() & 15) * TAU / 16;
                 double activeAge = Math.max(0.0, age - lock);
-                double minWidth = (fineDeus ? 0.62 : art.minPixels()) * pixel * distance;
+                double minWidth = (fineLine ? 0.62 : art.minPixels()) * pixel * distance;
                 int pieceIdx = 0;
                 for (var piece : parts) {
                     var part = piece.part();
@@ -371,7 +389,7 @@ final class SigilRenderer {
         var up = normAxis.cross(right).normalize();
         var parts = distance > art.simplifyAt() ? pattern.far() : pattern.near();
         var palette = pattern.palette();
-        double minWidth = art.minPixels() * pixel * distance;
+        double minWidth = (id.startsWith("library_") ? 0.56 : art.minPixels()) * pixel * distance;
         int idx = 0;
         for (var piece : parts) {
             int color = palette[idx++ % palette.length];

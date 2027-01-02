@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["GOG", "SPS", " K "],
+  "key": {
+    "G": { "item": "minecraft:gold_ingot" },
+    "O": { "item": "solarion:optimus_core" },
+    "S": { "item": "solarion:stardust" },
+    "P": { "item": "solarion:space_prism" },
+    "K": { "item": "minecraft:stick" }
+  },
+  "result": { "item": "solarion:astrolabe_staff" }
+}

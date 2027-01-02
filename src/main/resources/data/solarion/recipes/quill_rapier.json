@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [" FP", "IO ", "I  "],
+  "key": {
+    "F": { "item": "minecraft:feather" },
+    "P": { "item": "solarion:order_prism" },
+    "I": { "item": "minecraft:iron_ingot" },
+    "O": { "item": "solarion:optimus_core" }
+  },
+  "result": { "item": "solarion:quill_rapier" }
+}

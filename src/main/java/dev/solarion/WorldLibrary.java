@@ -19,6 +19,8 @@ final class WorldLibrary {
     static void register(IEventBus bus) {
         WorldLibraryBlocks.register(bus);
         WorldLibraryEntities.register(bus);
+        WorldLibraryWeapons.register(bus);
+        WorldLibraryArsenal.register(bus);
         FEATURES.register("world_library", WorldLibraryFeature::new);
         FEATURES.register(bus);
     }

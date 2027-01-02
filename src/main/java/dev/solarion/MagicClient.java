@@ -130,6 +130,20 @@ public final class MagicClient {
     private static void use(net.minecraftforge.client.event.InputEvent.InteractionKeyMappingTriggered event) {
         var mc = Minecraft.getInstance();
         if (event.isAttack() && mc.player!=null && !FormClient.active() && mc.screen==null
+                && mc.player.getMainHandItem().is(WorldLibraryWeapons.ZAPINATOR.get())) {
+            event.setCanceled(true);
+            event.setSwingHand(false);
+            WorldLibraryWeaponsClient.requestShot();
+            return;
+        }
+        if (event.isAttack() && mc.player!=null && !FormClient.active() && mc.screen==null
+                && mc.player.getMainHandItem().is(WorldLibraryArsenal.ASTROLABE_STAFF.get())) {
+            event.setCanceled(true);
+            event.setSwingHand(true);
+            PlayerSync.slash();
+            return;
+        }
+        if (event.isAttack() && mc.player!=null && !FormClient.active() && mc.screen==null
                 && (mc.player.getMainHandItem().is(Meadow.BLADE.get())
                     || CastleRewards.isCustomSwing(mc.player.getMainHandItem())
                     || SpellWand.normal(mc.player))) {

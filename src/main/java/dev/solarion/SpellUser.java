@@ -59,7 +59,9 @@ interface SpellUser {
         }
         if(!executeSkill(p,s)) return false;
         price.apply(p);
-        tag.putLong(s.id(),DebugItems.unlimited(p)?0:now+AbilityNumbers.cooldown(data,gear,s.affinity(),s.cooldown()));
+        int cd=WorldLibraryArsenal.scaleCooldown(p,AbilityNumbers.cooldown(data,gear,s.affinity(),s.cooldown()));
+        tag.putLong(s.id(),DebugItems.unlimited(p)?0:now+cd);
+        WorldLibraryArsenal.recordLastAffinity(p,s.affinity());
         if(s!=book().normal()) tag.putBoolean("swift_"+s.id(),true);
         magic.spendForm(price.cost()).commit(p);
         PlayerSync.spells(p);

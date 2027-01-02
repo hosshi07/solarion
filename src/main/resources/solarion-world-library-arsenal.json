@@ -1,0 +1,77 @@
+{
+  "starChart": {
+    "boltSpeed": 2.3,
+    "constellationMaxTargets": 6,
+    "constellationDelayTicks": 14,
+    "constellationPull": 0.42,
+    "constellationBonusPerLink": 0.12,
+    "turretDurationTicks": 160,
+    "turretFireIntervalTicks": 16,
+    "turretRange": 20.0,
+    "blinkDistance": 12.0,
+    "afterimageDelayTicks": 12,
+    "afterimageRadius": 4.5
+  },
+  "chain": {
+    "lashSpeed": 2.4,
+    "bindMaxTargets": 6,
+    "bindRadius": 6.5,
+    "bindDurationTicks": 60,
+    "bindPullStrength": 0.24,
+    "pressWindupTicks": 16,
+    "pressRadius": 5.5,
+    "pressKnockback": 0.9,
+    "sweepRadius": 6.5,
+    "sweepKnockback": 1.1
+  },
+  "codex": {
+    "boltSpeed": 2.2,
+    "manaCircleDurationTicks": 120,
+    "manaCircleRadius": 5.5,
+    "manaCircleIntervalTicks": 10,
+    "manaCircleGain": 8,
+    "echoCount": 5,
+    "echoStaggerTicks": 2,
+    "echoSpeed": 2.5,
+    "echoResonanceBonus": 0.25,
+    "cleanseRadius": 6.0
+  },
+  "quillRapier": {
+    "attackDamage": 8.5,
+    "attackSpeed": -1.6,
+    "markDurationTicks": 120,
+    "markThreshold": 3,
+    "markBurstDamage": 14.0,
+    "lungeMana": 18,
+    "lungeCooldownTicks": 100,
+    "lungeDamage": 9.0,
+    "lungeDistance": 5.2
+  },
+  "astrolabeStaff": {
+    "ringDamage": 7.0,
+    "ringCooldownTicks": 14,
+    "ringRange": 26.0,
+    "ringSnapDamage": 5.0,
+    "ringDurationTicks": 24,
+    "beamMana": 55,
+    "beamCooldownTicks": 160,
+    "beamDamage": 22.0,
+    "beamRange": 36.0,
+    "beamWidth": 0.85,
+    "beamMinChargeTicks": 10,
+    "beamFullChargeTicks": 20
+  },
+  "bookmark": {
+    "mana": 25,
+    "cooldownTicks": 160,
+    "maxRange": 64.0,
+    "buffTicks": 40
+  },
+  "wisdomInk": {
+    "durationTicks": 1200,
+    "instantMana": 30,
+    "regenBonus": 0.60,
+    "cooldownReduction": 0.25,
+    "maxStack": 16
+  }
+}

@@ -245,6 +245,8 @@ final class PlayerSync {
                     var sender=ctx.get().getSender();
                     FlowerBlade.slash(sender);
                     CastleRewards.swing(sender);
+                    WorldLibraryWeapons.fireZapinator(sender);
+                    WorldLibraryArsenal.swingAstrolabeStaff(sender);
                 }).add();
     }
 

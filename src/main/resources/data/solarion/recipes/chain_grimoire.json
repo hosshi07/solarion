@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["CPC", "TOT", "TCT"],
+  "key": {
+    "C": { "item": "minecraft:chain" },
+    "P": { "item": "solarion:order_prism" },
+    "T": { "item": "solarion:torn_grimoire" },
+    "O": { "item": "solarion:optimus_core" }
+  },
+  "result": { "item": "solarion:chain_grimoire" }
+}

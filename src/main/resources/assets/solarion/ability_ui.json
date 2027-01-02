@@ -56,6 +56,50 @@
         "arms_rain":"solarion:textures/gui/abilities/arms_rain.png",
         "forge_buff":"solarion:textures/gui/abilities/forge_buff.png"
       }
+    },
+    "solarion:sword_grimoire": {
+      "primary":"3B5CB8", "shadow":"10142A", "light":"FFF6D6", "accent":"63F2FF",
+      "cooldown":"9CC4FF", "lowMana":"FF6B85",
+      "motif":"solarion:textures/gui/abilities/sword_grimoire.png",
+      "selected":"solarion:textures/gui/abilities/sword_grimoire_crown.png",
+      "icons":{
+        "sword_grimoire_iron":"solarion:textures/gui/abilities/sword_grimoire_iron.png",
+        "sword_grimoire_gold":"solarion:textures/gui/abilities/sword_grimoire_gold.png",
+        "sword_grimoire_diamond":"solarion:textures/gui/abilities/sword_grimoire_diamond.png"
+      }
+    },
+    "solarion:star_chart_grimoire": {
+      "primary":"283A8A", "shadow":"0A0E24", "light":"E6F6FF", "accent":"74ECFF",
+      "cooldown":"B6A6FF", "lowMana":"FF6B85",
+      "motif":"solarion:textures/gui/abilities/star_chart_grimoire.png",
+      "selected":"solarion:textures/gui/abilities/star_chart_grimoire_crown.png",
+      "icons":{
+        "star_constellation":"solarion:textures/gui/abilities/star_constellation.png",
+        "star_turret":"solarion:textures/gui/abilities/star_turret.png",
+        "star_blink":"solarion:textures/gui/abilities/star_blink.png"
+      }
+    },
+    "solarion:chain_grimoire": {
+      "primary":"504C63", "shadow":"14131C", "light":"FFF0FF", "accent":"C68AFF",
+      "cooldown":"FFD478", "lowMana":"FF6B85",
+      "motif":"solarion:textures/gui/abilities/chain_grimoire.png",
+      "selected":"solarion:textures/gui/abilities/chain_grimoire_crown.png",
+      "icons":{
+        "chain_bind":"solarion:textures/gui/abilities/chain_bind.png",
+        "chain_page_press":"solarion:textures/gui/abilities/chain_page_press.png",
+        "chain_sweep":"solarion:textures/gui/abilities/chain_sweep.png"
+      }
+    },
+    "solarion:codex_grimoire": {
+      "primary":"229C8E", "shadow":"10204D", "light":"F8F1E0", "accent":"76F0DE",
+      "cooldown":"FFE084", "lowMana":"FF6B85",
+      "motif":"solarion:textures/gui/abilities/codex_grimoire.png",
+      "selected":"solarion:textures/gui/abilities/codex_grimoire_crown.png",
+      "icons":{
+        "codex_mana_circle":"solarion:textures/gui/abilities/codex_mana_circle.png",
+        "codex_echo":"solarion:textures/gui/abilities/codex_echo.png",
+        "codex_cleanse_ward":"solarion:textures/gui/abilities/codex_cleanse_ward.png"
+      }
     }
   }
 }

@@ -38,6 +38,8 @@ public final class BranchRuntime {
                 .addAttributeModifier(Attributes.ARMOR,"c8c3a8d1-5f44-4a2b-9a67-3e72a1c90102",
                         cfg.forgeDefenseBonus(),AttributeModifier.Operation.MULTIPLY_TOTAL);
     });
+    static final RegistryObject<MobEffect> WISDOM_INK=EFFECTS.register("wisdom_ink",
+            ()->new MobEffect(MobEffectCategory.BENEFICIAL,0x4ce4ff){});
     private static final BranchRules.Nature N=DATA.nature();
     private static final BranchRules.Space S=DATA.space();
     private static final BranchRules.Order O=DATA.order();

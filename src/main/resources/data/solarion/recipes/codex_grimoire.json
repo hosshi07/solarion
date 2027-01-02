@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["FPF", "TOT", "TMT"],
+  "key": {
+    "F": { "item": "minecraft:feather" },
+    "P": { "item": "solarion:order_prism" },
+    "T": { "item": "solarion:torn_grimoire" },
+    "O": { "item": "solarion:optimus_core" },
+    "M": { "item": "solarion:mana_core" }
+  },
+  "result": { "item": "solarion:codex_grimoire" }
+}

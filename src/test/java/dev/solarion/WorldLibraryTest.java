@@ -640,4 +640,345 @@ public final class WorldLibraryTest {
             assertTrue(map.has("guide.solarion.tip." + id));
         }
     }
+
+    @Test
+    public void worldLibraryCrystalDropsOptimusCoreAndZapinatorComplete() throws Exception {
+        Path res = Path.of("src/main/resources");
+        Path assets = res.resolve("assets/solarion");
+
+        // 1. All 5 World Library loot tables drop prisms (zero essences)
+        for (String mob : List.of("library_automaton", "library_weaver", "library_astrolabe",
+                "library_chained_tome", "library_deus_ex_machina")) {
+            String raw = Files.readString(res.resolve("data/solarion/loot_tables/entities/" + mob + ".json"), StandardCharsets.UTF_8);
+            assertFalse("Essence left in " + mob, raw.contains("_essence"));
+            assertTrue("Missing prism in " + mob, raw.contains("_prism"));
+        }
+
+        // Automaton: 10% optimus_core
+        JsonObject autoLoot = JsonParser.parseString(Files.readString(res.resolve("data/solarion/loot_tables/entities/library_automaton.json"), StandardCharsets.UTF_8)).getAsJsonObject();
+        boolean autoHas10PctCore = false;
+        for (JsonElement pEl : autoLoot.getAsJsonArray("pools")) {
+            JsonObject pool = pEl.getAsJsonObject();
+            if (!pool.has("conditions")) continue;
+            JsonArray entries = pool.getAsJsonArray("entries");
+            for (JsonElement eEl : entries) {
+                if ("solarion:optimus_core".equals(eEl.getAsJsonObject().get("name").getAsString())) {
+                    double ch = pool.getAsJsonArray("conditions").get(0).getAsJsonObject().get("chance").getAsDouble();
+                    assertEquals(0.10, ch, 1e-6);
+                    autoHas10PctCore = true;
+                }
+            }
+        }
+        assertTrue("Automaton must drop optimus_core at 10%", autoHas10PctCore);
+
+        // Chained Tome mid-boss: guaranteed optimus_core & multiple prisms (min >= 2)
+        JsonObject tomeLoot = JsonParser.parseString(Files.readString(res.resolve("data/solarion/loot_tables/entities/library_chained_tome.json"), StandardCharsets.UTF_8)).getAsJsonObject();
+        boolean tomeGuaranteedCore = false;
+        for (JsonElement pEl : tomeLoot.getAsJsonArray("pools")) {
+            JsonObject pool = pEl.getAsJsonObject();
+            for (JsonElement eEl : pool.getAsJsonArray("entries")) {
+                JsonObject ent = eEl.getAsJsonObject();
+                String nm = ent.get("name").getAsString();
+                if ("solarion:optimus_core".equals(nm)) {
+                    assertFalse(pool.has("conditions"));
+                    tomeGuaranteedCore = true;
+                } else if (nm.endsWith("_prism")) {
+                    int min = ent.getAsJsonArray("functions").get(0).getAsJsonObject().getAsJsonObject("count").get("min").getAsInt();
+                    assertTrue("Mid-boss prism min must be >= 2: " + nm, min >= 2);
+                }
+            }
+        }
+        assertTrue("Chained Tome must guarantee optimus_core", tomeGuaranteedCore);
+
+        // Deus ex Machina grand boss: multiple prisms (min >= 3)
+        JsonObject deusLoot = JsonParser.parseString(Files.readString(res.resolve("data/solarion/loot_tables/entities/library_deus_ex_machina.json"), StandardCharsets.UTF_8)).getAsJsonObject();
+        for (JsonElement pEl : deusLoot.getAsJsonArray("pools")) {
+            for (JsonElement eEl : pEl.getAsJsonObject().getAsJsonArray("entries")) {
+                JsonObject ent = eEl.getAsJsonObject();
+                if (ent.get("name").getAsString().endsWith("_prism")) {
+                    int min = ent.getAsJsonArray("functions").get(0).getAsJsonObject().getAsJsonObject("count").get("min").getAsInt();
+                    assertTrue("Grand boss prism min must be >= 3", min >= 3);
+                }
+            }
+        }
+
+        // 2. Optimus Core 2D model/texture & Zapinator 3D model/texture
+        JsonObject optModel = JsonParser.parseString(Files.readString(assets.resolve("models/item/optimus_core.json"), StandardCharsets.UTF_8)).getAsJsonObject();
+        assertEquals("minecraft:item/generated", optModel.get("parent").getAsString());
+        BufferedImage optImg = ImageIO.read(assets.resolve("textures/item/optimus_core.png").toFile());
+        assertEquals(32, optImg.getWidth());
+        assertEquals(32, optImg.getHeight());
+
+        JsonObject zapModel = JsonParser.parseString(Files.readString(assets.resolve("models/item/zapinator.json"), StandardCharsets.UTF_8)).getAsJsonObject();
+        assertEquals("minecraft:block/block", zapModel.get("parent").getAsString());
+        assertTrue(zapModel.getAsJsonArray("elements").size() >= 15);
+        BufferedImage zapImg = ImageIO.read(assets.resolve("textures/item/zapinator.png").toFile());
+        assertEquals(64, zapImg.getWidth());
+        assertEquals(64, zapImg.getHeight());
+
+        // 3. Config values (MP 16, CD 0.6s = 12t, Range 60)
+        var zCfg = WorldLibraryRules.DATA.weapons().zapinator();
+        assertEquals(16, zCfg.mana());
+        assertEquals(12, zCfg.cooldownTicks());
+        assertEquals(60.0, zCfg.range(), 1e-6);
+
+        // 4. Exact shaped recipe (GGG / IOI /   I)
+        JsonObject recipe = JsonParser.parseString(Files.readString(res.resolve("data/solarion/recipes/zapinator.json"), StandardCharsets.UTF_8)).getAsJsonObject();
+        assertEquals("minecraft:crafting_shaped", recipe.get("type").getAsString());
+        JsonArray pat = recipe.getAsJsonArray("pattern");
+        assertEquals("GGG", pat.get(0).getAsString());
+        assertEquals("IOI", pat.get(1).getAsString());
+        assertEquals("  I", pat.get(2).getAsString());
+        assertEquals("solarion:zapinator", recipe.getAsJsonObject("result").get("item").getAsString());
+
+        // 5. Muzzle sigil compiles cleanly
+        try (var reader = new InputStreamReader(
+                Objects.requireNonNull(WorldLibraryTest.class.getResourceAsStream("/assets/solarion/vfx/sigils.json")),
+                StandardCharsets.UTF_8)) {
+            var patSig = SigilArt.read(reader).compile("zapinator_muzzle_sigil");
+            assertFalse(patSig.near().isEmpty());
+            assertFalse(patSig.far().isEmpty());
+        }
+
+        // 6. Creative tabs, Guide drops, Lang keys
+        JsonArray tabs = JsonParser.parseString(Files.readString(res.resolve("solarion-creative.json"), StandardCharsets.UTF_8)).getAsJsonArray();
+        boolean hasZap = false, hasOpt = false;
+        for (JsonElement el : tabs) {
+            JsonObject obj = el.getAsJsonObject();
+            String tabId = obj.get("id").getAsString();
+            for (JsonElement it : obj.getAsJsonArray("items")) {
+                if ("solarion".equals(tabId) && "zapinator".equals(it.getAsString())) hasZap = true;
+                if ("exploration".equals(tabId) && "optimus_core".equals(it.getAsString())) hasOpt = true;
+            }
+        }
+        assertTrue(hasZap);
+        assertTrue(hasOpt);
+
+        for (String lang : List.of("ja_jp.json", "en_us.json")) {
+            String raw = Files.readString(assets.resolve("lang/" + lang), StandardCharsets.UTF_8).replaceAll(",\\s*}", "}");
+            JsonObject map = JsonParser.parseString(raw).getAsJsonObject();
+            for (String k : List.of("item.solarion.optimus_core", "item.solarion.zapinator",
+                    "guide.solarion.source.optimus_core", "guide.solarion.about.zapinator",
+                    "tooltip.solarion.zapinator.aim", "ability.solarion.zapinator_shot")) {
+                assertTrue("Missing " + k + " in " + lang, map.has(k));
+            }
+        }
+    }
+
+    @Test
+    public void swordGrimoireAndFineLineSigilsAreValid() throws Exception {
+        Path res = Path.of("src/main/resources");
+        Path assets = res.resolve("assets/solarion");
+
+        // 1. Zapinator grip rake angle must be realistic handgun angle (>= 90 deg -> negative X tilt)
+        JsonObject zapModel = JsonParser.parseString(Files.readString(assets.resolve("models/item/zapinator.json"), StandardCharsets.UTF_8)).getAsJsonObject();
+        JsonObject grip = zapModel.getAsJsonArray("elements").get(0).getAsJsonObject();
+        assertTrue("Zapinator grip must tilt backward (<= 0 deg)", grip.getAsJsonObject("rotation").get("angle").getAsDouble() < 0.0);
+
+        // 2. Sword Grimoire CLOSED default + OPEN casting 3D models, 64x64 texture, recipe, spells, and stats
+        JsonObject grModel = JsonParser.parseString(Files.readString(assets.resolve("models/item/sword_grimoire.json"), StandardCharsets.UTF_8)).getAsJsonObject();
+        assertEquals("minecraft:block/block", grModel.get("parent").getAsString());
+        assertTrue(grModel.getAsJsonArray("elements").size() >= 15);
+        assertTrue("Closed sword_grimoire must define open override", grModel.has("overrides"));
+        JsonObject ov = grModel.getAsJsonArray("overrides").get(0).getAsJsonObject();
+        assertEquals(1.0, ov.getAsJsonObject("predicate").get("solarion:open").getAsDouble(), 1e-6);
+        assertEquals("solarion:item/sword_grimoire_open", ov.get("model").getAsString());
+
+        JsonObject grOpen = JsonParser.parseString(Files.readString(assets.resolve("models/item/sword_grimoire_open.json"), StandardCharsets.UTF_8)).getAsJsonObject();
+        assertEquals("minecraft:block/block", grOpen.get("parent").getAsString());
+        assertTrue(grOpen.getAsJsonArray("elements").size() >= 15);
+
+        var sgCfg = WorldLibraryRules.DATA.weapons().swordGrimoire();
+        assertTrue("goldSigilDelayTicks must be >= 4", sgCfg.goldSigilDelayTicks() >= 4);
+        assertEquals(1, sgCfg.goldLaunchStaggerTicks());
+        assertTrue("goldSpeed must be >= 3.5", sgCfg.goldSpeed() >= 3.5);
+
+        BufferedImage grImg = ImageIO.read(assets.resolve("textures/item/sword_grimoire.png").toFile());
+        assertEquals(64, grImg.getWidth());
+        assertEquals(64, grImg.getHeight());
+
+        JsonObject recipe = JsonParser.parseString(Files.readString(res.resolve("data/solarion/recipes/sword_grimoire.json"), StandardCharsets.UTF_8)).getAsJsonObject();
+        assertEquals("minecraft:crafting_shaped", recipe.get("type").getAsString());
+        JsonArray pat = recipe.getAsJsonArray("pattern");
+        assertEquals("IGD", pat.get(0).getAsString());
+        assertEquals("TOT", pat.get(1).getAsString());
+        assertEquals("TTT", pat.get(2).getAsString());
+        assertEquals("solarion:sword_grimoire", recipe.getAsJsonObject("result").get("item").getAsString());
+
+        var book = SpellBook.BOOKS.get("sword_grimoire");
+        assertNotNull(book);
+        assertEquals("sword_grimoire_cast", book.normal().id());
+        assertEquals(0, book.normal().mana());
+        assertEquals(4f, book.normal().damage(), 1e-6);
+        assertEquals(3, book.skills().size());
+        assertEquals(10f, book.slot(0).damage(), 1e-6);
+        assertEquals(40, book.slot(0).mana());
+        assertEquals(400, book.slot(0).cooldown());
+        assertEquals(3f, book.slot(1).damage(), 1e-6);
+        assertEquals(100, book.slot(1).mana());
+        assertEquals(600, book.slot(1).cooldown());
+        assertEquals(4f, book.slot(2).damage(), 1e-6);
+        assertEquals(140, book.slot(2).mana());
+        assertEquals(700, book.slot(2).cooldown());
+        assertEquals(80, book.slot(2).duration());
+
+        // 3. All 10 library_* sigils tightened to fine-line outline & 4 sword_grimoire_* sigils compile
+        try (var reader = new InputStreamReader(
+                Objects.requireNonNull(WorldLibraryTest.class.getResourceAsStream("/assets/solarion/vfx/sigils.json")),
+                StandardCharsets.UTF_8)) {
+            SigilArt art = SigilArt.read(reader);
+            for (String k : art.styles().keySet()) {
+                if (k.startsWith("library_")) {
+                    var st = art.styles().get(k);
+                    assertTrue("Fine-line outline required for " + k, st.outline() <= 1.45);
+                }
+            }
+            for (String k : List.of("sword_grimoire_cast_sigil", "sword_grimoire_iron_sigil",
+                    "sword_grimoire_gold_sigil", "sword_grimoire_diamond_sigil")) {
+                var compiled = art.compile(k);
+                assertFalse(compiled.near().isEmpty());
+                assertFalse(compiled.far().isEmpty());
+            }
+        }
+
+        // 4. Localization & Guide coverage
+        for (String lang : List.of("ja_jp.json", "en_us.json")) {
+            JsonObject map = JsonParser.parseString(Files.readString(assets.resolve("lang/" + lang), StandardCharsets.UTF_8)).getAsJsonObject();
+            for (String k : List.of("item.solarion.sword_grimoire", "ability.solarion.sword_grimoire_cast",
+                    "ability.solarion.sword_grimoire_iron", "ability.solarion.sword_grimoire_gold",
+                    "ability.solarion.sword_grimoire_diamond", "guide.solarion.about.sword_grimoire")) {
+                assertTrue("Missing " + k + " in " + lang, map.has(k));
+            }
+        }
+    }
+
+    @Test
+    public void worldLibraryArsenal7ItemsAreValid() throws Exception {
+        Path res = Path.of("src/main/resources");
+        Path assets = res.resolve("assets/solarion");
+
+        // 1. All 3 closed->open grimoires
+        for (String id : List.of("star_chart_grimoire", "chain_grimoire", "codex_grimoire")) {
+            JsonObject closed = JsonParser.parseString(Files.readString(assets.resolve("models/item/" + id + ".json"), StandardCharsets.UTF_8)).getAsJsonObject();
+            assertTrue(id + " must have open override", closed.has("overrides"));
+            assertEquals("solarion:item/" + id + "_open", closed.getAsJsonArray("overrides").get(0).getAsJsonObject().get("model").getAsString());
+            JsonObject opened = JsonParser.parseString(Files.readString(assets.resolve("models/item/" + id + "_open.json"), StandardCharsets.UTF_8)).getAsJsonObject();
+            assertTrue(id + "_open elements", opened.getAsJsonArray("elements").size() >= 15);
+            BufferedImage tex = ImageIO.read(assets.resolve("textures/item/" + id + ".png").toFile());
+            assertEquals(64, tex.getWidth());
+            assertEquals(64, tex.getHeight());
+            assertNotNull(id + " spell book", SpellBook.BOOKS.get(id));
+            assertEquals(3, SpellBook.BOOKS.get(id).skills().size());
+        }
+
+        // 2. Two 3D weapons + two 2D items + 18x18 mob effect icon
+        for (String id : List.of("quill_rapier", "astrolabe_staff")) {
+            JsonObject m = JsonParser.parseString(Files.readString(assets.resolve("models/item/" + id + ".json"), StandardCharsets.UTF_8)).getAsJsonObject();
+            assertEquals("minecraft:block/block", m.get("parent").getAsString());
+            assertTrue(m.getAsJsonArray("elements").size() >= 15);
+            BufferedImage tex = ImageIO.read(assets.resolve("textures/item/" + id + ".png").toFile());
+            assertEquals(64, tex.getWidth());
+            assertEquals(64, tex.getHeight());
+        }
+        for (String id : List.of("forbidden_bookmark", "wisdom_ink_bottle")) {
+            JsonObject m = JsonParser.parseString(Files.readString(assets.resolve("models/item/" + id + ".json"), StandardCharsets.UTF_8)).getAsJsonObject();
+            assertEquals("minecraft:item/generated", m.get("parent").getAsString());
+            BufferedImage tex = ImageIO.read(assets.resolve("textures/item/" + id + ".png").toFile());
+            assertEquals(32, tex.getWidth());
+            assertEquals(32, tex.getHeight());
+        }
+        BufferedImage eff = ImageIO.read(assets.resolve("textures/mob_effect/wisdom_ink.png").toFile());
+        assertEquals(18, eff.getWidth());
+        assertEquals(18, eff.getHeight());
+
+        // 3. All 7 recipes + config loaded + all 13 new sigils compile
+        for (String id : List.of("star_chart_grimoire", "chain_grimoire", "codex_grimoire",
+                "quill_rapier", "astrolabe_staff", "forbidden_bookmark", "wisdom_ink_bottle")) {
+            assertTrue("Missing recipe " + id, Files.exists(res.resolve("data/solarion/recipes/" + id + ".json")));
+        }
+        assertNotNull(WorldLibraryArsenalRules.DATA);
+
+        try (var reader = new InputStreamReader(
+                Objects.requireNonNull(WorldLibraryTest.class.getResourceAsStream("/assets/solarion/vfx/sigils.json")),
+                StandardCharsets.UTF_8)) {
+            SigilArt art = SigilArt.read(reader);
+            for (String sg : List.of("star_chart_cast_sigil", "star_constellation_sigil", "star_turret_sigil",
+                    "star_blink_sigil", "chain_cast_sigil", "chain_bind_sigil", "chain_press_sigil",
+                    "codex_cast_sigil", "codex_regen_sigil", "codex_ward_sigil",
+                    "quill_ink_burst_sigil", "astrolabe_charge_sigil", "bookmark_anchor_sigil")) {
+                var c = art.compile(sg);
+                assertFalse(c.near().isEmpty());
+                assertFalse(c.far().isEmpty());
+            }
+        }
+    }
+
+    @Test
+    public void allItemModelsObeyMinecraftRotationAndBounds() throws Exception {
+        Path assets = Path.of("src/main/resources/assets/solarion");
+        Path itemModels = assets.resolve("models/item");
+        var validAngles = Set.of(-45.0, -22.5, 0.0, 22.5, 45.0);
+        try (var stream = Files.list(itemModels)) {
+            for (Path modelPath : stream.filter(p -> p.toString().endsWith(".json")).sorted().toList()) {
+                String name = modelPath.getFileName().toString();
+                JsonObject model = JsonParser.parseString(Files.readString(modelPath, StandardCharsets.UTF_8)).getAsJsonObject();
+
+                // Every referenced solarion: texture PNG must exist
+                if (model.has("textures")) {
+                    for (var entry : model.getAsJsonObject("textures").entrySet()) {
+                        String val = entry.getValue().getAsString();
+                        if (val.startsWith("solarion:")) {
+                            String rel = val.substring("solarion:".length());
+                            assertTrue(name + " missing texture " + val,
+                                    Files.exists(assets.resolve("textures/" + rel + ".png")));
+                        }
+                    }
+                }
+                // Every referenced solarion: override model JSON must exist
+                if (model.has("overrides")) {
+                    for (JsonElement ovEl : model.getAsJsonArray("overrides")) {
+                        String m = ovEl.getAsJsonObject().get("model").getAsString();
+                        if (m.startsWith("solarion:")) {
+                            String rel = m.substring("solarion:".length());
+                            assertTrue(name + " missing override model " + m,
+                                    Files.exists(assets.resolve("models/" + rel + ".json")));
+                        }
+                    }
+                }
+                // Every element must satisfy MC 1.20.1 BlockElement & BlockElementRotation constraints
+                if (model.has("elements")) {
+                    for (int i = 0; i < model.getAsJsonArray("elements").size(); i++) {
+                        JsonObject el = model.getAsJsonArray("elements").get(i).getAsJsonObject();
+                        JsonArray from = el.getAsJsonArray("from");
+                        JsonArray to = el.getAsJsonArray("to");
+                        for (int k = 0; k < 3; k++) {
+                            double f = from.get(k).getAsDouble();
+                            double t = to.get(k).getAsDouble();
+                            assertTrue(name + " el[" + i + "] from OOB: " + f, f >= -16.0 && f <= 32.0);
+                            assertTrue(name + " el[" + i + "] to OOB: " + t, t >= -16.0 && t <= 32.0);
+                            assertTrue(name + " el[" + i + "] from > to", f <= t);
+                        }
+                        if (el.has("rotation")) {
+                            double raw = el.getAsJsonObject("rotation").get("angle").getAsDouble();
+                            double angle = raw == 0.0 ? 0.0 : raw;
+                            assertTrue(name + " el[" + i + "] invalid MC 1.20.1 angle: " + angle,
+                                    validAngles.contains(angle));
+                        }
+                        if (el.has("faces")) {
+                            for (var face : el.getAsJsonObject("faces").entrySet()) {
+                                JsonObject fd = face.getValue().getAsJsonObject();
+                                if (fd.has("uv")) {
+                                    for (JsonElement c : fd.getAsJsonArray("uv")) {
+                                        double v = c.getAsDouble();
+                                        assertTrue(name + " el[" + i + "] " + face.getKey() + " UV OOB: " + v,
+                                                v >= 0.0 && v <= 16.0);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

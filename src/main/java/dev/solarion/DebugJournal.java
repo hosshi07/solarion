@@ -56,7 +56,7 @@ final class DebugJournal extends Item {
         var flags=normal.getCompound("enemyMarks").copy();
         for(var type:ForgeRegistries.ENTITY_TYPES.getValues()){
             String id=ForgeRegistries.ENTITY_TYPES.getKey(type).toString();
-            if(entries.contains(id) || !DefaultAttributes.hasSupplier(type))continue;
+            if(!DefaultAttributes.hasSupplier(type))continue;
             // Only construct an unspawned example. No finalization, world insertion or death events.
             try{
                 if(type.create(p.serverLevel()) instanceof LivingEntity mob && mob instanceof Enemy){

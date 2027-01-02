@@ -4,13 +4,13 @@
     {
       "rolls": 1,
       "entries": [
-        { "type": "minecraft:item", "name": "solarion:order_prism", "functions": [{ "function": "minecraft:set_count", "count": { "min": 1, "max": 2 } }] }
+        { "type": "minecraft:item", "name": "solarion:order_prism", "functions": [{ "function": "minecraft:set_count", "count": { "min": 3, "max": 5 } }] }
       ]
     },
     {
       "rolls": 1,
       "entries": [
-        { "type": "minecraft:item", "name": "solarion:space_prism", "functions": [{ "function": "minecraft:set_count", "count": { "min": 1, "max": 2 } }] }
+        { "type": "minecraft:item", "name": "solarion:space_prism", "functions": [{ "function": "minecraft:set_count", "count": { "min": 3, "max": 5 } }] }
       ]
     },
     {

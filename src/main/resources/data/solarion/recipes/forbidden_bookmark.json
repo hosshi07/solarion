@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["GOG", "TPT", " T "],
+  "key": {
+    "G": { "item": "minecraft:gold_ingot" },
+    "O": { "item": "solarion:optimus_core" },
+    "T": { "item": "solarion:torn_grimoire" },
+    "P": { "item": "solarion:space_prism" }
+  },
+  "result": { "item": "solarion:forbidden_bookmark" }
+}

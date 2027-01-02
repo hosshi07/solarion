@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["SIS", "BPB", " T "],
+  "key": {
+    "S": { "item": "solarion:stardust" },
+    "I": { "item": "minecraft:ink_sac" },
+    "B": { "item": "minecraft:glass_bottle" },
+    "P": { "item": "solarion:order_prism" },
+    "T": { "item": "solarion:torn_grimoire" }
+  },
+  "result": { "item": "solarion:wisdom_ink_bottle", "count": 2 }
+}

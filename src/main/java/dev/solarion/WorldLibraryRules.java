@@ -5,7 +5,7 @@ import net.minecraft.core.BlockPos;
 /** Data-driven configuration and spatial rules for the World Library (世界の図書館). */
 record WorldLibraryRules(int originX, int originZ, int spacing, int baseY, int halfExtent,
                          int vaultDepth, int domeApex, int plinthFloorMin,
-                         Lights lights, Ambient ambient, Mobs mobs) {
+                         Lights lights, Ambient ambient, Mobs mobs, Weapons weapons) {
     record Lights(int stainedGlass, int domeGlass, int arcaneBookshelf, int lectern,
                   int sigilFloor, int orrery, int runeLamp, int candelabra, int starLantern) {
         Lights {
@@ -134,6 +134,42 @@ record WorldLibraryRules(int originX, int originZ, int spacing, int baseY, int h
         }
     }
 
+    record ZapinatorStats(double damage, int mana, int cooldownTicks, double range,
+                          double boltSpeed, double hitRadius, double zoomFovMultiplier,
+                          double hipSpread, double aimedSpread) {
+        ZapinatorStats {
+            if (damage <= 0 || mana < 0 || cooldownTicks < 1 || range < 4
+                    || boltSpeed <= 0.2 || hitRadius <= 0
+                    || zoomFovMultiplier <= 0.1 || zoomFovMultiplier > 1.0
+                    || hipSpread < 0 || aimedSpread < 0) {
+                throw new IllegalArgumentException("Invalid zapinator stats");
+            }
+        }
+    }
+
+    record SwordGrimoireStats(int ironSwordCount, double ironArcRadius, int ironStaggerTicks, int ironSlashTicks,
+                              int goldSwordCount, double goldSearchRange, double goldRingMinRadius, double goldRingMaxRadius,
+                              int goldSigilDelayTicks, int goldSummonTicks, int goldLaunchStaggerTicks, double goldSpeed, double goldHitRadius,
+                              int diamondSwordCount, int diamondDurationTicks, double diamondOrbitRadius, int diamondHitIntervalTicks,
+                              double normalSpeed, double normalHitRadius) {
+        SwordGrimoireStats {
+            if (ironSwordCount < 1 || ironArcRadius <= 0 || ironStaggerTicks < 1 || ironSlashTicks < 4
+                    || goldSwordCount < 1 || goldSearchRange < 4 || goldRingMinRadius <= 0 || goldRingMaxRadius < goldRingMinRadius
+                    || goldSigilDelayTicks < 1 || goldSummonTicks < 1 || goldLaunchStaggerTicks < 1 || goldSpeed <= 0.2 || goldHitRadius <= 0
+                    || diamondSwordCount < 1 || diamondDurationTicks < 10 || diamondOrbitRadius <= 0.5 || diamondHitIntervalTicks < 1
+                    || normalSpeed <= 0.2 || normalHitRadius <= 0) {
+                throw new IllegalArgumentException("Invalid sword grimoire stats");
+            }
+        }
+    }
+
+    record Weapons(ZapinatorStats zapinator, SwordGrimoireStats swordGrimoire) {
+        Weapons {
+            if (zapinator == null || swordGrimoire == null)
+                throw new IllegalArgumentException("Invalid World Library weapons section");
+        }
+    }
+
     static final WorldLibraryRules DATA = FormDefinitions.read("/solarion-world-library.json", WorldLibraryRules.class);
 
     WorldLibraryRules {
@@ -145,7 +181,7 @@ record WorldLibraryRules(int originX, int originZ, int spacing, int baseY, int h
                 || domeApex < 44 || domeApex > 96
                 || baseY + domeApex > 310
                 || plinthFloorMin < -56 || plinthFloorMin >= baseY - vaultDepth
-                || lights == null || ambient == null || mobs == null) {
+                || lights == null || ambient == null || mobs == null || weapons == null) {
             throw new IllegalArgumentException("Invalid World Library layout configuration");
         }
     }

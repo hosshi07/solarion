@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GGG",
+    "IOI",
+    "  I"
+  ],
+  "key": {
+    "G": { "item": "minecraft:gold_ingot" },
+    "I": { "item": "minecraft:iron_ingot" },
+    "O": { "item": "solarion:optimus_core" }
+  },
+  "result": {
+    "item": "solarion:zapinator"
+  }
+}

@@ -119,6 +119,7 @@ final class Magic {
             int gain = Passives.increased(Solarion.persisted(player),"solarion_regen",REGEN_AMOUNT.get(),Growth.Node.REGEN.value(Solarion.get(player)));
             gain = Passives.increased(Solarion.persisted(player),"solarion_forge_regen",gain,(int)Math.round(100*ForgeGear.worn(player,"regen")));
             gain = CastleRewards.scaleManaRegen(player, gain);
+            gain = WorldLibraryArsenal.scaleManaRegen(player, gain);
             if (state.mana() < capacity) state.recharge(gain, capacity).commit(player);
         }
     }

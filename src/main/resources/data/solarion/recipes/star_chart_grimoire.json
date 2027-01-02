@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["SPS", "TOT", "TMT"],
+  "key": {
+    "S": { "item": "solarion:stardust" },
+    "P": { "item": "solarion:space_prism" },
+    "T": { "item": "solarion:torn_grimoire" },
+    "O": { "item": "solarion:optimus_core" },
+    "M": { "item": "solarion:mana_core" }
+  },
+  "result": { "item": "solarion:star_chart_grimoire" }
+}

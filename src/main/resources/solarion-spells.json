@@ -68,5 +68,123 @@
        "damage":52, "mana":85, "cooldown":140, "range":18, "width":2.4, "radius":3.1, "duration":14,
        "colors":["1E3E9E","56D9FF","52E8C0","9872FF"]}
     ]
+  },
+  "sword_grimoire": {
+    "normal": {
+      "id":"sword_grimoire_cast", "visual":"sword_grimoire_cast", "circle":"sword_grimoire_cast_sigil",
+      "kind":"BOLT", "affinity":"ORDER", "damage":4, "mana":0, "cooldown":10,
+      "range":32, "speed":2.0, "width":0.55, "homing":false,
+      "colors":["E8F3FF","FFE084","7AF2FF"]
+    },
+    "skills":[
+      {
+        "id":"sword_grimoire_iron", "visual":"sword_grimoire_iron", "circle":"sword_grimoire_iron_sigil",
+        "kind":"CIRCLES", "glyph":0, "affinity":"ORDER",
+        "damage":10, "mana":40, "cooldown":400, "range":24, "speed":2.0, "width":1.6, "homing":false,
+        "circles":4, "shots":1, "interval":4, "orbit":4.0, "radius":1.55, "repeat":false,
+        "colors":["EAF2FC","A8BACF","D6E2F0"]
+      },
+      {
+        "id":"sword_grimoire_gold", "visual":"sword_grimoire_gold", "circle":"sword_grimoire_gold_sigil",
+        "kind":"CIRCLES", "glyph":1, "affinity":"ORDER",
+        "damage":3, "mana":100, "cooldown":600, "range":26, "speed":2.4, "width":0.65, "homing":false,
+        "circles":12, "shots":1, "interval":2, "orbit":3.6, "radius":0.92, "repeat":true,
+        "colors":["FFE37A","FFF4C4","F2B83C"]
+      },
+      {
+        "id":"sword_grimoire_diamond", "visual":"sword_grimoire_diamond", "circle":"sword_grimoire_diamond_sigil",
+        "kind":"RIFT", "glyph":2, "affinity":"ORDER",
+        "damage":4, "mana":140, "cooldown":700, "range":4.0, "width":1.2, "radius":4.0, "duration":80,
+        "colors":["63F2FF","D8FCFF","24C8E8"]
+      }
+    ]
+  },
+  "star_chart_grimoire": {
+    "normal": {
+      "id":"star_chart_bolt", "visual":"star_chart_bolt", "circle":"star_chart_cast_sigil",
+      "kind":"BOLT", "affinity":"SPACE", "damage":5, "mana":0, "cooldown":10,
+      "range":34, "speed":2.3, "width":0.55, "homing":false,
+      "colors":["74ECFF","B6A6FF","FFE084"]
+    },
+    "skills":[
+      {
+        "id":"star_constellation", "visual":"star_constellation", "circle":"star_constellation_sigil",
+        "kind":"RIFT", "glyph":0, "affinity":"SPACE",
+        "damage":16, "mana":45, "cooldown":240, "range":28, "width":1.6, "radius":7.0, "duration":18,
+        "colors":["74ECFF","FFE084","B6A6FF"]
+      },
+      {
+        "id":"star_turret", "visual":"star_turret", "circle":"star_turret_sigil",
+        "kind":"RIFT", "glyph":1, "affinity":"SPACE",
+        "damage":6, "mana":85, "cooldown":440, "range":20, "width":1.0, "radius":2.0, "duration":160,
+        "colors":["FFE084","74ECFF","FFFFFF"]
+      },
+      {
+        "id":"star_blink", "visual":"star_blink", "circle":"star_blink_sigil",
+        "kind":"RIFT", "glyph":2, "affinity":"SPACE",
+        "damage":12, "mana":40, "cooldown":180, "range":12, "width":1.2, "radius":4.5, "duration":14,
+        "colors":["9BEBFF","C4B0FF","FFFFFF"]
+      }
+    ]
+  },
+  "chain_grimoire": {
+    "normal": {
+      "id":"chain_lash", "visual":"chain_lash", "circle":"chain_cast_sigil",
+      "kind":"BOLT", "affinity":"ORDER", "damage":5, "mana":0, "cooldown":11,
+      "range":28, "speed":2.4, "width":0.60, "homing":false,
+      "colors":["D8E2F0","A44DE0","FFD478"]
+    },
+    "skills":[
+      {
+        "id":"chain_bind", "visual":"chain_bind", "circle":"chain_bind_sigil",
+        "kind":"RIFT", "glyph":0, "affinity":"ORDER",
+        "damage":10, "mana":50, "cooldown":280, "range":22, "width":1.4, "radius":6.5, "duration":60,
+        "colors":["D8E2F0","C68AFF","FFD478"]
+      },
+      {
+        "id":"chain_page_press", "visual":"chain_page_press", "circle":"chain_press_sigil",
+        "kind":"RIFT", "glyph":1, "affinity":"CHAOS",
+        "damage":24, "mana":95, "cooldown":420, "range":24, "width":2.2, "radius":5.5, "duration":24,
+        "colors":["FFD478","A44DE0","E8EDF5"]
+      },
+      {
+        "id":"chain_sweep", "visual":"chain_sweep", "circle":"chain_bind_sigil",
+        "kind":"RIFT", "glyph":2, "affinity":"ORDER",
+        "damage":14, "mana":55, "cooldown":240, "range":6.5, "width":1.5, "radius":6.5, "duration":14,
+        "colors":["D8E2F0","FFD478","B066F0"]
+      }
+    ]
+  },
+  "codex_grimoire": {
+    "normal": {
+      "id":"codex_quill_bolt", "visual":"codex_quill_bolt", "circle":"codex_cast_sigil",
+      "kind":"BOLT", "affinity":"ORDER", "damage":4, "mana":0, "cooldown":10,
+      "range":32, "speed":2.2, "width":0.50, "homing":false,
+      "colors":["76F0DE","FFE084","529BFF"]
+    },
+    "skills":[
+      {
+        "id":"codex_mana_circle", "visual":"codex_mana_circle", "circle":"codex_regen_sigil",
+        "kind":"BARRIER", "glyph":0, "affinity":"ORDER",
+        "mana":30, "cooldown":320, "hp":1, "duration":120, "types":[], "exclude":[],
+        "overflow":false, "replace":false,
+        "colors":["76F0DE","FFE8A0","E8FFFA"]
+      },
+      {
+        "id":"codex_echo", "visual":"codex_echo", "circle":"codex_cast_sigil",
+        "kind":"CIRCLES", "glyph":1, "affinity":"ORDER",
+        "damage":7, "mana":60, "cooldown":260, "range":30, "speed":2.5, "width":0.60, "homing":false,
+        "circles":5, "shots":1, "interval":2, "orbit":1.1, "radius":0.75, "repeat":true,
+        "colors":["529BFF","76F0DE","FFE084"]
+      },
+      {
+        "id":"codex_cleanse_ward", "visual":"codex_cleanse_ward", "circle":"codex_ward_sigil",
+        "kind":"BARRIER", "glyph":2, "affinity":"ORDER",
+        "mana":55, "cooldown":380, "hp":22, "duration":200,
+        "types":["*"], "exclude":["minecraft:out_of_world","minecraft:generic_kill"],
+        "overflow":true, "replace":true,
+        "colors":["76F0DE","FFFFFF","FFE084"]
+      }
+    ]
   }
 }

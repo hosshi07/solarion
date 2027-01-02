@@ -117,5 +117,39 @@
       "respawnTicks": 12000,
       "leashRadius": 17.5
     }
+  },
+  "weapons": {
+    "zapinator": {
+      "damage": 11.0,
+      "mana": 16,
+      "cooldownTicks": 12,
+      "range": 60.0,
+      "boltSpeed": 4.2,
+      "hitRadius": 0.45,
+      "zoomFovMultiplier": 0.78,
+      "hipSpread": 0.015,
+      "aimedSpread": 0.0
+    },
+    "swordGrimoire": {
+      "ironSwordCount": 4,
+      "ironArcRadius": 4.0,
+      "ironStaggerTicks": 4,
+      "ironSlashTicks": 14,
+      "goldSwordCount": 12,
+      "goldSearchRange": 26.0,
+      "goldRingMinRadius": 2.6,
+      "goldRingMaxRadius": 4.6,
+      "goldSigilDelayTicks": 6,
+      "goldSummonTicks": 6,
+      "goldLaunchStaggerTicks": 1,
+      "goldSpeed": 3.8,
+      "goldHitRadius": 0.65,
+      "diamondSwordCount": 6,
+      "diamondDurationTicks": 80,
+      "diamondOrbitRadius": 4.0,
+      "diamondHitIntervalTicks": 6,
+      "normalSpeed": 2.0,
+      "normalHitRadius": 0.55
+    }
   }
 }

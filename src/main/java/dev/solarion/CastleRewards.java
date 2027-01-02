@@ -135,6 +135,11 @@ public final class CastleRewards {
 
     @SubscribeEvent public static void onAttackEntity(AttackEntityEvent event) {
         var stack = event.getEntity().getMainHandItem();
+        if (stack.is(WorldLibraryWeapons.ZAPINATOR.get())) {
+            event.setCanceled(true);
+            if (event.getEntity() instanceof ServerPlayer player) WorldLibraryWeapons.fireZapinator(player);
+            return;
+        }
         if (isCustomSwing(stack)) {
             event.setCanceled(true);
             if (event.getEntity() instanceof ServerPlayer player) swing(player);

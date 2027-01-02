@@ -90,18 +90,41 @@ public final class Guide {
                     || BossBars.DATA.themes().containsKey(net.minecraft.resources.ResourceLocation.tryParse(id)));
             entry.putInt("enemyLevel", Encounters.enemyLevel(id));
             entry.putInt("defeatXp", Encounters.defeatXp(id, playerLevel));
-            // Old research snapshots predate personal rewards and volcano elemental resistances. Keep pins and read status intact.
-            if (id.equals(Meadow.GUARDIAN.getId().toString())) guardianDrops(entry,id);
-            else if (VOLCANO_ENTITIES.contains(id)) {
-                volcanoDrops(entry,id);
-                var species = Encounters.speciesFactors(id);
-                if (species != null && isAllNeutral(entry)) {
-                    for (var affinity : PlayerData.Affinity.values())
-                        entry.putDouble(affinity.name(), species.get(affinity.ordinal()));
-                }
+            // Always refresh tactic, species resistances, and loot data from live definitions so old saves stay accurate.
+            // Keep read/pin status intact (stored separately in enemyMarks).
+            entry.putString("tactic", DATA.tactics().getOrDefault(id, "general"));
+            var species = Encounters.speciesFactors(id);
+            if (species != null) {
+                for (var affinity : PlayerData.Affinity.values())
+                    entry.putDouble(affinity.name(), species.get(affinity.ordinal()));
             }
-            if (!entry.contains("rates")) EntityType.byString(id).ifPresent(type ->
-                    entry.put("rates",DropRates.read(player.server.getLootData(),type.getDefaultLootTable(),id)));
+            EntityType.byString(id).ifPresent(type -> {
+                var table = type.getDefaultLootTable();
+                var freshDrops = new TreeSet<>(DATA.additionalDrops().getOrDefault(id, List.of()));
+                try {
+                    collectDrops(player.server.getLootData(), table, new HashSet<>(), freshDrops);
+                } catch (RuntimeException e) {
+                    Solarion.LOGGER.warn("Unable to inspect loot table for {}", id, e);
+                }
+                var rates = DropRates.read(player.server.getLootData(), table, id);
+                String crystal = Meadow.CRYSTAL.getId().toString();
+                String large = Meadow.LARGE.getId().toString();
+                if (!DATA.bosses().contains(id) && !Encounters.bossId(id) && rates.contains(crystal))
+                    freshDrops.add(crystal);
+                if (rates.contains(large)) freshDrops.add(large);
+                var list = new ListTag();
+                freshDrops.forEach(item -> list.add(StringTag.valueOf(item)));
+                entry.put("drops", list);
+                entry.put("rates", rates);
+                var boostable = new CompoundTag();
+                for (String item : rates.getAllKeys())
+                    if (Encounters.boostsSecondaryDrops(id) || item.equals(crystal) || item.equals(large))
+                        boostable.putBoolean(item, true);
+                entry.put("boostable", boostable);
+            });
+            if (id.equals(Meadow.GUARDIAN.getId().toString())) guardianDrops(entry,id);
+            else if (id.equals(StoneCave.GOLEM.getId().toString())) golemDrops(entry,id);
+            else if (VOLCANO_ENTITIES.contains(id)) volcanoDrops(entry,id);
             if (Encounters.boostsSecondaryDrops(id)) {
                 var boostable = entry.getCompound("boostable");
                 for (String item : entry.getCompound("rates").getAllKeys()) boostable.putBoolean(item, true);

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IGD",
+    "TOT",
+    "TTT"
+  ],
+  "key": {
+    "I": { "item": "minecraft:iron_sword" },
+    "G": { "item": "minecraft:golden_sword" },
+    "D": { "item": "minecraft:diamond_sword" },
+    "T": { "item": "solarion:torn_grimoire" },
+    "O": { "item": "solarion:optimus_core" }
+  },
+  "result": {
+    "item": "solarion:sword_grimoire"
+  }
+}

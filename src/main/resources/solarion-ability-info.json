@@ -96,6 +96,95 @@
     "solarion:queens_coffin": {
       "role": "ability_info.solarion.role.queens_coffin",
       "hint": "ability_info.solarion.hint.queens_coffin"
+    },
+    "solarion:zapinator": {
+      "role": "ability_info.solarion.role.zapinator",
+      "hint": "ability_info.solarion.hint.zapinator",
+      "skills": [
+        {
+          "name": "ability.solarion.zapinator_shot",
+          "control": "ability_info.solarion.control.zapinator_shot",
+          "affinity": "ORDER",
+          "power": 22,
+          "mana": 16,
+          "cooldown": 12,
+          "range": 60.0,
+          "area": 0,
+          "duration": 0
+        }
+      ]
+    },
+    "solarion:sword_grimoire": {
+      "role": "ability_info.solarion.role.sword_grimoire",
+      "hint": "ability_info.solarion.hint.sword_grimoire"
+    },
+    "solarion:star_chart_grimoire": {
+      "role": "ability_info.solarion.role.star_chart_grimoire",
+      "hint": "ability_info.solarion.hint.star_chart_grimoire"
+    },
+    "solarion:chain_grimoire": {
+      "role": "ability_info.solarion.role.chain_grimoire",
+      "hint": "ability_info.solarion.hint.chain_grimoire"
+    },
+    "solarion:codex_grimoire": {
+      "role": "ability_info.solarion.role.codex_grimoire",
+      "hint": "ability_info.solarion.hint.codex_grimoire"
+    },
+    "solarion:quill_rapier": {
+      "role": "ability_info.solarion.role.quill_rapier",
+      "hint": "ability_info.solarion.hint.quill_rapier",
+      "skills": [
+        {
+          "name": "ability.solarion.quill_mark",
+          "control": "ability_info.solarion.attack",
+          "affinity": "ORDER",
+          "power": 14,
+          "mana": 0,
+          "cooldown": 0,
+          "range": 0,
+          "area": 0,
+          "duration": 120
+        },
+        {
+          "name": "ability.solarion.quill_lunge",
+          "control": "ability_info.solarion.control.quill_lunge",
+          "affinity": "ORDER",
+          "power": 9,
+          "mana": 18,
+          "cooldown": 100,
+          "range": 5.2,
+          "area": 0,
+          "duration": 0
+        }
+      ]
+    },
+    "solarion:astrolabe_staff": {
+      "role": "ability_info.solarion.role.astrolabe_staff",
+      "hint": "ability_info.solarion.hint.astrolabe_staff",
+      "skills": [
+        {
+          "name": "ability.solarion.astrolabe_ring",
+          "control": "ability_info.solarion.attack",
+          "affinity": "SPACE",
+          "power": 7,
+          "mana": 0,
+          "cooldown": 14,
+          "range": 26.0,
+          "area": 0,
+          "duration": 24
+        },
+        {
+          "name": "ability.solarion.astrolabe_beam",
+          "control": "ability_info.solarion.control.astrolabe_beam",
+          "affinity": "SPACE",
+          "power": 22,
+          "mana": 55,
+          "cooldown": 160,
+          "range": 36.0,
+          "area": 0.85,
+          "duration": 0
+        }
+      ]
     }
   },
   "abilities": {
@@ -356,6 +445,132 @@
       "description": "ability_info.solarion.call.coffin.description",
       "target": "ability_info.solarion.call.coffin.target",
       "effect": "ability_info.solarion.call.coffin.effect"
+    },
+    "ability.solarion.zapinator_shot": {
+      "metric": "attack",
+      "description": "ability_info.solarion.desc.zapinator_shot",
+      "target": "ability_info.solarion.target.zapinator_shot",
+      "effect": "ability_info.solarion.effect.zapinator_shot"
+    },
+    "ability.solarion.sword_grimoire_cast": {
+      "metric": "attack",
+      "description": "ability_info.solarion.desc.sword_grimoire_cast",
+      "target": "ability_info.solarion.target.sword_grimoire_cast",
+      "effect": "ability_info.solarion.effect.sword_grimoire_cast"
+    },
+    "ability.solarion.sword_grimoire_iron": {
+      "metric": "slash",
+      "description": "ability_info.solarion.desc.sword_grimoire_iron",
+      "target": "ability_info.solarion.target.sword_grimoire_iron",
+      "effect": "ability_info.solarion.effect.sword_grimoire_iron"
+    },
+    "ability.solarion.sword_grimoire_gold": {
+      "metric": "multi",
+      "description": "ability_info.solarion.desc.sword_grimoire_gold",
+      "target": "ability_info.solarion.target.sword_grimoire_gold",
+      "effect": "ability_info.solarion.effect.sword_grimoire_gold"
+    },
+    "ability.solarion.sword_grimoire_diamond": {
+      "metric": "area",
+      "description": "ability_info.solarion.desc.sword_grimoire_diamond",
+      "target": "ability_info.solarion.target.sword_grimoire_diamond",
+      "effect": "ability_info.solarion.effect.sword_grimoire_diamond"
+    },
+    "ability.solarion.star_chart_bolt": {
+      "metric": "attack",
+      "description": "ability_info.solarion.desc.star_chart_bolt",
+      "target": "ability_info.solarion.target.star_chart_bolt",
+      "effect": "ability_info.solarion.effect.star_chart_bolt"
+    },
+    "ability.solarion.star_constellation": {
+      "metric": "area",
+      "description": "ability_info.solarion.desc.star_constellation",
+      "target": "ability_info.solarion.target.star_constellation",
+      "effect": "ability_info.solarion.effect.star_constellation"
+    },
+    "ability.solarion.star_turret": {
+      "metric": "summon",
+      "description": "ability_info.solarion.desc.star_turret",
+      "target": "ability_info.solarion.target.star_turret",
+      "effect": "ability_info.solarion.effect.star_turret"
+    },
+    "ability.solarion.star_blink": {
+      "metric": "blast",
+      "description": "ability_info.solarion.desc.star_blink",
+      "target": "ability_info.solarion.target.star_blink",
+      "effect": "ability_info.solarion.effect.star_blink"
+    },
+    "ability.solarion.chain_lash": {
+      "metric": "attack",
+      "description": "ability_info.solarion.desc.chain_lash",
+      "target": "ability_info.solarion.target.chain_lash",
+      "effect": "ability_info.solarion.effect.chain_lash"
+    },
+    "ability.solarion.chain_bind": {
+      "metric": "area",
+      "description": "ability_info.solarion.desc.chain_bind",
+      "target": "ability_info.solarion.target.chain_bind",
+      "effect": "ability_info.solarion.effect.chain_bind"
+    },
+    "ability.solarion.chain_page_press": {
+      "metric": "blast",
+      "description": "ability_info.solarion.desc.chain_page_press",
+      "target": "ability_info.solarion.target.chain_page_press",
+      "effect": "ability_info.solarion.effect.chain_page_press"
+    },
+    "ability.solarion.chain_sweep": {
+      "metric": "area",
+      "description": "ability_info.solarion.desc.chain_sweep",
+      "target": "ability_info.solarion.target.chain_sweep",
+      "effect": "ability_info.solarion.effect.chain_sweep"
+    },
+    "ability.solarion.codex_quill_bolt": {
+      "metric": "attack",
+      "description": "ability_info.solarion.desc.codex_quill_bolt",
+      "target": "ability_info.solarion.target.codex_quill_bolt",
+      "effect": "ability_info.solarion.effect.codex_quill_bolt"
+    },
+    "ability.solarion.codex_mana_circle": {
+      "metric": "buff",
+      "description": "ability_info.solarion.desc.codex_mana_circle",
+      "target": "ability_info.solarion.target.codex_mana_circle",
+      "effect": "ability_info.solarion.effect.codex_mana_circle"
+    },
+    "ability.solarion.codex_echo": {
+      "metric": "multi",
+      "description": "ability_info.solarion.desc.codex_echo",
+      "target": "ability_info.solarion.target.codex_echo",
+      "effect": "ability_info.solarion.effect.codex_echo"
+    },
+    "ability.solarion.codex_cleanse_ward": {
+      "metric": "ward",
+      "description": "ability_info.solarion.desc.codex_cleanse_ward",
+      "target": "ability_info.solarion.target.codex_cleanse_ward",
+      "effect": "ability_info.solarion.effect.codex_cleanse_ward"
+    },
+    "ability.solarion.quill_mark": {
+      "metric": "sigil",
+      "description": "ability_info.solarion.desc.quill_mark",
+      "target": "ability_info.solarion.target.quill_mark",
+      "effect": "ability_info.solarion.effect.quill_mark"
+    },
+    "ability.solarion.quill_lunge": {
+      "metric": "slash",
+      "description": "ability_info.solarion.desc.quill_lunge",
+      "target": "ability_info.solarion.target.quill_lunge",
+      "effect": "ability_info.solarion.effect.quill_lunge"
+    },
+    "ability.solarion.astrolabe_ring": {
+      "metric": "attack",
+      "description": "ability_info.solarion.desc.astrolabe_ring",
+      "target": "ability_info.solarion.target.astrolabe_ring",
+      "effect": "ability_info.solarion.effect.astrolabe_ring"
+    },
+    "ability.solarion.astrolabe_beam": {
+      "metric": "attack",
+      "description": "ability_info.solarion.desc.astrolabe_beam",
+      "target": "ability_info.solarion.target.astrolabe_beam",
+      "effect": "ability_info.solarion.effect.astrolabe_beam"
     }
   }
 }
